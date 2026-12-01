@@ -1,53 +1,88 @@
 # PDF Q&A
 
-> Answers from a PDF, with the matching page beside each answer.
+Ask questions about your PDFs and get answers with their sources.
 
 [![Automated tests](https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/RoxanaTapia/ai-doc-to-chat-pipeline)](LICENSE)
 [![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://ai-doc-pilot.roxanatapia.dev/)
 
-🟢 **Live demo:** [ai-doc-pilot.roxanatapia.dev](https://ai-doc-pilot.roxanatapia.dev/)
-▶ **Watch the demo:** [YouTube](https://youtu.be/MvB3kchanps)
-📄 **The case:** [Read before you sign](https://roxanatapia.dev/cases/pdf-chat/)
+## Demo
 
-[![A one-line answer with the matching page and a short quote from the sample NDA](docs/screenshots/02-term-answer.png)](https://ai-doc-pilot.roxanatapia.dev/)
+[Live pilot](https://ai-doc-pilot.roxanatapia.dev/) · [Watch the demo](https://youtu.be/MvB3kchanps) · [Read the case](https://roxanatapia.dev/cases/pdf-chat/)
 
-## The case
+![An answer from the sample document, with the page open and the passage marked](docs/screenshots/readme-pilot.png)
 
-Beta Labs, a fictional company, needs answers from an NDA the night before a kickoff. The sample NDA is already open. You ask in plain language, and the app shows the best-matching page beside each answer, or says the document does not cover the question.
+On the shared pilot, visitors stay on the sample document. A signed-in operator can upload a PDF, up to the size shown on the page. When the pilot has answered enough questions for the hour or the day, it asks you to try again later or [book a short call](https://roxanatapia.dev).
 
-This is a retrieval system, not a chatbot that guesses.
+## The problem
 
-## What it does
+Companies keep piles of documents, such as contracts, policies, and manuals.
 
-- 📄 The [sample NDA](docs/product/sample-nda.pdf) is already loaded
-- 🔎 The best-matching page appears beside each answer
-- 💬 If the PDF does not cover the question, the app says so
-- 🔒 Only a signed-in operator can upload a different PDF
+People need to ask a question in plain language and see where the answer came from.
 
-You get the numbers printed in the PDF. The app does not calculate. Questions cover one file at a time. This is not a CRM, email, or ticketing tool.
+If the file does not cover the question, the reply should say so.
 
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Sample NDA is open] --> B[Search finds the best pages]
-    B --> C[Hosted AI writes the answer from those pages]
-    C --> D[The matching page appears beside the answer]
-    C --> E[Or the app says it is not in the document]
+flowchart TB
+  classDef data fill:#e7f2ea,stroke:#1f6b4a,color:#14261c
+  classDef code fill:#eef2f8,stroke:#243044,color:#14261c
+  classDef ai fill:#fde8ef,stroke:#9d174d,color:#2a1020
+
+  subgraph sources["Where the data comes from"]
+    direction TB
+    Ingest["Ingest / OCR"]:::data
+    Chunk["Chunk"]:::data
+    Index["Index · embeddings + BM25"]:::data
+    Ingest --> Chunk --> Index
+  end
+
+  Retrieve["Retrieve · FAISS + BM25 + RRF · rerank when on"]:::code
+  Generate["Generate · configs/prompts.yaml"]:::ai
+  Checks["Citations and checks"]:::code
+
+  sources --> Retrieve --> Generate --> Checks
 ```
 
-A shared library, sign-in for your organization, and a separate space per project wait until you want them for a real engagement. The way the pilot finds an answer stays the same.
+Green is the PDF being prepared. Ink is plain code. Pink is the hosted AI.
 
-On the shared demo, visitors stay on the sample NDA. Only the passages needed for an answer are sent to a hosted model. Use only sample or non-confidential documents there. Uploads are PDFs up to the size shown on the page. A PDF an operator uploads is cleared when they leave or reset. When the demo has answered enough questions for the hour or the day, it asks you to try again later or [book a short call](https://roxanatapia.dev).
+**Where the data comes from.** The PDF is read page by page in `src/ai_doc/rag/ingestion.py`, and a page with almost no text goes through OCR in `src/ai_doc/ocr.py`. Those pages are split at section headers in `src/ai_doc/rag/chunking.py`, embedded with the model named in `configs/config.yaml`, and stored in FAISS (`apps/demo/sample_warm.py` for the sample, `apps/demo/app.py` for an upload), with a BM25 index on the same chunks from `src/ai_doc/rag/retrieval.py`.
 
-## For engineers
+**Plain code and the hosted AI.** Retrieval in `src/ai_doc/rag/retrieval.py` fuses FAISS and BM25 with reciprocal rank fusion, and a reranker in that file can reorder the shortlist when it is turned on (the pilot leaves it off). Only the writing step calls a hosted AI, using the prompt in `configs/prompts.yaml` (`src/ai_doc/rag/generation.py`): Claude by default, or OpenAI or Grok, and only the retrieved passages are sent.
 
-### Stack
+**How an answer is checked.** Every reply is checked in `src/ai_doc/rag/citations.py`, which keeps a page and a short quote from the retrieved text. If nothing was retrieved, the question asks for a fee, a penalty, or a duty the text does not contain, or the hosted AI returns a miss, the app shows this sentence and no quote:
 
-Python 3.12, LangChain, FAISS and BM25 search, Streamlit, and a hosted model. Claude is the default. OpenAI and Grok are the other choices.
+> This isn't in the document, so I won't guess. Ask about something it covers.
 
-### Quickstart
+## Repo structure
+
+```text
+src/ai_doc/rag/ingestion.py    Read the PDF, one page at a time
+src/ai_doc/ocr.py              OCR when a page has almost no text
+src/ai_doc/rag/chunking.py     Split pages at section headers
+apps/demo/sample_warm.py       FAISS index for the sample PDF
+apps/demo/app.py               FAISS index for an upload, and the Streamlit pilot
+src/ai_doc/rag/retrieval.py    FAISS + BM25 + RRF, and the reranker when it is on
+configs/config.yaml            Embedding model, chunk size, and retrieval settings
+configs/prompts.yaml           Prompt the hosted AI follows
+src/ai_doc/rag/generation.py   Send that prompt to the hosted AI
+src/ai_doc/rag/citations.py    Page and quote, or the refusal sentence
+src/ai_doc/api/app.py          POST /chat answers from context you pass. GET /health
+tests/                         Automated tests
+```
+
+`POST /chat` does not search the PDF. Search stays in the Streamlit pilot.
+
+## How I work
+
+I build with AI coding agents. Every change goes through a pull request I review and merge, with automated tests you can see on every change.
+
+Every change is one issue and one pull request I review and merge, with automated tests on every change.
+
+Work is delivered in milestones.
+
+## Run it yourself
 
 ```bash
 git clone https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline.git
@@ -55,13 +90,13 @@ cd ai-doc-to-chat-pipeline
 cp .env.example .env
 ```
 
-Set the model provider and its key in `.env`, as named in that file. Then:
+Set the provider and its key in `.env`, as named in that file. `USE_DUMMY_GENERATOR=true` answers with a placeholder and needs no key. Then:
 
 ```bash
 docker compose --env-file .env -f deploy/docker-compose.yml up --build -d
 ```
 
-The demo listens at [http://localhost:8501/app](http://localhost:8501/app). You can also run it with Python:
+The pilot listens at [http://localhost:8501/app](http://localhost:8501/app). With Python:
 
 ```bash
 python3 -m venv .venv
@@ -70,9 +105,7 @@ pip install -r requirements.txt
 PYTHONPATH=src streamlit run apps/demo/app.py
 ```
 
-Install and operator steps: [running the stack](docs/operators/running.md).
-
-### Automated tests
+Install notes: [running the stack](docs/operators/running.md).
 
 ```bash
 pip install pytest "ruff==0.17.2"
@@ -81,28 +114,6 @@ ruff format --check .
 PYTHONPATH=src:apps/demo pytest tests/ -q
 ```
 
-GitHub Actions runs the automated tests and Ruff on every pull request and every push to main ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Commands and layout: [AGENTS.md](AGENTS.md).
+GitHub Actions runs these automated tests and Ruff on every pull request and every push to main ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Layout and review: [AGENTS.md](AGENTS.md). Versions: [support](SUPPORT.md). What changed: [changelog](CHANGELOG.md). Report a vulnerability: [security](SECURITY.md). Bugs and product questions: [open an issue](https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/issues).
 
-### Project structure
-
-| Path | What you find |
-|------|----------------|
-| [`src/ai_doc`](src/ai_doc/) | The core: read the PDF, search, and produce the answer. Optional HTTP API in [`src/ai_doc/api`](src/ai_doc/api/) |
-| [`apps/demo`](apps/demo/) | The pilot UI |
-| [`configs/`](configs/) | Chunk size, search, and prompts |
-| [`deploy/`](deploy/) | The files that package the pilot |
-| [`tests/`](tests/) | Automated tests |
-| [`docs/`](docs/README.md) | Product and operator pages |
-| [`.env.example`](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |
-
-The core uses semantic versions. Fixes go to the latest minor version of `ai-doc`. Pin an older commit when that exact tree should stay put. Details are in [support](SUPPORT.md).
-
-What changed: [changelog](CHANGELOG.md). Report a vulnerability: [security](SECURITY.md). Bugs and product questions: [open an issue](https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/issues).
-
-### How I build
-
-I build with AI coding agents. Every change goes through a pull request I review and merge, with automated tests you can see on every change.
-
----
-
-[MIT License](LICENSE) · [Roxana Tapia](https://github.com/RoxanaTapia) · [roxanatapia.dev](https://roxanatapia.dev) · [How I work with AI](docs/how-we-work.md)
+[MIT License](LICENSE) · [How I work with AI](docs/how-we-work.md)

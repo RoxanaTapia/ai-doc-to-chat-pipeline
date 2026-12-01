@@ -335,21 +335,17 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
 
 def test_readme_hosted_wording_does_not_overclaim() -> None:
     text = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
-    promise = (
-        "the app shows the best-matching page beside each answer, "
-        "or says the document does not cover the question."
-    )
-    assert promise in text
-    assert "Hosted AI writes the answer from those pages" in text
-    assert "Or the app says it is not in the document" in text
     assert text.startswith("# PDF Q&A\n")
+    assert "Ask questions about your PDFs and get answers with their sources." in text
+    assert "Only the writing step calls a hosted AI" in text
+    assert "This isn't in the document, so I won't guess." in text
+    assert "I can't find that" not in text
     assert "with page citations" not in text.lower()
     assert "Every answer cites the page it used." not in text
     assert "On your own server, it can run fully offline with a local model." not in text
     assert "stay on this server" not in text.lower()
     assert "on your server" not in text.lower()
     assert "offline" not in text.lower()
-    assert "citation" not in text.lower()
     assert "on infrastructure you control" not in text
     assert "processed in memory and never stored" not in text
     assert "# Private PDF Q&A" not in text
@@ -361,10 +357,12 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "private" not in heading
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [
-        "## The case",
-        "## What it does",
+        "## Demo",
+        "## The problem",
         "## How it works",
-        "## For engineers",
+        "## Repo structure",
+        "## How I work",
+        "## Run it yourself",
     ]
     assert "ollama" not in text.lower()
     assert "local model" not in text.lower()
@@ -375,7 +373,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "stay on the server" not in script.lower()
     assert "offline" not in script.lower()
     assert "page citation" not in script.lower()
-    client = text.split("## For engineers", 1)[0].lower()
+    client = text.split("## Run it yourself", 1)[0].lower()
     assert "private" not in client
     assert "local" not in client
     assert "deleted" not in client
