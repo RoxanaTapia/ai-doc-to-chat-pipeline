@@ -336,8 +336,8 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
 def test_readme_hosted_wording_does_not_overclaim() -> None:
     text = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
     assert text.startswith("# PDF Q&A\n")
-    assert "Ask questions about your PDFs and get answers with their sources." in text
-    assert "Only the writing step calls a hosted AI" in text
+    assert "Ask a question about a PDF and see the matching page beside the answer." in text
+    assert "Only the writing step calls hosted AI" in text
     assert "This isn't in the document, so I won't guess." in text
     assert "I can't find that" not in text
     assert "with page citations" not in text.lower()
@@ -357,9 +357,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "private" not in heading
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [
-        "## Demo",
         "## The problem",
-        "## How it works",
         "## Repo structure",
         "## How I work",
         "## Run it yourself",
@@ -373,7 +371,10 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "stay on the server" not in script.lower()
     assert "offline" not in script.lower()
     assert "page citation" not in script.lower()
-    client = text.split("## Run it yourself", 1)[0].lower()
+    story = text.split("## Repo structure", 1)[0].lower()
+    assert "citation" not in story
+    assert "sources" not in story
+    client = text.split("## How I work", 1)[0].lower()
     assert "private" not in client
     assert "local" not in client
     assert "deleted" not in client
