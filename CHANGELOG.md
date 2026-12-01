@@ -19,6 +19,6 @@ The retrieval core is an installable package. Automated tests run on every chang
 
 Tagged release. This log starts at this tag.
 
-[Unreleased]: https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/releases/tag/v0.9.0

@@ -34,13 +34,13 @@ flowchart LR
 - Search finds the best-matching pages in plain code. Only the writing step calls hosted AI, and only those pages are sent.
 - You see the matching page and a short quote. If the file doesn't cover the question, it says: "This isn't in the document, so I won't guess. Ask about something it covers."
 
-## The problem
+## 🧩 The problem
 
 Teams need answers from contracts, policies or manuals without reading every page.
 
 They ask in plain language and see the matching page beside the answer.
 
-## Repo structure
+## 🗂️ Repo structure
 
 ```text
 src/ai_doc/
@@ -63,11 +63,11 @@ tests/                     Automated tests
 
 Under the hood: embeddings use the model named in `configs/config.yaml`. The pilot leaves the reranker off. `POST /chat` does not search the PDF.
 
-## How I work
+## 🛠️ How I work
 
 Each change is its own issue and pull request that I review and merge, with automated tests on every change. Work is delivered in milestones, with a handover guide.
 
-### My principles
+### 🌱 My principles
 
 - Plain code where it's enough, AI only where it adds value.
 - Every answer is traceable to the document, or it says it doesn't know.
@@ -75,7 +75,7 @@ Each change is its own issue and pull request that I review and merge, with auto
 - Client data stays private, and hosted AI is used only with the client's OK.
 - You get code you can run yourself, with docs for your team and your developers.
 
-## Run it yourself
+## ▶️ Run it yourself
 
 ```bash
 git clone https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline.git

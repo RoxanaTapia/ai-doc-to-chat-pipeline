@@ -357,10 +357,13 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "private" not in heading
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [
-        "## The problem",
-        "## Repo structure",
-        "## How I work",
-        "## Run it yourself",
+        "## 🧩 The problem",
+        "## 🗂️ Repo structure",
+        "## 🛠️ How I work",
+        "## ▶️ Run it yourself",
+    ]
+    assert [line for line in text.splitlines() if line.startswith("### ")] == [
+        "### 🌱 My principles",
     ]
     assert "ollama" not in text.lower()
     assert "local model" not in text.lower()
@@ -371,10 +374,10 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "stay on the server" not in script.lower()
     assert "offline" not in script.lower()
     assert "page citation" not in script.lower()
-    story = text.split("## Repo structure", 1)[0].lower()
+    story = text.split("## 🗂️ Repo structure", 1)[0].lower()
     assert "citation" not in story
     assert "sources" not in story
-    client = text.split("## How I work", 1)[0].lower()
+    client = text.split("## 🛠️ How I work", 1)[0].lower()
     assert "private" not in client
     assert "local" not in client
     assert "deleted" not in client
