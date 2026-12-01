@@ -1,12 +1,4 @@
-# Security
-
-## Background
-
-How to report a vulnerability in private.
-
-> **Takeaway:** Email the report. Keep exploit details out of GitHub issues, pull requests, and the live pilot.
-
-## Report in private
+# Report a vulnerability
 
 Email [hello@roxanatapia.dev](mailto:hello@roxanatapia.dev) with:
 
@@ -15,10 +7,8 @@ Email [hello@roxanatapia.dev](mailto:hello@roxanatapia.dev) with:
 - Steps to reproduce, with no secrets and no confidential PDFs
 - A way to reply to you
 
-That email is the private channel. A GitHub issue is public.
+A GitHub issue is public, so keep the details in the email.
 
-## After a report
-
-The report stays private while a fix is prepared. A fix ships as a patch on the latest minor of the core, then a line in [CHANGELOG.md](CHANGELOG.md). Which versions receive fixes is in [SUPPORT.md](SUPPORT.md).
+The report stays private while a fix is prepared. A fix ships as a patch on the latest minor of the core, then a line in the [changelog](CHANGELOG.md). [Versions and help](SUPPORT.md) says which versions receive fixes.
 
 Say in the email if you want to be credited when the fix is released.

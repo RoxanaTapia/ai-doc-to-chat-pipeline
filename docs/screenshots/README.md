@@ -9,3 +9,4 @@ These are **real renders of the running Streamlit app**, captured from `/app` wi
 | [03-not-in-document.png](03-not-in-document.png) | Exact refusal sentence plus “Searched all 3 pages” |
 | [04-booking-cta.png](04-booking-cta.png) | “Want this on your documents? Message me on Upwork.” |
 | [05-page-and-privacy.png](05-page-and-privacy.png) | Highlighted page preview and the hosted lock-badge privacy line |
+| [readme-pilot.png](readme-pilot.png) | Question, answer, and the marked passage |
