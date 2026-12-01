@@ -1,15 +1,5 @@
 # How I work with AI
 
-I use AI coding assistants to write and test code faster, so you get working results sooner.
+Coding assistants help me write and test. I review every change before it is merged, and I am the one who deploys. If something breaks, fixing it is on me.
 
-Three things never change:
-
-- **I review every change myself** before it is merged. Nothing reaches the main branch without my approval.
-- **I deploy.** No AI tool or automated agent can release to your server.
-- **I'm responsible for the result.** If something breaks, fixing it is on me.
-
-The AI model that answers questions inside the product is separate from these coding tools, and you choose which one it uses.
-
-Questions are always welcome.
-
-Roxana
+The hosted AI that writes answers in the product is a separate choice. You pick which one it uses.

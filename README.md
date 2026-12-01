@@ -100,4 +100,4 @@ PYTHONPATH=src streamlit run apps/demo/app.py
 
 On the shared pilot, a signed-in operator can upload a PDF, up to the size shown on the page. When it has answered enough questions for the hour or the day, it asks you to try again later.
 
-[Running the stack](docs/operators/running.md) · [Automated tests](AGENTS.md) · [License](LICENSE) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [How I work with AI](docs/how-we-work.md)
+[Running the stack](docs/operators/running.md) · [Versions and help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md) · [License](LICENSE)
