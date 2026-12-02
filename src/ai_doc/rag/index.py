@@ -1,34 +1,51 @@
-"""Process-wide sample NDA index.
-
-The container entrypoint builds this before Streamlit listens, in the same
-process, so the first question does not load the embedding model or the index.
-"""
+"""Index step: build and load the FAISS index and the BM25 index."""
 
 from __future__ import annotations
 
 import hashlib
 import logging
 import os
+import re
 from pathlib import Path
 
 import yaml
 from langchain_community.vectorstores import FAISS
+from langchain_core.documents import Document
 
-from ai_doc.rag.chunking import chunk_pages
-from ai_doc.rag.config import CONFIG_PATH
-from ai_doc.rag.ingestion import extract_pdf
+from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.config import APP_ROOT, CONFIG_PATH
+from ai_doc.rag.ingest import extract_pdf, page_text_counts
 
 logger = logging.getLogger(__name__)
 
 SAMPLE_NDA_NAME = "sample-nda.pdf"
+TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _EMBEDDINGS: dict[tuple, object] = {}
 _INDEXES: dict[tuple, dict] = {}
 
 
+def tokenize_for_bm25(text: str) -> list[str]:
+    return TOKEN_RE.findall((text or "").lower())
+
+
+def build_bm25_index(chunks: list[Document]) -> tuple[object | None, str | None]:
+    """Build a BM25 index for the current chunk set."""
+    if not chunks:
+        return None, "No chunks available for BM25 indexing."
+    try:
+        from rank_bm25 import BM25Okapi
+    except ImportError:
+        return None, (
+            "Hybrid retrieval requires `rank-bm25`. "
+            "Install it with `pip install -r requirements.txt`."
+        )
+    tokenized_corpus = [tokenize_for_bm25(doc.page_content) for doc in chunks]
+    return BM25Okapi(tokenized_corpus), None
+
+
 def sample_nda_path() -> Path:
     """Repo path to the walkthrough NDA PDF."""
-    # apps/demo/sample_warm.py → repo root.
-    return Path(__file__).resolve().parents[2] / "docs" / "product" / SAMPLE_NDA_NAME
+    return APP_ROOT / "docs" / "product" / SAMPLE_NDA_NAME
 
 
 def _use_stub_embeddings() -> bool:
@@ -84,11 +101,9 @@ def embeddings_for(model_name: str):
     return model
 
 
-def _page_text_counts(page_docs) -> tuple[int, int]:
-    # Same helper the upload path uses. Imported lazily to avoid a cycle.
-    from session_upload import page_text_counts
-
-    return page_text_counts(page_docs)
+def build_faiss_index(chunks: list[Document], model_name: str):
+    """Build a FAISS index over these chunks with the named embedding model."""
+    return FAISS.from_documents(chunks, embeddings_for(model_name))
 
 
 def _build_sample_index(
@@ -110,8 +125,8 @@ def _build_sample_index(
     )
     if not chunks:
         raise ValueError(f"No chunks in {path.name}")
-    store = FAISS.from_documents(chunks, embeddings_for(model_name))
-    text_pages, blank_pages = _page_text_counts(extracted.page_docs)
+    store = build_faiss_index(chunks, model_name)
+    text_pages, blank_pages = page_text_counts(extracted.page_docs)
     return {
         "bytes": file_bytes,
         "chunks": chunks,

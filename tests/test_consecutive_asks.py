@@ -508,7 +508,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generation as generation
+    import ai_doc.rag.generate as generation
     import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -583,7 +583,7 @@ def _status_trace(at, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     import streamlit as st
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generation as generation
+    import ai_doc.rag.generate as generation
 
     trace: list[str] = []
     real_stream = generation.generate_answer_stream
@@ -672,7 +672,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generation as generation
+    import ai_doc.rag.generate as generation
     import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

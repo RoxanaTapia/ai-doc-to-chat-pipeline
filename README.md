@@ -15,16 +15,16 @@ flowchart LR
 
   subgraph from ["Where the data comes from"]
     direction LR
-    PDF["📄 PDF"]:::data --> Prep["📖 Read and prepare"]:::data
+    PDF["📄 PDF"]:::data --> Prep["📖 Ingest, then chunk"]:::data
   end
 
   subgraph middle ["Plain code and hosted AI"]
     direction LR
-    Find["🔎 Find the best pages<br/>FAISS + BM25"]:::code --> Write["✍️ Hosted AI writes the answer"]:::ai
+    Find["🔎 Index and retrieve<br/>FAISS + BM25"]:::code --> Write["✍️ Generate with hosted AI"]:::ai
   end
 
   subgraph checked ["How every answer is checked"]
-    Done["✅ Matching page, or not in the document"]:::done
+    Done["✅ Page and quote, or the refusal"]:::done
   end
 
   from --> middle --> checked
@@ -43,17 +43,15 @@ They ask in plain language and see the matching page beside the answer.
 ## 🗂️ Repo structure
 
 ```text
-src/ai_doc/
-├── ocr.py                 OCR when a page has almost no text
-└── rag/
-    ├── ingestion.py       Read the PDF, page by page
-    ├── chunking.py        Split at section headers
-    ├── retrieval.py       FAISS + BM25, fused with RRF. Rerank when on
-    ├── generation.py      The writing step
-    └── citations.py       Matching page and quote, or the refusal
-apps/demo/
-├── sample_warm.py         FAISS index for the sample PDF
-└── app.py                 Streamlit pilot, and the index for an upload
+src/ai_doc/rag/
+├── ingest.py              Open the PDF, text per page, OCR when a page is almost empty
+├── chunk.py               Split at section headers
+├── index.py               Build and load the FAISS and BM25 index
+├── question.py            Read the question for a section or a clause
+├── retrieve.py            Find the best pages. Rerank when it is on
+├── generate.py            Hosted AI writes the answer
+└── citations.py           Matching page and quote, or the refusal
+apps/demo/app.py           Streamlit pilot. It calls these steps
 configs/
 ├── config.yaml            Embedding model and retrieval settings
 └── prompts.yaml           Prompt the hosted AI follows

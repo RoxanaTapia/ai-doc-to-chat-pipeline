@@ -12,7 +12,7 @@ For contributors verifying scanned-PDF support. Two levels: fast unit tests (no 
 
 ## 🧪 Unit tests (no Tesseract needed)
 
-All external OCR dependencies are mocked. Coverage targets `src/ai_doc/ocr.py`.
+All external OCR dependencies are mocked. Coverage targets the OCR helpers in `src/ai_doc/rag/ingest.py`.
 
 ```bash
 python3 -m venv .venv

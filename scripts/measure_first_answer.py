@@ -37,7 +37,7 @@ def _pythonpath() -> str:
 def _retrieval_config():
     import yaml
 
-    from ai_doc.rag.retrieval import RetrievalConfig
+    from ai_doc.rag.retrieve import RetrievalConfig
 
     with (ROOT / "configs" / "config.yaml").open(encoding="utf-8") as handle:
         config = yaml.safe_load(handle) or {}
@@ -70,15 +70,15 @@ def _retrieval_config():
 
 def answer_question() -> str:
     """One client-style ask against the sample NDA. Builds the index if needed."""
-    from ai_doc.rag.chunking import apply_hard_section_context_filter
     from ai_doc.rag.citations import (
         INSUFFICIENT_CONTEXT_ANSWER,
         assemble_context,
         context_sufficient_for_query,
     )
-    from ai_doc.rag.generation import generate_answer
-    from ai_doc.rag.retrieval import build_bm25_index, finalize_retrieval, first_stage_retrieval
-    from sample_warm import index_settings, sample_index_for
+    from ai_doc.rag.generate import generate_answer
+    from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for
+    from ai_doc.rag.question import apply_hard_section_context_filter
+    from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
 
     model_name, chunk_size, chunk_overlap, header_split = index_settings()
     bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
@@ -124,10 +124,10 @@ def _child(mode: str) -> int:
     os.environ.pop("USE_STUB_EMBEDDINGS", None)
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     # Import before the clock so cold time is the index load, not interpreter start.
-    import sample_warm
+    import ai_doc.rag.index as sample_index
 
     if mode == "warm":
-        bundle = sample_warm.warm_sample_index()
+        bundle = sample_index.warm_sample_index()
         if bundle is None:
             print("warm start failed", file=sys.stderr)
             return 1

@@ -8,20 +8,22 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from ai_doc.rag.chunking import (  # noqa: E402
+from ai_doc.rag.chunk import (  # noqa: E402
     annotate_chunk_sections,
-    apply_hard_section_context_filter,
-    apply_section_aware_retrieval,
-    chunk_contains_section,
-    chunk_on_section,
     dominant_section_in_chunk,
-    extract_section_text,
-    extract_target_section,
     find_legal_headers,
     find_section_headers,
     limit_chunks_per_page,
     section_at_offset,
     split_documents_by_legal_headers,
+)
+from ai_doc.rag.question import (  # noqa: E402
+    apply_hard_section_context_filter,
+    apply_section_aware_retrieval,
+    chunk_contains_section,
+    chunk_on_section,
+    extract_section_text,
+    extract_target_section,
     trim_document_to_section,
 )
 

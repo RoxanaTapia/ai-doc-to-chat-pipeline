@@ -1,4 +1,4 @@
-"""Split PDF pages into chunks. Section-filter names stay importable from here."""
+"""Chunk step: split each page at its section headers, then into overlapping windows."""
 
 from __future__ import annotations
 
@@ -388,24 +388,3 @@ def chunk_pages(
     }
     annotate_chunk_sections(chunks, page_texts)
     return chunks
-
-
-# Re-exported after both modules finish loading so they can import each other.
-from ai_doc.rag.section_filters import (  # noqa: E402
-    _OBLIGATION_HINT_RE,  # noqa: F401
-    DEFINITION_QUERY_RE,  # noqa: F401
-    SECTION_IN_QUERY_RE,  # noqa: F401
-    SECTION_SYMBOL_RE,  # noqa: F401
-    _doc_key,  # noqa: F401
-    _looks_like_section_one_definition,  # noqa: F401
-    _section_matches,  # noqa: F401
-    _text_looks_on_section,  # noqa: F401
-    apply_hard_section_context_filter,  # noqa: F401
-    apply_section_aware_retrieval,  # noqa: F401
-    chunk_contains_section,  # noqa: F401
-    chunk_content_matches_section,  # noqa: F401
-    chunk_on_section,  # noqa: F401
-    extract_section_text,  # noqa: F401
-    extract_target_section,  # noqa: F401
-    trim_document_to_section,  # noqa: F401
-)

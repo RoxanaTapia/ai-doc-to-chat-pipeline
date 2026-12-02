@@ -8,6 +8,7 @@ import os
 
 import streamlit as st
 
+from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_nda_path
 from page_copy import (
     _CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
@@ -16,7 +17,6 @@ from page_copy import (
     sample_preload_error_copy,
     should_preload_sample,
 )
-from sample_warm import SAMPLE_NDA_NAME, sample_nda_path
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())
@@ -51,18 +51,6 @@ def _upload_in_flight(*, uploaded_file, resolved_upload: tuple[bytes, str] | Non
         or uploaded_file is not None
         or bool(st.session_state.get("uploaded_pdf_bytes"))
     )
-
-
-def page_text_counts(page_docs) -> tuple[int, int]:
-    """Return (pages with text, pages with none) from extracted page documents."""
-    text_pages = 0
-    blank_pages = 0
-    for doc in page_docs or []:
-        if (getattr(doc, "page_content", None) or "").strip():
-            text_pages += 1
-        else:
-            blank_pages += 1
-    return text_pages, blank_pages
 
 
 def _set_indexed_doc_stats(
