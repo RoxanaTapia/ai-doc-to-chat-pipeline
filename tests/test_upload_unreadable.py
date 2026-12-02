@@ -14,7 +14,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-from ai_doc.rag.ingestion import extract_pdf  # noqa: E402
+from ai_doc.rag.ingest import extract_pdf  # noqa: E402
 from page_copy import _CLIENT_COPY  # noqa: E402
 
 FRIENDLY = "We couldn't read this PDF. Try another file."

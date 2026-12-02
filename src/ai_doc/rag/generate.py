@@ -1,4 +1,4 @@
-"""Public generate / stream entrypoints for grounded answers."""
+"""Generate step: write the answer from the retrieved pages."""
 
 from __future__ import annotations
 

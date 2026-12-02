@@ -15,7 +15,6 @@ from pathlib import Path
 import streamlit as st
 import yaml
 from dotenv import load_dotenv
-from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
 from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
@@ -25,11 +24,7 @@ from ai_doc.rag import (
     load_generation_config,
     resolve_llm_provider_name,
 )
-from ai_doc.rag.chunking import (
-    apply_hard_section_context_filter,
-    chunk_pages,
-    extract_target_section,
-)
+from ai_doc.rag.chunk import chunk_pages
 from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
@@ -37,10 +32,11 @@ from ai_doc.rag.citations import (
     is_insufficient_answer,
     visitor_refusal_answer,
 )
-from ai_doc.rag.ingestion import extract_pdf
-from ai_doc.rag.retrieval import (
+from ai_doc.rag.index import build_bm25_index, build_faiss_index, sample_index_for
+from ai_doc.rag.ingest import extract_pdf, page_text_counts
+from ai_doc.rag.question import apply_hard_section_context_filter, extract_target_section
+from ai_doc.rag.retrieve import (
     RetrievalConfig,
-    build_bm25_index,
     finalize_retrieval,
     first_stage_retrieval,
 )
@@ -86,7 +82,6 @@ from page_copy import (
     should_show_starter_chips,
     walkthrough_tally,
 )
-from sample_warm import embeddings_for, sample_index_for
 from session_upload import (
     SAMPLE_NDA_NAME,
     _cache_upload,
@@ -106,7 +101,6 @@ from session_upload import (
     enforce_sample_only,
     mark_sample_preload_failed,
     mark_upload_unreadable,
-    page_text_counts,
     paint_status,
     preload_sample_nda,
     render_sample_preload_error,
@@ -314,23 +308,6 @@ try:
 except (FileNotFoundError, OSError, yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
     st.error(f"Configuration error in {CONFIG_PATH}: {exc}")
     st.stop()
-
-
-@st.cache_resource(show_spinner=False)
-def get_embeddings(model_name: str):
-    """Reuse the process-wide embedding model, including one warmed at startup."""
-    return embeddings_for(model_name)
-
-
-@st.cache_resource(show_spinner=False)
-def get_sample_nda_index(
-    model_name: str,
-    chunk_size: int,
-    chunk_overlap: int,
-    header_split: bool,
-) -> dict:
-    """Reuse the walkthrough index warmed at container start, or build it once."""
-    return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
 
 
 @st.cache_resource(show_spinner=False)
@@ -869,7 +846,7 @@ enforce_sample_only(upload_open=upload_open)
 
 if preload_sample_nda():
     try:
-        cached = get_sample_nda_index(
+        cached = sample_index_for(
             EMBEDDING_MODEL,
             CHUNK_SIZE,
             CHUNK_OVERLAP,
@@ -1093,10 +1070,7 @@ if resolved_upload is not None:
                     _reading_message(file_name, _CLIENT_COPY["progress_index"]),
                 )
                 start = time.time()
-                embeddings = get_embeddings(EMBEDDING_MODEL)
-                vector_store = FAISS.from_documents(
-                    documents=st.session_state.chunks, embedding=embeddings
-                )
+                vector_store = build_faiss_index(st.session_state.chunks, EMBEDDING_MODEL)
                 st.session_state.vector_store = vector_store
                 took = time.time() - start
 

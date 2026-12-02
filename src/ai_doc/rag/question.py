@@ -1,4 +1,4 @@
-"""Choose which chunks win when a question names a section."""
+"""Question step: read the question for a named section or a clause to prefer."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import hashlib
 import re
 
 from langchain_core.documents import Document
+
+from ai_doc.rag.chunk import _slugify_title, section_spans_in_chunk
 
 SECTION_IN_QUERY_RE = re.compile(r"section\s+(\d+)", re.IGNORECASE)
 SECTION_SYMBOL_RE = re.compile(r"§\s*(\d+)")
@@ -346,7 +348,3 @@ def prefer_clause_chunks(
         doc.metadata["similarity"] = score
         lifted.append((doc, score))
     return lifted + rest
-
-
-# Loaded after chunking defines the span helpers, so the two modules can import each other.
-from ai_doc.rag.chunking import _slugify_title, section_spans_in_chunk  # noqa: E402

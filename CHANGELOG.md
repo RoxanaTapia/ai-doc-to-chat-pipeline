@@ -4,6 +4,7 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 
 ## [Unreleased]
 
+- Each pipeline step has its own file under `src/ai_doc/rag`, and the README lists those files in that order.
 - The public pilot stays on the sample NDA, warms that index before the first question, and pauses when it has answered enough for the hour or the day.
 - Visitors stay on the sample unless upload is turned on. A signed-in operator can upload either way.
 - Answers come from hosted AI: Claude, OpenAI, or Grok.

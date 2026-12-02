@@ -1,20 +1,18 @@
-"""Hybrid search (FAISS + BM25 + RRF) and cross-encoder reranking."""
+"""Retrieve step: find the best pages with FAISS and BM25, then rerank when it is on."""
 
 from __future__ import annotations
 
 import hashlib
-import re
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from langchain_core.documents import Document
 
-from ai_doc.rag.chunking import apply_section_aware_retrieval, limit_chunks_per_page
+from ai_doc.rag.chunk import limit_chunks_per_page
 from ai_doc.rag.citations import dedupe_similar_chunks
-from ai_doc.rag.section_filters import prefer_clause_chunks
-
-TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
+from ai_doc.rag.index import tokenize_for_bm25
+from ai_doc.rag.question import apply_section_aware_retrieval, prefer_clause_chunks
 
 
 @dataclass(frozen=True)
@@ -33,10 +31,6 @@ class RetrievalConfig:
     max_chunks_per_page: int
     dedupe_similar_chunks: bool
     dedupe_prefix_chars: int
-
-
-def tokenize_for_bm25(text: str) -> list[str]:
-    return TOKEN_RE.findall((text or "").lower())
 
 
 def doc_key(doc: Document) -> tuple:
@@ -66,21 +60,6 @@ def normalize_scores(scores: list[float]) -> list[float]:
     if maximum - minimum <= 1e-12:
         return [1.0 for _ in scores]
     return [(score - minimum) / (maximum - minimum) for score in scores]
-
-
-def build_bm25_index(chunks: list[Document]) -> tuple[object | None, str | None]:
-    """Build a BM25 index for the current chunk set."""
-    if not chunks:
-        return None, "No chunks available for BM25 indexing."
-    try:
-        from rank_bm25 import BM25Okapi
-    except ImportError:
-        return None, (
-            "Hybrid retrieval requires `rank-bm25`. "
-            "Install it with `pip install -r requirements.txt`."
-        )
-    tokenized_corpus = [tokenize_for_bm25(doc.page_content) for doc in chunks]
-    return BM25Okapi(tokenized_corpus), None
 
 
 def semantic_search(

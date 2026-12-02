@@ -72,7 +72,8 @@ sys.modules["streamlit"] = None
 import ai_doc
 import ai_doc.rag
 import ai_doc.api
-import ai_doc.rag.ingestion
+import ai_doc.rag.index
+import ai_doc.rag.ingest
 from ai_doc import app, generate_answer, generate_answer_stream, resolve_llm_provider_name
 assert ai_doc.__version__ == "1.0.0"
 assert callable(generate_answer)

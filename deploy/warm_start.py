@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     args = list(sys.argv[1:] if argv is None else argv)
     root = prepare_import_path()
     os.chdir(root)
-    from sample_warm import warm_sample_index
+    from ai_doc.rag.index import warm_sample_index
 
     started = time.perf_counter()
     bundle = warm_sample_index()

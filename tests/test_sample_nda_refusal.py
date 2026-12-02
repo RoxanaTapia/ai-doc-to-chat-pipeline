@@ -12,7 +12,7 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from ai_doc.rag.chunking import chunk_pages  # noqa: E402
+from ai_doc.rag.chunk import chunk_pages  # noqa: E402
 from ai_doc.rag.citations import (  # noqa: E402
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
@@ -22,9 +22,9 @@ from ai_doc.rag.citations import (  # noqa: E402
     visitor_refusal_answer,
 )
 from ai_doc.rag.config import load_rag_prompt  # noqa: E402
-from ai_doc.rag.ingestion import extract_pdf  # noqa: E402
-from ai_doc.rag.retrieval import build_bm25_index, tokenize_for_bm25  # noqa: E402
-from ai_doc.rag.section_filters import prefer_clause_chunks  # noqa: E402
+from ai_doc.rag.index import build_bm25_index, tokenize_for_bm25  # noqa: E402
+from ai_doc.rag.ingest import extract_pdf  # noqa: E402
+from ai_doc.rag.question import prefer_clause_chunks  # noqa: E402
 
 PENALTY_QUESTION = "What is the penalty fee if Beta Labs breaks this agreement?"
 TERM_QUESTION = "How long does this agreement last?"

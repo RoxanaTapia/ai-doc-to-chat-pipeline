@@ -16,6 +16,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
 from langchain_core.documents import Document  # noqa: E402
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
+from ai_doc.rag.ingest import page_text_counts  # noqa: E402
 from generation_errors import anthropic_user_reason  # noqa: E402
 from page_copy import (  # noqa: E402
     _CLIENT_COPY,
@@ -34,7 +35,6 @@ from page_copy import (  # noqa: E402
     should_show_starter_chips,
 )
 from page_preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
-from session_upload import page_text_counts  # noqa: E402
 from sources_panel import (  # noqa: E402
     _format_elapsed_ms,
     _response_timing_caption,
