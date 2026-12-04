@@ -1,0 +1,315 @@
+"""Pin first_stage_retrieval and finalize_retrieval behaviour with fakes.
+
+These tests lock today's pages, score order, and mode strings so a cleanup
+refactor cannot change retrieval outcomes by accident.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from langchain_core.documents import Document
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = PROJECT_ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from ai_doc.rag.retrieve import (  # noqa: E402
+    RetrievalConfig,
+    finalize_retrieval,
+    first_stage_retrieval,
+)
+
+
+def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Document:
+    metadata: dict = {"page": page, "start_index": start_index}
+    if section is not None:
+        metadata["section"] = section
+    return Document(page_content=text, metadata=metadata)
+
+
+def _config(**overrides: object) -> RetrievalConfig:
+    base = dict(
+        top_k=3,
+        fetch_k=10,
+        early_page_max=5,
+        bm25_fetch_k=10,
+        rrf_k=60,
+        dense_weight=1.0,
+        bm25_weight=1.0,
+        reranker_top_n=5,
+        section_aware_enabled=False,
+        section_aware_boost=1.5,
+        section_aware_min_chunks=2,
+        max_chunks_per_page=0,
+        dedupe_similar_chunks=False,
+        dedupe_prefix_chars=180,
+    )
+    base.update(overrides)
+    return RetrievalConfig(**base)  # type: ignore[arg-type]
+
+
+class FakeVectorStore:
+    """Returns a fixed dense ranking for every query."""
+
+    def __init__(self, ranked: list[tuple[Document, float]]) -> None:
+        self._ranked = list(ranked)
+        self.search_calls = 0
+
+    def similarity_search_with_score(self, query: str, k: int):
+        self.search_calls += 1
+        return self._ranked[:k]
+
+
+class FakeBM25:
+    """Returns a fixed score vector aligned with the chunk list."""
+
+    def __init__(self, scores: list[float]) -> None:
+        self._scores = list(scores)
+
+    def get_scores(self, tokens: list[str]) -> list[float]:
+        return list(self._scores)
+
+
+def _contents(ranked: list[tuple[Document, float]]) -> list[str]:
+    return [doc.page_content for doc, _score in ranked]
+
+
+def _scores(ranked: list[tuple[Document, float]]) -> list[float]:
+    return [score for _doc, score in ranked]
+
+
+def test_first_stage_falls_back_when_bm25_index_missing() -> None:
+    early = _doc("early page hit", page=2, start_index=1)
+    late = _doc("late page hit", page=9, start_index=2)
+    store = FakeVectorStore([(early, 0.2), (late, 0.1)])
+    config = _config(top_k=2, fetch_k=2)
+
+    ranked, mode, warning, diag = first_stage_retrieval(
+        "term length",
+        strategy="hybrid",
+        vector_store=store,
+        chunks=[early, late],
+        bm25_index=None,
+        bm25_warning="BM25 missing",
+        config=config,
+        candidate_limit=2,
+    )
+
+    assert mode == "semantic_early_page_bm25_unavailable"
+    assert warning == "BM25 missing"
+    assert _contents(ranked) == ["early page hit"]
+    assert _scores(ranked) == [1.0 / (1.0 + 0.2)]
+    assert diag["sparse_candidates"] == 0
+    assert diag["used_global_fallback"] is False
+    assert store.search_calls >= 1
+
+
+def test_first_stage_falls_back_on_empty_query_tokens() -> None:
+    early = _doc("early page hit", page=1, start_index=1)
+    late = _doc("late page hit", page=8, start_index=2)
+    store = FakeVectorStore([(early, 0.4), (late, 0.3)])
+    bm25 = FakeBM25([9.0, 1.0])
+    config = _config(top_k=2, fetch_k=2)
+
+    ranked, mode, warning, diag = first_stage_retrieval(
+        "!!!",
+        strategy="hybrid",
+        vector_store=store,
+        chunks=[early, late],
+        bm25_index=bm25,
+        bm25_warning=None,
+        config=config,
+        candidate_limit=2,
+    )
+
+    assert mode == "semantic_early_page_empty_query_tokens"
+    assert warning is None
+    assert _contents(ranked) == ["early page hit"]
+    assert diag["sparse_candidates"] == 0
+    assert diag["fused_candidates"] == 1
+
+
+def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
+    late_a = _doc("late A", page=12, start_index=1)
+    late_b = _doc("late B", page=15, start_index=2)
+    store = FakeVectorStore([(late_a, 0.5), (late_b, 0.6)])
+    config = _config(top_k=2, fetch_k=2, early_page_max=5)
+
+    ranked, mode, warning, diag = first_stage_retrieval(
+        "governing law",
+        strategy="semantic",
+        vector_store=store,
+        chunks=[late_a, late_b],
+        bm25_index=None,
+        bm25_warning=None,
+        config=config,
+        candidate_limit=2,
+    )
+
+    assert mode == "semantic_global_fallback"
+    assert warning is None
+    assert _contents(ranked) == ["late A", "late B"]
+    assert _scores(ranked) == [1.0 / (1.0 + 0.5), 1.0 / (1.0 + 0.6)]
+    assert diag["early_page_candidates"] == 0
+    assert diag["used_global_fallback"] is True
+
+
+def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
+    dense_only = _doc("dense preferred", page=2, start_index=1)
+    both = _doc("both channels", page=3, start_index=2)
+    sparse_only = _doc("sparse preferred", page=4, start_index=3)
+    store = FakeVectorStore([(dense_only, 0.1), (both, 0.2)])
+    # Sparse ranks: sparse_only, both, dense_only
+    bm25 = FakeBM25([1.0, 5.0, 9.0])
+    config = _config(top_k=3, fetch_k=2, bm25_fetch_k=3)
+
+    ranked, mode, warning, diag = first_stage_retrieval(
+        "both channels",
+        strategy="hybrid",
+        vector_store=store,
+        chunks=[dense_only, both, sparse_only],
+        bm25_index=bm25,
+        bm25_warning=None,
+        config=config,
+        candidate_limit=3,
+    )
+
+    assert mode == "hybrid_rrf"
+    assert warning is None
+    assert set(_contents(ranked)) == {"dense preferred", "both channels", "sparse preferred"}
+    assert _scores(ranked) == sorted(_scores(ranked), reverse=True)
+    assert diag["dense_candidates"] == 2
+    assert diag["sparse_candidates"] == 3
+    assert diag["used_global_fallback"] is False
+
+
+def test_finalize_reranker_error_keeps_first_stage_order() -> None:
+    a = _doc("alpha chunk", page=1, start_index=1)
+    b = _doc("beta chunk", page=2, start_index=2)
+    pool = [(a, 0.9), (b, 0.8)]
+    config = _config(top_k=2, reranker_top_n=2)
+
+    def boom(_pairs):
+        raise RuntimeError("cross-encoder down")
+
+    ranked, mode, warning = finalize_retrieval(
+        "alpha?",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=True,
+        rerank_predict=boom,
+        config=config,
+    )
+
+    assert mode == "hybrid_rrf_reranked"
+    assert warning is not None
+    assert "Reranker unavailable" in warning
+    assert _contents(ranked) == ["alpha chunk", "beta chunk"]
+    assert _scores(ranked) == [0.9, 0.8]
+
+
+def test_finalize_section_aware_on_boosts_matching_chunks() -> None:
+    match_a = _doc("1. Definitions text", page=1, start_index=1, section="1")
+    match_b = _doc("1. More definitions", page=1, start_index=2, section="1")
+    other = _doc("7. Governing law text", page=7, start_index=3, section="7")
+    pool = [(other, 0.95), (match_a, 0.5), (match_b, 0.4)]
+    config = _config(
+        top_k=2,
+        section_aware_enabled=True,
+        section_aware_boost=2.0,
+        section_aware_min_chunks=2,
+    )
+
+    ranked, mode, warning = finalize_retrieval(
+        "What does Section 1 say?",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=False,
+        rerank_predict=None,
+        config=config,
+    )
+
+    assert _contents(ranked) == ["1. Definitions text", "1. More definitions"]
+    assert _scores(ranked) == [1.0, 0.8]
+    assert warning is None
+    # Mode only gains the section_aware tag when the helper warns.
+    assert mode == "hybrid_rrf"
+
+
+def test_finalize_section_aware_off_keeps_input_order() -> None:
+    first = _doc("first", page=1, start_index=1)
+    second = _doc("second", page=2, start_index=2)
+    pool = [(first, 0.7), (second, 0.6)]
+    config = _config(top_k=2, section_aware_enabled=False)
+
+    ranked, mode, warning = finalize_retrieval(
+        "What does Section 1 say?",
+        candidate_pool=pool,
+        mode="semantic_early_page",
+        enable_reranker=False,
+        rerank_predict=None,
+        config=config,
+    )
+
+    assert mode == "semantic_early_page"
+    assert warning is None
+    assert _contents(ranked) == ["first", "second"]
+
+
+def test_finalize_page_cap_limits_chunks_from_one_page() -> None:
+    # finalize truncates to top_k before the page cap when section-aware is off,
+    # so page diversity has to already sit inside that window.
+    p1a = _doc("page1 a", page=1, start_index=1)
+    p1b = _doc("page1 b", page=1, start_index=2)
+    p2 = _doc("page2 a", page=2, start_index=3)
+    p3 = _doc("page3 a", page=3, start_index=4)
+    pool = [(p1a, 0.9), (p1b, 0.8), (p2, 0.7), (p3, 0.6)]
+    config = _config(top_k=3, max_chunks_per_page=1, section_aware_enabled=False)
+
+    ranked, mode, warning = finalize_retrieval(
+        "page cap",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=False,
+        rerank_predict=None,
+        config=config,
+    )
+
+    assert mode == "hybrid_rrf"
+    assert warning is None
+    assert _contents(ranked) == ["page1 a", "page2 a"]
+    assert [doc.metadata["page"] for doc, _ in ranked] == [1, 2]
+
+
+def test_finalize_dedupe_drops_near_duplicate_and_tags_mode() -> None:
+    keep = _doc("Confidential Information means secret business data.", page=1, start_index=1)
+    dup = _doc("Confidential Information means secret business data!", page=1, start_index=2)
+    other = _doc("Governing law is California.", page=2, start_index=3)
+    pool = [(keep, 0.9), (dup, 0.85), (other, 0.7)]
+    config = _config(
+        top_k=3,
+        dedupe_similar_chunks=True,
+        dedupe_prefix_chars=40,
+        section_aware_enabled=False,
+        max_chunks_per_page=0,
+    )
+
+    ranked, mode, warning = finalize_retrieval(
+        "definition",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=False,
+        rerank_predict=None,
+        config=config,
+    )
+
+    assert mode == "hybrid_rrf_deduped"
+    assert warning is None
+    assert _contents(ranked) == [
+        "Confidential Information means secret business data.",
+        "Governing law is California.",
+    ]
+    assert _scores(ranked) == [0.9, 0.7]
