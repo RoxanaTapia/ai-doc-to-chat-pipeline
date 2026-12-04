@@ -32,14 +32,11 @@ from ai_doc.rag.citations import (
     is_insufficient_answer,
     visitor_refusal_answer,
 )
+from ai_doc.rag.config import load_retrieval_settings, load_yaml_config
 from ai_doc.rag.index import build_bm25_index, build_faiss_index, sample_index_for
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
 from ai_doc.rag.question import apply_hard_section_context_filter, extract_target_section
-from ai_doc.rag.retrieve import (
-    RetrievalConfig,
-    finalize_retrieval,
-    first_stage_retrieval,
-)
+from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
 from api_client import api_base_url, chat_via_api
 from ask_queue import (
     finish_question,
@@ -249,60 +246,25 @@ try:
             "Create it with chunking and embeddings settings."
         )
 
-    with CONFIG_PATH.open(encoding="utf-8") as f:
-        config = yaml.safe_load(f) or {}
-
+    config = load_yaml_config()
     CHUNK_SIZE = config["chunking"]["chunk_size"]
     CHUNK_OVERLAP = config["chunking"]["chunk_overlap"]
     SPLIT_ON_LEGAL_HEADERS = bool(config["chunking"].get("split_on_legal_headers", True))
     EMBEDDING_MODEL = config["embeddings"]["model_name"]
-    rag_cfg = config.get("rag", {}) or {}
-    retrieval_cfg = rag_cfg.get("retrieval", {}) or {}
-    reranker_cfg = retrieval_cfg.get("reranker", {}) or {}
 
-    TOP_K = int(rag_cfg.get("top_k", 4))
-    FETCH_K = int(rag_cfg.get("fetch_k", 50))
-    EARLY_PAGE_MAX = int(rag_cfg.get("early_page_max", 20))
+    retrieval_settings = load_retrieval_settings()
+    RETRIEVAL_CONFIG = retrieval_settings.config
+    TOP_K = RETRIEVAL_CONFIG.top_k
+    RETRIEVAL_STRATEGY_DEFAULT = retrieval_settings.strategy
+    RERANKER_ENABLED_DEFAULT = retrieval_settings.reranker_enabled
+    RERANKER_MODEL_NAME = retrieval_settings.reranker_model_name
+    RERANKER_TOP_N = RETRIEVAL_CONFIG.reranker_top_n
+    SECTION_HARD_CONTEXT_FILTER = retrieval_settings.hard_context_filter
+    SECTION_CONTEXT_MIN_CHUNKS = retrieval_settings.context_min_chunks
+    DEDUPE_SIMILAR_CHUNKS = RETRIEVAL_CONFIG.dedupe_similar_chunks
+    CONTEXT_SUFFICIENCY_GUARD = retrieval_settings.context_sufficiency_guard
 
-    RETRIEVAL_STRATEGY_DEFAULT = str(retrieval_cfg.get("strategy", "semantic")).strip().lower()
-    BM25_FETCH_K = int(retrieval_cfg.get("bm25_fetch_k", FETCH_K))
-    RRF_K = int(retrieval_cfg.get("rrf_k", 60))
-    DENSE_WEIGHT = float(retrieval_cfg.get("dense_weight", 1.0))
-    BM25_WEIGHT = float(retrieval_cfg.get("bm25_weight", 1.0))
-
-    RERANKER_ENABLED_DEFAULT = bool(reranker_cfg.get("enabled", False))
-    RERANKER_MODEL_NAME = str(reranker_cfg.get("model_name", "BAAI/bge-reranker-base"))
-    RERANKER_TOP_N = int(reranker_cfg.get("top_n", 50))
-
-    section_cfg = retrieval_cfg.get("section_aware", {}) or {}
-    SECTION_AWARE_ENABLED = bool(section_cfg.get("enabled", True))
-    SECTION_AWARE_BOOST = float(section_cfg.get("boost", 1.5))
-    SECTION_AWARE_MIN_CHUNKS = int(section_cfg.get("min_chunks", 2))
-    SECTION_HARD_CONTEXT_FILTER = bool(section_cfg.get("hard_context_filter", True))
-    SECTION_CONTEXT_MIN_CHUNKS = int(section_cfg.get("context_min_chunks", 2))
-    MAX_CHUNKS_PER_PAGE = int(retrieval_cfg.get("max_chunks_per_page", 2))
-    DEDUPE_SIMILAR_CHUNKS = bool(retrieval_cfg.get("dedupe_similar_chunks", True))
-    DEDUPE_PREFIX_CHARS = int(retrieval_cfg.get("dedupe_prefix_chars", 180))
-    CONTEXT_SUFFICIENCY_GUARD = bool(retrieval_cfg.get("context_sufficiency_guard", True))
-
-    RETRIEVAL_CONFIG = RetrievalConfig(
-        top_k=TOP_K,
-        fetch_k=FETCH_K,
-        early_page_max=EARLY_PAGE_MAX,
-        bm25_fetch_k=BM25_FETCH_K,
-        rrf_k=RRF_K,
-        dense_weight=DENSE_WEIGHT,
-        bm25_weight=BM25_WEIGHT,
-        reranker_top_n=RERANKER_TOP_N,
-        section_aware_enabled=SECTION_AWARE_ENABLED,
-        section_aware_boost=SECTION_AWARE_BOOST,
-        section_aware_min_chunks=SECTION_AWARE_MIN_CHUNKS,
-        max_chunks_per_page=MAX_CHUNKS_PER_PAGE,
-        dedupe_similar_chunks=DEDUPE_SIMILAR_CHUNKS,
-        dedupe_prefix_chars=DEDUPE_PREFIX_CHARS,
-    )
-
-    ui_cfg = rag_cfg.get("ui", {}) or {}
+    ui_cfg = (config.get("rag", {}) or {}).get("ui", {}) or {}
     SOURCES_DISPLAY_MAX = int(ui_cfg.get("sources_display_max", 3))
     SOURCE_PREVIEW_CHARS = int(ui_cfg.get("source_preview_chars", 280))
 except (FileNotFoundError, OSError, yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
@@ -379,44 +341,48 @@ def _ensure_bm25_index() -> tuple[object | None, str | None]:
     return index, warning
 
 
+def elapsed_ms(started: float) -> float:
+    """Milliseconds since a perf_counter start time."""
+    return (time.perf_counter() - started) * 1000.0
+
+
 def _rerank_predict(pairs):
     return _get_cross_encoder(RERANKER_MODEL_NAME).predict(pairs)
 
 
-def _run_first_stage_retrieval(
+def run_first_stage_retrieval(
     query: str,
     *,
+    strategy: str,
+    vector_store,
+    chunks: list[Document],
+    bm25_index,
+    bm25_warning: str | None,
     candidate_limit: int,
-) -> tuple[list[tuple[Document, float]], str, str | None, dict[str, int]]:
-    bm25_index, bm25_warning = _ensure_bm25_index()
-    results, mode, warning, diag = first_stage_retrieval(
+):
+    """First-stage hybrid or semantic candidates for one ask."""
+    return first_stage_retrieval(
         query,
-        strategy=st.session_state.retrieval_strategy,
-        vector_store=st.session_state.vector_store,
-        chunks=st.session_state.chunks or [],
+        strategy=strategy,
+        vector_store=vector_store,
+        chunks=chunks,
         bm25_index=bm25_index,
         bm25_warning=bm25_warning,
         config=RETRIEVAL_CONFIG,
         candidate_limit=candidate_limit,
     )
-    if diag.get("used_global_fallback") and st.session_state.developer_mode:
-        st.caption(
-            f"No matches found in pages <= {EARLY_PAGE_MAX}. Showing best matches from all pages."
-        )
-    return results, mode, warning, diag
 
 
-def _finalize_retrieval_candidates(
+def finalize_retrieval_candidates(
     query: str,
     *,
     candidate_pool: list[tuple[Document, float]],
     mode: str,
 ) -> tuple[list[tuple[Document, float]], str, str | None, float]:
-    rerank_elapsed_ms = 0.0
+    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
     rerank_predict = _rerank_predict if st.session_state.enable_reranker else None
-    if rerank_predict is not None:
-        rerank_start = time.perf_counter()
-    pool, mode, warning = finalize_retrieval(
+    rerank_start = time.perf_counter() if rerank_predict is not None else None
+    result = finalize_retrieval(
         query,
         candidate_pool=candidate_pool,
         mode=mode,
@@ -424,9 +390,8 @@ def _finalize_retrieval_candidates(
         rerank_predict=rerank_predict,
         config=RETRIEVAL_CONFIG,
     )
-    if rerank_predict is not None:
-        rerank_elapsed_ms = (time.perf_counter() - rerank_start) * 1000.0
-    return pool, mode, warning, rerank_elapsed_ms
+    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
+    return result.ranked, result.mode, result.warning, rerank_ms
 
 
 def _active_provider_for_errors() -> str:
@@ -1321,25 +1286,26 @@ if query and query.strip() and chat_ready:
                     else:
 
                         def _retrieve_only():
-                            return first_stage_retrieval(
+                            return run_first_stage_retrieval(
                                 query,
                                 strategy=strategy,
                                 vector_store=vector_store,
                                 chunks=chunks,
                                 bm25_index=bm25_index,
                                 bm25_warning=bm25_warning,
-                                config=RETRIEVAL_CONFIG,
                                 candidate_limit=candidate_limit,
                             )
 
-                        candidate_pool, mode, first_stage_warning, retrieval_diag = (
-                            run_with_timeout(
-                                _retrieve_only,
-                                remaining_timeout(total_start, timeout_seconds),
-                            )
+                        first_stage = run_with_timeout(
+                            _retrieve_only,
+                            remaining_timeout(total_start, timeout_seconds),
                         )
+                        candidate_pool = first_stage.ranked
+                        mode = first_stage.mode
+                        first_stage_warning = first_stage.warning
+                        retrieval_diag = dict(first_stage.diag)
                         raw_results, final_mode, reranker_warning, rerank_elapsed_ms = (
-                            _finalize_retrieval_candidates(
+                            finalize_retrieval_candidates(
                                 query,
                                 candidate_pool=candidate_pool,
                                 mode=mode,
@@ -1347,7 +1313,7 @@ if query and query.strip() and chat_ready:
                         )
                         st.session_state.last_retrieval_mode = final_mode
                         retrieval_warning = reranker_warning or first_stage_warning
-                        retrieval_elapsed_ms = (time.perf_counter() - retrieval_start) * 1000.0
+                        retrieval_elapsed_ms = elapsed_ms(retrieval_start)
 
                         for doc, score in raw_results:
                             doc.metadata["similarity"] = score
@@ -1480,9 +1446,7 @@ if query and query.strip() and chat_ready:
                                 generation_error = e
                                 invalidate_answer(ask_key)
                                 st.session_state.last_answer = None
-                            generation_elapsed_ms = (
-                                time.perf_counter() - generation_start
-                            ) * 1000.0
+                            generation_elapsed_ms = elapsed_ms(generation_start)
                             if generation_error is not None:
                                 log_ask_stage(
                                     "error",
@@ -1492,7 +1456,7 @@ if query and query.strip() and chat_ready:
                                 )
                 except AskTimeoutError as e:
                     retrieval_error = e
-                    retrieval_elapsed_ms = (time.perf_counter() - retrieval_start) * 1000.0
+                    retrieval_elapsed_ms = elapsed_ms(retrieval_start)
                     log_ask_stage(
                         "error",
                         question=query,
@@ -1516,7 +1480,7 @@ if query and query.strip() and chat_ready:
                     RuntimeError,
                 ) as e:
                     retrieval_error = e
-                    retrieval_elapsed_ms = (time.perf_counter() - retrieval_start) * 1000.0
+                    retrieval_elapsed_ms = elapsed_ms(retrieval_start)
                     log_ask_stage(
                         "error",
                         question=query,
@@ -1543,7 +1507,7 @@ if query and query.strip() and chat_ready:
                     typing_slot.empty()
                     timer_placeholder.empty()
 
-            total_elapsed_ms = (time.perf_counter() - total_start) * 1000.0
+            total_elapsed_ms = elapsed_ms(total_start)
 
             if retrieval_warning and st.session_state.developer_mode:
                 st.caption(retrieval_warning)

@@ -4,33 +4,64 @@ from __future__ import annotations
 
 import hashlib
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 
 from langchain_core.documents import Document
 
 from ai_doc.rag.chunk import limit_chunks_per_page
 from ai_doc.rag.citations import dedupe_similar_chunks
+from ai_doc.rag.config import RetrievalConfig
 from ai_doc.rag.index import tokenize_for_bm25
 from ai_doc.rag.question import apply_section_aware_retrieval, prefer_clause_chunks
 
+__all__ = [
+    "FinalizeResult",
+    "FirstStageResult",
+    "RetrievalConfig",
+    "apply_reranker",
+    "dense_candidates",
+    "distance_to_ui_similarity",
+    "doc_key",
+    "finalize_retrieval",
+    "first_stage_retrieval",
+    "fuse_rrf",
+    "hybrid_rrf_search",
+    "normalize_scores",
+    "select_early_or_global",
+    "semantic_search",
+    "sparse_candidates",
+]
+
 
 @dataclass(frozen=True)
-class RetrievalConfig:
-    top_k: int
-    fetch_k: int
-    early_page_max: int
-    bm25_fetch_k: int
-    rrf_k: int
-    dense_weight: float
-    bm25_weight: float
-    reranker_top_n: int
-    section_aware_enabled: bool
-    section_aware_boost: float
-    section_aware_min_chunks: int
-    max_chunks_per_page: int
-    dedupe_similar_chunks: bool
-    dedupe_prefix_chars: int
+class FirstStageResult:
+    """Dense or hybrid candidates before rerank and section routing."""
+
+    ranked: list[tuple[Document, float]]
+    mode: str
+    warning: str | None
+    diag: Mapping[str, int]
+
+    def __iter__(self) -> Iterator[object]:
+        yield self.ranked
+        yield self.mode
+        yield self.warning
+        yield self.diag
+
+
+@dataclass(frozen=True)
+class FinalizeResult:
+    """Top-k pages after rerank, section boost, page cap, and dedupe."""
+
+    ranked: list[tuple[Document, float]]
+    mode: str
+    warning: str | None
+
+    def __iter__(self) -> Iterator[object]:
+        yield self.ranked
+        yield self.mode
+        yield self.warning
 
 
 def doc_key(doc: Document) -> tuple:
@@ -62,38 +93,145 @@ def normalize_scores(scores: list[float]) -> list[float]:
     return [(score - minimum) / (maximum - minimum) for score in scores]
 
 
+def dense_candidates(
+    query: str,
+    *,
+    vector_store,
+    fetch_k: int,
+) -> list[tuple[Document, float]]:
+    """Ask the vector store for the top dense hits."""
+    return vector_store.similarity_search_with_score(query, k=fetch_k)
+
+
+def select_early_or_global(
+    dense_results: list[tuple[Document, float]],
+    *,
+    config: RetrievalConfig,
+    limit: int,
+) -> tuple[list[tuple[Document, float]], str, dict[str, int]]:
+    """Prefer early pages; fall back to the full dense list when none qualify.
+
+    Story: early pages are usually the contract body. When none match, keep the
+    global ranking so the ask still has something to cite.
+    Steps: filter by early_page_max, then take limit, then convert distance to
+    a UI similarity score.
+    Downstream: hybrid fallbacks reuse this so dense is searched once.
+    """
+    early_page_results: list[tuple[Document, float]] = []
+    for doc, score in dense_results:
+        page = doc.metadata.get("page")
+        if isinstance(page, int) and page <= config.early_page_max:
+            early_page_results.append((doc, score))
+
+    if early_page_results:
+        selected = early_page_results[:limit]
+        mode = "semantic_early_page"
+    else:
+        selected = dense_results[:limit]
+        mode = "semantic_global_fallback"
+
+    ranked = [(doc, distance_to_ui_similarity(float(distance))) for doc, distance in selected]
+    diag = {
+        "dense_candidates": len(dense_results),
+        "early_page_candidates": len(early_page_results),
+        "selected_before_rerank": len(selected),
+        "used_global_fallback": mode == "semantic_global_fallback",
+    }
+    return ranked, mode, diag
+
+
 def semantic_search(
     query: str,
     *,
     vector_store,
     config: RetrievalConfig,
     limit: int | None = None,
-) -> tuple[list[tuple[Document, float]], str, dict[str, int]]:
+) -> FirstStageResult:
     """Dense retrieval with early-page preference."""
     effective_limit = max(1, int(limit or config.top_k))
-    candidate_results = vector_store.similarity_search_with_score(query, k=config.fetch_k)
+    # Step 1: one dense pass, then early-or-global selection.
+    dense_results = dense_candidates(query, vector_store=vector_store, fetch_k=config.fetch_k)
+    ranked, mode, diag = select_early_or_global(dense_results, config=config, limit=effective_limit)
+    return FirstStageResult(ranked=ranked, mode=mode, warning=None, diag=diag)
 
-    early_page_results = []
-    for doc, score in candidate_results:
-        page = doc.metadata.get("page")
-        if isinstance(page, int) and page <= config.early_page_max:
-            early_page_results.append((doc, score))
 
-    if early_page_results:
-        selected = early_page_results[:effective_limit]
-        mode = "semantic_early_page"
-    else:
-        selected = candidate_results[:effective_limit]
-        mode = "semantic_global_fallback"
+def sparse_candidates(
+    query_tokens: list[str],
+    *,
+    chunks: list[Document],
+    bm25_index,
+    fetch_k: int,
+) -> list[Document]:
+    """Rank chunks by BM25 and return the top sparse hits."""
+    bm25_scores = bm25_index.get_scores(query_tokens)
+    top_sparse_indices = [
+        idx
+        for idx, _score in sorted(
+            enumerate(bm25_scores),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:fetch_k]
+    ]
+    return [chunks[idx] for idx in top_sparse_indices]
 
-    return (
-        [(doc, distance_to_ui_similarity(float(distance))) for doc, distance in selected],
-        mode,
-        {
-            "dense_candidates": len(candidate_results),
-            "early_page_candidates": len(early_page_results),
-            "selected_before_rerank": len(selected),
-            "used_global_fallback": mode == "semantic_global_fallback",
+
+def fuse_rrf(
+    dense_results: list[tuple[Document, float]],
+    sparse_docs: list[Document],
+    *,
+    config: RetrievalConfig,
+    limit: int,
+) -> tuple[list[tuple[Document, float]], dict[str, int]]:
+    """Fuse dense and sparse ranks with Reciprocal Rank Fusion."""
+    fused_scores: dict[tuple, float] = defaultdict(float)
+    doc_map: dict[tuple, Document] = {}
+
+    for rank, (doc, _distance) in enumerate(dense_results, start=1):
+        key = doc_key(doc)
+        doc_map[key] = doc
+        fused_scores[key] += config.dense_weight / (config.rrf_k + rank)
+
+    for rank, doc in enumerate(sparse_docs, start=1):
+        key = doc_key(doc)
+        doc_map[key] = doc
+        fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
+
+    ranked_keys = sorted(fused_scores, key=fused_scores.get, reverse=True)
+    top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:limit]]
+    normalized_scores = normalize_scores([score for _doc, score in top_candidates])
+    normalized_candidates = [
+        (doc, normalized_score)
+        for (doc, _original_score), normalized_score in zip(top_candidates, normalized_scores)
+    ]
+    diag = {
+        "dense_candidates": len(dense_results),
+        "sparse_candidates": len(sparse_docs),
+        "fused_candidates": len(ranked_keys),
+        "selected_before_rerank": len(top_candidates),
+        "used_global_fallback": False,
+    }
+    return normalized_candidates[:limit], diag
+
+
+def _semantic_fallback_from_dense(
+    dense_results: list[tuple[Document, float]],
+    *,
+    config: RetrievalConfig,
+    limit: int,
+    mode_suffix: str,
+) -> FirstStageResult:
+    """Reuse one dense pass when hybrid cannot run BM25."""
+    ranked, semantic_mode, semantic_diag = select_early_or_global(
+        dense_results, config=config, limit=limit
+    )
+    return FirstStageResult(
+        ranked=ranked,
+        mode=f"{semantic_mode}_{mode_suffix}",
+        warning=None,
+        diag={
+            **semantic_diag,
+            "sparse_candidates": 0,
+            "fused_candidates": len(ranked),
         },
     )
 
@@ -106,85 +244,49 @@ def hybrid_rrf_search(
     bm25_index,
     config: RetrievalConfig,
     limit: int | None = None,
-) -> tuple[list[tuple[Document, float]], str, str | None, dict[str, int]]:
-    """Hybrid retrieval using dense + BM25 with Reciprocal Rank Fusion."""
+) -> FirstStageResult:
+    """Hybrid retrieval using dense + BM25 with Reciprocal Rank Fusion.
+
+    Story: one dense pass always runs. BM25 joins when the index and query
+    tokens are usable; otherwise the same dense hits drive the semantic fallback.
+    Steps: dense candidates, sparse candidates or fallback, then RRF fuse.
+    Downstream: first_stage_retrieval may lift a preferred clause next.
+    """
     effective_limit = max(1, int(limit or config.top_k))
-    dense_results = vector_store.similarity_search_with_score(query, k=config.fetch_k)
+    # Step 1: dense once. Fallbacks reuse these hits instead of searching again.
+    dense_results = dense_candidates(query, vector_store=vector_store, fetch_k=config.fetch_k)
 
     if bm25_index is None:
-        semantic_results, semantic_mode, semantic_diag = semantic_search(
-            query, vector_store=vector_store, config=config, limit=effective_limit
-        )
-        return (
-            semantic_results,
-            f"{semantic_mode}_bm25_unavailable",
-            None,
-            {
-                **semantic_diag,
-                "sparse_candidates": 0,
-                "fused_candidates": len(semantic_results),
-            },
+        return _semantic_fallback_from_dense(
+            dense_results,
+            config=config,
+            limit=effective_limit,
+            mode_suffix="bm25_unavailable",
         )
 
     query_tokens = tokenize_for_bm25(query)
     if not query_tokens:
-        semantic_results, semantic_mode, semantic_diag = semantic_search(
-            query, vector_store=vector_store, config=config, limit=effective_limit
-        )
-        return (
-            semantic_results,
-            f"{semantic_mode}_empty_query_tokens",
-            None,
-            {
-                **semantic_diag,
-                "sparse_candidates": 0,
-                "fused_candidates": len(semantic_results),
-            },
+        return _semantic_fallback_from_dense(
+            dense_results,
+            config=config,
+            limit=effective_limit,
+            mode_suffix="empty_query_tokens",
         )
 
-    bm25_scores = bm25_index.get_scores(query_tokens)
-    top_sparse_indices = [
-        idx
-        for idx, _score in sorted(
-            enumerate(bm25_scores),
-            key=lambda item: item[1],
-            reverse=True,
-        )[: config.bm25_fetch_k]
-    ]
-
-    fused_scores: dict[tuple, float] = defaultdict(float)
-    doc_map: dict[tuple, Document] = {}
-
-    for rank, (doc, _distance) in enumerate(dense_results, start=1):
-        key = doc_key(doc)
-        doc_map[key] = doc
-        fused_scores[key] += config.dense_weight / (config.rrf_k + rank)
-
-    for rank, chunk_idx in enumerate(top_sparse_indices, start=1):
-        doc = chunks[chunk_idx]
-        key = doc_key(doc)
-        doc_map[key] = doc
-        fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
-
-    ranked_keys = sorted(fused_scores, key=fused_scores.get, reverse=True)
-    top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:effective_limit]]
-    normalized_scores = normalize_scores([score for _doc, score in top_candidates])
-    normalized_candidates = [
-        (doc, normalized_score)
-        for (doc, _original_score), normalized_score in zip(top_candidates, normalized_scores)
-    ]
-    return (
-        normalized_candidates[:effective_limit],
-        "hybrid_rrf",
-        None,
-        {
-            "dense_candidates": len(dense_results),
-            "sparse_candidates": len(top_sparse_indices),
-            "fused_candidates": len(ranked_keys),
-            "selected_before_rerank": len(top_candidates),
-            "used_global_fallback": False,
-        },
+    # Step 2: sparse ranks, then fuse with dense.
+    sparse_docs = sparse_candidates(
+        query_tokens,
+        chunks=chunks,
+        bm25_index=bm25_index,
+        fetch_k=config.bm25_fetch_k,
     )
+    ranked, diag = fuse_rrf(
+        dense_results,
+        sparse_docs,
+        config=config,
+        limit=effective_limit,
+    )
+    return FirstStageResult(ranked=ranked, mode="hybrid_rrf", warning=None, diag=diag)
 
 
 def first_stage_retrieval(
@@ -197,9 +299,10 @@ def first_stage_retrieval(
     bm25_warning: str | None,
     config: RetrievalConfig,
     candidate_limit: int,
-) -> tuple[list[tuple[Document, float]], str, str | None, dict[str, int]]:
+) -> FirstStageResult:
+    """Run hybrid or semantic retrieval, then prefer a matching clause chunk."""
     if strategy == "hybrid":
-        results, mode, warning, diag = hybrid_rrf_search(
+        result = hybrid_rrf_search(
             query,
             vector_store=vector_store,
             chunks=chunks,
@@ -207,15 +310,23 @@ def first_stage_retrieval(
             config=config,
             limit=candidate_limit,
         )
-        warning = warning or bm25_warning
-    else:
-        results, mode, semantic_diag = semantic_search(
-            query, vector_store=vector_store, config=config, limit=candidate_limit
+        warning = result.warning or bm25_warning
+        ranked = prefer_clause_chunks(query, result.ranked, chunks)
+        return FirstStageResult(
+            ranked=ranked,
+            mode=result.mode,
+            warning=warning,
+            diag=result.diag,
         )
-        warning = None
-        diag = semantic_diag
-    results = prefer_clause_chunks(query, results, chunks)
-    return results, mode, warning, diag
+
+    result = semantic_search(query, vector_store=vector_store, config=config, limit=candidate_limit)
+    ranked = prefer_clause_chunks(query, result.ranked, chunks)
+    return FirstStageResult(
+        ranked=ranked,
+        mode=result.mode,
+        warning=None,
+        diag=result.diag,
+    )
 
 
 def apply_reranker(
@@ -271,11 +382,19 @@ def finalize_retrieval(
     enable_reranker: bool,
     rerank_predict: Callable | None,
     config: RetrievalConfig,
-) -> tuple[list[tuple[Document, float]], str, str | None]:
-    """Rerank, then apply section routing, page diversity, and dedupe."""
+) -> FinalizeResult:
+    """Rerank, then apply section routing, page diversity, and dedupe.
+
+    Story: first-stage order is a draft. Rerank and section routing reshape it
+    before the model sees context.
+    Steps: optional rerank, section-aware boost or plain truncate, page cap,
+    then near-duplicate drop.
+    Downstream: hard section filter and context assembly use this top-k.
+    """
     pool = candidate_pool
     reranker_warning: str | None = None
 
+    # --- Phase A: optional cross-encoder rerank ---
     if enable_reranker and rerank_predict is not None:
         pool, reranker_warning = apply_reranker(
             query,
@@ -286,6 +405,7 @@ def finalize_retrieval(
         )
         mode = f"{mode}_reranked"
 
+    # --- Phase B: section routing or plain top-k cut ---
     section_warning: str | None = None
     if config.section_aware_enabled:
         pool, section_warning = apply_section_aware_retrieval(
@@ -300,11 +420,13 @@ def finalize_retrieval(
     else:
         pool = pool[: config.top_k]
 
+    # --- Phase C: page diversity ---
     if config.max_chunks_per_page > 0:
         pool = limit_chunks_per_page(
             pool, top_k=config.top_k, max_per_page=config.max_chunks_per_page
         )
 
+    # --- Phase D: near-duplicate drop ---
     if config.dedupe_similar_chunks:
         pool = dedupe_similar_chunks(
             pool,
@@ -316,4 +438,8 @@ def finalize_retrieval(
     combined_warning = (
         " · ".join(part for part in (reranker_warning, section_warning) if part) or None
     )
-    return pool[: config.top_k], mode, combined_warning
+    return FinalizeResult(
+        ranked=pool[: config.top_k],
+        mode=mode,
+        warning=combined_warning,
+    )

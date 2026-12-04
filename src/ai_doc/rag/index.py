@@ -13,7 +13,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 
 from ai_doc.rag.chunk import chunk_pages
-from ai_doc.rag.config import APP_ROOT, CONFIG_PATH
+from ai_doc.rag.config import APP_ROOT
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
 
 logger = logging.getLogger(__name__)
@@ -72,8 +72,9 @@ def _index_key(
 
 def index_settings() -> tuple[str, int, int, bool]:
     """Chunking and embedding settings the demo uses for the sample NDA."""
-    with CONFIG_PATH.open(encoding="utf-8") as handle:
-        config = yaml.safe_load(handle) or {}
+    from ai_doc.rag.config import load_yaml_config
+
+    config = load_yaml_config()
     chunking = config["chunking"]
     return (
         str(config["embeddings"]["model_name"]),
