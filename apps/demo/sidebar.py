@@ -208,3 +208,20 @@ def render_client_footer(*, show_sidebar: bool) -> None:
     _render_client_footer(
         generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
     )
+
+
+def run_setup(*, settings: DemoSettings) -> bool:
+    """Phase A: session keys, presentation locks, and the developer sidebar."""
+    from session_upload import _init_session_state, _on_new_browser_session
+    from settings import env_bool, presentation_mode
+
+    _init_session_state(
+        developer_mode=presentation_mode() == "developer",
+        dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
+        retrieval_strategy_default=settings.retrieval_strategy_default,
+        reranker_enabled_default=settings.reranker_enabled_default,
+    )
+    _on_new_browser_session()
+    apply_presentation_mode_lock()
+    apply_client_ask_guards()
+    return render_sidebar(settings=settings)

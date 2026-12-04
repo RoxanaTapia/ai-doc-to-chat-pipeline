@@ -56,6 +56,11 @@ GOVERNING_LAW_QUOTE = (
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
+def _demo_text(*names: str) -> str:
+    """Source of the named demo modules, joined in paint order."""
+    return "\n".join((DEMO_DIR / name).read_text(encoding="utf-8") for name in names)
+
+
 def test_hero_is_one_subtitle() -> None:
     assert _CLIENT_COPY["hero_title"] == "Read before you sign"
     assert _CLIENT_COPY["hero_lead"] == (
@@ -568,13 +573,13 @@ def test_page_index_is_one_based() -> None:
 
 
 def test_working_timer_stays_in_developer_mode() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("ask_flow.py")
     assert "Working…" in text
     assert "script_ctx is not None and st.session_state.developer_mode" in text
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("ask_form.py", "ask_flow.py", "answer_cards.py")
     assert "queued_question" in text
     assert "st.write_stream(" not in text
     assert "AskTimeoutError" in text
@@ -592,7 +597,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("ask_flow.py", "answer_cards.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -625,7 +630,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
             assert "\u2014" not in "".join(value)
     panel = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
     assert "\u2014" not in panel
-    app = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    app = _demo_text("document_flow.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -636,7 +641,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     """The three header cells stay siblings; the data note overlays only above 40rem."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("document_flow.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([1.1, 2.2, 1.4])" in text
     assert "_render_privacy_badge(" in text
@@ -661,7 +666,7 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
 
 def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """Streamlit 1.54 paints 'Missing Submit Button' while a form hydrates."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("app.py", "ask_form.py", "ask_flow.py", "answer_cards.py")
     assert "st.form(" not in text
     assert "form_submit_button" not in text
     assert 'key="ask_submit"' in text
@@ -813,9 +818,10 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("app.py", "ask_form.py", "ask_flow.py")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
+    assert "pop(QUEUED_QUESTION" not in text
     assert 'log_ask_stage("interrupted"' in text
     assert 'log_ask_stage("abandoned"' in text
     assert "anthropic_call_start" in text
@@ -826,7 +832,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_ask_button_queues_through_the_same_callback_as_enter() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("ask_form.py")
     assert "def _on_ask_click" in text
     assert "on_click=_on_ask_click if chat_ready else None" in text
     assert "if submitted and _queue_question" not in text
