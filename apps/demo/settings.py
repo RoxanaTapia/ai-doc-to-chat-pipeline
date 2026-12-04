@@ -1,0 +1,101 @@
+"""Demo settings loaded once from configs/config.yaml and the environment."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from ai_doc.rag.config import RetrievalConfig, load_retrieval_settings, load_yaml_config
+
+# apps/demo/settings.py → repo root
+APP_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
+MAX_CHAT_MESSAGES = 40
+GITHUB_REPO_URL = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
+
+
+@dataclass(frozen=True)
+class DemoSettings:
+    """Frozen product knobs the Streamlit page reads once per process."""
+
+    app_root: Path
+    config_path: Path
+    chunk_size: int
+    chunk_overlap: int
+    split_on_legal_headers: bool
+    embedding_model: str
+    retrieval_config: RetrievalConfig
+    retrieval_strategy_default: str
+    reranker_enabled_default: bool
+    reranker_model_name: str
+    section_hard_context_filter: bool
+    section_context_min_chunks: int
+    dedupe_similar_chunks: bool
+    context_sufficiency_guard: bool
+    sources_display_max: int
+    source_preview_chars: int
+    max_chat_messages: int
+    github_url: str
+
+
+def env_bool(name: str, default: bool) -> bool:
+    """Parse a boolean environment variable with a fallback default."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    normalized = raw.strip().lower()
+    if normalized == "":
+        return default
+    return normalized in {"1", "true", "yes", "on"}
+
+
+def presentation_mode() -> str:
+    """Return 'client' or 'developer'. Override with APP_PRESENTATION_MODE."""
+    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
+    if override in {"client", "developer"}:
+        return override
+    return "client"
+
+
+def dev_toggle_allowed() -> bool:
+    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
+    return env_bool("APP_ALLOW_DEV_TOGGLE", False)
+
+
+@lru_cache(maxsize=1)
+def load_demo_settings() -> DemoSettings:
+    """Read chunking, retrieval, and UI knobs once for the demo page.
+
+    Why: app.py used to parse YAML inline. One frozen DemoSettings keeps the
+    page script short and the defaults shared with the ask helpers.
+    """
+    if not CONFIG_PATH.exists():
+        raise FileNotFoundError(
+            f"Missing config file at {CONFIG_PATH}. "
+            "Create it with chunking and embeddings settings."
+        )
+    raw = load_yaml_config()
+    retrieval = load_retrieval_settings()
+    ui_cfg = (raw.get("rag", {}) or {}).get("ui", {}) or {}
+    return DemoSettings(
+        app_root=APP_ROOT,
+        config_path=CONFIG_PATH,
+        chunk_size=int(raw["chunking"]["chunk_size"]),
+        chunk_overlap=int(raw["chunking"]["chunk_overlap"]),
+        split_on_legal_headers=bool(raw["chunking"].get("split_on_legal_headers", True)),
+        embedding_model=str(raw["embeddings"]["model_name"]),
+        retrieval_config=retrieval.config,
+        retrieval_strategy_default=retrieval.strategy,
+        reranker_enabled_default=retrieval.reranker_enabled,
+        reranker_model_name=retrieval.reranker_model_name,
+        section_hard_context_filter=retrieval.hard_context_filter,
+        section_context_min_chunks=retrieval.context_min_chunks,
+        dedupe_similar_chunks=retrieval.config.dedupe_similar_chunks,
+        context_sufficiency_guard=retrieval.context_sufficiency_guard,
+        sources_display_max=int(ui_cfg.get("sources_display_max", 3)),
+        source_preview_chars=int(ui_cfg.get("source_preview_chars", 280)),
+        max_chat_messages=MAX_CHAT_MESSAGES,
+        github_url=GITHUB_REPO_URL,
+    )

@@ -32,7 +32,6 @@ from ai_doc.rag.citations import (
     is_insufficient_answer,
     visitor_refusal_answer,
 )
-from ai_doc.rag.config import load_retrieval_settings, load_yaml_config
 from ai_doc.rag.index import build_bm25_index, build_faiss_index, sample_index_for
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
 from ai_doc.rag.question import apply_hard_section_context_filter, extract_target_section
@@ -102,6 +101,15 @@ from session_upload import (
     preload_sample_nda,
     render_sample_preload_error,
 )
+from settings import (
+    APP_ROOT,
+    CONFIG_PATH,
+    MAX_CHAT_MESSAGES,
+    dev_toggle_allowed,
+    env_bool,
+    load_demo_settings,
+    presentation_mode,
+)
 from sources_panel import (
     _build_sources_payload,
     _dev_panel_title,
@@ -132,28 +140,8 @@ st.set_page_config(
         "About": None,
     },
 )
-# apps/demo/app.py → repo root (configs, .env, sample PDF).
-APP_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(dotenv_path=APP_ROOT / ".env")
-MAX_CHAT_MESSAGES = 40
 logger = logging.getLogger(__name__)
-
-
-def _presentation_mode() -> str:
-    """
-    Return 'client' or 'developer'.
-    Override with APP_PRESENTATION_MODE=client|developer.
-    Default is client (pilot demos); use developer for local tuning.
-    """
-    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
-    if override in {"client", "developer"}:
-        return override
-    return "client"
-
-
-def _dev_toggle_allowed() -> bool:
-    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
-    return _env_bool("APP_ALLOW_DEV_TOGGLE", False)
 
 
 def _human_model_label(provider: str, model: str) -> str:
@@ -224,9 +212,9 @@ def _apply_presentation_mode_lock() -> None:
     Pin UI mode from APP_PRESENTATION_MODE when the dev toggle is hidden.
     Prevents clients on VPS from seeing or enabling developer controls.
     """
-    if _dev_toggle_allowed():
+    if dev_toggle_allowed():
         return
-    st.session_state.developer_mode = _presentation_mode() == "developer"
+    st.session_state.developer_mode = presentation_mode() == "developer"
 
 
 def _apply_client_ask_guards() -> None:
@@ -236,40 +224,28 @@ def _apply_client_ask_guards() -> None:
     st.session_state.enable_reranker = False
 
 
-# Load configuration
-CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
-
 try:
-    if not CONFIG_PATH.exists():
-        raise FileNotFoundError(
-            f"Missing config file at {CONFIG_PATH}. "
-            "Create it with chunking and embeddings settings."
-        )
-
-    config = load_yaml_config()
-    CHUNK_SIZE = config["chunking"]["chunk_size"]
-    CHUNK_OVERLAP = config["chunking"]["chunk_overlap"]
-    SPLIT_ON_LEGAL_HEADERS = bool(config["chunking"].get("split_on_legal_headers", True))
-    EMBEDDING_MODEL = config["embeddings"]["model_name"]
-
-    retrieval_settings = load_retrieval_settings()
-    RETRIEVAL_CONFIG = retrieval_settings.config
-    TOP_K = RETRIEVAL_CONFIG.top_k
-    RETRIEVAL_STRATEGY_DEFAULT = retrieval_settings.strategy
-    RERANKER_ENABLED_DEFAULT = retrieval_settings.reranker_enabled
-    RERANKER_MODEL_NAME = retrieval_settings.reranker_model_name
-    RERANKER_TOP_N = RETRIEVAL_CONFIG.reranker_top_n
-    SECTION_HARD_CONTEXT_FILTER = retrieval_settings.hard_context_filter
-    SECTION_CONTEXT_MIN_CHUNKS = retrieval_settings.context_min_chunks
-    DEDUPE_SIMILAR_CHUNKS = RETRIEVAL_CONFIG.dedupe_similar_chunks
-    CONTEXT_SUFFICIENCY_GUARD = retrieval_settings.context_sufficiency_guard
-
-    ui_cfg = (config.get("rag", {}) or {}).get("ui", {}) or {}
-    SOURCES_DISPLAY_MAX = int(ui_cfg.get("sources_display_max", 3))
-    SOURCE_PREVIEW_CHARS = int(ui_cfg.get("source_preview_chars", 280))
+    SETTINGS = load_demo_settings()
 except (FileNotFoundError, OSError, yaml.YAMLError, KeyError, TypeError, ValueError) as exc:
     st.error(f"Configuration error in {CONFIG_PATH}: {exc}")
     st.stop()
+
+CHUNK_SIZE = SETTINGS.chunk_size
+CHUNK_OVERLAP = SETTINGS.chunk_overlap
+SPLIT_ON_LEGAL_HEADERS = SETTINGS.split_on_legal_headers
+EMBEDDING_MODEL = SETTINGS.embedding_model
+RETRIEVAL_CONFIG = SETTINGS.retrieval_config
+TOP_K = RETRIEVAL_CONFIG.top_k
+RETRIEVAL_STRATEGY_DEFAULT = SETTINGS.retrieval_strategy_default
+RERANKER_ENABLED_DEFAULT = SETTINGS.reranker_enabled_default
+RERANKER_MODEL_NAME = SETTINGS.reranker_model_name
+RERANKER_TOP_N = RETRIEVAL_CONFIG.reranker_top_n
+SECTION_HARD_CONTEXT_FILTER = SETTINGS.section_hard_context_filter
+SECTION_CONTEXT_MIN_CHUNKS = SETTINGS.section_context_min_chunks
+DEDUPE_SIMILAR_CHUNKS = SETTINGS.dedupe_similar_chunks
+CONTEXT_SUFFICIENCY_GUARD = SETTINGS.context_sufficiency_guard
+SOURCES_DISPLAY_MAX = SETTINGS.sources_display_max
+SOURCE_PREVIEW_CHARS = SETTINGS.source_preview_chars
 
 
 @st.cache_resource(show_spinner=False)
@@ -426,17 +402,6 @@ def _render_persistent_generation_error() -> None:
     if st.button("Dismiss", key="dismiss_generation_error_banner"):
         st.session_state.last_generation_error = None
         st.rerun()
-
-
-def _env_bool(name: str, default: bool) -> bool:
-    """Parse a boolean environment variable with a fallback default."""
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    normalized = raw.strip().lower()
-    if normalized == "":
-        return default
-    return normalized in {"1", "true", "yes", "on"}
 
 
 def _ask_timeout_seconds() -> float:
@@ -718,8 +683,8 @@ def _render_ocr_status(
 
 
 _init_session_state(
-    developer_mode=_presentation_mode() == "developer",
-    dummy_generator_only=_env_bool("USE_DUMMY_GENERATOR", False),
+    developer_mode=presentation_mode() == "developer",
+    dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
     retrieval_strategy_default=RETRIEVAL_STRATEGY_DEFAULT,
     reranker_enabled_default=RERANKER_ENABLED_DEFAULT,
 )
@@ -727,15 +692,15 @@ _on_new_browser_session()
 _apply_presentation_mode_lock()
 _apply_client_ask_guards()
 
-_github = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
-_show_sidebar = bool(st.session_state.developer_mode or _dev_toggle_allowed())
+_github = SETTINGS.github_url
+_show_sidebar = bool(st.session_state.developer_mode or dev_toggle_allowed())
 
 if _show_sidebar:
     _render_sidebar_pitch()
     st.sidebar.link_button("Exit demo", "/invite/exit")
-    if _dev_toggle_allowed() or st.session_state.developer_mode:
+    if dev_toggle_allowed() or st.session_state.developer_mode:
         st.sidebar.divider()
-    if _dev_toggle_allowed():
+    if dev_toggle_allowed():
         st.session_state.developer_mode = st.sidebar.toggle(
             "Developer mode (show retrieval debug)",
             value=st.session_state.developer_mode,
@@ -1073,7 +1038,7 @@ if resolved_upload is not None:
 
 def _seed_capture_storyboard() -> None:
     """Paint the walkthrough answers for stills. Off unless DEMO_CAPTURE_STORYBOARD is set."""
-    if not _env_bool("DEMO_CAPTURE_STORYBOARD", False):
+    if not env_bool("DEMO_CAPTURE_STORYBOARD", False):
         return
     if st.session_state.messages or not _document_is_indexed():
         return
