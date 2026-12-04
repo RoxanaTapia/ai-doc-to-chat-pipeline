@@ -15,6 +15,7 @@ from ai_doc.rag.citations import (
 )
 from page_copy import checked_all_pages_note
 from page_preview import highlight_top_ratio, render_highlighted_page
+from session_keys import OPEN_PAGE_PREVIEW
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
@@ -136,7 +137,7 @@ def _paired_turns(messages: list[dict]) -> list[tuple[dict | None, dict]]:
 
 def _toggle_page_preview(preview_id: str) -> None:
     """Open or close this page. on_click runs before any ask rerun can skip the button."""
-    current = st.session_state.get("open_page_preview")
+    current = st.session_state.get(OPEN_PAGE_PREVIEW)
     st.session_state.open_page_preview = None if current == preview_id else preview_id
 
 
@@ -170,7 +171,7 @@ def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> 
         args=(preview_id,),
     ):
         st.rerun()
-    if st.session_state.get("open_page_preview") != preview_id:
+    if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
         return
     quote = source.get("preview") or ""
     png = render_highlighted_page(

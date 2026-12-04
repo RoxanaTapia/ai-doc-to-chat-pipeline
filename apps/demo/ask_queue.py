@@ -12,8 +12,10 @@ import time
 from collections.abc import MutableMapping
 from typing import Any
 
+from session_keys import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
+
 REPEAT_ASK_WINDOW_S = 2.0
-_RECENT_KEY = "_last_queued_question"
+_RECENT_KEY = LAST_QUEUED_QUESTION
 
 
 def _recent(state: MutableMapping[str, Any]) -> tuple[str, float] | None:
@@ -31,9 +33,9 @@ def _recent(state: MutableMapping[str, Any]) -> tuple[str, float] | None:
 
 def duplicate_question(state: MutableMapping[str, Any], question: str, *, now: float) -> bool:
     """True when this text is already pending or was queued moments ago."""
-    if (state.get("queued_question") or "").strip() == question:
+    if (state.get(QUEUED_QUESTION) or "").strip() == question:
         return True
-    if (state.get("_ask_inflight") or "").strip() == question:
+    if (state.get(ASK_INFLIGHT) or "").strip() == question:
         return True
     recent = _recent(state)
     if recent is None:
@@ -59,17 +61,17 @@ def queue_question(
         return False
     moment = time.monotonic() if now is None else now
     if duplicate_question(state, question, now=moment):
-        state["_clear_ask_box"] = True
+        state[CLEAR_ASK_BOX] = True
         return False
-    state["queued_question"] = question
+    state[QUEUED_QUESTION] = question
     state[_RECENT_KEY] = (question, moment)
-    state["_clear_ask_box"] = True
+    state[CLEAR_ASK_BOX] = True
     return True
 
 
 def note_started(state: MutableMapping[str, Any], question: str) -> None:
     """This pass is running the look-up. A later pass can see that it was abandoned."""
-    state["_ask_inflight"] = (question or "").strip()
+    state[ASK_INFLIGHT] = (question or "").strip()
 
 
 def _latest_user_index(messages: Any, question: str) -> int | None:
@@ -116,9 +118,9 @@ def finish_question(
 ) -> None:
     """The reply is stored. Drop the queue and keep a short duplicate window."""
     text = (question or "").strip()
-    state["_ask_inflight"] = ""
-    if (state.get("queued_question") or "").strip() == text:
-        state.pop("queued_question", None)
+    state[ASK_INFLIGHT] = ""
+    if (state.get(QUEUED_QUESTION) or "").strip() == text:
+        state.pop(QUEUED_QUESTION, None)
     if not text:
         return
     moment = time.monotonic() if now is None else now

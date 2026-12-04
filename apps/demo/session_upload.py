@@ -17,19 +17,60 @@ from page_copy import (
     sample_preload_error_copy,
     should_preload_sample,
 )
+from session_keys import (
+    APP_BOOT_ID,
+    ASK_BOX,
+    ASK_PAINT_ID,
+    BM25_STATE,
+    CHUNKS,
+    CURRENT_FILE,
+    DEV_INDEX_LOGS,
+    DEVELOPER_MODE,
+    DOC_STATUS,
+    DOC_STATUS_DETAIL,
+    DUMMY_GENERATOR_ONLY,
+    ENABLE_OCR,
+    ENABLE_RERANKER,
+    INDEXED_DOC_STATS,
+    LAST_ANSWER,
+    LAST_CONTEXT,
+    LAST_GENERATION_ERROR,
+    LAST_PROCESSED_HASH,
+    LAST_PROCESSED_NAME,
+    LAST_QUERY,
+    LAST_RAW_RESULTS,
+    LAST_RESPONSE_TIMING,
+    LAST_RETRIEVAL_METRICS,
+    LAST_RETRIEVAL_MODE,
+    LAST_RETRIEVED_DOCS,
+    MESSAGES,
+    OPEN_PAGE_PREVIEW,
+    OWN_PDF_MODE,
+    RETRIEVAL_STRATEGY,
+    SAMPLE_PRELOAD_FAILED,
+    SHOW_OWN_PDF,
+    UPLOADED_PDF_BYTES,
+    UPLOADED_PDF_HASH,
+    UPLOADED_PDF_NAME,
+    UPLOADER_KEY_VERSION,
+    UPLOADER_WIDGET_HAD_FILE,
+    USE_PAGE_SEPARATORS,
+    VECTOR_STORE,
+)
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())
 _STATUS_KINDS = frozenset({"empty", "reading", "ready", "answering", "error"})
+_UPLOAD_CACHE_KEYS = (UPLOADED_PDF_BYTES, UPLOADED_PDF_NAME, UPLOADED_PDF_HASH)
 
 
 def _on_new_browser_session() -> None:
     """Drop a stale upload when the browser session is new, so a ghost name is not ready."""
-    if st.session_state.get("_app_boot_id") == _APP_BOOT_ID:
+    if st.session_state.get(APP_BOOT_ID) == _APP_BOOT_ID:
         return
-    st.session_state._app_boot_id = _APP_BOOT_ID
-    st.session_state.uploader_key_version = int(st.session_state.get("uploader_key_version", 0)) + 1
-    for key in ("uploaded_pdf_bytes", "uploaded_pdf_name", "uploaded_pdf_hash"):
+    st.session_state[APP_BOOT_ID] = _APP_BOOT_ID
+    st.session_state.uploader_key_version = int(st.session_state.get(UPLOADER_KEY_VERSION, 0)) + 1
+    for key in _UPLOAD_CACHE_KEYS:
         st.session_state.pop(key, None)
     st.session_state.last_processed_name = None
     st.session_state.last_processed_hash = None
@@ -49,7 +90,7 @@ def _upload_in_flight(*, uploaded_file, resolved_upload: tuple[bytes, str] | Non
     return (
         resolved_upload is not None
         or uploaded_file is not None
-        or bool(st.session_state.get("uploaded_pdf_bytes"))
+        or bool(st.session_state.get(UPLOADED_PDF_BYTES))
     )
 
 
@@ -83,7 +124,7 @@ def _set_dev_index_logs(
     faiss_msg: str | None = None,
 ) -> None:
     """Keep indexing notes in session so they render above chat, not mid-turn."""
-    logs = dict(st.session_state.get("dev_index_logs") or {})
+    logs = dict(st.session_state.get(DEV_INDEX_LOGS) or {})
     if chunks_msg is not None:
         logs["chunks"] = chunks_msg
     if faiss_msg is not None:
@@ -93,12 +134,12 @@ def _set_dev_index_logs(
 
 def _clear_dev_index_logs() -> None:
     """Drop indexing notes when the document is cleared."""
-    st.session_state.pop("dev_index_logs", None)
+    st.session_state.pop(DEV_INDEX_LOGS, None)
 
 
 def _clear_cached_upload() -> None:
     """Drop persisted upload bytes when the document is cleared."""
-    for key in ("uploaded_pdf_bytes", "uploaded_pdf_name", "uploaded_pdf_hash"):
+    for key in _UPLOAD_CACHE_KEYS:
         st.session_state.pop(key, None)
 
 
@@ -143,10 +184,10 @@ def retry_sample_nda() -> bool:
 
 def render_sample_preload_error() -> None:
     """Short error plus a Use sample NDA retry when first-paint indexing fails."""
-    if not st.session_state.get("sample_preload_failed"):
+    if not st.session_state.get(SAMPLE_PRELOAD_FAILED):
         return
     copy = sample_preload_error_copy()
-    detail = st.session_state.get("doc_status_detail") or copy["error"]
+    detail = st.session_state.get(DOC_STATUS_DETAIL) or copy["error"]
     st.error(detail)
     if st.button(copy["retry"], key="retry_sample_nda"):
         if retry_sample_nda():
@@ -159,18 +200,18 @@ def enforce_sample_only(*, upload_open: bool) -> None:
         return
     st.session_state.own_pdf_mode = False
     st.session_state.show_own_pdf = False
-    name = st.session_state.get("uploaded_pdf_name") or st.session_state.get("current_file")
+    name = st.session_state.get(UPLOADED_PDF_NAME) or st.session_state.get(CURRENT_FILE)
     if name and name != SAMPLE_NDA_NAME:
         _reset_document_state(bump_uploader_key=True)
 
 
 def preload_sample_nda() -> bool:
     """Load the walkthrough NDA on first paint when the visitor has not uploaded."""
-    if st.session_state.get("sample_preload_failed"):
+    if st.session_state.get(SAMPLE_PRELOAD_FAILED):
         return False
-    own_pdf_mode = bool(st.session_state.get("own_pdf_mode"))
-    has_upload = bool(st.session_state.get("uploaded_pdf_bytes")) or bool(
-        st.session_state.get("current_file")
+    own_pdf_mode = bool(st.session_state.get(OWN_PDF_MODE))
+    has_upload = bool(st.session_state.get(UPLOADED_PDF_BYTES)) or bool(
+        st.session_state.get(CURRENT_FILE)
     )
     if not should_preload_sample(
         own_pdf_mode=own_pdf_mode,
@@ -204,8 +245,8 @@ def _resolve_upload(uploaded_file) -> tuple[bytes, str] | None:
     """Return file bytes and name from the widget or the session cache."""
     if uploaded_file is not None:
         return uploaded_file.getvalue(), uploaded_file.name
-    cached_name = st.session_state.get("uploaded_pdf_name")
-    cached_bytes = st.session_state.get("uploaded_pdf_bytes")
+    cached_name = st.session_state.get(UPLOADED_PDF_NAME)
+    cached_bytes = st.session_state.get(UPLOADED_PDF_BYTES)
     if cached_name and cached_bytes:
         return cached_bytes, cached_name
     return None
@@ -233,7 +274,7 @@ def _chat_blocked_user_message(uploaded_file) -> str:
     """Explain why a question cannot run yet."""
     if _document_is_indexed():
         return ""
-    if uploaded_file is not None or st.session_state.get("uploaded_pdf_bytes"):
+    if uploaded_file is not None or st.session_state.get(UPLOADED_PDF_BYTES):
         return _CLIENT_COPY["chat_blocked_indexing"]
     return _CLIENT_COPY["chat_blocked_empty"]
 
@@ -251,7 +292,7 @@ def _reading_message(name: str, step: str) -> str:
 def _ready_message(name: str, pages: int | None = None) -> str:
     page_count = pages
     if page_count is None:
-        stats = st.session_state.get("indexed_doc_stats") or {}
+        stats = st.session_state.get(INDEXED_DOC_STATS) or {}
         page_count = int(stats.get("pages") or 0)
     if name == SAMPLE_NDA_NAME:
         return sample_document_line(page_count)
@@ -267,29 +308,29 @@ def _derive_document_status(
     resolved_upload: tuple[bytes, str] | None,
 ) -> tuple[str, str]:
     """Pick empty / reading / ready / answering / error from session + upload."""
-    if st.session_state.get("doc_status") == "answering":
+    if st.session_state.get(DOC_STATUS) == "answering":
         return "answering", _CLIENT_COPY["doc_answering"]
 
-    err = st.session_state.get("last_generation_error") or {}
+    err = st.session_state.get(LAST_GENERATION_ERROR) or {}
     if err.get("user_reason"):
         return "error", str(err["user_reason"])
-    if st.session_state.get("doc_status") == "error" and st.session_state.get("doc_status_detail"):
+    if st.session_state.get(DOC_STATUS) == "error" and st.session_state.get(DOC_STATUS_DETAIL):
         return "error", st.session_state.doc_status_detail
 
-    stats = st.session_state.get("indexed_doc_stats") or {}
+    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
     if _document_is_indexed():
         name = stats.get("file_name") or st.session_state.current_file or "Document"
         return "ready", _ready_message(name)
 
     if _upload_in_flight(uploaded_file=uploaded_file, resolved_upload=resolved_upload):
         name = (
-            st.session_state.get("uploaded_pdf_name")
+            st.session_state.get(UPLOADED_PDF_NAME)
             or (resolved_upload[1] if resolved_upload else None)
             or (getattr(uploaded_file, "name", None))
             or "document"
         )
-        step = st.session_state.get("doc_status_detail")
-        if st.session_state.get("doc_status") == "reading" and step:
+        step = st.session_state.get(DOC_STATUS_DETAIL)
+        if st.session_state.get(DOC_STATUS) == "reading" and step:
             return "reading", step
         return "reading", _reading_message(name, _CLIENT_COPY["progress_prepare"])
 
@@ -327,7 +368,7 @@ def _render_document_status(
     target = slot if slot is not None else st.empty()
     paint_status(target, kind, message)
     if kind == "ready" and st.session_state.developer_mode:
-        stats = st.session_state.get("indexed_doc_stats") or {}
+        stats = st.session_state.get(INDEXED_DOC_STATS) or {}
         pages = stats.get("pages", 0)
         parts = []
         if pages:
@@ -338,7 +379,7 @@ def _render_document_status(
             parts.append(f"header split {'ON' if stats['header_split'] else 'OFF'}")
         if parts:
             st.caption(" · ".join(parts))
-        dev_logs = st.session_state.get("dev_index_logs") or {}
+        dev_logs = st.session_state.get(DEV_INDEX_LOGS) or {}
         if dev_logs.get("chunks"):
             st.caption(dev_logs["chunks"])
         if dev_logs.get("faiss"):
@@ -396,44 +437,44 @@ def _init_session_state(
 ) -> None:
     """Create session keys once so later wiring can read them."""
     defaults = {
-        "vector_store": None,
-        "chunks": None,
-        "current_file": None,
-        "last_processed_name": None,
-        "last_processed_hash": None,
-        "uploader_key_version": 0,
-        "last_query": None,
-        "last_retrieved_docs": [],
-        "last_retrieval_mode": None,
-        "last_raw_results": [],
-        "last_context": "",
-        "last_answer": None,
-        "last_retrieval_metrics": None,
-        "messages": [],
-        "developer_mode": developer_mode,
-        "enable_ocr": True,
-        "use_page_separators": True,
-        "dummy_generator_only": dummy_generator_only,
-        "bm25_state": None,
-        "retrieval_strategy": (
+        VECTOR_STORE: None,
+        CHUNKS: None,
+        CURRENT_FILE: None,
+        LAST_PROCESSED_NAME: None,
+        LAST_PROCESSED_HASH: None,
+        UPLOADER_KEY_VERSION: 0,
+        LAST_QUERY: None,
+        LAST_RETRIEVED_DOCS: [],
+        LAST_RETRIEVAL_MODE: None,
+        LAST_RAW_RESULTS: [],
+        LAST_CONTEXT: "",
+        LAST_ANSWER: None,
+        LAST_RETRIEVAL_METRICS: None,
+        MESSAGES: [],
+        DEVELOPER_MODE: developer_mode,
+        ENABLE_OCR: True,
+        USE_PAGE_SEPARATORS: True,
+        DUMMY_GENERATOR_ONLY: dummy_generator_only,
+        BM25_STATE: None,
+        RETRIEVAL_STRATEGY: (
             retrieval_strategy_default
             if retrieval_strategy_default in {"semantic", "hybrid"}
             else "semantic"
         ),
-        "enable_reranker": reranker_enabled_default if developer_mode else False,
-        "indexed_doc_stats": None,
-        "dev_index_logs": None,
-        "last_generation_error": None,
-        "last_response_timing": None,
-        "_uploader_widget_had_file": False,
-        "doc_status": "empty",
-        "doc_status_detail": _CLIENT_COPY["doc_empty"],
-        "ask_paint_id": 0,
-        "ask_box": "",
-        "own_pdf_mode": False,
-        "show_own_pdf": False,
-        "open_page_preview": None,
-        "sample_preload_failed": False,
+        ENABLE_RERANKER: reranker_enabled_default if developer_mode else False,
+        INDEXED_DOC_STATS: None,
+        DEV_INDEX_LOGS: None,
+        LAST_GENERATION_ERROR: None,
+        LAST_RESPONSE_TIMING: None,
+        UPLOADER_WIDGET_HAD_FILE: False,
+        DOC_STATUS: "empty",
+        DOC_STATUS_DETAIL: _CLIENT_COPY["doc_empty"],
+        ASK_PAINT_ID: 0,
+        ASK_BOX: "",
+        OWN_PDF_MODE: False,
+        SHOW_OWN_PDF: False,
+        OPEN_PAGE_PREVIEW: None,
+        SAMPLE_PRELOAD_FAILED: False,
     }
     for key, value in defaults.items():
         if key not in st.session_state:
