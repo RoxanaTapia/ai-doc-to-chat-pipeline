@@ -51,7 +51,8 @@ from ask_runtime import (
 from generate_step import answer_from_context, generation_failure_reason
 from page_copy import _CLIENT_COPY
 from retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
-from session_keys import (
+from session_upload import _chat_blocked_user_message, paint_status
+from setup.session_keys import (
     ASK_INFLIGHT,
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
@@ -64,8 +65,7 @@ from session_keys import (
     QUEUED_QUESTION,
     RETRIEVAL_STRATEGY,
 )
-from session_upload import _chat_blocked_user_message, paint_status
-from settings import DemoSettings
+from setup.settings import DemoSettings
 from sources_panel import (
     _build_sources_payload,
     _dev_panel_title,

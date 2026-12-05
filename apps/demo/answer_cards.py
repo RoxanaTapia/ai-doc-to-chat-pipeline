@@ -15,7 +15,8 @@ from page_copy import (
     booking_url,
     walkthrough_tally,
 )
-from session_keys import (
+from session_upload import _document_is_indexed, _ready_message, paint_status
+from setup.session_keys import (
     ANSWER_HISTORY_CLEARED,
     ASK_PAINT_ID,
     CURRENT_FILE,
@@ -25,8 +26,7 @@ from session_keys import (
     MESSAGES,
     UPLOADED_PDF_BYTES,
 )
-from session_upload import _document_is_indexed, _ready_message, paint_status
-from settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
+from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
 from sources_panel import (
     _dev_panel_title,
     _paired_turns,

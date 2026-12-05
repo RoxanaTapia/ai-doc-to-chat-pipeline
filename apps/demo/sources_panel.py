@@ -15,7 +15,7 @@ from ai_doc.rag.citations import (
 )
 from page_copy import checked_all_pages_note
 from page_preview import highlight_top_ratio, render_highlighted_page
-from session_keys import OPEN_PAGE_PREVIEW
+from setup.session_keys import OPEN_PAGE_PREVIEW
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")

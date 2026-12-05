@@ -28,13 +28,13 @@ from ask_runtime import (
 )
 from generation_errors import hosted_user_reason
 from page_copy import _CLIENT_COPY
-from session_keys import (
+from setup.session_keys import (
     DUMMY_GENERATOR_ONLY,
     LAST_ANSWER,
     LAST_GENERATION_ERROR,
     LAST_RETRIEVAL_MODE,
 )
-from settings import DemoSettings
+from setup.settings import DemoSettings
 from usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)

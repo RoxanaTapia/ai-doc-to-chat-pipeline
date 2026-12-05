@@ -1,4 +1,4 @@
-"""Every ``st.session_state`` key the demo reads or writes, in one place.
+"""Phase A, setup: every ``st.session_state`` key the demo reads or writes, in one place.
 
 Widget keys that only name a button (``ask_submit``, ``own_pdf_toggle``) stay
 next to their widget. ``ASK_BOX`` is listed because the script also writes it.

@@ -17,7 +17,7 @@ from page_copy import (
     sample_preload_error_copy,
     should_preload_sample,
 )
-from session_keys import (
+from setup.session_keys import (
     APP_BOOT_ID,
     ASK_BOX,
     ASK_PAINT_ID,

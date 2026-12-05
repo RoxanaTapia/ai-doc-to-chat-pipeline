@@ -15,8 +15,8 @@ from answer_cards import paint_idle_answers, render_generation_error_banner, see
 from ask_flow import answer_question
 from ask_form import render_ask_form
 from document_flow import render_document
-from settings import APP_ROOT, CONFIG_PATH, load_demo_settings
-from sidebar import render_client_footer, run_setup
+from setup.settings import APP_ROOT, CONFIG_PATH, load_demo_settings
+from setup.sidebar import render_client_footer, run_setup
 
 _FAVICON = Path(__file__).resolve().parents[2] / "vendor" / "demo-kit" / "favicon-32.png"
 st.set_page_config(

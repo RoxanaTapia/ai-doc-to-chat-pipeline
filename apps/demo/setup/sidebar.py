@@ -1,4 +1,4 @@
-"""Developer sidebar, presentation-mode guards, and the generator caption."""
+"""Phase A, setup: session defaults, presentation-mode guards, and the developer sidebar."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import streamlit as st
 
 from ai_doc.rag import load_generation_config, resolve_llm_provider_name
 from page_copy import _render_client_footer, _render_sidebar_footer, _render_sidebar_pitch
-from session_keys import (
+from setup.session_keys import (
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
     ENABLE_OCR,
@@ -16,7 +16,7 @@ from session_keys import (
     RETRIEVAL_STRATEGY,
     USE_PAGE_SEPARATORS,
 )
-from settings import DemoSettings, dev_toggle_allowed, presentation_mode
+from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",
@@ -30,45 +30,20 @@ PROVIDER_MODEL_KEY = {
 }
 
 
-def _human_model_label(provider: str, model: str) -> str:
-    """Buyer-facing model name; keep API ids out of the sidebar caption."""
-    raw = (model or "").strip()
-    if provider == "anthropic":
-        lower = raw.lower()
-        if "haiku-4-5" in lower or lower.startswith("claude-haiku-4-5"):
-            return "Claude Haiku 4.5"
-        if "haiku" in lower:
-            return "Claude Haiku"
-        if "sonnet" in lower:
-            return "Claude Sonnet"
-        if "opus" in lower:
-            return "Claude Opus"
-        return "Claude"
-    if provider == "openai":
-        if "4.1-mini" in lower or lower.startswith("gpt-4.1-mini"):
-            return "GPT-4.1 mini"
-        return raw or "OpenAI"
-    if provider == "xai":
-        if "grok-4.7" in lower:
-            return "Grok 4.7"
-        if "grok" in lower:
-            return "Grok"
-        return raw or "Grok"
-    return raw or provider
+def run_setup(*, settings: DemoSettings) -> bool:
+    """Phase A: session keys, presentation locks, and the developer sidebar."""
+    from session_upload import _init_session_state, _on_new_browser_session
 
-
-def active_generator_label(dummy_mode: bool) -> str:
-    """Calm caption for the active generation backend (no secrets)."""
-    provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
-    if provider == "dummy":
-        return "Dummy · UI placeholder (no LLM)"
-    settings = load_generation_config()
-    caption = _PROVIDER_CAPTION.get(provider)
-    model_key = PROVIDER_MODEL_KEY.get(provider)
-    if caption and model_key:
-        model_id = str(settings.get(model_key) or "")
-        return f"{caption} · {_human_model_label(provider, model_id)}"
-    return provider
+    _init_session_state(
+        developer_mode=presentation_mode() == "developer",
+        dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
+        retrieval_strategy_default=settings.retrieval_strategy_default,
+        reranker_enabled_default=settings.reranker_enabled_default,
+    )
+    _on_new_browser_session()
+    apply_presentation_mode_lock()
+    apply_client_ask_guards()
+    return render_sidebar(settings=settings)
 
 
 def apply_presentation_mode_lock(
@@ -201,6 +176,47 @@ def _render_model_id_caption() -> None:
         st.sidebar.caption(f"API id: `{model}`")
 
 
+def active_generator_label(dummy_mode: bool) -> str:
+    """Calm caption for the active generation backend (no secrets)."""
+    provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
+    if provider == "dummy":
+        return "Dummy · UI placeholder (no LLM)"
+    settings = load_generation_config()
+    caption = _PROVIDER_CAPTION.get(provider)
+    model_key = PROVIDER_MODEL_KEY.get(provider)
+    if caption and model_key:
+        model_id = str(settings.get(model_key) or "")
+        return f"{caption} · {_human_model_label(provider, model_id)}"
+    return provider
+
+
+def _human_model_label(provider: str, model: str) -> str:
+    """Buyer-facing model name; keep API ids out of the sidebar caption."""
+    raw = (model or "").strip()
+    if provider == "anthropic":
+        lower = raw.lower()
+        if "haiku-4-5" in lower or lower.startswith("claude-haiku-4-5"):
+            return "Claude Haiku 4.5"
+        if "haiku" in lower:
+            return "Claude Haiku"
+        if "sonnet" in lower:
+            return "Claude Sonnet"
+        if "opus" in lower:
+            return "Claude Opus"
+        return "Claude"
+    if provider == "openai":
+        if "4.1-mini" in lower or lower.startswith("gpt-4.1-mini"):
+            return "GPT-4.1 mini"
+        return raw or "OpenAI"
+    if provider == "xai":
+        if "grok-4.7" in lower:
+            return "Grok 4.7"
+        if "grok" in lower:
+            return "Grok"
+        return raw or "Grok"
+    return raw or provider
+
+
 def render_client_footer(*, show_sidebar: bool) -> None:
     """Visitors get the kit footer at the bottom; the sidebar carries it otherwise."""
     if show_sidebar:
@@ -208,20 +224,3 @@ def render_client_footer(*, show_sidebar: bool) -> None:
     _render_client_footer(
         generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
     )
-
-
-def run_setup(*, settings: DemoSettings) -> bool:
-    """Phase A: session keys, presentation locks, and the developer sidebar."""
-    from session_upload import _init_session_state, _on_new_browser_session
-    from settings import env_bool, presentation_mode
-
-    _init_session_state(
-        developer_mode=presentation_mode() == "developer",
-        dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
-        retrieval_strategy_default=settings.retrieval_strategy_default,
-        reranker_enabled_default=settings.reranker_enabled_default,
-    )
-    _on_new_browser_session()
-    apply_presentation_mode_lock()
-    apply_client_ask_guards()
-    return render_sidebar(settings=settings)

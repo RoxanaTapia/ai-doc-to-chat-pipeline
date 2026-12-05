@@ -28,7 +28,7 @@ from ask_runtime import (
     remember_retrieval,
     run_with_timeout,
 )
-from session_keys import (
+from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
     ENABLE_RERANKER,
@@ -41,7 +41,7 @@ from session_keys import (
     USE_PAGE_SEPARATORS,
     VECTOR_STORE,
 )
-from settings import DemoSettings
+from setup.settings import DemoSettings
 
 
 @st.cache_resource(show_spinner=False)

@@ -27,23 +27,6 @@ from page_copy import (
     _render_privacy_badge,
     request_is_operator,
 )
-from session_keys import (
-    BM25_STATE,
-    CHUNKS,
-    CURRENT_FILE,
-    DEVELOPER_MODE,
-    DUMMY_GENERATOR_ONLY,
-    ENABLE_OCR,
-    INDEXED_DOC_STATS,
-    LAST_PROCESSED_HASH,
-    OWN_PDF_MODE,
-    SHOW_OWN_PDF,
-    UPLOAD_LIMIT_MESSAGE,
-    UPLOADED_PDF_BYTES,
-    UPLOADER_KEY_VERSION,
-    UPLOADER_WIDGET_HAD_FILE,
-    VECTOR_STORE,
-)
 from session_upload import (
     SAMPLE_NDA_NAME,
     _cache_upload,
@@ -63,7 +46,24 @@ from session_upload import (
     preload_sample_nda,
     render_sample_preload_error,
 )
-from settings import DemoSettings
+from setup.session_keys import (
+    BM25_STATE,
+    CHUNKS,
+    CURRENT_FILE,
+    DEVELOPER_MODE,
+    DUMMY_GENERATOR_ONLY,
+    ENABLE_OCR,
+    INDEXED_DOC_STATS,
+    LAST_PROCESSED_HASH,
+    OWN_PDF_MODE,
+    SHOW_OWN_PDF,
+    UPLOAD_LIMIT_MESSAGE,
+    UPLOADED_PDF_BYTES,
+    UPLOADER_KEY_VERSION,
+    UPLOADER_WIDGET_HAD_FILE,
+    VECTOR_STORE,
+)
+from setup.settings import DemoSettings
 from usage_caps import upload_controls_open, upload_exceeds_cap, upload_limit_label
 
 logger = logging.getLogger(__name__)

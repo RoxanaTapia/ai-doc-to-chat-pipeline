@@ -1,4 +1,4 @@
-"""Demo settings loaded once from configs/config.yaml and the environment."""
+"""Phase A, setup: load the demo settings once from configs/config.yaml and the environment."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from pathlib import Path
 
 from ai_doc.rag.config import RetrievalConfig, load_retrieval_settings, load_yaml_config
 
-# apps/demo/settings.py → repo root
-APP_ROOT = Path(__file__).resolve().parents[2]
+# apps/demo/setup/settings.py: the repo root is three folders up.
+APP_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
 MAX_CHAT_MESSAGES = 40
 GITHUB_REPO_URL = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
@@ -38,30 +38,6 @@ class DemoSettings:
     source_preview_chars: int
     max_chat_messages: int
     github_url: str
-
-
-def env_bool(name: str, default: bool) -> bool:
-    """Parse a boolean environment variable with a fallback default."""
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    normalized = raw.strip().lower()
-    if normalized == "":
-        return default
-    return normalized in {"1", "true", "yes", "on"}
-
-
-def presentation_mode() -> str:
-    """Return 'client' or 'developer'. Override with APP_PRESENTATION_MODE."""
-    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
-    if override in {"client", "developer"}:
-        return override
-    return "client"
-
-
-def dev_toggle_allowed() -> bool:
-    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
-    return env_bool("APP_ALLOW_DEV_TOGGLE", False)
 
 
 @lru_cache(maxsize=1)
@@ -99,3 +75,27 @@ def load_demo_settings() -> DemoSettings:
         max_chat_messages=MAX_CHAT_MESSAGES,
         github_url=GITHUB_REPO_URL,
     )
+
+
+def env_bool(name: str, default: bool) -> bool:
+    """Parse a boolean environment variable with a fallback default."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    normalized = raw.strip().lower()
+    if normalized == "":
+        return default
+    return normalized in {"1", "true", "yes", "on"}
+
+
+def presentation_mode() -> str:
+    """Return 'client' or 'developer'. Override with APP_PRESENTATION_MODE."""
+    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
+    if override in {"client", "developer"}:
+        return override
+    return "client"
+
+
+def dev_toggle_allowed() -> bool:
+    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
+    return env_bool("APP_ALLOW_DEV_TOGGLE", False)
