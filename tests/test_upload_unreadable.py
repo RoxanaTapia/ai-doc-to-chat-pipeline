@@ -15,13 +15,13 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.ingest import extract_pdf  # noqa: E402
-from page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import CLIENT_COPY  # noqa: E402
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
 
 
 def test_pdf_unreadable_copy_is_plain() -> None:
-    assert _CLIENT_COPY["pdf_unreadable"] == FRIENDLY
+    assert CLIENT_COPY["pdf_unreadable"] == FRIENDLY
     assert "/tmp" not in FRIENDLY
     assert "Failed to open" not in FRIENDLY
 
@@ -47,8 +47,8 @@ def test_extract_pdf_rejects_renamed_txt(tmp_path: Path) -> None:
 
 def test_mark_upload_unreadable_drops_file_and_index() -> None:
     """After a bad upload, cache and index are gone so Ask cannot answer from the sample."""
-    import session_upload
-    from session_upload import mark_upload_unreadable
+    from document import upload
+    from document.upload import mark_upload_unreadable
 
     class _State(dict):
         def __getattr__(self, name):
@@ -93,8 +93,8 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         doc_status_detail="Sample NDA · 3 pages",
         developer_mode=False,
     )
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         mark_upload_unreadable()
         assert fake.vector_store is None
@@ -113,14 +113,14 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         assert fake.show_own_pdf is True
         assert fake.messages == []
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_refusal_timing_is_skipped() -> None:
     """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
-    import sources_panel
     from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
-    from sources_panel import _render_answer_card
+    from answer.cite import sources_panel
+    from answer.cite.sources_panel import _render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 
@@ -175,8 +175,8 @@ def test_refusal_timing_is_skipped() -> None:
 
 def test_answer_body_html_is_escaped() -> None:
     """Model/PDF HTML in the body must not be rendered as markup."""
-    import sources_panel
-    from sources_panel import _render_answer_card
+    from answer.cite import sources_panel
+    from answer.cite.sources_panel import _render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 

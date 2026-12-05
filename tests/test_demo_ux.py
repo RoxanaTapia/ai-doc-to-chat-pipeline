@@ -17,32 +17,30 @@ from langchain_core.documents import Document  # noqa: E402
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
 from ai_doc.rag.ingest import page_text_counts  # noqa: E402
-from generation_errors import anthropic_user_reason  # noqa: E402
-from page_copy import (  # noqa: E402
-    _CLIENT_COPY,
+from answer.cite.answer_text import (  # noqa: E402
+    display_answer_parts,
+    split_answer_headline,
+    strip_headline_markup,
+)
+from answer.cite.timing import format_elapsed_ms, response_timing_caption  # noqa: E402
+from answer.generate import anthropic_user_reason  # noqa: E402
+from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
+from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
+from shared.page_copy import (  # noqa: E402
     BOOKING_URL_ENV,
+    CLIENT_COPY,
     STARTER_CHIPS,
     booking_cta,
     booking_url,
     checked_all_pages_note,
-    client_footer_html,
     privacy_badge_for_provider,
     privacy_line_for_provider,
-    request_is_operator,
     sample_preload_error_copy,
     should_preload_sample,
     should_show_booking,
     should_show_starter_chips,
 )
-from page_preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
-from sources_panel import (  # noqa: E402
-    _format_elapsed_ms,
-    _response_timing_caption,
-    display_answer_parts,
-    split_answer_headline,
-    strip_headline_markup,
-)
-from ui_theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
+from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
 
 SECTION_4_SENTENCE = (
     "This Agreement shall remain in effect for a period of three (3) years "
@@ -56,16 +54,21 @@ GOVERNING_LAW_QUOTE = (
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
+def _demo_text(*names: str) -> str:
+    """Source of the named demo modules, joined in paint order."""
+    return "\n".join((DEMO_DIR / name).read_text(encoding="utf-8") for name in names)
+
+
 def test_hero_is_one_subtitle() -> None:
-    assert _CLIENT_COPY["hero_title"] == "Read before you sign"
-    assert _CLIENT_COPY["hero_lead"] == (
+    assert CLIENT_COPY["hero_title"] == "Read before you sign"
+    assert CLIENT_COPY["hero_lead"] == (
         "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
         "Tap a question. Each answer shows the page it came from, and how long it took."
     )
-    assert "\u2014" not in _CLIENT_COPY["hero_lead"]
-    assert "TTL" not in _CLIENT_COPY["hero_lead"]
-    assert "simulation" not in _CLIENT_COPY["hero_lead"].lower()
-    assert not _CLIENT_COPY["hero_kicker"]
+    assert "\u2014" not in CLIENT_COPY["hero_lead"]
+    assert "TTL" not in CLIENT_COPY["hero_lead"]
+    assert "simulation" not in CLIENT_COPY["hero_lead"].lower()
+    assert not CLIENT_COPY["hero_kicker"]
 
 
 _CASE_PAGE = "https://roxanatapia.dev/cases/pdf-chat"
@@ -100,7 +103,7 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "Claude · Claude Haiku 4.5" in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
-    theme = (DEMO_DIR / "ui_theme.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "shared" / "theme" / "theme.css").read_text(encoding="utf-8")
     assert "footer.dk-footer" in theme
     assert "visibility: visible !important" in theme
     assert "text-decoration: none !important" in theme
@@ -111,13 +114,13 @@ def test_client_footer_is_the_kit_footer() -> None:
 
 def test_timing_caption_formats_sub_second() -> None:
     """Sub-second look-ups keep two decimals; refusals hide timing in the card."""
-    assert _format_elapsed_ms(32) == "0.03s"
-    assert _format_elapsed_ms(90) == "0.09s"
-    assert _format_elapsed_ms(100) == "0.1s"
-    assert _format_elapsed_ms(1500) == "1.5s"
-    assert _response_timing_caption(total_ms=32.0) == "Answered in 0.03s"
-    assert "0.0s" not in _response_timing_caption(total_ms=32.0)
-    assert "0.0s" not in _response_timing_caption(total_ms=90.0)
+    assert format_elapsed_ms(32) == "0.03s"
+    assert format_elapsed_ms(90) == "0.09s"
+    assert format_elapsed_ms(100) == "0.1s"
+    assert format_elapsed_ms(1500) == "1.5s"
+    assert response_timing_caption(total_ms=32.0) == "Answered in 0.03s"
+    assert "0.0s" not in response_timing_caption(total_ms=32.0)
+    assert "0.0s" not in response_timing_caption(total_ms=90.0)
 
 
 def _hosted_privacy(vendor: str) -> str:
@@ -169,7 +172,7 @@ def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "
         "'message': 'temperature: Extra inputs are not permitted'}}"
     )
-    with caplog.at_level(logging.WARNING, logger="generation_errors"):
+    with caplog.at_level(logging.WARNING, logger="answer.generate.errors"):
         reason = anthropic_user_reason(exc)
     assert reason == "The answer service could not use these settings. Please try again."
     assert "Extra inputs are not permitted" not in reason
@@ -328,7 +331,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert (
         '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) {\n    margin-bottom: 0;\n  }'
     ) in mobile
-    text = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -456,10 +459,10 @@ def test_streamlit_boot_patch_covers_first_paint() -> None:
 
 def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
-    from ui_theme import _THEME_CSS
+    from shared.theme import _THEME_CSS
 
-    theme = (DEMO_DIR / "ui_theme.py").read_text(encoding="utf-8")
-    ask_js = (DEMO_DIR / "ask_pending.js").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
+    ask_js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS
     assert "unsafe_allow_javascript=True" in theme
@@ -513,8 +516,8 @@ def test_sample_preload_error_offers_retry() -> None:
     assert copy["error"] == "Could not load the sample NDA."
     assert copy["retry"] == "Use sample NDA"
 
-    import session_upload
-    from session_upload import mark_sample_preload_failed, render_sample_preload_error
+    from document import upload
+    from document.upload import mark_sample_preload_failed, render_sample_preload_error
 
     class _State(dict):
         def __getattr__(self, name):
@@ -527,8 +530,8 @@ def test_sample_preload_error_offers_retry() -> None:
             self[name] = value
 
     fake = _State()
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         mark_sample_preload_failed()
         assert fake.sample_preload_failed is True
@@ -536,7 +539,7 @@ def test_sample_preload_error_offers_retry() -> None:
         assert "sample NDA" in fake.doc_status_detail
         assert callable(render_sample_preload_error)
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_page_text_counts_ignore_blank_pages() -> None:
@@ -568,13 +571,25 @@ def test_page_index_is_one_based() -> None:
 
 
 def test_working_timer_stays_in_developer_mode() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("answer/busy_screen.py")
     assert "Working…" in text
     assert "script_ctx is not None and st.session_state.developer_mode" in text
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    # Call order: form queues, retrieve and generate run, the busy screen clears the busy line.
+    text = _demo_text(
+        "question/form.py",
+        "answer/retrieve/pipeline.py",
+        "answer/retrieve/stages.py",
+        "answer/retrieve/resources.py",
+        "answer/retrieve/session.py",
+        "answer/generate/generate_step.py",
+        "answer/flow.py",
+        "answer/busy_screen.py",
+        "answer/cite/store_reply.py",
+        "answer/cite/cards.py",
+    )
     assert "queued_question" in text
     assert "st.write_stream(" not in text
     assert "AskTimeoutError" in text
@@ -583,16 +598,16 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # finally still clears typing/timer so an uncaught error cannot leave them up.
     assert text.find("run_with_timeout") < text.find("typing_slot.empty()")
     assert text.find("_collect_generated_answer") < text.find("typing_slot.empty()")
-    assert 'paint_status(status_slot, "answering"' in text
+    assert 'paint_status(slots.status, "answering"' in text
     assert 'id="app-ask-done"' in text
     assert "ask_paint_id" in text
-    assert "Looking through the document" in _CLIENT_COPY["doc_answering"]
-    assert _CLIENT_COPY["doc_timeout"] == ("That took too long, so I stopped. Please ask again.")
+    assert "Looking through the document" in CLIENT_COPY["doc_answering"]
+    assert CLIENT_COPY["doc_timeout"] == ("That took too long, so I stopped. Please ask again.")
 
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("answer/cite/store_reply.py", "answer/cite/cards.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -609,7 +624,7 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     """Visitors have no upload header unless the demo allows it. Operators do."""
-    from usage_caps import upload_controls_open
+    from answer.generate import upload_controls_open
 
     assert request_is_operator({}) is False
     assert request_is_operator({"Host": "local"}) is False
@@ -617,15 +632,19 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     assert request_is_operator({"x-ops-ok": ""}) is True
     assert upload_controls_open(operator=False) is False
     assert upload_controls_open(operator=True) is True
-    assert _CLIENT_COPY["doc_reading"] == "Reading {name}: {step}"
-    for value in _CLIENT_COPY.values():
+    assert CLIENT_COPY["doc_reading"] == "Reading {name}: {step}"
+    for value in CLIENT_COPY.values():
         if isinstance(value, str):
             assert "\u2014" not in value
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
-    panel = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    panel = _demo_text(
+        "answer/cite/sources_panel.py",
+        "answer/cite/answer_text.py",
+        "answer/cite/timing.py",
+    )
     assert "\u2014" not in panel
-    app = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    app = _demo_text("document/page.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -636,16 +655,16 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     """The three header cells stay siblings; the data note overlays only above 40rem."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("document/page.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([1.1, 2.2, 1.4])" in text
-    assert "_render_privacy_badge(" in text
+    assert "render_privacy_badge(" in text
     assert "status_slot = status_col.empty()" in text
     assert 'key="own_pdf_toggle"' in text
     assert text.find('class="app-toolbar-mark"') < text.find("st.columns([1.1, 2.2, 1.4])")
-    assert text.find("_render_privacy_badge") < text.find("status_slot = status_col.empty()")
+    assert text.find("render_privacy_badge") < text.find("status_slot = status_col.empty()")
     assert text.find("status_slot = status_col.empty()") < text.find('key="own_pdf_toggle"')
-    badge = (DEMO_DIR / "page_copy.py").read_text(encoding="utf-8")
+    badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'class="app-lock"' in badge
     assert 'class="app-lock__line"' in badge
     assert "<details" in badge
@@ -661,7 +680,13 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
 
 def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """Streamlit 1.54 paints 'Missing Submit Button' while a form hydrates."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text(
+        "app.py",
+        "question/form.py",
+        "answer/flow.py",
+        "answer/busy_screen.py",
+        "answer/cite/cards.py",
+    )
     assert "st.form(" not in text
     assert "form_submit_button" not in text
     assert 'key="ask_submit"' in text
@@ -679,19 +704,19 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     assert "chat_ready=chat_ready" in text
     assert "shell_ready=shell_was_ready" in text
     assert "chip_slot = _render_starter_chips(" in text
-    assert "chip_slot.empty()" in text
+    assert "slots.chips.empty()" in text
     assert "answers_slot = st.empty()" in text
-    assert "def _keep_earlier_answers" in text
-    assert "_keep_earlier_answers(answers_slot)" in text
+    assert "def keep_earlier_answers" in text
+    assert "keep_earlier_answers(slots.answers)" in text
     assert "_clear_answer_history" not in text
     assert "with answers_slot.container()" in text
-    assert text.find("chip_slot = _render_starter_chips") < text.find("chip_slot.empty()")
-    assert text.find("answers_slot = st.empty()") < text.find("_keep_earlier_answers(answers_slot)")
-    assert text.find("chip_slot.empty()") < text.find('paint_status(status_slot, "answering"')
-    assert text.find("_keep_earlier_answers(answers_slot)") < text.find(
-        'paint_status(status_slot, "answering"'
+    assert text.find("chip_slot = _render_starter_chips") < text.find("slots.chips.empty()")
+    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(slots.answers)")
+    assert text.find("slots.chips.empty()") < text.find('paint_status(slots.status, "answering"')
+    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
+        'paint_status(slots.status, "answering"'
     )
-    assert text.find("_keep_earlier_answers(answers_slot)") < text.find(
+    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
         "with answers_slot.container()"
     )
     assert "Press Enter to apply" not in text
@@ -703,7 +728,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -713,7 +738,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    import sources_panel
+    from answer.cite import sources_panel
 
     class _State(dict):
         def __getattr__(self, name):
@@ -747,7 +772,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
     The queue stays until the reply is stored. Popping it when the script
     starts is what dropped a look-up that the Ask click stopped mid-model.
     """
-    from ask_queue import (
+    from question.queue import (
         REPEAT_ASK_WINDOW_S,
         finish_question,
         note_started,
@@ -813,9 +838,16 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text(
+        "app.py",
+        "question/form.py",
+        "answer/flow.py",
+        "answer/attempt.py",
+        "answer/generate/generate_step.py",
+    )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
+    assert "pop(QUEUED_QUESTION" not in text
     assert 'log_ask_stage("interrupted"' in text
     assert 'log_ask_stage("abandoned"' in text
     assert "anthropic_call_start" in text
@@ -826,7 +858,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_ask_button_queues_through_the_same_callback_as_enter() -> None:
-    text = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
+    text = _demo_text("question/form.py")
     assert "def _on_ask_click" in text
     assert "on_click=_on_ask_click if chat_ready else None" in text
     assert "if submitted and _queue_question" not in text

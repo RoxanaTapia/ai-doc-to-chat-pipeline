@@ -19,14 +19,11 @@ if str(SRC_DIR) not in sys.path:
 _DEMO_MODULES = frozenset(
     {
         "app",
-        "api_client",
-        "ask_runtime",
-        "page_copy",
-        "page_preview",
-        "session_upload",
-        "sources_panel",
-        "ui_theme",
-        "usage_caps",
+        "answer",
+        "document",
+        "question",
+        "setup",
+        "shared",
     }
 )
 
@@ -83,14 +80,11 @@ assert app is ai_doc.api.app.app
 demo = {
     "apps",
     "app",
-    "api_client",
-    "ask_runtime",
-    "page_copy",
-    "page_preview",
-    "session_upload",
-    "sources_panel",
-    "ui_theme",
-    "usage_caps",
+    "answer",
+    "document",
+    "question",
+    "setup",
+    "shared",
 }
 loaded = [
     name

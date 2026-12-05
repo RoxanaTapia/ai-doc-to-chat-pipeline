@@ -1,0 +1,273 @@
+"""Shared, page copy: the visitor sentences and the small rules that pick between them.
+
+No Streamlit here. The painting that uses these lines lives in shared.page_chrome.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+# Visitor-facing lines for the pilot. The page script looks them up by key.
+CLIENT_COPY = {
+    "hero_title": "Read before you sign",
+    "hero_lead": (
+        "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
+        "Tap a question. Each answer shows the page it came from, and how long it took."
+    ),
+    "hero_kicker": "",
+    "chat_ready": "Ask about this document…",
+    "chat_indexing": "Reading the document…",
+    "chat_waiting": "The sample NDA is loading…",
+    "doc_empty": "Loading the sample NDA…",
+    "doc_reading": "Reading {name}: {step}",
+    "doc_ready": "NDA · Acme Corp and Beta Labs · {pages} pages",
+    "doc_ready_named": "{name} · {pages} pages",
+    "doc_answering": "Looking through the document",
+    "doc_timeout": "That took too long, so I stopped. Please ask again.",
+    "sample_button": "Use sample NDA",
+    "sample_help": (
+        "Loads the fictional walkthrough NDA in one click. "
+        "Do not upload real company files on the shared pilot."
+    ),
+    "sample_missing": "The sample NDA is not available in this build.",
+    "own_pdf_link": "Try your own PDF",
+    "own_pdf_help": (
+        "Replace the sample with a PDF from your computer. "
+        "Do not upload real company files on the shared pilot."
+    ),
+    "ask_button": "Ask",
+    "no_sources": "Searched the document",
+    "checked_pages": "Searched all {n} pages",
+    "checked_one_page": "Searched the whole page",
+    "sample_preload_error": "Could not load the sample NDA.",
+    "pdf_unreadable": "We couldn't read this PDF. Try another file.",
+    "upload_limit_hint": "PDFs up to {limit}.",
+    "upload_too_large": "That PDF is larger than {limit}. Please choose a smaller file.",
+    "usage_cap": (
+        "This demo has reached its limit for now. "
+        "Please try again later, or book a short call and I'll walk you through it."
+    ),
+    "booking_prompt": "Want this on your documents?",
+    "booking_action": "Message me on Upwork.",
+    "progress_prepare": "preparing",
+    "progress_extract": "extracting text",
+    "progress_chunk": "preparing the index",
+    "progress_embed": "building the search index",
+    "progress_index": "indexing",
+    "progress_done": "ready",
+    "chat_blocked_indexing": ("Still reading the document. Wait until you can type, then ask."),
+    "chat_blocked_empty": "The sample NDA is still loading. Try again in a moment.",
+    "privacy_badge_hosted": "How your data is handled",
+    "privacy_hosted": (
+        "Your PDF and search stay on this server for this browser session; "
+        "only the few passages needed for an answer are sent to a hosted model "
+        "({vendor}). Cleared when you leave or reset."
+    ),
+    "privacy_memory": (
+        "Your PDF is kept only for this browser session, and cleared when you leave or reset."
+    ),
+}
+
+# The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
+SAMPLE_FILE_NAME = "sample-nda.pdf"
+SAMPLE_DOCUMENT_TITLE = "NDA · Acme Corp and Beta Labs"
+
+# Two questions the sample NDA answers; one it does not. Short, so a phone can tap them.
+STARTER_CHIPS = (
+    {
+        "label": "How long does this last?",
+        "question": "How long does this last?",
+    },
+    {
+        "label": "Which law applies?",
+        "question": "Which law applies?",
+    },
+    {
+        "label": "What's the penalty fee?",
+        "question": "What's the penalty fee?",
+    },
+)
+
+BOOKING_URL_ENV = "DEMO_BOOKING_URL"
+
+PORTFOLIO_URL = "https://roxanatapia.dev/"
+CASE_URL = "https://roxanatapia.dev/cases/pdf-chat"
+BOOKING_PAGE_URL = (
+    "https://calendar.google.com/calendar/appointments/schedules/"
+    "AcZssZ3r5LJ7bPLsMMNRH2fcH9DkzDNTf8oA8XIg0NX9aNpoKezPGMN2Z2OTD-baqG9XoB5vfehzJnzt?gv=true"
+)
+
+# Buyer-facing vendor names. The setting values stay anthropic / openai / xai.
+_HOSTED_VENDORS = {
+    "anthropic": "Anthropic",
+    "openai": "OpenAI",
+    "xai": "xAI",
+}
+
+
+def privacy_line_for_provider(provider: str) -> str:
+    """One accurate privacy line for the active generator. Do not overclaim."""
+    name = (provider or "").strip().lower()
+    vendor = _HOSTED_VENDORS.get(name)
+    if vendor:
+        return CLIENT_COPY["privacy_hosted"].format(vendor=vendor)
+    return CLIENT_COPY["privacy_memory"]
+
+
+def privacy_badge_for_provider(provider: str) -> str:
+    """Collapsed lock-badge label. Do not call a hosted model private."""
+    return CLIENT_COPY["privacy_badge_hosted"]
+
+
+def booking_url(raw: str | None = None) -> str:
+    """Upwork profile from env, or empty. Blank hides the whole line."""
+    if raw is None:
+        raw = os.getenv(BOOKING_URL_ENV)
+    return (raw or "").strip()
+
+
+def booking_cta(url: str | None = None) -> dict[str, str | None]:
+    """Copy for the post-third-answer line. ``href`` is None when the env is blank."""
+    href = booking_url(url)
+    if not href:
+        return {"prompt": "", "action": "", "href": None}
+    return {
+        "prompt": CLIENT_COPY["booking_prompt"],
+        "action": CLIENT_COPY["booking_action"],
+        "href": href,
+    }
+
+
+def should_show_booking(url: str | None = None) -> bool:
+    """Hide the booking line when DEMO_BOOKING_URL is blank."""
+    return bool(booking_url(url))
+
+
+def human_document_name(file_name: str) -> str:
+    """A name a person can read. Sample files keep their story title, not the filename."""
+    raw = (file_name or "").strip()
+    if raw in {SAMPLE_FILE_NAME, "acme-beta-labs-nda.pdf"}:
+        return SAMPLE_DOCUMENT_TITLE
+    stem = Path(raw).stem.replace("_", " ").replace("-", " ")
+    words = [word for word in stem.split() if word and word.lower() != "pdf"]
+    if not words:
+        return "Document"
+    return " ".join(word[:1].upper() + word[1:] for word in words)
+
+
+def sample_document_line(pages: int) -> str:
+    """The loaded sample card. The page count is this sample PDF."""
+    if pages > 0:
+        return CLIENT_COPY["doc_ready"].format(pages=pages)
+    return SAMPLE_DOCUMENT_TITLE
+
+
+def walkthrough_score(messages: list[dict] | None) -> str | None:
+    """End-card line. Numbers are this sample walkthrough, not a general claim."""
+    tally = walkthrough_tally(messages)
+    if tally is None:
+        return None
+    return (
+        f"{tally['questions']} questions · {tally['sources']} sources · {tally['honest']} honest no"
+    )
+
+
+def walkthrough_tally(messages: list[dict] | None) -> dict[str, int] | None:
+    """Counts for the sample end card, or None until all three starter questions have answers."""
+    from ai_doc.rag.citations import is_insufficient_answer
+
+    wanted = [chip["question"] for chip in STARTER_CHIPS]
+    found: dict[str, dict] = {}
+    for user, assistant in _walkthrough_pairs(messages):
+        question = ((user or {}).get("content") or "").strip()
+        if question in wanted:
+            found[question] = assistant
+    if any(question not in found for question in wanted):
+        return None
+    honest = 0
+    sources = 0
+    for question in wanted:
+        assistant = found[question]
+        answer = assistant.get("content") or ""
+        refusal = bool(assistant.get("refusal")) or is_insufficient_answer(answer, question)
+        if refusal:
+            honest += 1
+        if refusal or assistant.get("sources"):
+            sources += 1
+    return {"questions": len(wanted), "sources": sources, "honest": honest}
+
+
+def _walkthrough_pairs(messages: list[dict] | None) -> list[tuple[dict | None, dict]]:
+    pairs: list[tuple[dict | None, dict]] = []
+    pending: dict | None = None
+    for message in messages or []:
+        if message.get("role") == "user":
+            pending = message
+            continue
+        if message.get("role") == "assistant":
+            pairs.append((pending, message))
+            pending = None
+    return pairs
+
+
+def remaining_starter_chips(messages: list[dict] | None) -> list[dict[str, str]]:
+    """Starter questions the visitor has not asked yet."""
+    done = answered_questions(messages)
+    return [chip for chip in STARTER_CHIPS if chip["question"] not in done]
+
+
+def answered_questions(messages: list[dict] | None) -> set[str]:
+    """Questions that already have an assistant reply in this session."""
+    answered: set[str] = set()
+    pending = ""
+    for message in messages or []:
+        role = (message or {}).get("role")
+        content = ((message or {}).get("content") or "").strip()
+        if role == "user":
+            pending = content
+        elif role == "assistant" and pending:
+            answered.add(pending)
+            pending = ""
+    return answered
+
+
+def should_show_starter_chips(
+    messages: list[dict] | None,
+    query: str | None = None,
+    *,
+    chat_ready: bool = True,
+) -> bool:
+    """Starter chips wait until the index is ready, then drop each one as it is used.
+
+    They stay off while the document is still loading, and again while a
+    question is in flight, so Streamlit cannot leave greyed chip buttons
+    under "Looking through the document…".
+    """
+    if not chat_ready:
+        return False
+    if (query or "").strip():
+        return False
+    return bool(remaining_starter_chips(messages))
+
+
+def should_preload_sample(*, own_pdf_mode: bool, has_upload: bool, is_indexed: bool) -> bool:
+    """True on first paint when the visitor has not chosen their own PDF."""
+    return not own_pdf_mode and not has_upload and not is_indexed
+
+
+def sample_preload_error_copy() -> dict[str, str]:
+    """Short error plus the retry button label when sample preload fails."""
+    return {
+        "error": CLIENT_COPY["sample_preload_error"],
+        "retry": CLIENT_COPY["sample_button"],
+    }
+
+
+def checked_all_pages_note(pages: int, *, any_blank: bool = False) -> str:
+    """Refusal footnote: count pages that produced text; hedge if any were blank."""
+    if any_blank or pages <= 0:
+        return CLIENT_COPY["no_sources"]
+    if pages == 1:
+        return CLIENT_COPY["checked_one_page"]
+    return CLIENT_COPY["checked_pages"].format(n=pages)

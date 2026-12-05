@@ -16,8 +16,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER  # noqa: E402
-from page_copy import _CLIENT_COPY  # noqa: E402
-from usage_caps import (  # noqa: E402
+from answer.generate import (  # noqa: E402
     DEFAULT_DAILY_CAP,
     DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,
@@ -36,6 +35,7 @@ from usage_caps import (  # noqa: E402
     visitor_key,
     visitor_uploads_enabled,
 )
+from shared.page_copy import CLIENT_COPY  # noqa: E402
 
 CAP_COPY = (
     "This demo has reached its limit for now. "
@@ -48,10 +48,10 @@ ASK_KEY = "ask_submit"
 
 
 def test_cap_copy_is_plain() -> None:
-    assert _CLIENT_COPY["usage_cap"] == CAP_COPY
-    assert "\u2014" not in _CLIENT_COPY["usage_cap"]
-    assert "\u2014" not in _CLIENT_COPY["upload_too_large"]
-    assert "\u2014" not in _CLIENT_COPY["upload_limit_hint"]
+    assert CLIENT_COPY["usage_cap"] == CAP_COPY
+    assert "\u2014" not in CLIENT_COPY["usage_cap"]
+    assert "\u2014" not in CLIENT_COPY["upload_too_large"]
+    assert "\u2014" not in CLIENT_COPY["upload_limit_hint"]
 
 
 def test_sample_only_unless_upload_flag(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -195,8 +195,8 @@ def test_empty_caps_use_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
-    import session_upload
-    from session_upload import enforce_sample_only
+    from document import upload
+    from document.upload import enforce_sample_only
 
     class _State(dict):
         def __getattr__(self, name):
@@ -240,8 +240,8 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         doc_status_detail="Contract",
         dev_index_logs=None,
     )
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         enforce_sample_only(upload_open=True)
         assert fake.own_pdf_mode is True
@@ -259,7 +259,7 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         assert fake.own_pdf_mode is False
         assert fake.vector_store is not None
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_limits_are_documented_without_internal_words() -> None:

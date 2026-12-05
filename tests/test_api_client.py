@@ -15,7 +15,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-import api_client  # noqa: E402
+from shared import api_client  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

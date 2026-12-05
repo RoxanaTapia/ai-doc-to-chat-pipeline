@@ -10,6 +10,10 @@ before it listens. The clock then covers only the question.
 The generator is the dummy placeholder, so the times are the index and
 retrieval wait, not a hosted model. Reranking stays off, matching the client
 demo. Prints ``cold_s`` and ``warm_s``.
+
+Run from the repo root:
+
+    PYTHONPATH=src:apps/demo python scripts/measure_first_answer.py
 """
 
 from __future__ import annotations
@@ -19,6 +23,10 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from langchain_core.documents import Document
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTION = "How long does this agreement last?"
@@ -34,87 +42,98 @@ def _pythonpath() -> str:
     return os.pathsep.join(parts)
 
 
-def _retrieval_config():
-    import yaml
-
-    from ai_doc.rag.retrieve import RetrievalConfig
-
-    with (ROOT / "configs" / "config.yaml").open(encoding="utf-8") as handle:
-        config = yaml.safe_load(handle) or {}
-    rag = config.get("rag") or {}
-    retrieval = rag.get("retrieval") or {}
-    section = retrieval.get("section_aware") or {}
-    top_k = int(rag.get("top_k", 4))
-    fetch_k = int(rag.get("fetch_k", 50))
-    return (
-        RetrievalConfig(
-            top_k=top_k,
-            fetch_k=fetch_k,
-            early_page_max=int(rag.get("early_page_max", 20)),
-            bm25_fetch_k=int(retrieval.get("bm25_fetch_k", fetch_k)),
-            rrf_k=int(retrieval.get("rrf_k", 60)),
-            dense_weight=float(retrieval.get("dense_weight", 1.0)),
-            bm25_weight=float(retrieval.get("bm25_weight", 1.0)),
-            reranker_top_n=int((retrieval.get("reranker") or {}).get("top_n", 50)),
-            section_aware_enabled=bool(section.get("enabled", True)),
-            section_aware_boost=float(section.get("boost", 1.5)),
-            section_aware_min_chunks=int(section.get("min_chunks", 2)),
-            max_chunks_per_page=int(retrieval.get("max_chunks_per_page", 2)),
-            dedupe_similar_chunks=bool(retrieval.get("dedupe_similar_chunks", True)),
-            dedupe_prefix_chars=int(retrieval.get("dedupe_prefix_chars", 180)),
-        ),
-        bool(section.get("hard_context_filter", True)),
-        int(section.get("context_min_chunks", 2)),
-    )
-
-
-def answer_question() -> str:
-    """One client-style ask against the sample NDA. Builds the index if needed."""
-    from ai_doc.rag.citations import (
-        INSUFFICIENT_CONTEXT_ANSWER,
-        assemble_context,
-        context_sufficient_for_query,
-    )
-    from ai_doc.rag.generate import generate_answer
-    from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for
-    from ai_doc.rag.question import apply_hard_section_context_filter
-    from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
+def load_sample_index() -> dict:
+    """Build or reuse the sample NDA FAISS index for this process."""
+    from ai_doc.rag.index import index_settings, sample_index_for
 
     model_name, chunk_size, chunk_overlap, header_split = index_settings()
-    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
-    config, hard_filter, context_min = _retrieval_config()
+    return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
+
+
+def find_pages(bundle: dict) -> list[tuple[Document, float]]:
+    """Run first-stage hybrid retrieval, then finalize without the reranker."""
+    from ai_doc.rag.config import load_retrieval_settings
+    from ai_doc.rag.index import build_bm25_index
+    from ai_doc.rag.retrieve import SearchIndexes, finalize_retrieval, find_candidates
+
+    settings = load_retrieval_settings()
+    config = settings.config
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
-    pool, mode, _warning, _diag = first_stage_retrieval(
+    first_stage = find_candidates(
         QUESTION,
         strategy="hybrid",
-        vector_store=bundle["vector_store"],
-        chunks=bundle["chunks"],
-        bm25_index=bm25_index,
-        bm25_warning=bm25_warning,
+        indexes=SearchIndexes(
+            faiss=bundle["vector_store"],
+            bm25=bm25_index,
+            bm25_warning=bm25_warning,
+            chunks=bundle["chunks"],
+        ),
         config=config,
-        candidate_limit=config.top_k,
+        limit=config.top_k,
     )
-    ranked, _mode, _warning = finalize_retrieval(
+    finalized = finalize_retrieval(
         QUESTION,
-        candidate_pool=pool,
-        mode=mode,
+        candidate_pool=first_stage.ranked,
+        mode=first_stage.mode,
         enable_reranker=False,
         rerank_predict=None,
         config=config,
     )
+    return finalized.ranked
+
+
+def cut_context(bundle: dict, ranked: list[tuple[Document, float]]) -> str:
+    """Apply the hard section filter and assemble page-separated context."""
+    from ai_doc.rag.citations import assemble_context
+    from ai_doc.rag.config import load_retrieval_settings
+    from ai_doc.rag.question import apply_hard_section_context_filter
+
+    settings = load_retrieval_settings()
     context_rows, _note = apply_hard_section_context_filter(
         QUESTION,
         ranked,
         all_chunks=bundle["chunks"],
-        top_k=config.top_k,
-        enabled=hard_filter,
-        min_chunks=context_min,
+        top_k=settings.config.top_k,
+        enabled=settings.hard_context_filter,
+        min_chunks=settings.context_min_chunks,
     )
-    context = assemble_context(context_rows, use_page_separators=True)
+    return assemble_context(context_rows, use_page_separators=True)
+
+
+def check_context_is_enough(context: str) -> bool:
+    """True when the assembled context can answer the starter question."""
+    from ai_doc.rag.citations import context_sufficient_for_query
+
     enough, _gap = context_sufficient_for_query(QUESTION, context)
-    if not enough:
+    return enough
+
+
+def answer_from_context(context: str) -> str:
+    """Dummy generator answer from context, or the insufficient-context refusal."""
+    from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
+    from ai_doc.rag.generate import generate_answer
+
+    if not check_context_is_enough(context):
         return INSUFFICIENT_CONTEXT_ANSWER
     return generate_answer(context, QUESTION, dummy_mode=True)
+
+
+def answer_question() -> str:
+    """One client-style ask against the sample NDA. Builds the index if needed.
+
+    Story: match the demo ask path without Streamlit, so cold and warm times
+    are comparable.
+    Steps: load sample index, find pages, cut context, check enough, answer.
+    Downstream: the parent process prints cold_s / warm_s from child runs.
+    """
+    # --- Phase A: load sample index ---
+    bundle = load_sample_index()
+    # --- Phase B: find pages ---
+    ranked = find_pages(bundle)
+    # --- Phase C: cut context ---
+    context = cut_context(bundle, ranked)
+    # --- Phase D: check context is enough, then answer ---
+    return answer_from_context(context)
 
 
 def _child(mode: str) -> int:

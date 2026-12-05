@@ -1,4 +1,4 @@
-"""Render a PDF page with the cited passage highlighted."""
+"""Phase B, document: render a PDF page with the cited passage highlighted."""
 
 from __future__ import annotations
 

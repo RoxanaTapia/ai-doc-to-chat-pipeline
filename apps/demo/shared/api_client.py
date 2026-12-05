@@ -1,4 +1,4 @@
-"""Optional HTTP client: Streamlit → thin FastAPI when API_BASE_URL is set."""
+"""Shared, API client: send a question to the thin FastAPI when API_BASE_URL is set."""
 
 from __future__ import annotations
 

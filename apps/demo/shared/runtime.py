@@ -1,4 +1,8 @@
-"""Wall-clock timeout and stage logs for one look-up."""
+"""Shared, runtime: the wall-clock timeout, stage logs, and once-only model call for one look-up.
+
+Longer than 300 lines on purpose: the call-once state and the ``handoff_model_result``
+seam share one lock and module globals, and tests patch them on this module.
+"""
 
 from __future__ import annotations
 

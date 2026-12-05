@@ -1,0 +1,222 @@
+"""Phase C, question: the ask box, the Ask button, the starter chips, and their callbacks."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+from document.status import chat_input_placeholder, document_is_indexed
+from question.queue import finish_question, queue_question, reply_is_stored
+from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAGES, QUEUED_QUESTION
+from shared.page_copy import CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
+from shared.runtime import drop_answer
+
+_ASK_SHELL_EMITTED_KEY = ASK_SHELL_EMITTED
+
+
+def finish_ask(question: str) -> None:
+    """The reply is stored. A late second Enter or Ask of this text stays quiet."""
+    ctx = get_script_run_ctx()
+    session_id = str(getattr(ctx, "session_id", "") or "")
+    drop_answer((session_id, (question or "").strip()))
+    finish_question(st.session_state, question)
+
+
+@dataclass(frozen=True)
+class AskForm:
+    """What the answer phase needs from the ask form."""
+
+    query: str | None
+    chip_slot: Any
+    answers_slot: Any
+
+
+def _queue_question(text: str) -> bool:
+    """Remember a question to run on the next pass.
+
+    Enter, Ask, and a starter chip all come through here. The same text is
+    ignored while it is pending or within a couple of seconds, so a blur and
+    a button click cannot start two look-ups.
+    """
+    return queue_question(st.session_state, text)
+
+
+def _on_chip_click(question: str) -> None:
+    """Queue in the widget callback so busy UI lands on the same run as typed Enter."""
+    _queue_question(question)
+
+
+def _on_ask_box_commit() -> None:
+    """Queue on Enter or blur. Ask uses this same queue."""
+    if not document_is_indexed():
+        return
+    _queue_question(st.session_state.get(ASK_BOX) or "")
+
+
+def _on_ask_click() -> None:
+    """Queue on the Ask button. A commit that just queued this text is left alone."""
+    if not document_is_indexed():
+        return
+    _queue_question(st.session_state.get(ASK_BOX) or "")
+
+
+def _continue_queued_ask(already_taken: str | None) -> None:
+    """If a callback queued after we read the queue, rerun so that pass can look it up."""
+    if already_taken:
+        return
+    if st.session_state.get(QUEUED_QUESTION):
+        st.rerun()
+
+
+def _take_queued_question(*, chat_ready: bool) -> str | None:
+    """Clear the box after a queued ask, and drop a queue whose reply is already stored.
+
+    Leave the question queued until the reply is stored. Clicking Ask reruns
+    the script and stops the pass that is inside the model call. The next pass
+    still has the question, so it can finish that look-up once.
+    """
+    if st.session_state.pop(CLEAR_ASK_BOX, False):
+        st.session_state[ASK_BOX] = ""
+    queued_question = (st.session_state.get(QUEUED_QUESTION) or "").strip() or None
+    if (
+        queued_question
+        and chat_ready
+        and reply_is_stored(st.session_state[MESSAGES], queued_question)
+    ):
+        finish_ask(queued_question)
+        queued_question = None
+    return queued_question
+
+
+def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None:
+    st.markdown('<p class="app-ask-mark">Ask</p>', unsafe_allow_html=True)
+    # No st.form: Streamlit 1.54 flashes "Missing Submit Button" while the form
+    # hydrates on first load (form delta arrives before the lazy submit button).
+    st.text_input(
+        "Question",
+        key=ASK_BOX,
+        placeholder=chat_input_placeholder(
+            uploaded_file=uploaded_file,
+            resolved_upload=resolved_upload,
+        ),
+        label_visibility="collapsed",
+        disabled=not chat_ready,
+        on_change=_on_ask_box_commit if chat_ready else None,
+    )
+    st.button(
+        CLIENT_COPY["ask_button"],
+        key="ask_submit",
+        type="primary",
+        disabled=not chat_ready,
+        on_click=_on_ask_click if chat_ready else None,
+    )
+
+
+def _render_starter_chips(
+    *,
+    chat_ready: bool,
+    query: str | None,
+    shell_ready: bool,
+):
+    """Paint starter chips in a replaceable slot; empty until chat is ready.
+
+    Always occupy this slot with ``st.empty()`` so a chip click (or the
+    look-up pass) can clear the previous buttons before slow work starts.
+    Without the placeholder, Streamlit keeps last-run chips on screen,
+    greyed, under "Looking through the document…".
+
+    Chips are emitted only after a prior run has already painted the hero and
+    question input (``shell_ready``). A CSS gate is not enough: theme CSS
+    arrives via ``st.markdown`` after early deltas, so chip widgets must not
+    exist in the first paint stream. The reserve placeholder keeps height
+    stable on that shell-only pass.
+    """
+    slot = st.empty()
+    if not should_show_starter_chips(st.session_state[MESSAGES], query, chat_ready=chat_ready):
+        return slot
+    if not shell_ready:
+        with slot.container():
+            st.markdown(
+                '<div class="app-chips-reserve" aria-hidden="true"></div>',
+                unsafe_allow_html=True,
+            )
+        return slot
+    with slot.container():
+        _paint_chip_buttons()
+    return slot
+
+
+def _paint_chip_buttons() -> None:
+    st.markdown(
+        '<p class="app-chips-label app-chip-mark">Tap a question</p>',
+        unsafe_allow_html=True,
+    )
+    for chip in remaining_starter_chips(st.session_state[MESSAGES]):
+        st.button(
+            chip["label"],
+            key=f"chip_{chip['label']}",
+            on_click=_on_chip_click,
+            args=(chip["question"],),
+        )
+
+
+def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskForm:
+    """Paint the question input and chips, and hand back the question to run.
+
+    Story: Enter, Ask, and a chip all queue through one callback, and this
+    pass reads that queue once.
+    Steps: take the queued question, paint the box and button, continue a
+    late callback, paint the chips, then reserve the answers slot.
+    Downstream: the answer phase empties ``chip_slot`` and fills
+    ``answers_slot`` before slow work starts.
+    """
+    # Step 1: read the queue before the widgets exist.
+    queued_question = _take_queued_question(chat_ready=chat_ready)
+    # Step 2: the ask box and button.
+    _render_ask_box(
+        chat_ready=chat_ready,
+        uploaded_file=uploaded_file,
+        resolved_upload=resolved_upload,
+    )
+    # Step 3: Enter and Ask queue in callbacks before this script pops the question.
+    # If a callback instead fires when the widget is created, after that pop,
+    # continue so the next pass runs the look-up.
+    _continue_queued_ask(queued_question)
+    query = (queued_question or "").strip() or None
+    # Step 4: the ask shell (hero already above + this input) must exist for one
+    # full run before chip widgets are created, so they cannot paint ahead of the header.
+    shell_was_ready = _note_shell_emitted()
+    # Same slot every run. Empty until the document is indexed; emptied again
+    # before look-up so last-run chips cannot linger as stale widgets.
+    chip_slot = _render_starter_chips(
+        chat_ready=chat_ready,
+        query=query,
+        shell_ready=shell_was_ready,
+    )
+    # Step 5: answer cards live in a replaceable slot so a second ask can clear the
+    # previous page badge, quote, and Show page before slow work starts.
+    # Without this, Streamlit keeps last-run sources at full contrast under
+    # "Looking through the document…".
+    answers_slot = st.empty()
+    _rerun_for_first_chips(chat_ready=chat_ready, shell_was_ready=shell_was_ready, query=query)
+    return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)
+
+
+def _note_shell_emitted() -> bool:
+    """True when an earlier run already painted the hero and the question input."""
+    shell_was_ready = bool(st.session_state.get(_ASK_SHELL_EMITTED_KEY))
+    st.session_state[_ASK_SHELL_EMITTED_KEY] = True
+    return shell_was_ready
+
+
+def _rerun_for_first_chips(*, chat_ready: bool, shell_was_ready: bool, query: str | None) -> None:
+    """The shell-only pass reruns once so the chips can paint under the header."""
+    if (
+        chat_ready
+        and not shell_was_ready
+        and should_show_starter_chips(st.session_state[MESSAGES], query, chat_ready=True)
+    ):
+        st.rerun()
