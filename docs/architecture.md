@@ -36,13 +36,14 @@ Each phase has its own folder. Every file starts with its phase and its one job.
 | [`apps/demo/setup/`](../apps/demo/setup/) | Phase A: settings, session keys and defaults, sidebar |
 | [`apps/demo/document/`](../apps/demo/document/) | Phase B: sample or upload, ingest, chunk, index, status line, page preview |
 | [`apps/demo/question/`](../apps/demo/question/) | Phase C: question box, chips, queue |
-| [`apps/demo/answer/`](../apps/demo/answer/) | Phase D front door: `answer_question`, plus flow, attempt, retrieve, busy screen, developer panels |
+| [`apps/demo/answer/`](../apps/demo/answer/) | Phase D front door: `answer_question`, plus flow, attempt, busy screen, developer panels |
+| [`apps/demo/answer/retrieve/`](../apps/demo/answer/retrieve/) | Phase D, retrieve: inputs, search, resume |
 | [`apps/demo/answer/generate/`](../apps/demo/answer/generate/) | Phase D, generate: answer from context, usage caps, failure copy |
 | [`apps/demo/answer/cite/`](../apps/demo/answer/cite/) | Phase D, cite: save the reply and repaint, cards, sources panel, answer text, timing |
 | [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome, API client |
 | [`apps/demo/shared/theme/`](../apps/demo/shared/theme/) | Theme CSS and the ask-pending script |
 
-In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of contents for one question. [`attempt.py`](../apps/demo/answer/attempt.py) starts or resumes the ask (`start_or_resume_attempt`). Then [`retrieve_step.py`](../apps/demo/answer/retrieve_step.py), [`generate/`](../apps/demo/answer/generate/), and [`cite/`](../apps/demo/answer/cite/) each have their own front door.
+In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of contents for one question. [`attempt.py`](../apps/demo/answer/attempt.py) starts or resumes the ask (`start_or_resume_attempt`). Then [`retrieve/`](../apps/demo/answer/retrieve/), [`generate/`](../apps/demo/answer/generate/), and [`cite/`](../apps/demo/answer/cite/) each have their own front door.
 
 [`src/ai_doc/api/app.py`](../src/ai_doc/api/app.py) is `POST /chat` and `GET /health`. Chat writes from context you pass. It does not search the PDF.
 

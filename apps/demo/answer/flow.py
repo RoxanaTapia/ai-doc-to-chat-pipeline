@@ -24,7 +24,7 @@ from answer.busy_screen import (
 from answer.cite import save_answer_and_repaint
 from answer.dev_panels import show_developer_panels
 from answer.generate import answer_from_context
-from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
+from answer.retrieve import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from document.status import chat_blocked_user_message, paint_status
 from setup.session_keys import LAST_ANSWER
 from setup.settings import DemoSettings

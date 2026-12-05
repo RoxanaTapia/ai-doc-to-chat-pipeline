@@ -1,142 +1,28 @@
-"""Phase D, retrieve: retrieve ranked chunks for one ask: knobs, first stage, resume, context."""
+"""Phase D, retrieve: first-stage candidates, rerank, section filter, and context."""
 
 from __future__ import annotations
 
 import time
 from dataclasses import replace
-from typing import Any
 
 import streamlit as st
 
 from ai_doc.rag.citations import assemble_context
-from ai_doc.rag.index import build_bm25_index
 from ai_doc.rag.question import apply_hard_section_context_filter
 from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
-from setup.session_keys import (
-    BM25_STATE,
-    CHUNKS,
-    DUMMY_GENERATOR_ONLY,
-    ENABLE_RERANKER,
-    LAST_CONTEXT,
-    LAST_QUERY,
-    LAST_RAW_RESULTS,
-    LAST_RETRIEVAL_MODE,
-    LAST_RETRIEVED_DOCS,
-    RETRIEVAL_STRATEGY,
-    USE_PAGE_SEPARATORS,
-    VECTOR_STORE,
-)
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
-    AskStart,
     Ranked,
     RetrievalFailed,
     RetrievalInputs,
     Retrieved,
     elapsed_ms,
 )
-from shared.runtime import (
-    log_ask_stage,
-    peek_retrieval,
-    remaining_timeout,
-    remember_retrieval,
-    run_with_timeout,
-)
+from shared.runtime import remaining_timeout, run_with_timeout
 
 
-def retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:
-    enable_reranker = st.session_state[ENABLE_RERANKER]
-    config = settings.retrieval_config
-    candidate_limit = max(config.top_k, config.reranker_top_n) if enable_reranker else config.top_k
-    bm25_index, bm25_warning = _ensure_bm25_index()
-    return RetrievalInputs(
-        strategy=st.session_state[RETRIEVAL_STRATEGY],
-        vector_store=st.session_state[VECTOR_STORE],
-        chunks=st.session_state[CHUNKS] or [],
-        bm25_index=bm25_index,
-        bm25_warning=bm25_warning,
-        candidate_limit=candidate_limit,
-        enable_reranker=enable_reranker,
-        use_page_separators=bool(st.session_state[USE_PAGE_SEPARATORS]),
-        dummy_mode=bool(st.session_state[DUMMY_GENERATOR_ONLY]),
-    )
-
-
-def _ensure_bm25_index() -> tuple[object | None, str | None]:
-    """Build and cache BM25 index for the current chunk set."""
-    chunks = st.session_state[CHUNKS] or []
-    if st.session_state.get(BM25_STATE) is not None:
-        state = st.session_state[BM25_STATE]
-        if state.get("chunk_count") == len(chunks):
-            return state.get("index"), None
-    index, warning = build_bm25_index(chunks)
-    if index is not None:
-        st.session_state[BM25_STATE] = {"index": index, "chunk_count": len(chunks)}
-    return index, warning
-
-
-def retrieve_or_resume(
-    start: AskStart,
-    *,
-    inputs: RetrievalInputs,
-    settings: DemoSettings,
-    retrieval_start: float,
-    total_start: float,
-    timeout_seconds: float,
-) -> Retrieved:
-    """Retrieve once per attempt; a resumed pass reuses the stashed result."""
-    saved = peek_retrieval(start.ask_key) if start.resuming else None
-    if not start.resuming:
-        log_ask_stage("start", question=start.question)
-    if saved is not None:
-        # This pass is finishing a look-up that already retrieved.
-        # Do not retrieve again, and do not log retrieval_done again.
-        retrieved = _from_saved(saved)
-        publish_retrieval(start.question, retrieved)
-        return retrieved
-    retrieved = _retrieve_fresh(
-        start.question,
-        inputs=inputs,
-        settings=settings,
-        retrieval_start=retrieval_start,
-        total_start=total_start,
-        timeout_seconds=timeout_seconds,
-    )
-    publish_retrieval(start.question, retrieved)
-    remember_retrieval(start.ask_key, start.generation, _saved_payload(retrieved))
-    log_ask_stage(
-        "retrieval_done",
-        question=start.question,
-        elapsed_ms=retrieved.retrieval_ms,
-        chunks=len(retrieved.raw_results),
-        mode=retrieved.mode,
-    )
-    return retrieved
-
-
-def _from_saved(saved: dict[str, Any]) -> Retrieved:
-    return Retrieved(
-        raw_results=list(saved["raw_results"]),
-        mode=str(saved["mode"]),
-        warning=saved.get("warning"),
-        diag=dict(saved.get("diag") or {}),
-        retrieval_ms=float(saved.get("retrieval_ms") or 0.0),
-        rerank_ms=float(saved.get("rerank_ms") or 0.0),
-        retrieved_docs=list(saved["retrieved_docs"]),
-        context=str(saved.get("context") or ""),
-    )
-
-
-def publish_retrieval(question: str, retrieved: Retrieved) -> None:
-    st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
-    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
-    st.session_state[LAST_QUERY] = question
-    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
-    st.session_state[LAST_CONTEXT] = retrieved.context
-
-
-def _retrieve_fresh(
+def retrieve_fresh(
     query: str,
     *,
     inputs: RetrievalInputs,
@@ -230,7 +116,7 @@ def finalize_retrieval_candidates(
     """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
 
     def _rerank_predict(pairs):
-        return _get_cross_encoder(settings.reranker_model_name).predict(pairs)
+        return get_cross_encoder(settings.reranker_model_name).predict(pairs)
 
     rerank_predict = _rerank_predict if enable_reranker else None
     rerank_start = time.perf_counter() if rerank_predict is not None else None
@@ -247,21 +133,8 @@ def finalize_retrieval_candidates(
 
 
 @st.cache_resource(show_spinner=False)
-def _get_cross_encoder(model_name: str):
+def get_cross_encoder(model_name: str):
     """Cache cross-encoder reranker model."""
     from sentence_transformers import CrossEncoder
 
     return CrossEncoder(model_name)
-
-
-def _saved_payload(retrieved: Retrieved) -> dict[str, Any]:
-    return {
-        "raw_results": retrieved.raw_results,
-        "mode": retrieved.mode,
-        "warning": retrieved.warning,
-        "diag": retrieved.diag,
-        "retrieval_ms": retrieved.retrieval_ms,
-        "rerank_ms": retrieved.rerank_ms,
-        "retrieved_docs": retrieved.retrieved_docs,
-        "context": retrieved.context,
-    }
