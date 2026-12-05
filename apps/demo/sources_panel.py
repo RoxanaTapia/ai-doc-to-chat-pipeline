@@ -13,8 +13,8 @@ from ai_doc.rag.citations import (
     build_sources_payload,
     is_insufficient_answer,
 )
+from document.preview import highlight_top_ratio, render_highlighted_page
 from page_copy import checked_all_pages_note
-from page_preview import highlight_top_ratio, render_highlighted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")

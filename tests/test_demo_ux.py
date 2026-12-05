@@ -17,6 +17,7 @@ from langchain_core.documents import Document  # noqa: E402
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
 from ai_doc.rag.ingest import page_text_counts  # noqa: E402
+from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
 from generation_errors import anthropic_user_reason  # noqa: E402
 from page_copy import (  # noqa: E402
     _CLIENT_COPY,
@@ -34,7 +35,6 @@ from page_copy import (  # noqa: E402
     should_show_booking,
     should_show_starter_chips,
 )
-from page_preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
 from sources_panel import (  # noqa: E402
     _format_elapsed_ms,
     _response_timing_caption,
@@ -518,8 +518,8 @@ def test_sample_preload_error_offers_retry() -> None:
     assert copy["error"] == "Could not load the sample NDA."
     assert copy["retry"] == "Use sample NDA"
 
-    import session_upload
-    from session_upload import mark_sample_preload_failed, render_sample_preload_error
+    from document import upload
+    from document.upload import mark_sample_preload_failed, render_sample_preload_error
 
     class _State(dict):
         def __getattr__(self, name):
@@ -532,8 +532,8 @@ def test_sample_preload_error_offers_retry() -> None:
             self[name] = value
 
     fake = _State()
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         mark_sample_preload_failed()
         assert fake.sample_preload_failed is True
@@ -541,7 +541,7 @@ def test_sample_preload_error_offers_retry() -> None:
         assert "sample NDA" in fake.doc_status_detail
         assert callable(render_sample_preload_error)
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_page_text_counts_ignore_blank_pages() -> None:
@@ -637,7 +637,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
             assert "\u2014" not in "".join(value)
     panel = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
     assert "\u2014" not in panel
-    app = _demo_text("document_flow.py")
+    app = _demo_text("document/page.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -648,7 +648,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     """The three header cells stay siblings; the data note overlays only above 40rem."""
-    text = _demo_text("document_flow.py")
+    text = _demo_text("document/page.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([1.1, 2.2, 1.4])" in text
     assert "_render_privacy_badge(" in text

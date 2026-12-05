@@ -47,8 +47,8 @@ def test_extract_pdf_rejects_renamed_txt(tmp_path: Path) -> None:
 
 def test_mark_upload_unreadable_drops_file_and_index() -> None:
     """After a bad upload, cache and index are gone so Ask cannot answer from the sample."""
-    import session_upload
-    from session_upload import mark_upload_unreadable
+    from document import upload
+    from document.upload import mark_upload_unreadable
 
     class _State(dict):
         def __getattr__(self, name):
@@ -93,8 +93,8 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         doc_status_detail="Sample NDA · 3 pages",
         developer_mode=False,
     )
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         mark_upload_unreadable()
         assert fake.vector_store is None
@@ -113,7 +113,7 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         assert fake.show_own_pdf is True
         assert fake.messages == []
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_refusal_timing_is_skipped() -> None:

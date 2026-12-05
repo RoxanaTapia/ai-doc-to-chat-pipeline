@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from answer_cards import paint_idle_answers, render_generation_error_banner, seed_capture_storyboard
 from ask_flow import answer_question
 from ask_form import render_ask_form
-from document_flow import render_document
+from document.page import render_document
 from setup.settings import APP_ROOT, CONFIG_PATH, load_demo_settings
 from setup.sidebar import render_client_footer, run_setup
 

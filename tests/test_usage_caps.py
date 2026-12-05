@@ -195,8 +195,8 @@ def test_empty_caps_use_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
-    import session_upload
-    from session_upload import enforce_sample_only
+    from document import upload
+    from document.upload import enforce_sample_only
 
     class _State(dict):
         def __getattr__(self, name):
@@ -240,8 +240,8 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         doc_status_detail="Contract",
         dev_index_logs=None,
     )
-    previous = session_upload.st.session_state
-    session_upload.st.session_state = fake
+    previous = upload.st.session_state
+    upload.st.session_state = fake
     try:
         enforce_sample_only(upload_open=True)
         assert fake.own_pdf_mode is True
@@ -259,7 +259,7 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         assert fake.own_pdf_mode is False
         assert fake.vector_store is not None
     finally:
-        session_upload.st.session_state = previous
+        upload.st.session_state = previous
 
 
 def test_limits_are_documented_without_internal_words() -> None:

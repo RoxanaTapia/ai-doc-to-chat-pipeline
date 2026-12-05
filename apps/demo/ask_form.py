@@ -10,8 +10,8 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ask_queue import finish_question, queue_question, reply_is_stored
 from ask_runtime import drop_answer
+from document.status import _chat_input_placeholder, _document_is_indexed
 from page_copy import _CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
-from session_upload import _chat_input_placeholder, _document_is_indexed
 from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAGES, QUEUED_QUESTION
 
 _ASK_SHELL_EMITTED_KEY = ASK_SHELL_EMITTED

@@ -32,9 +32,10 @@ PROVIDER_MODEL_KEY = {
 
 def run_setup(*, settings: DemoSettings) -> bool:
     """Phase A: session keys, presentation locks, and the developer sidebar."""
-    from session_upload import _init_session_state, _on_new_browser_session
+    from document.upload import _on_new_browser_session
+    from setup.session_defaults import init_session_state
 
-    _init_session_state(
+    init_session_state(
         developer_mode=presentation_mode() == "developer",
         dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
         retrieval_strategy_default=settings.retrieval_strategy_default,

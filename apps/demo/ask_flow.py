@@ -48,10 +48,10 @@ from ask_runtime import (
     log_ask_stage,
     open_generation,
 )
+from document.status import _chat_blocked_user_message, paint_status
 from generate_step import answer_from_context, generation_failure_reason
 from page_copy import _CLIENT_COPY
 from retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
-from session_upload import _chat_blocked_user_message, paint_status
 from setup.session_keys import (
     ASK_INFLIGHT,
     DEVELOPER_MODE,

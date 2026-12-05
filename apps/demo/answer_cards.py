@@ -8,6 +8,7 @@ import streamlit as st
 
 import sources_panel
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from document.status import _document_is_indexed, _ready_message, paint_status
 from page_copy import (
     STARTER_CHIPS,
     _render_booking_cta,
@@ -15,7 +16,6 @@ from page_copy import (
     booking_url,
     walkthrough_tally,
 )
-from session_upload import _document_is_indexed, _ready_message, paint_status
 from setup.session_keys import (
     ANSWER_HISTORY_CLEARED,
     ASK_PAINT_ID,
