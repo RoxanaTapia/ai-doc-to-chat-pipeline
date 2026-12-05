@@ -28,16 +28,19 @@ The refusal line is: "This isn't in the document, so I won't guess. Ask about so
 
 ### Demo file map
 
-| File | Role |
+Each phase has its own folder. Every file starts with its phase and its one job.
+
+| Folder or file | Role |
 |------|------|
-| [`apps/demo/app.py`](../apps/demo/app.py) | Phases A to D only |
-| [`apps/demo/document_flow.py`](../apps/demo/document_flow.py) | Sample or upload: ingest, chunk, index |
-| [`apps/demo/ask_form.py`](../apps/demo/ask_form.py) | Question box, chips, queue |
-| [`apps/demo/ask_flow.py`](../apps/demo/ask_flow.py) | Ask orchestration and busy UI |
-| [`apps/demo/retrieve_step.py`](../apps/demo/retrieve_step.py) | Retrieve (and resume) ranked chunks |
-| [`apps/demo/generate_step.py`](../apps/demo/generate_step.py) | Context guard, usage cap, generate |
-| [`apps/demo/answer_cards.py`](../apps/demo/answer_cards.py) | Finished cards and cite paint |
-| [`apps/demo/ask_models.py`](../apps/demo/ask_models.py) | Shared ask types and timing |
+| [`apps/demo/app.py`](../apps/demo/app.py) | Phases A to D only, no logic |
+| [`apps/demo/setup/`](../apps/demo/setup/) | Phase A: settings, session keys and defaults, sidebar |
+| [`apps/demo/document/`](../apps/demo/document/) | Phase B: sample or upload, ingest, chunk, index, status line, page preview |
+| [`apps/demo/question/`](../apps/demo/question/) | Phase C: question box, chips, queue |
+| [`apps/demo/answer/`](../apps/demo/answer/) | Phase D: retrieve, generate, usage cap, busy screen, stored reply, cards, sources, developer panels |
+| [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome, API client |
+| [`apps/demo/shared/theme/`](../apps/demo/shared/theme/) | Theme CSS and the ask-pending script |
+
+In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) runs one question: [`retrieve_step.py`](../apps/demo/answer/retrieve_step.py), then [`generate_step.py`](../apps/demo/answer/generate_step.py), then [`store_reply.py`](../apps/demo/answer/store_reply.py). [`cards.py`](../apps/demo/answer/cards.py) paints the finished answers.
 
 [`src/ai_doc/api/app.py`](../src/ai_doc/api/app.py) is `POST /chat` and `GET /health`. Chat writes from context you pass. It does not search the PDF.
 
