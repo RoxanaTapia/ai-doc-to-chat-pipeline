@@ -581,7 +581,7 @@ def test_working_timer_stays_in_developer_mode() -> None:
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: form queues, retrieve and generate run, ask_flow clears the busy line.
     text = _demo_text(
-        "ask_form.py",
+        "question/form.py",
         "retrieve_step.py",
         "generate_step.py",
         "ask_flow.py",
@@ -673,7 +673,7 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
 
 def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """Streamlit 1.54 paints 'Missing Submit Button' while a form hydrates."""
-    text = _demo_text("app.py", "ask_form.py", "ask_flow.py", "answer_cards.py")
+    text = _demo_text("app.py", "question/form.py", "ask_flow.py", "answer_cards.py")
     assert "st.form(" not in text
     assert "form_submit_button" not in text
     assert 'key="ask_submit"' in text
@@ -759,7 +759,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
     The queue stays until the reply is stored. Popping it when the script
     starts is what dropped a look-up that the Ask click stopped mid-model.
     """
-    from ask_queue import (
+    from question.queue import (
         REPEAT_ASK_WINDOW_S,
         finish_question,
         note_started,
@@ -825,7 +825,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = _demo_text("app.py", "ask_form.py", "ask_flow.py", "generate_step.py")
+    text = _demo_text("app.py", "question/form.py", "ask_flow.py", "generate_step.py")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text
@@ -839,7 +839,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_ask_button_queues_through_the_same_callback_as_enter() -> None:
-    text = _demo_text("ask_form.py")
+    text = _demo_text("question/form.py")
     assert "def _on_ask_click" in text
     assert "on_click=_on_ask_click if chat_ready else None" in text
     assert "if submitted and _queue_question" not in text

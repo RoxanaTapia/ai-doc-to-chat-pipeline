@@ -1,4 +1,4 @@
-"""Ask box, Ask button, starter chips, and the callbacks that queue a question."""
+"""Phase C, question: the ask box, the Ask button, the starter chips, and their callbacks."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from typing import Any
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ask_queue import finish_question, queue_question, reply_is_stored
 from ask_runtime import drop_answer
 from document.status import _chat_input_placeholder, _document_is_indexed
 from page_copy import _CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
+from question.queue import finish_question, queue_question, reply_is_stored
 from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAGES, QUEUED_QUESTION
 
 _ASK_SHELL_EMITTED_KEY = ASK_SHELL_EMITTED
@@ -145,18 +145,22 @@ def _render_starter_chips(
             )
         return slot
     with slot.container():
-        st.markdown(
-            '<p class="app-chips-label app-chip-mark">Tap a question</p>',
-            unsafe_allow_html=True,
-        )
-        for chip in remaining_starter_chips(st.session_state[MESSAGES]):
-            st.button(
-                chip["label"],
-                key=f"chip_{chip['label']}",
-                on_click=_on_chip_click,
-                args=(chip["question"],),
-            )
+        _paint_chip_buttons()
     return slot
+
+
+def _paint_chip_buttons() -> None:
+    st.markdown(
+        '<p class="app-chips-label app-chip-mark">Tap a question</p>',
+        unsafe_allow_html=True,
+    )
+    for chip in remaining_starter_chips(st.session_state[MESSAGES]):
+        st.button(
+            chip["label"],
+            key=f"chip_{chip['label']}",
+            on_click=_on_chip_click,
+            args=(chip["question"],),
+        )
 
 
 def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskForm:
@@ -182,12 +186,9 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
     # continue so the next pass runs the look-up.
     _continue_queued_ask(queued_question)
     query = (queued_question or "").strip() or None
-
     # Step 4: the ask shell (hero already above + this input) must exist for one
     # full run before chip widgets are created, so they cannot paint ahead of the header.
-    shell_was_ready = bool(st.session_state.get(_ASK_SHELL_EMITTED_KEY))
-    st.session_state[_ASK_SHELL_EMITTED_KEY] = True
-
+    shell_was_ready = _note_shell_emitted()
     # Same slot every run. Empty until the document is indexed; emptied again
     # before look-up so last-run chips cannot linger as stale widgets.
     chip_slot = _render_starter_chips(
@@ -200,10 +201,22 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
     # Without this, Streamlit keeps last-run sources at full contrast under
     # "Looking through the document…".
     answers_slot = st.empty()
+    _rerun_for_first_chips(chat_ready=chat_ready, shell_was_ready=shell_was_ready, query=query)
+    return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)
+
+
+def _note_shell_emitted() -> bool:
+    """True when an earlier run already painted the hero and the question input."""
+    shell_was_ready = bool(st.session_state.get(_ASK_SHELL_EMITTED_KEY))
+    st.session_state[_ASK_SHELL_EMITTED_KEY] = True
+    return shell_was_ready
+
+
+def _rerun_for_first_chips(*, chat_ready: bool, shell_was_ready: bool, query: str | None) -> None:
+    """The shell-only pass reruns once so the chips can paint under the header."""
     if (
         chat_ready
         and not shell_was_ready
         and should_show_starter_chips(st.session_state[MESSAGES], query, chat_ready=True)
     ):
         st.rerun()
-    return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)

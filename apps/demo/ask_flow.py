@@ -30,7 +30,6 @@ from ai_doc.rag import load_generation_config
 from ai_doc.rag.citations import visitor_refusal_answer
 from ai_doc.rag.question import extract_target_section
 from answer_cards import _append_chat_message, _keep_earlier_answers
-from ask_form import finish_ask
 from ask_models import (
     LOOKUP_ERRORS,
     AskKey,
@@ -41,7 +40,6 @@ from ask_models import (
     Retrieved,
     elapsed_ms,
 )
-from ask_queue import note_started, user_turn_open
 from ask_runtime import (
     AskTimeoutError,
     current_generation,
@@ -51,6 +49,8 @@ from ask_runtime import (
 from document.status import _chat_blocked_user_message, paint_status
 from generate_step import answer_from_context, generation_failure_reason
 from page_copy import _CLIENT_COPY
+from question.form import finish_ask
+from question.queue import note_started, user_turn_open
 from retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from setup.session_keys import (
     ASK_INFLIGHT,
