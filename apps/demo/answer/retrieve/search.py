@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from functools import partial
 
 from ai_doc.rag.citations import assemble_context
 from ai_doc.rag.question import apply_hard_section_context_filter
@@ -18,7 +19,7 @@ from shared.models import (
     SectionFilter,
     elapsed_ms,
 )
-from shared.runtime import remaining_timeout, run_with_timeout
+from shared.runtime import run_with_timeout
 
 from .rerank import keep_top_k, rerank
 
@@ -33,15 +34,15 @@ def search_chunks(
     """Retrieve in five steps named for the RAG flow.
 
     Story: the question becomes ranked chunks and a context the model can read.
-    Steps: 1 hybrid search (meaning plus words, merged with RRF), 2 rerank,
+    Steps: 1 candidates (FAISS plus BM25, merged with RRF), 2 rerank,
     3 keep top k, 4 section filter, 5 context.
     Downstream: a failing step raises ``RetrievalFailed`` with what was already
     known, so the developer metrics still show the diag and warnings.
     """
     found = Retrieved()  # what a failure can still show
     try:
-        # Step 1: hybrid search. Meaning plus words, merged with RRF, under the time budget.
-        candidates = hybrid_candidates(question, knobs=knobs, settings=settings, clock=clock)
+        # Step 1: candidates. FAISS plus BM25, merged with RRF, under the time budget.
+        candidates = find_candidates(question, knobs=knobs, settings=settings, clock=clock)
         found = Retrieved(diag=dict(candidates.diag))
         # Step 2: rerank. The cross-encoder re-sorts the best candidates.
         reranked = rerank(question, candidates, knobs=knobs, settings=settings)
@@ -57,29 +58,33 @@ def search_chunks(
         raise RetrievalFailed(error, partial=found) from error
 
 
-def hybrid_candidates(
+def find_candidates(
     question: str,
     *,
     knobs: RetrievalKnobs,
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> FirstStageResult:
-    """Hybrid search under the ask time budget (meaning, words, merge with RRF).
+    """First-stage search, under the time budget for this question."""
+    search = partial(search_faiss_and_bm25, question, knobs=knobs, settings=settings)
+    return run_with_timeout(search, clock.seconds_left())
 
-    Semantic-only strategy skips word search and RRF exactly as today.
-    """
-    return run_with_timeout(
-        lambda: first_stage_retrieval(
-            question,
-            strategy=knobs.strategy,
-            vector_store=knobs.vector_store,
-            chunks=knobs.chunks,
-            bm25_index=knobs.bm25_index,
-            bm25_warning=knobs.bm25_warning,
-            config=settings.retrieval_config,
-            candidate_limit=knobs.candidate_limit,
-        ),
-        remaining_timeout(clock.total_start, clock.timeout_s),
+
+def search_faiss_and_bm25(
+    question: str,
+    *,
+    knobs: RetrievalKnobs,
+    settings: DemoSettings,
+) -> FirstStageResult:
+    """FAISS finds chunks close in meaning, BM25 finds chunks sharing the
+    question's words, and RRF merges the two rankings. With the semantic
+    strategy only FAISS runs."""
+    return first_stage_retrieval(
+        question,
+        strategy=knobs.strategy,  # "hybrid" or "semantic"
+        indexes=knobs.indexes,  # FAISS, BM25 and the chunks
+        config=settings.retrieval_config,
+        limit=knobs.candidate_limit,
     )
 
 
@@ -94,7 +99,7 @@ def filter_to_asked_section(
     chunks, warning = apply_hard_section_context_filter(
         question,
         ranked,
-        all_chunks=knobs.chunks,
+        all_chunks=knobs.indexes.chunks,
         top_k=settings.retrieval_config.top_k,
         enabled=settings.section_hard_context_filter,
         min_chunks=settings.section_context_min_chunks,

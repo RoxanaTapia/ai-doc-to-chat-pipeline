@@ -32,7 +32,11 @@ from ai_doc.rag.generate import generate_answer  # noqa: E402
 from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for  # noqa: E402
 from ai_doc.rag.providers import DUMMY_UI_RESPONSE  # noqa: E402
 from ai_doc.rag.question import apply_hard_section_context_filter  # noqa: E402
-from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval  # noqa: E402
+from ai_doc.rag.retrieve import (  # noqa: E402
+    SearchIndexes,
+    finalize_retrieval,
+    first_stage_retrieval,
+)
 from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
 from shared.page_copy import CLIENT_COPY  # noqa: E402
 
@@ -62,12 +66,14 @@ def retrieve_pages(question: str, *, bundle: dict) -> tuple[list[tuple[Document,
     first = first_stage_retrieval(
         question,
         strategy="hybrid",
-        vector_store=bundle["vector_store"],
-        chunks=bundle["chunks"],
-        bm25_index=bm25_index,
-        bm25_warning=bm25_warning,
+        indexes=SearchIndexes(
+            faiss=bundle["vector_store"],
+            bm25=bm25_index,
+            bm25_warning=bm25_warning,
+            chunks=bundle["chunks"],
+        ),
         config=config,
-        candidate_limit=config.top_k,
+        limit=config.top_k,
     )
     finalized = finalize_retrieval(
         question,

@@ -20,6 +20,7 @@ __all__ = [
     "FirstStageResult",
     "RerankResult",
     "RetrievalConfig",
+    "SearchIndexes",
     "apply_reranker",
     "can_word_search",
     "dense_candidates",
@@ -80,6 +81,16 @@ class RerankResult:
     ranked: list[tuple[Document, float]]
     mode: str
     warning: str | None
+
+
+@dataclass(frozen=True)
+class SearchIndexes:
+    """FAISS, BM25, and the chunk list the first stage searches."""
+
+    faiss: object
+    bm25: object | None
+    bm25_warning: str | None
+    chunks: list[Document]
 
 
 def doc_key(doc: Document) -> tuple:
@@ -350,28 +361,32 @@ hybrid_rrf_search = hybrid_search
 
 
 def first_stage_retrieval(
-    query: str,
+    question: str,
     *,
     strategy: str,
-    vector_store,
-    chunks: list[Document],
-    bm25_index,
-    bm25_warning: str | None,
+    indexes: SearchIndexes,
     config: RetrievalConfig,
-    candidate_limit: int,
+    limit: int,
 ) -> FirstStageResult:
-    """Run hybrid or semantic retrieval, then prefer a matching clause chunk."""
+    """First-stage search over FAISS and optionally BM25.
+
+    Story: FAISS finds chunks close in meaning; BM25 finds chunks that share
+    the question's words; RRF merges the two rankings when the strategy is
+    hybrid. Semantic strategy runs FAISS only. A preferred clause may rise next.
+    Steps: hybrid or semantic search, then prefer_clause_chunks.
+    Downstream: demo rerank and keep top k reshape this pool.
+    """
     if strategy == "hybrid":
         result = hybrid_search(
-            query,
-            vector_store=vector_store,
-            chunks=chunks,
-            bm25_index=bm25_index,
+            question,
+            vector_store=indexes.faiss,
+            chunks=indexes.chunks,
+            bm25_index=indexes.bm25,
             config=config,
-            limit=candidate_limit,
+            limit=limit,
         )
-        warning = result.warning or bm25_warning
-        ranked = prefer_clause_chunks(query, result.ranked, chunks)
+        warning = result.warning or indexes.bm25_warning
+        ranked = prefer_clause_chunks(question, result.ranked, indexes.chunks)
         return FirstStageResult(
             ranked=ranked,
             mode=result.mode,
@@ -379,8 +394,8 @@ def first_stage_retrieval(
             diag=result.diag,
         )
 
-    result = semantic_search(query, vector_store=vector_store, config=config, limit=candidate_limit)
-    ranked = prefer_clause_chunks(query, result.ranked, chunks)
+    result = semantic_search(question, vector_store=indexes.faiss, config=config, limit=limit)
+    ranked = prefer_clause_chunks(question, result.ranked, indexes.chunks)
     return FirstStageResult(
         ranked=ranked,
         mode=result.mode,

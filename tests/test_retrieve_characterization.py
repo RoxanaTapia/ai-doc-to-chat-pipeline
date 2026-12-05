@@ -18,6 +18,7 @@ if str(SRC_DIR) not in sys.path:
 
 from ai_doc.rag.retrieve import (  # noqa: E402
     RetrievalConfig,
+    SearchIndexes,
     finalize_retrieval,
     first_stage_retrieval,
     hybrid_rrf_search,
@@ -85,6 +86,10 @@ def _scores(ranked: list[tuple[Document, float]]) -> list[float]:
     return [score for _doc, score in ranked]
 
 
+def _indexes(store, chunks, *, bm25=None, warning: str | None = None) -> SearchIndexes:
+    return SearchIndexes(faiss=store, bm25=bm25, bm25_warning=warning, chunks=chunks)
+
+
 def test_first_stage_falls_back_when_bm25_index_missing() -> None:
     early = _doc("early page hit", page=2, start_index=1)
     late = _doc("late page hit", page=9, start_index=2)
@@ -94,12 +99,9 @@ def test_first_stage_falls_back_when_bm25_index_missing() -> None:
     ranked, mode, warning, diag = first_stage_retrieval(
         "term length",
         strategy="hybrid",
-        vector_store=store,
-        chunks=[early, late],
-        bm25_index=None,
-        bm25_warning="BM25 missing",
+        indexes=_indexes(store, [early, late], warning="BM25 missing"),
         config=config,
-        candidate_limit=2,
+        limit=2,
     )
 
     assert mode == "semantic_early_page_bm25_unavailable"
@@ -121,12 +123,9 @@ def test_first_stage_falls_back_on_empty_query_tokens() -> None:
     ranked, mode, warning, diag = first_stage_retrieval(
         "!!!",
         strategy="hybrid",
-        vector_store=store,
-        chunks=[early, late],
-        bm25_index=bm25,
-        bm25_warning=None,
+        indexes=_indexes(store, [early, late], bm25=bm25),
         config=config,
-        candidate_limit=2,
+        limit=2,
     )
 
     assert mode == "semantic_early_page_empty_query_tokens"
@@ -145,12 +144,9 @@ def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
     ranked, mode, warning, diag = first_stage_retrieval(
         "governing law",
         strategy="semantic",
-        vector_store=store,
-        chunks=[late_a, late_b],
-        bm25_index=None,
-        bm25_warning=None,
+        indexes=_indexes(store, [late_a, late_b]),
         config=config,
-        candidate_limit=2,
+        limit=2,
     )
 
     assert mode == "semantic_global_fallback"
@@ -173,12 +169,9 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
     ranked, mode, warning, diag = first_stage_retrieval(
         "both channels",
         strategy="hybrid",
-        vector_store=store,
-        chunks=[dense_only, both, sparse_only],
-        bm25_index=bm25,
-        bm25_warning=None,
+        indexes=_indexes(store, [dense_only, both, sparse_only], bm25=bm25),
         config=config,
-        candidate_limit=3,
+        limit=3,
     )
 
     assert mode == "hybrid_rrf"

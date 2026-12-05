@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from typing import Any
 
 from langchain_core.documents import Document
 from streamlit.delta_generator import DeltaGenerator
 
-from shared.runtime import AskTimeoutError
+from ai_doc.rag.retrieve import SearchIndexes
+from shared.runtime import AskTimeoutError, remaining_timeout
 
 AskKey = tuple[str, str]
 Ranked = list[tuple[Document, float]]
@@ -42,10 +42,7 @@ class RetrievalKnobs:
     """Session knobs read once at the start of a look-up."""
 
     strategy: str
-    vector_store: Any
-    chunks: list[Document]
-    bm25_index: object | None
-    bm25_warning: str | None
+    indexes: SearchIndexes
     candidate_limit: int
     enable_reranker: bool
     use_page_separators: bool
@@ -118,6 +115,10 @@ class LookUpClock:
             retrieval_start=time.perf_counter(),
             timeout_s=timeout_s,
         )
+
+    def seconds_left(self) -> float:
+        """Seconds still inside the ask time budget (same as remaining_timeout)."""
+        return remaining_timeout(self.total_start, self.timeout_s)
 
 
 class RetrievalFailed(Exception):

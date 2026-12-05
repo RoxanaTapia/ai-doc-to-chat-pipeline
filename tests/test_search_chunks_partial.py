@@ -21,7 +21,7 @@ for folder in (SRC_DIR, DEMO_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-from ai_doc.rag.retrieve import FinalizeResult  # noqa: E402
+from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes  # noqa: E402
 from answer.retrieve import rerank as rerank_mod  # noqa: E402
 from answer.retrieve import search as search_mod  # noqa: E402
 from shared.models import (  # noqa: E402
@@ -37,16 +37,18 @@ def _doc(text: str, *, page: int = 1) -> Document:
     return Document(page_content=text, metadata={"page": page, "start_index": 0})
 
 
-def _knobs(*, chunks: list[Document] | None = None) -> RetrievalKnobs:
+def _knobs(
+    *,
+    chunks: list[Document] | None = None,
+    enable_reranker: bool = False,
+) -> RetrievalKnobs:
     docs = chunks or [_doc("alpha")]
+    indexes = SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=docs)
     return RetrievalKnobs(
         strategy="hybrid",
-        vector_store=object(),
-        chunks=docs,
-        bm25_index=None,
-        bm25_warning=None,
+        indexes=indexes,
         candidate_limit=2,
-        enable_reranker=False,
+        enable_reranker=enable_reranker,
         use_page_separators=False,
     )
 
@@ -71,7 +73,7 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
 ) -> None:
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
 
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
@@ -91,7 +93,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
 ) -> None:
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
         search_mod,
         "rerank",
@@ -125,7 +127,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     )
     clock = _clock()
 
-    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
         search_mod,
         "rerank",
@@ -198,16 +200,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
         rerank_mod.rerank("term?", candidates, knobs=knobs_off, settings=settings).started_at
         is None
     )
-    knobs_on = RetrievalKnobs(
-        strategy="hybrid",
-        vector_store=object(),
-        chunks=[_doc("alpha")],
-        bm25_index=None,
-        bm25_warning=None,
-        candidate_limit=2,
-        enable_reranker=True,
-        use_page_separators=False,
-    )
+    knobs_on = _knobs(enable_reranker=True)
     assert (
         rerank_mod.rerank("term?", candidates, knobs=knobs_on, settings=settings).started_at
         is not None
