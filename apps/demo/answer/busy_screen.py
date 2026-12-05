@@ -21,12 +21,12 @@ from streamlit.runtime.scriptrunner import (
     get_script_run_ctx,
 )
 
-from answer.cite import _append_chat_message, _keep_earlier_answers
+from answer.cite import append_chat_message, keep_earlier_answers
 from document.status import paint_status
 from question.queue import user_turn_open
 from setup.session_keys import MESSAGES
 from shared.models import LookUp
-from shared.page_copy import _CLIENT_COPY
+from shared.page_copy import CLIENT_COPY
 
 WORKING_TIMER_TICK_S = 0.12
 WORKING_TIMER_JOIN_S = 5.0
@@ -43,7 +43,7 @@ class BusySurface:
     started: float
 
 
-def _show_answering(
+def show_answering(
     question: str,
     *,
     chip_slot: DeltaGenerator,
@@ -52,13 +52,13 @@ def _show_answering(
 ) -> None:
     """Clear the chips, keep earlier cards, add the user turn, and go busy."""
     chip_slot.empty()
-    _keep_earlier_answers(answers_slot)
+    keep_earlier_answers(answers_slot)
     if not user_turn_open(st.session_state[MESSAGES], question):
-        _append_chat_message("user", question)
-    paint_status(status_slot, "answering", _CLIENT_COPY["doc_answering"])
+        append_chat_message("user", question)
+    paint_status(status_slot, "answering", CLIENT_COPY["doc_answering"])
 
 
-def _open_busy_surface(question: str) -> BusySurface:
+def open_busy_surface(question: str) -> BusySurface:
     """Echo the question and put the typing line under it."""
     st.markdown(
         f'<p class="app-answer-q">{html.escape(question)}</p>',
@@ -70,7 +70,7 @@ def _open_busy_surface(question: str) -> BusySurface:
     started = time.perf_counter()
     typing_slot = st.empty()
     typing_slot.markdown(
-        f'<p class="app-typing">{html.escape(_CLIENT_COPY["doc_answering"])}'
+        f'<p class="app-typing">{html.escape(CLIENT_COPY["doc_answering"])}'
         '<span class="app-typing-dots"></span></p>',
         unsafe_allow_html=True,
     )
@@ -83,7 +83,7 @@ def _open_busy_surface(question: str) -> BusySurface:
     )
 
 
-def _run_busy(surface: BusySurface, work: Callable[[], LookUp]) -> LookUp:
+def run_busy(surface: BusySurface, work: Callable[[], LookUp]) -> LookUp:
     """Run the look-up under the busy line; clear it here only when the look-up raised."""
     timer_thread = _start_working_timer(surface)
     try:

@@ -8,10 +8,10 @@ from collections.abc import Mapping
 import streamlit as st
 
 from shared.page_copy import (
-    _BOOKING_PAGE_URL,
-    _CASE_URL,
-    _CLIENT_COPY,
-    _PORTFOLIO_URL,
+    BOOKING_PAGE_URL,
+    CASE_URL,
+    CLIENT_COPY,
+    PORTFOLIO_URL,
     booking_cta,
     privacy_badge_for_provider,
     privacy_line_for_provider,
@@ -21,19 +21,19 @@ from shared.page_copy import (
 from shared.theme import inject_theme
 
 
-def _render_client_hero(*, hide_sidebar: bool = True) -> None:
+def render_client_hero(*, hide_sidebar: bool = True) -> None:
     """Title plus one subtitle. No setup paragraphs."""
     _inject_demo_styles(hide_sidebar=hide_sidebar)
-    st.title(_CLIENT_COPY["hero_title"])
+    st.title(CLIENT_COPY["hero_title"])
     st.markdown(
-        f'<p class="app-hero__lead">{html.escape(_CLIENT_COPY["hero_lead"])}</p>',
+        f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
         unsafe_allow_html=True,
     )
 
 
 def _inject_demo_styles(*, hide_sidebar: bool) -> None:
     """Load the shared theme and ask-pending client before the hero paints."""
-    inject_theme(hide_sidebar=hide_sidebar, busy_label=_CLIENT_COPY["doc_answering"])
+    inject_theme(hide_sidebar=hide_sidebar, busy_label=CLIENT_COPY["doc_answering"])
 
 
 def request_is_operator(headers: Mapping[str, str] | None = None) -> bool:
@@ -47,7 +47,7 @@ def request_is_operator(headers: Mapping[str, str] | None = None) -> bool:
     return any(str(key).lower() == "x-ops-ok" for key in headers)
 
 
-def _render_privacy_badge(provider: str) -> None:
+def render_privacy_badge(provider: str) -> None:
     """Lock badge. Above 40rem the note overlays; CSS clears the ask box."""
     line = html.escape(privacy_line_for_provider(provider))
     label = html.escape(privacy_badge_for_provider(provider))
@@ -72,7 +72,7 @@ def _render_privacy_badge(provider: str) -> None:
     )
 
 
-def _render_booking_cta(url: str | None = None) -> None:
+def render_booking_cta(url: str | None = None) -> None:
     """One next-step line. Hidden entirely when DEMO_BOOKING_URL is blank."""
     if not should_show_booking(url):
         return
@@ -93,7 +93,7 @@ def _render_booking_cta(url: str | None = None) -> None:
     )
 
 
-def _render_case_end(messages: list[dict] | None) -> None:
+def render_case_end(messages: list[dict] | None) -> None:
     """Close the sample story: the tally, a call, and a way out."""
     score = walkthrough_score(messages)
     if not score:
@@ -105,10 +105,10 @@ def _render_case_end(messages: list[dict] | None) -> None:
             '<p class="app-end__kicker">Sample walkthrough</p>'
             f'<p class="app-end__score">{safe_score}</p>'
             '<p class="app-end__actions">'
-            f'<a class="app-end__link" href="{html.escape(_BOOKING_PAGE_URL, quote=True)}" '
+            f'<a class="app-end__link" href="{html.escape(BOOKING_PAGE_URL, quote=True)}" '
             'target="_blank" rel="noopener noreferrer">'
             "Book a call</a>"
-            f'<a class="app-end__link" href="{html.escape(_PORTFOLIO_URL, quote=True)}">'
+            f'<a class="app-end__link" href="{html.escape(PORTFOLIO_URL, quote=True)}">'
             "Back to portfolio</a>"
             "</p>"
             "</section>"
@@ -117,7 +117,7 @@ def _render_case_end(messages: list[dict] | None) -> None:
     )
 
 
-def _render_sidebar_pitch() -> None:
+def render_sidebar_pitch() -> None:
     """Developer-only how-to. Client mode has no sidebar."""
     st.sidebar.markdown(
         """
@@ -132,7 +132,7 @@ def _render_sidebar_pitch() -> None:
     )
 
 
-def _render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
+def render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
     """Model caption and GitHub sit at the bottom, after developer controls."""
     st.sidebar.markdown(
         f"""
@@ -162,7 +162,7 @@ def _render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
     )
 
 
-def _render_client_footer(*, generator_label: str) -> None:
+def paint_client_footer(*, generator_label: str) -> None:
     """Kit footer when the sidebar is hidden."""
     st.markdown(client_footer_html(generator_label), unsafe_allow_html=True)
 
@@ -170,9 +170,9 @@ def _render_client_footer(*, generator_label: str) -> None:
 def client_footer_html(generator_label: str) -> str:
     """Kit footer. How it's built opens the case page. The model line stays quiet."""
     label = html.escape(generator_label)
-    portfolio = html.escape(_PORTFOLIO_URL, quote=True)
-    case = html.escape(_CASE_URL, quote=True)
-    booking = html.escape(_BOOKING_PAGE_URL, quote=True)
+    portfolio = html.escape(PORTFOLIO_URL, quote=True)
+    case = html.escape(CASE_URL, quote=True)
+    booking = html.escape(BOOKING_PAGE_URL, quote=True)
     return f"""
 <footer class="dk-footer">
   <div class="dk-footer-slot">

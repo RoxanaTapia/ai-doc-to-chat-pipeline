@@ -6,7 +6,7 @@ from typing import Any
 
 import streamlit as st
 
-from answer.cite import _dev_panel_title, _question_preview
+from answer.cite import dev_panel_title, question_preview
 from setup.session_keys import (
     DEVELOPER_MODE,
     ENABLE_RERANKER,
@@ -18,7 +18,7 @@ from setup.settings import DemoSettings
 from shared.models import LookUp, Retrieved
 
 
-def _show_look_up_details(
+def show_look_up_details(
     look_up: LookUp,
     *,
     question: str,
@@ -32,7 +32,7 @@ def _show_look_up_details(
     st.session_state[LAST_RETRIEVAL_METRICS] = _retrieval_metrics(look_up, total_ms=total_ms)
     if not st.session_state[DEVELOPER_MODE]:
         return
-    query_preview = _question_preview(question)
+    query_preview = question_preview(question)
     if st.session_state[LAST_RETRIEVAL_METRICS]:
         _render_metrics_panel(query_preview, warning=retrieved.warning)
     _render_context_panel(query_preview, retrieved=retrieved, top_k=settings.retrieval_config.top_k)
@@ -57,7 +57,7 @@ def _retrieval_metrics(look_up: LookUp, *, total_ms: float) -> dict[str, Any]:
 
 def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
     with st.expander(
-        _dev_panel_title("Retrieval metrics (last run)", query_preview, fallback="live"),
+        dev_panel_title("Retrieval metrics (last run)", query_preview, fallback="live"),
         expanded=False,
     ):
         metrics = st.session_state[LAST_RETRIEVAL_METRICS]
@@ -86,7 +86,7 @@ def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
 
 def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: int) -> None:
     with st.expander(
-        _dev_panel_title("Exact context fed to LLM", query_preview, fallback="live"),
+        dev_panel_title("Exact context fed to LLM", query_preview, fallback="live"),
         expanded=False,
     ):
         st.code(retrieved.context, language="text")
@@ -96,7 +96,7 @@ def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: in
 
 def _render_raw_chunks_panel(query_preview: str, *, retrieved: Retrieved) -> None:
     with st.expander(
-        _dev_panel_title("Retrieved raw chunks + scores", query_preview, fallback="live"),
+        dev_panel_title("Retrieved raw chunks + scores", query_preview, fallback="live"),
         expanded=False,
     ):
         for i, (doc, _raw_score) in enumerate(retrieved.raw_results, start=1):
@@ -109,7 +109,7 @@ def _render_raw_chunks_panel(query_preview: str, *, retrieved: Retrieved) -> Non
             st.code(doc.page_content, language="text")
 
 
-def _render_source_checklist(
+def render_source_checklist(
     sources: list[dict],
     *,
     target_section: str | None = None,
@@ -150,7 +150,7 @@ def _on_section_label(on_section: bool | None) -> str:
     return "N/A"
 
 
-def _render_eval_context_panel(
+def render_eval_context_panel(
     eval_context: str,
     *,
     target_section: str | None = None,

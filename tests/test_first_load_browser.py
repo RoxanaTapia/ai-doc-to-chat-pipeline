@@ -28,7 +28,7 @@ APP_PATH = DEMO_DIR / "app.py"
 if str(DEMO_DIR) not in sys.path:
     sys.path.insert(0, str(DEMO_DIR))
 
-from shared.page_copy import _BOOKING_PAGE_URL  # noqa: E402
+from shared.page_copy import BOOKING_PAGE_URL  # noqa: E402
 
 READY_HINT = "Ask about this document"
 TERM_CHIP = "How long does this last?"
@@ -387,7 +387,7 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(page.locator("footer.dk-footer")).to_be_visible()
             expect(page.get_by_role("link", name="Built by Roxana Tapia")).to_be_visible()
             expect(page.get_by_role("link", name="Book a call")).to_have_attribute(
-                "href", _BOOKING_PAGE_URL
+                "href", BOOKING_PAGE_URL
             )
             expect(page.get_by_role("link", name="Book a call")).to_have_attribute(
                 "target", "_blank"

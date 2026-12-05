@@ -34,7 +34,7 @@ from ai_doc.rag.providers import DUMMY_UI_RESPONSE  # noqa: E402
 from ai_doc.rag.question import apply_hard_section_context_filter  # noqa: E402
 from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval  # noqa: E402
 from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
-from shared.page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import CLIENT_COPY  # noqa: E402
 
 TERM_QUESTION = "How long does this agreement last?"
 FEE_QUESTION = "What is the penalty fee amount?"
@@ -120,7 +120,7 @@ def decide_after_context(
         already_started=False,
     )
     if not permit.call_model:
-        return AskDecision(kind="usage_cap", text=_CLIENT_COPY["usage_cap"])
+        return AskDecision(kind="usage_cap", text=CLIENT_COPY["usage_cap"])
 
     try:
         raw = generate(context, question)
@@ -190,7 +190,7 @@ def test_usage_cap_blocks_model_when_permit_denies(
         generate=lambda _c, _q: "3 years",
     )
     assert decision.kind == "usage_cap"
-    assert decision.text == _CLIENT_COPY["usage_cap"]
+    assert decision.text == CLIENT_COPY["usage_cap"]
 
 
 def test_refusal_rewrites_insufficient_model_text() -> None:

@@ -55,7 +55,7 @@ def test_answer_question_early_return_messages() -> None:
     """The three early outcomes stay the same copy and the same branch order."""
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
     assert 'EMPTY_QUESTION_REPLY = "Please enter a non-empty question."' in text
-    assert "_chat_blocked_user_message(uploaded_file)" in text or (
+    assert "chat_blocked_user_message(uploaded_file)" in text or (
         "chat_blocked_user_message(uploaded_file)" in text
     )
     run_at = text.find("if query and query.strip() and chat_ready:")
@@ -70,11 +70,11 @@ def test_run_ask_busy_line_order() -> None:
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
     markers = [
         "begin_ask(question)",
-        "show_answering(" if "show_answering(" in text else "_show_answering(",
+        "show_answering(" if "show_answering(" in text else "show_answering(",
         "open_busy_surface(question)"
         if "open_busy_surface(question)" in text
-        else "_open_busy_surface(question)",
-        "run_busy(" if "run_busy(" in text else "_run_busy(",
+        else "open_busy_surface(question)",
+        "run_busy(" if "run_busy(" in text else "run_busy(",
         "store_reply(",
     ]
     positions = [text.find(marker) for marker in markers]

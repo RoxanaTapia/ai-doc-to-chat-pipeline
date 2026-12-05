@@ -20,12 +20,12 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
 
 from ai_doc.rag import load_generation_config
-from answer.busy_screen import _open_busy_surface, _run_busy, _show_answering
+from answer.busy_screen import open_busy_surface, run_busy, show_answering
 from answer.cite import store_reply
-from answer.dev_panels import _show_look_up_details
+from answer.dev_panels import show_look_up_details
 from answer.generate import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
-from document.status import _chat_blocked_user_message, paint_status
+from document.status import chat_blocked_user_message, paint_status
 from question.queue import note_started
 from setup.session_keys import ASK_INFLIGHT, DUMMY_GENERATOR_ONLY, LAST_ANSWER, QUEUED_QUESTION
 from setup.settings import DemoSettings
@@ -66,7 +66,7 @@ def answer_question(
             answers_slot=answers_slot,
         )
     elif query is not None and not chat_ready:
-        paint_status(status_slot, "empty", _chat_blocked_user_message(uploaded_file))
+        paint_status(status_slot, "empty", chat_blocked_user_message(uploaded_file))
     elif query is not None:
         paint_status(status_slot, "error", EMPTY_QUESTION_REPLY)
 
@@ -92,7 +92,7 @@ def run_ask(
         # Step 1: start this attempt, or resume one a rerun stopped.
         start = begin_ask(question)
         # Step 2: clear the chips, keep earlier cards, and go busy.
-        _show_answering(
+        show_answering(
             question,
             chip_slot=chip_slot,
             answers_slot=answers_slot,
@@ -100,14 +100,14 @@ def run_ask(
         )
         with st.container():
             # Step 3: the look-up, under the typing line.
-            surface = _open_busy_surface(question)
-            look_up = _run_busy(
+            surface = open_busy_surface(question)
+            look_up = run_busy(
                 surface,
                 lambda: _look_up(start, settings=settings, total_start=surface.started),
             )
             total_ms = elapsed_ms(surface.started)
             # Step 4: metrics, and the developer panels for this look-up.
-            _show_look_up_details(look_up, question=question, total_ms=total_ms, settings=settings)
+            show_look_up_details(look_up, question=question, total_ms=total_ms, settings=settings)
         # Step 5: store the reply and rerun.
         store_reply(
             look_up,

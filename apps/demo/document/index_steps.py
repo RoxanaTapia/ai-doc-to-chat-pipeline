@@ -15,17 +15,17 @@ from streamlit.delta_generator import DeltaGenerator
 from ai_doc.rag.chunk import chunk_pages
 from ai_doc.rag.index import build_faiss_index
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
-from document.dev_notes import _log_chunking, _log_faiss, _render_ocr_status, _show_first_chunks
-from document.status import _reading_message, _ready_message, paint_status
+from document.dev_notes import log_chunking, log_faiss, render_ocr_status, show_first_chunks
+from document.status import paint_status, reading_message, ready_message
 from document.upload import (
-    _reset_document_state,
-    _set_indexed_doc_stats,
-    _set_processed_document,
     mark_upload_unreadable,
+    reset_document_state,
+    set_indexed_doc_stats,
+    set_processed_document,
 )
 from setup.session_keys import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
 from setup.settings import DemoSettings
-from shared.page_copy import _CLIENT_COPY
+from shared.page_copy import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def read_and_index(
         paint_status(
             status_slot,
             "reading",
-            _reading_message(file_name, _CLIENT_COPY["progress_prepare"]),
+            reading_message(file_name, CLIENT_COPY["progress_prepare"]),
         )
         tmp_path = _write_temp_pdf(file_bytes)
         # Step 2: pages and text.
@@ -84,7 +84,7 @@ def read_and_index(
     except (OSError, ValueError, RuntimeError):
         logger.exception("Could not read uploaded PDF %s", file_name)
         mark_upload_unreadable()
-        paint_status(status_slot, "error", _CLIENT_COPY["pdf_unreadable"])
+        paint_status(status_slot, "error", CLIENT_COPY["pdf_unreadable"])
         # Clear the bad widget file and show Use sample NDA on the next paint.
         st.rerun()
     finally:
@@ -103,7 +103,7 @@ def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> 
     paint_status(
         status_slot,
         "reading",
-        _reading_message(file_name, _CLIENT_COPY["progress_extract"]),
+        reading_message(file_name, CLIENT_COPY["progress_extract"]),
     )
     extracted = extract_pdf(tmp_path, enable_ocr=st.session_state[ENABLE_OCR])
     page_docs = extracted.page_docs
@@ -111,7 +111,7 @@ def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> 
     paint_status(
         status_slot,
         "reading",
-        _reading_message(file_name, _CLIENT_COPY["progress_chunk"]),
+        reading_message(file_name, CLIENT_COPY["progress_chunk"]),
     )
     extracted_char_count = len(extracted_text.strip())
     text_pages, blank_pages = page_text_counts(page_docs)
@@ -120,7 +120,7 @@ def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> 
         st.caption(
             f"Extraction: **{len(page_docs)}** pages · **{extracted_char_count:,}** characters"
         )
-    _render_ocr_status(
+    render_ocr_status(
         enable_ocr=st.session_state[ENABLE_OCR],
         scanned_pages_detected=extracted.scanned_pages_detected,
         ocr_pages_attempted=extracted.ocr_pages_attempted,
@@ -156,9 +156,9 @@ def _chunk(
     paint_status(
         status_slot,
         "reading",
-        _reading_message(file_name, _CLIENT_COPY["progress_embed"]),
+        reading_message(file_name, CLIENT_COPY["progress_embed"]),
     )
-    _log_chunking(chunks, settings=settings)
+    log_chunking(chunks, settings=settings)
     return chunks
 
 
@@ -199,10 +199,10 @@ def _mark_no_text(
     status_slot: DeltaGenerator,
     settings: DemoSettings,
 ) -> None:
-    _reset_document_state()
+    reset_document_state()
     st.session_state[CHUNKS] = []
-    _set_processed_document(file_name, uploaded_hash)
-    _set_indexed_doc_stats(
+    set_processed_document(file_name, uploaded_hash)
+    set_indexed_doc_stats(
         file_name=file_name,
         pages=len(extraction.page_docs),
         chars=extraction.char_count,
@@ -229,22 +229,22 @@ def _build_index(
 ) -> None:
     """Embed the chunks into FAISS and mark the document ready."""
     if st.session_state[DEVELOPER_MODE]:
-        _show_first_chunks(chunks)
+        show_first_chunks(chunks)
     st.session_state[CHUNKS] = chunks
     st.session_state[BM25_STATE] = None
     had_existing_index = st.session_state[VECTOR_STORE] is not None
     paint_status(
         status_slot,
         "reading",
-        _reading_message(file_name, _CLIENT_COPY["progress_index"]),
+        reading_message(file_name, CLIENT_COPY["progress_index"]),
     )
     start = time.time()
     vector_store = build_faiss_index(st.session_state[CHUNKS], settings.embedding_model)
     st.session_state[VECTOR_STORE] = vector_store
     took = time.time() - start
-    _log_faiss(vector_store, rebuilt=had_existing_index, took=took)
-    _set_processed_document(file_name, uploaded_hash)
-    _set_indexed_doc_stats(
+    log_faiss(vector_store, rebuilt=had_existing_index, took=took)
+    set_processed_document(file_name, uploaded_hash)
+    set_indexed_doc_stats(
         file_name=file_name,
         pages=len(extraction.page_docs),
         chars=extraction.char_count,
@@ -254,4 +254,4 @@ def _build_index(
         text_pages=extraction.text_pages,
         blank_pages=extraction.blank_pages,
     )
-    paint_status(status_slot, "ready", _ready_message(file_name))
+    paint_status(status_slot, "ready", ready_message(file_name))

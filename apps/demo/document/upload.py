@@ -8,7 +8,7 @@ import os
 import streamlit as st
 
 from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_nda_path
-from document.status import _document_is_indexed, _set_doc_status
+from document.status import document_is_indexed, set_doc_status
 from setup.session_keys import (
     APP_BOOT_ID,
     BM25_STATE,
@@ -39,14 +39,14 @@ from setup.session_keys import (
     UPLOADER_WIDGET_HAD_FILE,
     VECTOR_STORE,
 )
-from shared.page_copy import _CLIENT_COPY, sample_preload_error_copy, should_preload_sample
+from shared.page_copy import CLIENT_COPY, sample_preload_error_copy, should_preload_sample
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())
 _UPLOAD_CACHE_KEYS = (UPLOADED_PDF_BYTES, UPLOADED_PDF_NAME, UPLOADED_PDF_HASH)
 
 
-def _on_new_browser_session() -> None:
+def on_new_browser_session() -> None:
     """Drop a stale upload when the browser session is new, so a ghost name is not ready."""
     if st.session_state.get(APP_BOOT_ID) == _APP_BOOT_ID:
         return
@@ -62,7 +62,7 @@ def _on_new_browser_session() -> None:
     st.session_state[INDEXED_DOC_STATS] = None
     st.session_state[BM25_STATE] = None
     st.session_state[OWN_PDF_MODE] = False
-    _set_doc_status("empty", _CLIENT_COPY["doc_empty"])
+    set_doc_status("empty", CLIENT_COPY["doc_empty"])
 
 
 def enforce_sample_only(*, upload_open: bool) -> None:
@@ -73,7 +73,7 @@ def enforce_sample_only(*, upload_open: bool) -> None:
     st.session_state[SHOW_OWN_PDF] = False
     name = st.session_state.get(UPLOADED_PDF_NAME) or st.session_state.get(CURRENT_FILE)
     if name and name != SAMPLE_NDA_NAME:
-        _reset_document_state(bump_uploader_key=True)
+        reset_document_state(bump_uploader_key=True)
 
 
 def preload_sample_nda() -> bool:
@@ -87,7 +87,7 @@ def preload_sample_nda() -> bool:
     if not should_preload_sample(
         own_pdf_mode=own_pdf_mode,
         has_upload=has_upload,
-        is_indexed=_document_is_indexed(),
+        is_indexed=document_is_indexed(),
     ):
         return False
     return load_sample_nda()
@@ -97,16 +97,16 @@ def load_sample_nda() -> bool:
     """Cache the walkthrough NDA so indexing starts without a widget upload."""
     path = sample_nda_path()
     if not path.is_file():
-        _set_doc_status("error", _CLIENT_COPY["sample_missing"])
+        set_doc_status("error", CLIENT_COPY["sample_missing"])
         return False
-    _reset_document_state(bump_uploader_key=True)
+    reset_document_state(bump_uploader_key=True)
     st.session_state[OWN_PDF_MODE] = False
-    _cache_upload(path.read_bytes(), SAMPLE_NDA_NAME)
-    _set_doc_status(
+    cache_upload(path.read_bytes(), SAMPLE_NDA_NAME)
+    set_doc_status(
         "reading",
-        _CLIENT_COPY["doc_reading"].format(
+        CLIENT_COPY["doc_reading"].format(
             name=SAMPLE_NDA_NAME,
-            step=_CLIENT_COPY["progress_prepare"],
+            step=CLIENT_COPY["progress_prepare"],
         ),
     )
     return True
@@ -135,7 +135,7 @@ def mark_sample_preload_failed(reason: str | None = None) -> None:
     copy = sample_preload_error_copy()
     _clear_cached_upload()
     st.session_state[SAMPLE_PRELOAD_FAILED] = True
-    _set_doc_status("error", reason or copy["error"])
+    set_doc_status("error", reason or copy["error"])
 
 
 def mark_upload_unreadable() -> None:
@@ -145,16 +145,16 @@ def mark_upload_unreadable() -> None:
     while an upload error is on screen. Offers the same Use sample NDA retry
     as a failed first-paint preload.
     """
-    message = _CLIENT_COPY["pdf_unreadable"]
-    _reset_document_state(bump_uploader_key=True)
+    message = CLIENT_COPY["pdf_unreadable"]
+    reset_document_state(bump_uploader_key=True)
     st.session_state[OWN_PDF_MODE] = True
     st.session_state[SHOW_OWN_PDF] = True
     st.session_state[SAMPLE_PRELOAD_FAILED] = True
     st.session_state[UPLOADER_WIDGET_HAD_FILE] = False
-    _set_doc_status("error", message)
+    set_doc_status("error", message)
 
 
-def _resolve_upload(uploaded_file) -> tuple[bytes, str] | None:
+def resolve_upload(uploaded_file) -> tuple[bytes, str] | None:
     """Return file bytes and name from the widget or the session cache."""
     if uploaded_file is not None:
         return uploaded_file.getvalue(), uploaded_file.name
@@ -165,7 +165,7 @@ def _resolve_upload(uploaded_file) -> tuple[bytes, str] | None:
     return None
 
 
-def _cache_upload(file_bytes: bytes, file_name: str) -> str:
+def cache_upload(file_bytes: bytes, file_name: str) -> str:
     """Keep the upload in session so a rerun does not lose the file buffer."""
     file_hash = hashlib.sha256(file_bytes).hexdigest()
     st.session_state[UPLOADED_PDF_BYTES] = file_bytes
@@ -174,7 +174,7 @@ def _cache_upload(file_bytes: bytes, file_name: str) -> str:
     return file_hash
 
 
-def _set_processed_document(file_name: str, file_hash: str) -> None:
+def set_processed_document(file_name: str, file_hash: str) -> None:
     """Store which file is indexed and start a fresh chat."""
     st.session_state[LAST_PROCESSED_NAME] = file_name
     st.session_state[LAST_PROCESSED_HASH] = file_hash
@@ -182,7 +182,7 @@ def _set_processed_document(file_name: str, file_hash: str) -> None:
     _reset_chat_state()
 
 
-def _set_indexed_doc_stats(
+def set_indexed_doc_stats(
     *,
     file_name: str,
     pages: int,
@@ -206,7 +206,7 @@ def _set_indexed_doc_stats(
     }
 
 
-def _set_dev_index_logs(
+def set_dev_index_logs(
     *,
     chunks_msg: str | None = None,
     faiss_msg: str | None = None,
@@ -220,7 +220,7 @@ def _set_dev_index_logs(
     st.session_state[DEV_INDEX_LOGS] = logs
 
 
-def _reset_document_state(*, bump_uploader_key: bool = False) -> None:
+def reset_document_state(*, bump_uploader_key: bool = False) -> None:
     """Clear the index, the cached upload, and the chat."""
     st.session_state[VECTOR_STORE] = None
     st.session_state[CHUNKS] = None
@@ -234,7 +234,7 @@ def _reset_document_state(*, bump_uploader_key: bool = False) -> None:
     _clear_dev_index_logs()
     _clear_cached_upload()
     _reset_chat_state()
-    _set_doc_status("empty", _CLIENT_COPY["doc_empty"])
+    set_doc_status("empty", CLIENT_COPY["doc_empty"])
     if bump_uploader_key:
         st.session_state[UPLOADER_KEY_VERSION] += 1
 

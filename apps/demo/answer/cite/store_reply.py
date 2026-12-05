@@ -19,12 +19,12 @@ from question.form import finish_ask
 from setup.session_keys import DEVELOPER_MODE, LAST_ANSWER, LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from shared.models import LookUp
-from shared.page_copy import _CLIENT_COPY
+from shared.page_copy import CLIENT_COPY
 from shared.runtime import AskTimeoutError
 
-from .answer_text import _build_sources_payload
-from .cards import _append_chat_message
-from .timing import _remember_response_timing
+from .answer_text import build_sources_payload
+from .cards import append_chat_message
+from .timing import remember_response_timing
 
 if TYPE_CHECKING:
     from answer.busy_screen import BusySurface
@@ -104,8 +104,8 @@ def _store_failure(
     status_slot: DeltaGenerator,
 ) -> None:
     """Store a failed look-up as an assistant turn, show the error line, and rerun."""
-    _remember_response_timing(timing)
-    _append_chat_message(
+    remember_response_timing(timing)
+    append_chat_message(
         "assistant",
         message,
         timing=timing,
@@ -122,7 +122,7 @@ def _record_generation_error(exc: BaseException) -> str:
     """Keep the short reason for the banner; the raw text stays in ``detail``."""
     st.session_state[LAST_ANSWER] = None
     if isinstance(exc, AskTimeoutError):
-        reason = _CLIENT_COPY["doc_timeout"]
+        reason = CLIENT_COPY["doc_timeout"]
     else:
         reason, _ = generation_failure_reason(exc)
     st.session_state[LAST_GENERATION_ERROR] = {
@@ -144,8 +144,8 @@ def _store_answer(
     usage_blocked = look_up.generated.usage_blocked
     raw_results = look_up.retrieved.raw_results
     reply = _reply_for(look_up, question=question, timing=timing, settings=settings)
-    _remember_response_timing(reply.timing)
-    _append_chat_message(
+    remember_response_timing(reply.timing)
+    append_chat_message(
         "assistant",
         reply.message,
         sources=reply.sources,
@@ -172,7 +172,7 @@ def _reply_for(
 ) -> Reply:
     if look_up.generated.usage_blocked:
         return Reply(
-            message=_CLIENT_COPY["usage_cap"],
+            message=CLIENT_COPY["usage_cap"],
             sources=[],
             timing=None,
             target_section=None,
@@ -180,7 +180,7 @@ def _reply_for(
         )
     message = visitor_refusal_answer(look_up.generated.answer or NO_ANSWER_FALLBACK, question)
     target_section = extract_target_section(question)
-    sources = _build_sources_payload(
+    sources = build_sources_payload(
         look_up.retrieved.retrieved_docs,
         query=question,
         answer=message,

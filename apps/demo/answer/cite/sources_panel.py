@@ -13,7 +13,7 @@ from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
 from .answer_text import display_answer_parts
-from .timing import _answer_timing_line, _live_timing_html
+from .timing import answer_timing_line, live_timing_html
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
@@ -73,7 +73,7 @@ def _paint_refusal_body(*, question: str, page_count: int, any_blank_pages: bool
         unsafe_allow_html=True,
     )
     st.markdown(
-        _live_timing_html(question),
+        live_timing_html(question),
         unsafe_allow_html=True,
     )
 
@@ -94,7 +94,7 @@ def _paint_answer_body(
     headline, body = display_answer_parts(answer, quote)
     # Escape body + timing in one markdown call so the timing line cannot
     # paint a frame after the body. Markup from the model/PDF cannot inject.
-    timing_line = _answer_timing_line(timing, developer_mode=developer_mode)
+    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
     if headline:
         st.markdown(
             f'<p class="app-answer-headline">{html.escape(headline)}</p>',
@@ -106,9 +106,9 @@ def _paint_answer_body(
     if timing_line and developer_mode:
         body_parts.append(f'<p class="app-timing">{html.escape(timing_line)}</p>')
     elif timing_line:
-        body_parts.append(_live_timing_html(question, timing_line))
+        body_parts.append(live_timing_html(question, timing_line))
     else:
-        body_parts.append(_live_timing_html(question))
+        body_parts.append(live_timing_html(question))
     if body_parts:
         st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
     if sources:

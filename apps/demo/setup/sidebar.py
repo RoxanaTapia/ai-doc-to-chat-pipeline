@@ -16,7 +16,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
 )
 from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
-from shared.page_chrome import _render_client_footer, _render_sidebar_footer, _render_sidebar_pitch
+from shared.page_chrome import paint_client_footer, render_sidebar_footer, render_sidebar_pitch
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",
@@ -32,7 +32,7 @@ PROVIDER_MODEL_KEY = {
 
 def run_setup(*, settings: DemoSettings) -> bool:
     """Phase A: session keys, presentation locks, and the developer sidebar."""
-    from document.upload import _on_new_browser_session
+    from document.upload import on_new_browser_session
     from setup.session_defaults import init_session_state
 
     init_session_state(
@@ -41,7 +41,7 @@ def run_setup(*, settings: DemoSettings) -> bool:
         retrieval_strategy_default=settings.retrieval_strategy_default,
         reranker_enabled_default=settings.reranker_enabled_default,
     )
-    _on_new_browser_session()
+    on_new_browser_session()
     apply_presentation_mode_lock()
     apply_client_ask_guards()
     return render_sidebar(settings=settings)
@@ -83,7 +83,7 @@ def render_sidebar(
     if not show_sidebar:
         return False
     # Step 1: pitch and the way out.
-    _render_sidebar_pitch()
+    render_sidebar_pitch()
     st.sidebar.link_button("Exit demo", "/invite/exit")
     if toggle_allowed() or st.session_state[DEVELOPER_MODE]:
         st.sidebar.divider()
@@ -96,7 +96,7 @@ def render_sidebar(
         _render_retrieval_controls(settings=settings)
         _render_model_id_caption()
     # Step 4: generator caption and repo link.
-    _render_sidebar_footer(
+    render_sidebar_footer(
         generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
         github_url=settings.github_url,
     )
@@ -222,6 +222,6 @@ def render_client_footer(*, show_sidebar: bool) -> None:
     """Visitors get the kit footer at the bottom; the sidebar carries it otherwise."""
     if show_sidebar:
         return
-    _render_client_footer(
+    paint_client_footer(
         generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
     )

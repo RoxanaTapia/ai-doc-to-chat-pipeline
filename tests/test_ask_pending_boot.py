@@ -51,7 +51,7 @@ def test_ask_pending_js_guards_and_failsafe() -> None:
 
 
 def test_theme_busy_uses_css_var_not_literal_copy() -> None:
-    from shared.page_copy import _CLIENT_COPY
+    from shared.page_copy import CLIENT_COPY
     from shared.theme import _THEME_CSS, inject_theme
 
     assert "app-ask-pending" in _THEME_CSS
@@ -65,14 +65,14 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     marker_at = app_src.find('id="app-ask-done"')
     assert render_at != -1 and marker_at != -1
     assert render_at < marker_at
-    assert _CLIENT_COPY["doc_answering"] == "Looking through the document"
+    assert CLIENT_COPY["doc_answering"] == "Looking through the document"
     src = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
     assert "unsafe_allow_javascript=True" in src
     assert "inject_ask_pending_client" in src
     assert "busy_label" in src
     assert inject_theme.__name__ == "inject_theme"
     chrome = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
-    assert 'busy_label=_CLIENT_COPY["doc_answering"]' in chrome
+    assert 'busy_label=CLIENT_COPY["doc_answering"]' in chrome
 
 
 def test_app_timing_specificity_beats_markdown_p() -> None:

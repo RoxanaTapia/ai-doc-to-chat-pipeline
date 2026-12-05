@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 # Visitor-facing lines for the pilot. The page script looks them up by key.
-_CLIENT_COPY = {
+CLIENT_COPY = {
     "hero_title": "Read before you sign",
     "hero_lead": (
         "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
@@ -91,9 +91,9 @@ STARTER_CHIPS = (
 
 BOOKING_URL_ENV = "DEMO_BOOKING_URL"
 
-_PORTFOLIO_URL = "https://roxanatapia.dev/"
-_CASE_URL = "https://roxanatapia.dev/cases/pdf-chat"
-_BOOKING_PAGE_URL = (
+PORTFOLIO_URL = "https://roxanatapia.dev/"
+CASE_URL = "https://roxanatapia.dev/cases/pdf-chat"
+BOOKING_PAGE_URL = (
     "https://calendar.google.com/calendar/appointments/schedules/"
     "AcZssZ3r5LJ7bPLsMMNRH2fcH9DkzDNTf8oA8XIg0NX9aNpoKezPGMN2Z2OTD-baqG9XoB5vfehzJnzt?gv=true"
 )
@@ -111,13 +111,13 @@ def privacy_line_for_provider(provider: str) -> str:
     name = (provider or "").strip().lower()
     vendor = _HOSTED_VENDORS.get(name)
     if vendor:
-        return _CLIENT_COPY["privacy_hosted"].format(vendor=vendor)
-    return _CLIENT_COPY["privacy_memory"]
+        return CLIENT_COPY["privacy_hosted"].format(vendor=vendor)
+    return CLIENT_COPY["privacy_memory"]
 
 
 def privacy_badge_for_provider(provider: str) -> str:
     """Collapsed lock-badge label. Do not call a hosted model private."""
-    return _CLIENT_COPY["privacy_badge_hosted"]
+    return CLIENT_COPY["privacy_badge_hosted"]
 
 
 def booking_url(raw: str | None = None) -> str:
@@ -133,8 +133,8 @@ def booking_cta(url: str | None = None) -> dict[str, str | None]:
     if not href:
         return {"prompt": "", "action": "", "href": None}
     return {
-        "prompt": _CLIENT_COPY["booking_prompt"],
-        "action": _CLIENT_COPY["booking_action"],
+        "prompt": CLIENT_COPY["booking_prompt"],
+        "action": CLIENT_COPY["booking_action"],
         "href": href,
     }
 
@@ -159,7 +159,7 @@ def human_document_name(file_name: str) -> str:
 def sample_document_line(pages: int) -> str:
     """The loaded sample card. The page count is this sample PDF."""
     if pages > 0:
-        return _CLIENT_COPY["doc_ready"].format(pages=pages)
+        return CLIENT_COPY["doc_ready"].format(pages=pages)
     return SAMPLE_DOCUMENT_TITLE
 
 
@@ -259,15 +259,15 @@ def should_preload_sample(*, own_pdf_mode: bool, has_upload: bool, is_indexed: b
 def sample_preload_error_copy() -> dict[str, str]:
     """Short error plus the retry button label when sample preload fails."""
     return {
-        "error": _CLIENT_COPY["sample_preload_error"],
-        "retry": _CLIENT_COPY["sample_button"],
+        "error": CLIENT_COPY["sample_preload_error"],
+        "retry": CLIENT_COPY["sample_button"],
     }
 
 
 def checked_all_pages_note(pages: int, *, any_blank: bool = False) -> str:
     """Refusal footnote: count pages that produced text; hedge if any were blank."""
     if any_blank or pages <= 0:
-        return _CLIENT_COPY["no_sources"]
+        return CLIENT_COPY["no_sources"]
     if pages == 1:
-        return _CLIENT_COPY["checked_one_page"]
-    return _CLIENT_COPY["checked_pages"].format(n=pages)
+        return CLIENT_COPY["checked_one_page"]
+    return CLIENT_COPY["checked_pages"].format(n=pages)

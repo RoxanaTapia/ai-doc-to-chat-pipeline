@@ -20,7 +20,7 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from shared.page_copy import (
-    _CLIENT_COPY,
+    CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
     human_document_name,
     sample_document_line,
@@ -34,7 +34,7 @@ def paint_status(slot, kind: str, message: str) -> None:
 
     The sample document uses a card with its human title, never the filename.
     """
-    _set_doc_status(kind, message)
+    set_doc_status(kind, message)
     safe = html.escape(message)
     card = kind == "ready" and SAMPLE_DOCUMENT_TITLE in (message or "")
     classes = f"app-status app-status--{kind}"
@@ -46,7 +46,7 @@ def paint_status(slot, kind: str, message: str) -> None:
     )
 
 
-def _render_document_status(
+def render_document_status(
     *,
     uploaded_file,
     resolved_upload: tuple[bytes, str] | None,
@@ -71,7 +71,7 @@ def _derive_document_status(
 ) -> tuple[str, str]:
     """Pick empty / reading / ready / answering / error from session + upload."""
     if st.session_state.get(DOC_STATUS) == "answering":
-        return "answering", _CLIENT_COPY["doc_answering"]
+        return "answering", CLIENT_COPY["doc_answering"]
 
     err = st.session_state.get(LAST_GENERATION_ERROR) or {}
     if err.get("user_reason"):
@@ -80,9 +80,9 @@ def _derive_document_status(
         return "error", st.session_state[DOC_STATUS_DETAIL]
 
     stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    if _document_is_indexed():
+    if document_is_indexed():
         name = stats.get("file_name") or st.session_state[CURRENT_FILE] or "Document"
-        return "ready", _ready_message(name)
+        return "ready", ready_message(name)
 
     if _upload_in_flight(uploaded_file=uploaded_file, resolved_upload=resolved_upload):
         name = (
@@ -94,9 +94,9 @@ def _derive_document_status(
         step = st.session_state.get(DOC_STATUS_DETAIL)
         if st.session_state.get(DOC_STATUS) == "reading" and step:
             return "reading", step
-        return "reading", _reading_message(name, _CLIENT_COPY["progress_prepare"])
+        return "reading", reading_message(name, CLIENT_COPY["progress_prepare"])
 
-    return "empty", _CLIENT_COPY["doc_empty"]
+    return "empty", CLIENT_COPY["doc_empty"]
 
 
 def _render_dev_index_notes() -> None:
@@ -119,7 +119,7 @@ def _render_dev_index_notes() -> None:
         st.caption(dev_logs["faiss"])
 
 
-def _ready_message(name: str, pages: int | None = None) -> str:
+def ready_message(name: str, pages: int | None = None) -> str:
     page_count = pages
     if page_count is None:
         stats = st.session_state.get(INDEXED_DOC_STATS) or {}
@@ -128,28 +128,28 @@ def _ready_message(name: str, pages: int | None = None) -> str:
         return sample_document_line(page_count)
     pretty = human_document_name(name)
     if page_count:
-        return _CLIENT_COPY["doc_ready_named"].format(name=pretty, pages=page_count)
+        return CLIENT_COPY["doc_ready_named"].format(name=pretty, pages=page_count)
     return pretty
 
 
-def _reading_message(name: str, step: str) -> str:
-    return _CLIENT_COPY["doc_reading"].format(name=human_document_name(name), step=step)
+def reading_message(name: str, step: str) -> str:
+    return CLIENT_COPY["doc_reading"].format(name=human_document_name(name), step=step)
 
 
-def _set_doc_status(kind: str, message: str) -> None:
+def set_doc_status(kind: str, message: str) -> None:
     """Remember the single status line for this session."""
     st.session_state[DOC_STATUS] = kind if kind in _STATUS_KINDS else "empty"
     st.session_state[DOC_STATUS_DETAIL] = message
 
 
-def _document_is_indexed() -> bool:
+def document_is_indexed() -> bool:
     """True once this session has a searchable index."""
     return st.session_state[VECTOR_STORE] is not None
 
 
 def _upload_in_flight(*, uploaded_file, resolved_upload: tuple[bytes, str] | None) -> bool:
     """True when we have file bytes but no searchable index yet."""
-    if _document_is_indexed():
+    if document_is_indexed():
         return False
     return (
         resolved_upload is not None
@@ -158,23 +158,23 @@ def _upload_in_flight(*, uploaded_file, resolved_upload: tuple[bytes, str] | Non
     )
 
 
-def _chat_input_placeholder(
+def chat_input_placeholder(
     *,
     uploaded_file,
     resolved_upload: tuple[bytes, str] | None,
 ) -> str:
     """Tell the visitor whether they can ask, or still need to wait."""
-    if _document_is_indexed():
-        return _CLIENT_COPY["chat_ready"]
+    if document_is_indexed():
+        return CLIENT_COPY["chat_ready"]
     if _upload_in_flight(uploaded_file=uploaded_file, resolved_upload=resolved_upload):
-        return _CLIENT_COPY["chat_indexing"]
-    return _CLIENT_COPY["chat_waiting"]
+        return CLIENT_COPY["chat_indexing"]
+    return CLIENT_COPY["chat_waiting"]
 
 
-def _chat_blocked_user_message(uploaded_file) -> str:
+def chat_blocked_user_message(uploaded_file) -> str:
     """Explain why a question cannot run yet."""
-    if _document_is_indexed():
+    if document_is_indexed():
         return ""
     if uploaded_file is not None or st.session_state.get(UPLOADED_PDF_BYTES):
-        return _CLIENT_COPY["chat_blocked_indexing"]
-    return _CLIENT_COPY["chat_blocked_empty"]
+        return CLIENT_COPY["chat_blocked_indexing"]
+    return CLIENT_COPY["chat_blocked_empty"]

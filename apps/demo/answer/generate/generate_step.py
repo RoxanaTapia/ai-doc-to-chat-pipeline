@@ -23,7 +23,7 @@ from setup.session_keys import (
 from setup.settings import DemoSettings
 from shared.api_client import api_base_url, chat_via_api
 from shared.models import AskKey, AskStart, Generated, Retrieved, elapsed_ms
-from shared.page_copy import _CLIENT_COPY
+from shared.page_copy import CLIENT_COPY
 from shared.runtime import (
     call_with_stage_timeout,
     generation_pending,
@@ -106,7 +106,7 @@ def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
     """None when the cap text is already stashed, or the cap store could not be read."""
     stashed_answer = peek_answer(start.ask_key)
     already_started = stashed_answer is not None or generation_pending(start.ask_key)
-    if stashed_answer == _CLIENT_COPY["usage_cap"]:
+    if stashed_answer == CLIENT_COPY["usage_cap"]:
         return None
     try:
         return begin_model_call(
@@ -134,7 +134,7 @@ def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
 
 
 def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
-    cap_text = _CLIENT_COPY["usage_cap"]
+    cap_text = CLIENT_COPY["usage_cap"]
     remember_answer(start.ask_key, start.generation, cap_text)
     st.session_state[LAST_ANSWER] = cap_text
     st.session_state[LAST_GENERATION_ERROR] = None

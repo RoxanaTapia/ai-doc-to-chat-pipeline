@@ -16,17 +16,17 @@ from ai_doc.rag import resolve_llm_provider_name
 from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_index_for
 from answer.generate import upload_controls_open, upload_exceeds_cap, upload_limit_label
 from document.index_steps import read_and_index
-from document.status import _document_is_indexed, _render_document_status
+from document.status import document_is_indexed, render_document_status
 from document.upload import (
-    _cache_upload,
-    _reset_document_state,
-    _resolve_upload,
-    _set_indexed_doc_stats,
-    _set_processed_document,
+    cache_upload,
     enforce_sample_only,
     mark_sample_preload_failed,
     preload_sample_nda,
     render_sample_preload_error,
+    reset_document_state,
+    resolve_upload,
+    set_indexed_doc_stats,
+    set_processed_document,
 )
 from setup.session_keys import (
     BM25_STATE,
@@ -44,8 +44,8 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
-from shared.page_chrome import _render_client_hero, _render_privacy_badge, request_is_operator
-from shared.page_copy import _CLIENT_COPY
+from shared.page_chrome import render_client_hero, render_privacy_badge, request_is_operator
+from shared.page_copy import CLIENT_COPY
 
 
 @dataclass(frozen=True)
@@ -75,15 +75,15 @@ def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentVi
     if preload_sample_nda():
         _load_sample_index(settings=settings)
     # Step 3: hero, then the privacy / status / own-PDF row.
-    _render_client_hero(hide_sidebar=not show_sidebar)
+    render_client_hero(hide_sidebar=not show_sidebar)
     status_slot = _render_toolbar(upload_open=upload_open)
     # Step 4: the uploader, its size cap, and a removed file.
     uploaded_file = _render_uploader(upload_open=upload_open)
     _show_upload_limit_message()
     _reset_when_file_removed(uploaded_file)
     # Step 5: status line, then index the document when it is new.
-    resolved_upload = _resolve_upload(uploaded_file)
-    _render_document_status(
+    resolved_upload = resolve_upload(uploaded_file)
+    render_document_status(
         uploaded_file=uploaded_file,
         resolved_upload=resolved_upload,
         slot=status_slot,
@@ -95,7 +95,7 @@ def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentVi
         status_slot=status_slot,
         uploaded_file=uploaded_file,
         resolved_upload=resolved_upload,
-        chat_ready=_document_is_indexed(),
+        chat_ready=document_is_indexed(),
     )
 
 
@@ -107,12 +107,12 @@ def _load_sample_index(*, settings: DemoSettings) -> None:
             settings.chunk_overlap,
             settings.split_on_legal_headers,
         )
-        _cache_upload(cached["bytes"], SAMPLE_NDA_NAME)
+        cache_upload(cached["bytes"], SAMPLE_NDA_NAME)
         st.session_state[CHUNKS] = cached["chunks"]
         st.session_state[VECTOR_STORE] = cached["vector_store"]
         st.session_state[BM25_STATE] = None
-        _set_processed_document(SAMPLE_NDA_NAME, cached["hash"])
-        _set_indexed_doc_stats(
+        set_processed_document(SAMPLE_NDA_NAME, cached["hash"])
+        set_indexed_doc_stats(
             file_name=SAMPLE_NDA_NAME,
             pages=cached["pages"],
             chars=cached["chars"],
@@ -135,7 +135,7 @@ def _render_toolbar(*, upload_open: bool) -> DeltaGenerator:
         privacy_col, status_col = st.columns([1.1, 2.2])
         own_col = None
     with privacy_col:
-        _render_privacy_badge(
+        render_privacy_badge(
             resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
         )
     status_slot = status_col.empty()
@@ -148,9 +148,9 @@ def _render_toolbar(*, upload_open: bool) -> DeltaGenerator:
 def _render_own_pdf_toggle() -> None:
     st.markdown('<div class="app-own-pdf">', unsafe_allow_html=True)
     if st.button(
-        _CLIENT_COPY["own_pdf_link"],
+        CLIENT_COPY["own_pdf_link"],
         key="own_pdf_toggle",
-        help=_CLIENT_COPY["own_pdf_help"],
+        help=CLIENT_COPY["own_pdf_help"],
     ):
         st.session_state[SHOW_OWN_PDF] = not bool(st.session_state.get(SHOW_OWN_PDF))
         st.session_state[OWN_PDF_MODE] = True
@@ -168,11 +168,11 @@ def _render_uploader(*, upload_open: bool):
             type=["pdf"],
             key=uploader_key,
             label_visibility="collapsed",
-            help=_CLIENT_COPY["own_pdf_help"],
+            help=CLIENT_COPY["own_pdf_help"],
         )
-        st.caption(_CLIENT_COPY["upload_limit_hint"].format(limit=upload_limit_label()))
+        st.caption(CLIENT_COPY["upload_limit_hint"].format(limit=upload_limit_label()))
         if uploaded_file is not None and upload_exceeds_cap(len(uploaded_file.getvalue())):
-            st.session_state[UPLOAD_LIMIT_MESSAGE] = _CLIENT_COPY["upload_too_large"].format(
+            st.session_state[UPLOAD_LIMIT_MESSAGE] = CLIENT_COPY["upload_too_large"].format(
                 limit=upload_limit_label()
             )
             st.session_state[UPLOADER_KEY_VERSION] += 1
@@ -192,8 +192,8 @@ def _reset_when_file_removed(uploaded_file) -> None:
     prev_uploader_had_file = st.session_state.get(UPLOADER_WIDGET_HAD_FILE, False)
     curr_uploader_has_file = uploaded_file is not None
     if prev_uploader_had_file and not curr_uploader_has_file:
-        if _document_is_indexed() or st.session_state.get(UPLOADED_PDF_BYTES):
-            _reset_document_state(bump_uploader_key=True)
+        if document_is_indexed() or st.session_state.get(UPLOADED_PDF_BYTES):
+            reset_document_state(bump_uploader_key=True)
             st.session_state[UPLOADER_WIDGET_HAD_FILE] = False
             st.session_state[OWN_PDF_MODE] = False
             st.session_state[SHOW_OWN_PDF] = False
@@ -209,8 +209,8 @@ def _index_document(
 ) -> None:
     """Reuse the index for the same file; otherwise read and index it."""
     file_bytes, file_name = resolved_upload
-    uploaded_hash = _cache_upload(file_bytes, file_name)
-    if uploaded_hash == st.session_state[LAST_PROCESSED_HASH] and _document_is_indexed():
+    uploaded_hash = cache_upload(file_bytes, file_name)
+    if uploaded_hash == st.session_state[LAST_PROCESSED_HASH] and document_is_indexed():
         _reuse_index(file_name, settings=settings)
         return
     read_and_index(
@@ -225,7 +225,7 @@ def _index_document(
 def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
     st.session_state[CURRENT_FILE] = file_name
     prev = st.session_state[INDEXED_DOC_STATS] or {}
-    _set_indexed_doc_stats(
+    set_indexed_doc_stats(
         file_name=file_name,
         pages=int(prev.get("pages", 0)),
         chars=int(prev.get("chars", 0)),

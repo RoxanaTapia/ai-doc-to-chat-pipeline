@@ -35,7 +35,7 @@ from answer.generate import (  # noqa: E402
     visitor_key,
     visitor_uploads_enabled,
 )
-from shared.page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import CLIENT_COPY  # noqa: E402
 
 CAP_COPY = (
     "This demo has reached its limit for now. "
@@ -48,10 +48,10 @@ ASK_KEY = "ask_submit"
 
 
 def test_cap_copy_is_plain() -> None:
-    assert _CLIENT_COPY["usage_cap"] == CAP_COPY
-    assert "\u2014" not in _CLIENT_COPY["usage_cap"]
-    assert "\u2014" not in _CLIENT_COPY["upload_too_large"]
-    assert "\u2014" not in _CLIENT_COPY["upload_limit_hint"]
+    assert CLIENT_COPY["usage_cap"] == CAP_COPY
+    assert "\u2014" not in CLIENT_COPY["usage_cap"]
+    assert "\u2014" not in CLIENT_COPY["upload_too_large"]
+    assert "\u2014" not in CLIENT_COPY["upload_limit_hint"]
 
 
 def test_sample_only_unless_upload_flag(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -8,10 +8,10 @@ from typing import Any
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from document.status import _chat_input_placeholder, _document_is_indexed
+from document.status import chat_input_placeholder, document_is_indexed
 from question.queue import finish_question, queue_question, reply_is_stored
 from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAGES, QUEUED_QUESTION
-from shared.page_copy import _CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
+from shared.page_copy import CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
 from shared.runtime import drop_answer
 
 _ASK_SHELL_EMITTED_KEY = ASK_SHELL_EMITTED
@@ -51,14 +51,14 @@ def _on_chip_click(question: str) -> None:
 
 def _on_ask_box_commit() -> None:
     """Queue on Enter or blur. Ask uses this same queue."""
-    if not _document_is_indexed():
+    if not document_is_indexed():
         return
     _queue_question(st.session_state.get(ASK_BOX) or "")
 
 
 def _on_ask_click() -> None:
     """Queue on the Ask button. A commit that just queued this text is left alone."""
-    if not _document_is_indexed():
+    if not document_is_indexed():
         return
     _queue_question(st.session_state.get(ASK_BOX) or "")
 
@@ -98,7 +98,7 @@ def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None
     st.text_input(
         "Question",
         key=ASK_BOX,
-        placeholder=_chat_input_placeholder(
+        placeholder=chat_input_placeholder(
             uploaded_file=uploaded_file,
             resolved_upload=resolved_upload,
         ),
@@ -107,7 +107,7 @@ def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None
         on_change=_on_ask_box_commit if chat_ready else None,
     )
     st.button(
-        _CLIENT_COPY["ask_button"],
+        CLIENT_COPY["ask_button"],
         key="ask_submit",
         type="primary",
         disabled=not chat_ready,

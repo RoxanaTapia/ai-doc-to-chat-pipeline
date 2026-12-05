@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 from langchain_core.documents import Document
 
-from document.upload import _set_dev_index_logs
+from document.upload import set_dev_index_logs
 from setup.session_keys import DEVELOPER_MODE
 from setup.settings import DemoSettings
 
@@ -13,7 +13,7 @@ CHUNK_PREVIEW_COUNT = 3
 CHUNK_PREVIEW_CHARS = 300
 
 
-def _render_ocr_status(
+def render_ocr_status(
     *,
     enable_ocr: bool,
     scanned_pages_detected: int,
@@ -44,11 +44,11 @@ def _render_ocr_status(
         st.caption(ocr_warning)
 
 
-def _log_chunking(chunks: list[Document], *, settings: DemoSettings) -> None:
+def log_chunking(chunks: list[Document], *, settings: DemoSettings) -> None:
     if not st.session_state[DEVELOPER_MODE]:
         return
     split_note = " · header split ON" if settings.split_on_legal_headers else ""
-    _set_dev_index_logs(
+    set_dev_index_logs(
         chunks_msg=(
             f"Created {len(chunks)} chunks "
             f"(size={settings.chunk_size}, overlap={settings.chunk_overlap}{split_note})"
@@ -56,7 +56,7 @@ def _log_chunking(chunks: list[Document], *, settings: DemoSettings) -> None:
     )
 
 
-def _show_first_chunks(chunks: list[Document]) -> None:
+def show_first_chunks(chunks: list[Document]) -> None:
     with st.expander("First 3 chunks (debug view)", expanded=False):
         for i, chunk in enumerate(chunks[:CHUNK_PREVIEW_COUNT], 1):
             preview = (
@@ -72,10 +72,10 @@ def _show_first_chunks(chunks: list[Document]) -> None:
             st.text(preview)
 
 
-def _log_faiss(vector_store, *, rebuilt: bool, took: float) -> None:
+def log_faiss(vector_store, *, rebuilt: bool, took: float) -> None:
     if not st.session_state[DEVELOPER_MODE]:
         return
-    _set_dev_index_logs(
+    set_dev_index_logs(
         faiss_msg=(
             f"FAISS index {'re-' if rebuilt else ''}created "
             f"with {vector_store.index.ntotal} vectors • took {took:.1f} s"

@@ -40,7 +40,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
     VECTOR_STORE,
 )
-from shared.page_copy import _CLIENT_COPY
+from shared.page_copy import CLIENT_COPY
 
 
 def init_session_state(
@@ -102,7 +102,7 @@ def _session_defaults(
         LAST_RESPONSE_TIMING: None,
         UPLOADER_WIDGET_HAD_FILE: False,
         DOC_STATUS: "empty",
-        DOC_STATUS_DETAIL: _CLIENT_COPY["doc_empty"],
+        DOC_STATUS_DETAIL: CLIENT_COPY["doc_empty"],
         ASK_PAINT_ID: 0,
         ASK_BOX: "",
         OWN_PDF_MODE: False,

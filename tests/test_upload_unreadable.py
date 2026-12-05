@@ -15,13 +15,13 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.ingest import extract_pdf  # noqa: E402
-from shared.page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import CLIENT_COPY  # noqa: E402
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
 
 
 def test_pdf_unreadable_copy_is_plain() -> None:
-    assert _CLIENT_COPY["pdf_unreadable"] == FRIENDLY
+    assert CLIENT_COPY["pdf_unreadable"] == FRIENDLY
     assert "/tmp" not in FRIENDLY
     assert "Failed to open" not in FRIENDLY
 

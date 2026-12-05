@@ -6,7 +6,7 @@ import re
 
 from langchain_core.documents import Document
 
-from ai_doc.rag.citations import build_sources_payload
+from ai_doc.rag.citations import build_sources_payload as rag_build_sources_payload
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
@@ -69,7 +69,7 @@ def headline_number_in_quote(headline: str, quote: str) -> bool:
     return all(number in haystack for number in numbers)
 
 
-def _build_sources_payload(
+def build_sources_payload(
     retrieved_docs: list[Document],
     *,
     query: str | None = None,
@@ -78,7 +78,7 @@ def _build_sources_payload(
     preview_chars: int,
 ) -> list[dict]:
     """Pack page excerpts so the Sources expander can show them later."""
-    return build_sources_payload(
+    return rag_build_sources_payload(
         retrieved_docs,
         query=query,
         answer=answer,
@@ -88,7 +88,7 @@ def _build_sources_payload(
     )
 
 
-def _paired_turns(messages: list[dict]) -> list[tuple[dict | None, dict]]:
+def paired_turns(messages: list[dict]) -> list[tuple[dict | None, dict]]:
     """Group chat history into (question, answer) pairs for answer cards."""
     pairs: list[tuple[dict | None, dict]] = []
     pending_user: dict | None = None
@@ -102,7 +102,7 @@ def _paired_turns(messages: list[dict]) -> list[tuple[dict | None, dict]]:
     return pairs
 
 
-def _question_preview(text: str, max_len: int = 52) -> str:
+def question_preview(text: str, max_len: int = 52) -> str:
     """Shorten the question so a Sources title still fits."""
     one_line = " ".join((text or "").split())
     if len(one_line) <= max_len:
@@ -110,15 +110,15 @@ def _question_preview(text: str, max_len: int = 52) -> str:
     return one_line[: max_len - 1].rstrip() + "…"
 
 
-def _dev_panel_title(base: str, question_preview: str | None, *, fallback: str) -> str:
+def dev_panel_title(base: str, question_preview: str | None, *, fallback: str) -> str:
     """Give each developer expander its own label, since Streamlit has no expander key."""
     preview = (question_preview or "").strip()
     if preview:
-        return f"{base}: {_question_preview(preview, 40)}"
+        return f"{base}: {question_preview(preview, 40)}"
     return f"{base}: {fallback}"
 
 
-def _sources_panel_title(message: dict) -> str:
+def sources_panel_title(message: dict) -> str:
     """Name the Sources expander after the question it answers."""
     preview = message.get("for_question")
     if preview:

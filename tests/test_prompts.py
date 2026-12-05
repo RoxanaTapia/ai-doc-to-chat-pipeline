@@ -132,7 +132,7 @@ def test_starter_chips_include_two_hits_and_one_miss() -> None:
 
 
 def test_privacy_line_follows_generator_without_overclaiming() -> None:
-    from shared.page_copy import _CLIENT_COPY, privacy_line_for_provider
+    from shared.page_copy import CLIENT_COPY, privacy_line_for_provider
 
     hosted = (
         "Your PDF and search stay on this server for this browser session; "
@@ -148,7 +148,7 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
     assert "Anthropic" not in privacy_line_for_provider("openai")
 
     dummy = privacy_line_for_provider("dummy")
-    assert dummy == _CLIENT_COPY["privacy_memory"]
+    assert dummy == CLIENT_COPY["privacy_memory"]
     assert dummy == (
         "Your PDF is kept only for this browser session, and cleared when you leave or reset."
     )
@@ -156,8 +156,8 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
     assert "passages" not in dummy
     assert "deleted" not in dummy.lower()
     assert "never stored" not in dummy
-    assert "infrastructure you control" not in _CLIENT_COPY["hero_lead"]
-    assert _CLIENT_COPY["hero_lead"] == (
+    assert "infrastructure you control" not in CLIENT_COPY["hero_lead"]
+    assert CLIENT_COPY["hero_lead"] == (
         "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
         "Tap a question. Each answer shows the page it came from, and how long it took."
     )

@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import streamlit as st
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from answer.dev_panels import _render_eval_context_panel, _render_source_checklist
-from document.status import _document_is_indexed, _ready_message, paint_status
+from answer.dev_panels import render_eval_context_panel, render_source_checklist
+from document.status import document_is_indexed, paint_status, ready_message
 from setup.session_keys import (
     ANSWER_HISTORY_CLEARED,
     ASK_PAINT_ID,
@@ -20,11 +20,11 @@ from setup.session_keys import (
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
-from shared.page_chrome import _render_booking_cta, _render_case_end
+from shared.page_chrome import render_booking_cta, render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
 from . import sources_panel
-from .answer_text import _dev_panel_title, _paired_turns, _question_preview
+from .answer_text import dev_panel_title, paired_turns, question_preview
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -42,11 +42,11 @@ def seed_capture_storyboard() -> None:
     """Paint the walkthrough answers for stills. Off unless DEMO_CAPTURE_STORYBOARD is set."""
     if not env_bool("DEMO_CAPTURE_STORYBOARD", False):
         return
-    if st.session_state[MESSAGES] or not _document_is_indexed():
+    if st.session_state[MESSAGES] or not document_is_indexed():
         return
     for question, answer, sources in _storyboard_turns():
-        _append_chat_message("user", question)
-        _append_chat_message("assistant", answer, sources=sources or None, for_question=question)
+        append_chat_message("user", question)
+        append_chat_message("assistant", answer, sources=sources or None, for_question=question)
 
 
 def _storyboard_turns() -> tuple[tuple[str, str, list[dict]], ...]:
@@ -87,7 +87,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
         paint_status(
             status_slot,
             "ready",
-            _ready_message(st.session_state[CURRENT_FILE] or "Document"),
+            ready_message(st.session_state[CURRENT_FILE] or "Document"),
         )
 
 
@@ -101,7 +101,7 @@ def _fill_answer_cards() -> None:
     ``app-ask-done`` with the new ask id.
     """
     messages = st.session_state[MESSAGES]
-    turns = _paired_turns(messages)
+    turns = paired_turns(messages)
     page = _card_page()
     assistant_count = sum(1 for message in messages if message.get("role") == "assistant")
     end_card = walkthrough_tally(messages) is not None
@@ -119,7 +119,7 @@ def _fill_answer_cards() -> None:
         )
     # Step 2: the walkthrough end card, then the done marker.
     if end_card:
-        _render_case_end(messages)
+        render_case_end(messages)
     _paint_done_marker(ask_paint_id)
 
 
@@ -156,7 +156,7 @@ def _paint_turn(
         card_key=_card_paint_key(assistant_msg, turn_number),
     )
     if newest and show_booking:
-        _render_booking_cta(booking_url())
+        render_booking_cta(booking_url())
     if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
         _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
 
@@ -170,21 +170,21 @@ def _card_paint_key(message: dict, fallback: int) -> str:
 
 
 def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
-    _render_source_checklist(
+    render_source_checklist(
         assistant_msg["sources"],
         target_section=assistant_msg.get("target_section"),
-        title=_dev_panel_title(
+        title=dev_panel_title(
             "Source checklist (eval)",
             assistant_msg.get("for_question"),
             fallback=turn_label,
         ),
     )
     if assistant_msg.get("eval_context"):
-        _render_eval_context_panel(
+        render_eval_context_panel(
             assistant_msg["eval_context"],
             target_section=assistant_msg.get("target_section"),
             chunk_count=assistant_msg.get("eval_chunk_count"),
-            title=_dev_panel_title(
+            title=dev_panel_title(
                 "Exact context fed to LLM",
                 assistant_msg.get("for_question"),
                 fallback=turn_label,
@@ -204,13 +204,13 @@ def _paint_done_marker(ask_paint_id: int) -> None:
     )
 
 
-def _keep_earlier_answers(slot) -> None:
+def keep_earlier_answers(slot) -> None:
     """Leave finished cards on screen while the next answer loads."""
     with slot.container():
         _fill_answer_cards()
 
 
-def _append_chat_message(
+def append_chat_message(
     role: str,
     content: str,
     *,
@@ -234,7 +234,7 @@ def _append_chat_message(
             "generation_ms": timing.get("generation_ms", 0.0),
         }
     if role == "assistant" and for_question:
-        message["for_question"] = _question_preview(for_question)
+        message["for_question"] = question_preview(for_question)
     if role == "assistant" and st.session_state[DEVELOPER_MODE]:
         if eval_context:
             message["eval_context"] = eval_context

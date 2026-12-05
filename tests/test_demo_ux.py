@@ -22,13 +22,13 @@ from answer.cite.answer_text import (  # noqa: E402
     split_answer_headline,
     strip_headline_markup,
 )
-from answer.cite.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
+from answer.cite.timing import format_elapsed_ms, response_timing_caption  # noqa: E402
 from answer.generate import anthropic_user_reason  # noqa: E402
 from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
 from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
 from shared.page_copy import (  # noqa: E402
-    _CLIENT_COPY,
     BOOKING_URL_ENV,
+    CLIENT_COPY,
     STARTER_CHIPS,
     booking_cta,
     booking_url,
@@ -60,15 +60,15 @@ def _demo_text(*names: str) -> str:
 
 
 def test_hero_is_one_subtitle() -> None:
-    assert _CLIENT_COPY["hero_title"] == "Read before you sign"
-    assert _CLIENT_COPY["hero_lead"] == (
+    assert CLIENT_COPY["hero_title"] == "Read before you sign"
+    assert CLIENT_COPY["hero_lead"] == (
         "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
         "Tap a question. Each answer shows the page it came from, and how long it took."
     )
-    assert "\u2014" not in _CLIENT_COPY["hero_lead"]
-    assert "TTL" not in _CLIENT_COPY["hero_lead"]
-    assert "simulation" not in _CLIENT_COPY["hero_lead"].lower()
-    assert not _CLIENT_COPY["hero_kicker"]
+    assert "\u2014" not in CLIENT_COPY["hero_lead"]
+    assert "TTL" not in CLIENT_COPY["hero_lead"]
+    assert "simulation" not in CLIENT_COPY["hero_lead"].lower()
+    assert not CLIENT_COPY["hero_kicker"]
 
 
 _CASE_PAGE = "https://roxanatapia.dev/cases/pdf-chat"
@@ -114,13 +114,13 @@ def test_client_footer_is_the_kit_footer() -> None:
 
 def test_timing_caption_formats_sub_second() -> None:
     """Sub-second look-ups keep two decimals; refusals hide timing in the card."""
-    assert _format_elapsed_ms(32) == "0.03s"
-    assert _format_elapsed_ms(90) == "0.09s"
-    assert _format_elapsed_ms(100) == "0.1s"
-    assert _format_elapsed_ms(1500) == "1.5s"
-    assert _response_timing_caption(total_ms=32.0) == "Answered in 0.03s"
-    assert "0.0s" not in _response_timing_caption(total_ms=32.0)
-    assert "0.0s" not in _response_timing_caption(total_ms=90.0)
+    assert format_elapsed_ms(32) == "0.03s"
+    assert format_elapsed_ms(90) == "0.09s"
+    assert format_elapsed_ms(100) == "0.1s"
+    assert format_elapsed_ms(1500) == "1.5s"
+    assert response_timing_caption(total_ms=32.0) == "Answered in 0.03s"
+    assert "0.0s" not in response_timing_caption(total_ms=32.0)
+    assert "0.0s" not in response_timing_caption(total_ms=90.0)
 
 
 def _hosted_privacy(vendor: str) -> str:
@@ -598,8 +598,8 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     assert 'paint_status(status_slot, "answering"' in text
     assert 'id="app-ask-done"' in text
     assert "ask_paint_id" in text
-    assert "Looking through the document" in _CLIENT_COPY["doc_answering"]
-    assert _CLIENT_COPY["doc_timeout"] == ("That took too long, so I stopped. Please ask again.")
+    assert "Looking through the document" in CLIENT_COPY["doc_answering"]
+    assert CLIENT_COPY["doc_timeout"] == ("That took too long, so I stopped. Please ask again.")
 
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
@@ -629,8 +629,8 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     assert request_is_operator({"x-ops-ok": ""}) is True
     assert upload_controls_open(operator=False) is False
     assert upload_controls_open(operator=True) is True
-    assert _CLIENT_COPY["doc_reading"] == "Reading {name}: {step}"
-    for value in _CLIENT_COPY.values():
+    assert CLIENT_COPY["doc_reading"] == "Reading {name}: {step}"
+    for value in CLIENT_COPY.values():
         if isinstance(value, str):
             assert "\u2014" not in value
         elif isinstance(value, tuple):
@@ -655,11 +655,11 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     text = _demo_text("document/page.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([1.1, 2.2, 1.4])" in text
-    assert "_render_privacy_badge(" in text
+    assert "render_privacy_badge(" in text
     assert "status_slot = status_col.empty()" in text
     assert 'key="own_pdf_toggle"' in text
     assert text.find('class="app-toolbar-mark"') < text.find("st.columns([1.1, 2.2, 1.4])")
-    assert text.find("_render_privacy_badge") < text.find("status_slot = status_col.empty()")
+    assert text.find("render_privacy_badge") < text.find("status_slot = status_col.empty()")
     assert text.find("status_slot = status_col.empty()") < text.find('key="own_pdf_toggle"')
     badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'class="app-lock"' in badge
@@ -703,17 +703,17 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     assert "chip_slot = _render_starter_chips(" in text
     assert "chip_slot.empty()" in text
     assert "answers_slot = st.empty()" in text
-    assert "def _keep_earlier_answers" in text
-    assert "_keep_earlier_answers(answers_slot)" in text
+    assert "def keep_earlier_answers" in text
+    assert "keep_earlier_answers(answers_slot)" in text
     assert "_clear_answer_history" not in text
     assert "with answers_slot.container()" in text
     assert text.find("chip_slot = _render_starter_chips") < text.find("chip_slot.empty()")
-    assert text.find("answers_slot = st.empty()") < text.find("_keep_earlier_answers(answers_slot)")
+    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(answers_slot)")
     assert text.find("chip_slot.empty()") < text.find('paint_status(status_slot, "answering"')
-    assert text.find("_keep_earlier_answers(answers_slot)") < text.find(
+    assert text.find("keep_earlier_answers(answers_slot)") < text.find(
         'paint_status(status_slot, "answering"'
     )
-    assert text.find("_keep_earlier_answers(answers_slot)") < text.find(
+    assert text.find("keep_earlier_answers(answers_slot)") < text.find(
         "with answers_slot.container()"
     )
     assert "Press Enter to apply" not in text
