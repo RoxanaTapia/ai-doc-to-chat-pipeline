@@ -579,7 +579,14 @@ def test_working_timer_stays_in_developer_mode() -> None:
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
-    text = _demo_text("ask_form.py", "ask_flow.py", "answer_cards.py")
+    # Call order: form queues, retrieve and generate run, ask_flow clears the busy line.
+    text = _demo_text(
+        "ask_form.py",
+        "retrieve_step.py",
+        "generate_step.py",
+        "ask_flow.py",
+        "answer_cards.py",
+    )
     assert "queued_question" in text
     assert "st.write_stream(" not in text
     assert "AskTimeoutError" in text
@@ -818,7 +825,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = _demo_text("app.py", "ask_form.py", "ask_flow.py")
+    text = _demo_text("app.py", "ask_form.py", "ask_flow.py", "generate_step.py")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text

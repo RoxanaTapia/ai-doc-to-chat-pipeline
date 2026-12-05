@@ -1,0 +1,88 @@
+"""Shared ask-path types and timing. Keeps retrieve and generate free of cycles."""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+from langchain_core.documents import Document
+
+from ask_runtime import AskTimeoutError
+
+AskKey = tuple[str, str]
+Ranked = list[tuple[Document, float]]
+
+# A look-up that raises one of these stores a retrieval failure instead of crashing.
+LOOKUP_ERRORS = (AskTimeoutError, AttributeError, KeyError, TypeError, ValueError, RuntimeError)
+
+
+@dataclass(frozen=True)
+class AskStart:
+    """Which attempt this pass runs, and whether it resumes a stopped one."""
+
+    question: str
+    ask_key: AskKey
+    generation: int
+    resuming: bool
+
+
+@dataclass(frozen=True)
+class RetrievalInputs:
+    """Session knobs read once at the start of a look-up."""
+
+    strategy: str
+    vector_store: Any
+    chunks: list[Document]
+    bm25_index: object | None
+    bm25_warning: str | None
+    candidate_limit: int
+    enable_reranker: bool
+    use_page_separators: bool
+
+
+@dataclass(frozen=True)
+class Retrieved:
+    """Ranked chunks and the context built from them."""
+
+    raw_results: Ranked = field(default_factory=list)
+    mode: str | None = None
+    warning: str | None = None
+    diag: dict[str, int] = field(default_factory=dict)
+    retrieval_ms: float = 0.0
+    rerank_ms: float = 0.0
+    retrieved_docs: list[Document] = field(default_factory=list)
+    context: str = ""
+
+
+@dataclass(frozen=True)
+class Generated:
+    """What the guard, cap, or model produced."""
+
+    answer: str | None = None
+    generation_ms: float = 0.0
+    usage_blocked: bool = False
+    error: BaseException | None = None
+
+
+@dataclass(frozen=True)
+class LookUp:
+    """One finished look-up, successful or not."""
+
+    retrieved: Retrieved
+    generated: Generated
+    retrieval_error: BaseException | None = None
+
+
+class RetrievalFailed(Exception):
+    """Carries what retrieval had already learned when one of its steps failed."""
+
+    def __init__(self, cause: BaseException, partial: Retrieved) -> None:
+        super().__init__(str(cause))
+        self.cause = cause
+        self.partial = partial
+
+
+def elapsed_ms(started: float) -> float:
+    """Milliseconds since a perf_counter start time."""
+    return (time.perf_counter() - started) * 1000.0

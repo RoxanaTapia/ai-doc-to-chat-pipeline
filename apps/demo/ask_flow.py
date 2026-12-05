@@ -8,18 +8,16 @@ a pending Ask rerun, so its place relative to the stash and the logs matters.
 from __future__ import annotations
 
 import html
-import logging
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any
 
 import streamlit as st
 import yaml
-from langchain_core.documents import Document
 from streamlit.delta_generator import DeltaGenerator
 from streamlit.runtime.scriptrunner import (
     ScriptRunContext,
@@ -28,59 +26,43 @@ from streamlit.runtime.scriptrunner import (
 )
 from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
 
-import ai_doc.rag as rag
-from ai_doc.rag import load_generation_config, resolve_llm_provider_name
-from ai_doc.rag.citations import (
-    INSUFFICIENT_CONTEXT_ANSWER,
-    assemble_context,
-    context_sufficient_for_query,
-    visitor_refusal_answer,
-)
-from ai_doc.rag.index import build_bm25_index
-from ai_doc.rag.question import apply_hard_section_context_filter, extract_target_section
-from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
+from ai_doc.rag import load_generation_config
+from ai_doc.rag.citations import visitor_refusal_answer
+from ai_doc.rag.question import extract_target_section
 from answer_cards import _append_chat_message, _keep_earlier_answers
-from api_client import api_base_url, chat_via_api
 from ask_form import finish_ask
+from ask_models import (
+    LOOKUP_ERRORS,
+    AskKey,
+    AskStart,
+    Generated,
+    LookUp,
+    RetrievalFailed,
+    Retrieved,
+    elapsed_ms,
+)
 from ask_queue import note_started, user_turn_open
 from ask_runtime import (
     AskTimeoutError,
-    call_with_stage_timeout,
     current_generation,
-    generation_pending,
-    invalidate_answer,
     log_ask_stage,
     open_generation,
-    peek_answer,
-    peek_retrieval,
-    remaining_timeout,
-    remember_answer,
-    remember_retrieval,
-    run_model_once,
-    run_with_timeout,
 )
-from generation_errors import hosted_user_reason
+from generate_step import answer_from_context, generation_failure_reason
 from page_copy import _CLIENT_COPY
+from retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from session_keys import (
     ASK_INFLIGHT,
-    BM25_STATE,
-    CHUNKS,
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
     ENABLE_RERANKER,
     LAST_ANSWER,
-    LAST_CONTEXT,
     LAST_GENERATION_ERROR,
-    LAST_QUERY,
-    LAST_RAW_RESULTS,
     LAST_RETRIEVAL_METRICS,
     LAST_RETRIEVAL_MODE,
-    LAST_RETRIEVED_DOCS,
     MESSAGES,
     QUEUED_QUESTION,
     RETRIEVAL_STRATEGY,
-    USE_PAGE_SEPARATORS,
-    VECTOR_STORE,
 )
 from session_upload import _chat_blocked_user_message, paint_status
 from settings import DemoSettings
@@ -90,9 +72,6 @@ from sources_panel import (
     _question_preview,
     _remember_response_timing,
 )
-from usage_caps import ModelCallPermit, begin_model_call, visitor_key
-
-logger = logging.getLogger(__name__)
 
 DEFAULT_ASK_TIMEOUT_S = 90.0
 MIN_ASK_TIMEOUT_S = 1.0
@@ -103,80 +82,6 @@ RETRIEVAL_FAILED_REPLY = "I couldn't retrieve relevant document chunks right now
 NO_ANSWER_FALLBACK = "I could not generate an answer at this time. Please try again."
 GENERATION_FAILED_PREFIX = "I couldn't generate an answer right now."
 EMPTY_QUESTION_REPLY = "Please enter a non-empty question."
-
-# A look-up that raises one of these stores a retrieval failure instead of crashing.
-_LOOKUP_ERRORS = (AskTimeoutError, AttributeError, KeyError, TypeError, ValueError, RuntimeError)
-
-_PROVIDER_ERROR = {
-    "anthropic": ("Anthropic", "ANTHROPIC_API_KEY"),
-    "openai": ("OpenAI", "OPENAI_API_KEY"),
-    "xai": ("xAI", "XAI_API_KEY"),
-}
-_HOSTED_TIMEOUT_STAGES = {
-    "anthropic": ("anthropic_call_start", "anthropic_call_end", "anthropic_timeout"),
-    "openai": ("openai_call_start", "openai_call_end", "openai_timeout"),
-    "xai": ("xai_call_start", "xai_call_end", "xai_timeout"),
-}
-
-AskKey = tuple[str, str]
-Ranked = list[tuple[Document, float]]
-
-
-@dataclass(frozen=True)
-class AskStart:
-    """Which attempt this pass runs, and whether it resumes a stopped one."""
-
-    question: str
-    ask_key: AskKey
-    generation: int
-    resuming: bool
-
-
-@dataclass(frozen=True)
-class RetrievalInputs:
-    """Session knobs read once at the start of a look-up."""
-
-    strategy: str
-    vector_store: Any
-    chunks: list[Document]
-    bm25_index: object | None
-    bm25_warning: str | None
-    candidate_limit: int
-    enable_reranker: bool
-    use_page_separators: bool
-
-
-@dataclass(frozen=True)
-class Retrieved:
-    """Ranked chunks and the context built from them."""
-
-    raw_results: Ranked = field(default_factory=list)
-    mode: str | None = None
-    warning: str | None = None
-    diag: dict[str, int] = field(default_factory=dict)
-    retrieval_ms: float = 0.0
-    rerank_ms: float = 0.0
-    retrieved_docs: list[Document] = field(default_factory=list)
-    context: str = ""
-
-
-@dataclass(frozen=True)
-class Generated:
-    """What the guard, cap, or model produced."""
-
-    answer: str | None = None
-    generation_ms: float = 0.0
-    usage_blocked: bool = False
-    error: BaseException | None = None
-
-
-@dataclass(frozen=True)
-class LookUp:
-    """One finished look-up, successful or not."""
-
-    retrieved: Retrieved
-    generated: Generated
-    retrieval_error: BaseException | None = None
 
 
 @dataclass(frozen=True)
@@ -201,100 +106,6 @@ class Reply:
     eval_context: str | None
 
 
-class _RetrievalFailed(Exception):
-    """Carries what retrieval had already learned when one of its steps failed."""
-
-    def __init__(self, cause: BaseException, partial: Retrieved) -> None:
-        super().__init__(str(cause))
-        self.cause = cause
-        self.partial = partial
-
-
-def elapsed_ms(started: float) -> float:
-    """Milliseconds since a perf_counter start time."""
-    return (time.perf_counter() - started) * 1000.0
-
-
-@st.cache_resource(show_spinner=False)
-def _get_cross_encoder(model_name: str):
-    """Cache cross-encoder reranker model."""
-    from sentence_transformers import CrossEncoder
-
-    return CrossEncoder(model_name)
-
-
-def _ensure_bm25_index() -> tuple[object | None, str | None]:
-    """Build and cache BM25 index for the current chunk set."""
-    chunks = st.session_state[CHUNKS] or []
-    if st.session_state.get(BM25_STATE) is not None:
-        state = st.session_state[BM25_STATE]
-        if state.get("chunk_count") == len(chunks):
-            return state.get("index"), None
-    index, warning = build_bm25_index(chunks)
-    if index is not None:
-        st.session_state[BM25_STATE] = {"index": index, "chunk_count": len(chunks)}
-    return index, warning
-
-
-def run_first_stage_retrieval(query: str, *, inputs: RetrievalInputs, settings: DemoSettings):
-    """First-stage hybrid or semantic candidates for one ask."""
-    return first_stage_retrieval(
-        query,
-        strategy=inputs.strategy,
-        vector_store=inputs.vector_store,
-        chunks=inputs.chunks,
-        bm25_index=inputs.bm25_index,
-        bm25_warning=inputs.bm25_warning,
-        config=settings.retrieval_config,
-        candidate_limit=inputs.candidate_limit,
-    )
-
-
-def finalize_retrieval_candidates(
-    query: str,
-    *,
-    candidate_pool: Ranked,
-    mode: str,
-    enable_reranker: bool,
-    settings: DemoSettings,
-) -> tuple[Ranked, str, str | None, float]:
-    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
-
-    def _rerank_predict(pairs):
-        return _get_cross_encoder(settings.reranker_model_name).predict(pairs)
-
-    rerank_predict = _rerank_predict if enable_reranker else None
-    rerank_start = time.perf_counter() if rerank_predict is not None else None
-    result = finalize_retrieval(
-        query,
-        candidate_pool=candidate_pool,
-        mode=mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=rerank_predict,
-        config=settings.retrieval_config,
-    )
-    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
-    return result.ranked, result.mode, result.warning, rerank_ms
-
-
-def _active_provider_for_errors() -> str:
-    """Provider name used when mapping generation failures to user-facing copy."""
-    return resolve_llm_provider_name(dummy_mode=st.session_state.get(DUMMY_GENERATOR_ONLY, True))
-
-
-def _generation_failure_reason(exc: BaseException) -> tuple[str, str]:
-    """Return (short_user_reason, normalized_error_text)."""
-    error_text = str(exc).lower()
-    provider = _active_provider_for_errors()
-
-    known = _PROVIDER_ERROR.get(provider)
-    if known:
-        # Raw API text stays in the log. Chat and the banner get a short reason.
-        label, key_env = known
-        return hosted_user_reason(exc, label=label, key_env=key_env), error_text
-    return "Could not generate an answer right now.", error_text
-
-
 def _ask_timeout_seconds() -> float:
     """Wall-clock cap for one look-up; matches generation.timeout_seconds."""
     try:
@@ -309,19 +120,6 @@ def _ask_key(question: str) -> AskKey:
     ctx = get_script_run_ctx()
     session_id = str(getattr(ctx, "session_id", "") or "")
     return session_id, (question or "").strip()
-
-
-def _current_visitor_key() -> str:
-    """Address from X-Forwarded-For, or this browser session when it is absent."""
-    ctx = get_script_run_ctx()
-    session_id = str(getattr(ctx, "session_id", "") or "")
-    return visitor_key(st.context.headers, session_id)
-
-
-def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
-    """One id per look-up attempt, so a rerun does not take a second slot."""
-    session_id, question = ask_key
-    return f"{session_id}:{generation}:{question}"
 
 
 @contextmanager
@@ -341,47 +139,6 @@ def interrupted_ask(question: str) -> Iterator[None]:
         if question and (inflight == question or queued == question):
             log_ask_stage("interrupted", question=question, reason=type(exc).__name__)
         raise
-
-
-def _collect_generated_answer(
-    *,
-    context: str,
-    query: str,
-    dummy_mode: bool,
-    stash_key: AskKey,
-    generation: int,
-    timeout_seconds: float,
-) -> str:
-    """Join token chunks on the worker. Stash the text before returning.
-
-    The script thread may be stopped at the next session-state write, after
-    this returns. The stash is what the following pass stores, so the model
-    is not called again. Anthropic gets its own timeout log on this thread:
-    a hung call logs ``anthropic_timeout`` even if the script is already gone.
-    """
-    provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
-    stages = _HOSTED_TIMEOUT_STAGES.get(provider)
-    if api_base_url():
-        text = chat_via_api(context=context, query=query, dummy_mode=dummy_mode)
-    elif stages:
-        start_stage, end_stage, timeout_stage = stages
-        text = call_with_stage_timeout(
-            lambda: "".join(
-                rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
-            ),
-            timeout_seconds,
-            question=query,
-            start_stage=start_stage,
-            end_stage=end_stage,
-            timeout_stage=timeout_stage,
-        )
-    else:
-        text = "".join(
-            rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
-        )
-    answer = text if isinstance(text, str) else ""
-    remember_answer(stash_key, generation, answer)
-    return answer
 
 
 def begin_ask(question: str) -> AskStart:
@@ -482,23 +239,6 @@ def _run_busy(surface: BusySurface, work: Callable[[], LookUp]) -> LookUp:
             surface.timer_placeholder.empty()
 
 
-def _retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:
-    enable_reranker = st.session_state[ENABLE_RERANKER]
-    config = settings.retrieval_config
-    candidate_limit = max(config.top_k, config.reranker_top_n) if enable_reranker else config.top_k
-    bm25_index, bm25_warning = _ensure_bm25_index()
-    return RetrievalInputs(
-        strategy=st.session_state[RETRIEVAL_STRATEGY],
-        vector_store=st.session_state[VECTOR_STORE],
-        chunks=st.session_state[CHUNKS] or [],
-        bm25_index=bm25_index,
-        bm25_warning=bm25_warning,
-        candidate_limit=candidate_limit,
-        enable_reranker=enable_reranker,
-        use_page_separators=bool(st.session_state[USE_PAGE_SEPARATORS]),
-    )
-
-
 def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
     """Retrieve, then let the guard, the cap, or the model answer.
 
@@ -512,11 +252,11 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
     retrieved = Retrieved()
     try:
         # Step 1: knobs for this look-up.
-        inputs = _retrieval_inputs(settings)
+        inputs = retrieval_inputs(settings)
         dummy_mode = st.session_state[DUMMY_GENERATOR_ONLY]
         timeout_seconds = _ask_timeout_seconds()
         # Step 2: retrieve, or reuse what an interrupted pass already found.
-        retrieved = _retrieve_or_resume(
+        retrieved = retrieve_or_resume(
             start,
             inputs=inputs,
             settings=settings,
@@ -525,7 +265,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
             timeout_seconds=timeout_seconds,
         )
         # Step 3: context guard, usage cap, then the model.
-        generated = _answer_from_context(
+        generated = answer_from_context(
             start,
             retrieved=retrieved,
             settings=settings,
@@ -533,9 +273,9 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
             total_start=total_start,
             timeout_seconds=timeout_seconds,
         )
-    except _RetrievalFailed as failed:
+    except RetrievalFailed as failed:
         return _failed_look_up(start.question, failed.partial, failed.cause, retrieval_start)
-    except _LOOKUP_ERRORS as exc:
+    except LOOKUP_ERRORS as exc:
         return _failed_look_up(start.question, retrieved, exc, retrieval_start)
     return LookUp(retrieved=retrieved, generated=generated)
 
@@ -557,282 +297,9 @@ def _failed_look_up(
         retrieved_docs=[],
         context="",
     )
-    _publish_retrieval(question, failed)
+    publish_retrieval(question, failed)
     st.session_state[LAST_ANSWER] = None
     return LookUp(retrieved=failed, generated=Generated(), retrieval_error=exc)
-
-
-def _publish_retrieval(question: str, retrieved: Retrieved) -> None:
-    st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
-    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
-    st.session_state[LAST_QUERY] = question
-    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
-    st.session_state[LAST_CONTEXT] = retrieved.context
-
-
-def _retrieve_or_resume(
-    start: AskStart,
-    *,
-    inputs: RetrievalInputs,
-    settings: DemoSettings,
-    retrieval_start: float,
-    total_start: float,
-    timeout_seconds: float,
-) -> Retrieved:
-    """Retrieve once per attempt; a resumed pass reuses the stashed result."""
-    saved = peek_retrieval(start.ask_key) if start.resuming else None
-    if not start.resuming:
-        log_ask_stage("start", question=start.question)
-    if saved is not None:
-        # This pass is finishing a look-up that already retrieved.
-        # Do not retrieve again, and do not log retrieval_done again.
-        retrieved = _from_saved(saved)
-        _publish_retrieval(start.question, retrieved)
-        return retrieved
-    retrieved = _retrieve_fresh(
-        start.question,
-        inputs=inputs,
-        settings=settings,
-        retrieval_start=retrieval_start,
-        total_start=total_start,
-        timeout_seconds=timeout_seconds,
-    )
-    _publish_retrieval(start.question, retrieved)
-    remember_retrieval(start.ask_key, start.generation, _saved_payload(retrieved))
-    log_ask_stage(
-        "retrieval_done",
-        question=start.question,
-        elapsed_ms=retrieved.retrieval_ms,
-        chunks=len(retrieved.raw_results),
-        mode=retrieved.mode,
-    )
-    return retrieved
-
-
-def _saved_payload(retrieved: Retrieved) -> dict[str, Any]:
-    return {
-        "raw_results": retrieved.raw_results,
-        "mode": retrieved.mode,
-        "warning": retrieved.warning,
-        "diag": retrieved.diag,
-        "retrieval_ms": retrieved.retrieval_ms,
-        "rerank_ms": retrieved.rerank_ms,
-        "retrieved_docs": retrieved.retrieved_docs,
-        "context": retrieved.context,
-    }
-
-
-def _from_saved(saved: dict[str, Any]) -> Retrieved:
-    return Retrieved(
-        raw_results=list(saved["raw_results"]),
-        mode=str(saved["mode"]),
-        warning=saved.get("warning"),
-        diag=dict(saved.get("diag") or {}),
-        retrieval_ms=float(saved.get("retrieval_ms") or 0.0),
-        rerank_ms=float(saved.get("rerank_ms") or 0.0),
-        retrieved_docs=list(saved["retrieved_docs"]),
-        context=str(saved.get("context") or ""),
-    )
-
-
-def _retrieve_fresh(
-    query: str,
-    *,
-    inputs: RetrievalInputs,
-    settings: DemoSettings,
-    retrieval_start: float,
-    total_start: float,
-    timeout_seconds: float,
-) -> Retrieved:
-    """Rank chunks for the question and build the context the model reads.
-
-    Story: candidates, then rerank and trim, then a section filter, then context.
-    Steps: each step below narrows the chunks the previous one returned.
-    Downstream: a failing step raises ``_RetrievalFailed`` with what was already
-    known, so the developer metrics still show the diag and warnings.
-    """
-    partial = Retrieved()
-    try:
-        # Step 1: first-stage candidates on a worker, under the ask budget.
-        first_stage = run_with_timeout(
-            lambda: run_first_stage_retrieval(query, inputs=inputs, settings=settings),
-            remaining_timeout(total_start, timeout_seconds),
-        )
-        partial = Retrieved(diag=dict(first_stage.diag))
-        # Step 2: rerank (when on) and trim to top-k.
-        raw_results, mode, reranker_warning, rerank_ms = finalize_retrieval_candidates(
-            query,
-            candidate_pool=first_stage.ranked,
-            mode=first_stage.mode,
-            enable_reranker=inputs.enable_reranker,
-            settings=settings,
-        )
-        partial = replace(
-            partial,
-            mode=mode,
-            warning=reranker_warning or first_stage.warning,
-            rerank_ms=rerank_ms,
-            retrieval_ms=elapsed_ms(retrieval_start),
-        )
-        for doc, score in raw_results:
-            doc.metadata["similarity"] = score
-        # Step 3: keep only the asked-for section when the question names one.
-        context_results, filter_warning = apply_hard_section_context_filter(
-            query,
-            raw_results,
-            all_chunks=inputs.chunks,
-            top_k=settings.retrieval_config.top_k,
-            enabled=settings.section_hard_context_filter,
-            min_chunks=settings.section_context_min_chunks,
-        )
-        if filter_warning:
-            partial = replace(
-                partial,
-                warning=" · ".join(part for part in (partial.warning, filter_warning) if part),
-                mode=f"{partial.mode}_section_filtered",
-            )
-        # Step 4: the context the model reads.
-        context = assemble_context(context_results, use_page_separators=inputs.use_page_separators)
-        return replace(
-            partial,
-            raw_results=raw_results,
-            retrieved_docs=[doc for doc, _score in context_results],
-            context=context,
-        )
-    except _LOOKUP_ERRORS as exc:
-        raise _RetrievalFailed(exc, partial) from exc
-
-
-def _answer_from_context(
-    start: AskStart,
-    *,
-    retrieved: Retrieved,
-    settings: DemoSettings,
-    dummy_mode: bool,
-    total_start: float,
-    timeout_seconds: float,
-) -> Generated:
-    """Pick who answers: the context guard, the usage cap, or the model.
-
-    Story: a thin context is refused without a model call, a spent cap gets the
-    cap text, and everything else goes to the model once.
-    Steps: guard, cap, model.
-    Downstream: ``Generated.answer`` is also in ``last_answer`` for the reply.
-    """
-    # Step 1: the context guard. The model is not called and no cap slot is used.
-    context_ok, _context_gap = context_sufficient_for_query(start.question, retrieved.context)
-    if settings.context_sufficiency_guard and not context_ok:
-        return _skip_for_context_guard(start)
-    # Step 2: the usage cap.
-    permit = _model_call_permit(start)
-    if permit is None or not permit.call_model:
-        return _block_for_usage_cap(start, permit)
-    # Step 3: the model, once per attempt.
-    return _generate(
-        start,
-        context=retrieved.context,
-        dummy_mode=dummy_mode,
-        total_start=total_start,
-        timeout_seconds=timeout_seconds,
-        retrieval_ms=retrieved.retrieval_ms,
-    )
-
-
-def _skip_for_context_guard(start: AskStart) -> Generated:
-    # The model is not called, so this question does not use a cap slot.
-    begin_model_call(
-        visitor_key=_current_visitor_key(),
-        attempt_id=_model_attempt_id(start.ask_key, start.generation),
-        guard_skipped=True,
-        already_started=False,
-    )
-    remember_answer(start.ask_key, start.generation, INSUFFICIENT_CONTEXT_ANSWER)
-    st.session_state[LAST_ANSWER] = INSUFFICIENT_CONTEXT_ANSWER
-    st.session_state[LAST_GENERATION_ERROR] = None
-    st.session_state[LAST_RETRIEVAL_MODE] = f"{st.session_state[LAST_RETRIEVAL_MODE]}_context_guard"
-    return Generated(answer=INSUFFICIENT_CONTEXT_ANSWER)
-
-
-def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
-    """None when the cap text is already stashed, or the cap store could not be read."""
-    stashed_answer = peek_answer(start.ask_key)
-    already_started = stashed_answer is not None or generation_pending(start.ask_key)
-    if stashed_answer == _CLIENT_COPY["usage_cap"]:
-        return None
-    try:
-        return begin_model_call(
-            visitor_key=_current_visitor_key(),
-            attempt_id=_model_attempt_id(start.ask_key, start.generation),
-            guard_skipped=False,
-            already_started=already_started,
-        )
-    except Exception:
-        logger.exception("Could not check the demo question cap")
-        return None
-
-
-def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
-    cap_text = _CLIENT_COPY["usage_cap"]
-    remember_answer(start.ask_key, start.generation, cap_text)
-    st.session_state[LAST_ANSWER] = cap_text
-    st.session_state[LAST_GENERATION_ERROR] = None
-    log_ask_stage(
-        "usage_cap",
-        question=start.question,
-        reason=(permit.blocked_reason if permit is not None and permit.blocked_reason else "cap"),
-    )
-    return Generated(answer=cap_text, usage_blocked=True)
-
-
-def _generate(
-    start: AskStart,
-    *,
-    context: str,
-    dummy_mode: bool,
-    total_start: float,
-    timeout_seconds: float,
-    retrieval_ms: float,
-) -> Generated:
-    """Call the model once for this attempt; a resumed pass reads the stash."""
-    generation_start = time.perf_counter()
-    model_timeout = remaining_timeout(total_start, timeout_seconds)
-    answer: str | None = None
-    generation_error: BaseException | None = None
-    try:
-        streamed = run_model_once(
-            start.ask_key,
-            lambda: _collect_generated_answer(
-                context=context,
-                query=start.question,
-                dummy_mode=dummy_mode,
-                stash_key=start.ask_key,
-                generation=start.generation,
-                timeout_seconds=model_timeout,
-            ),
-            model_timeout,
-            question=start.question,
-            resuming=start.resuming,
-            retrieval_ms=retrieval_ms,
-        )
-        # End is logged inside run_model_once, before this write.
-        # The write is a yield point: a pending Ask rerun raises
-        # here and does not store the value.
-        st.session_state[LAST_GENERATION_ERROR] = None
-        st.session_state[LAST_ANSWER] = streamed
-        answer = streamed
-    except Exception as exc:
-        generation_error = exc
-        invalidate_answer(start.ask_key)
-        st.session_state[LAST_ANSWER] = None
-    generation_ms = elapsed_ms(generation_start)
-    if generation_error is not None:
-        log_ask_stage(
-            "error",
-            question=start.question,
-            elapsed_ms=generation_ms,
-            reason=type(generation_error).__name__,
-        )
-    return Generated(answer=answer, generation_ms=generation_ms, error=generation_error)
 
 
 def _retrieval_metrics(look_up: LookUp, *, total_ms: float) -> dict[str, Any]:
@@ -976,7 +443,7 @@ def _record_generation_error(exc: BaseException) -> str:
     if isinstance(exc, AskTimeoutError):
         reason = _CLIENT_COPY["doc_timeout"]
     else:
-        reason, _ = _generation_failure_reason(exc)
+        reason, _ = generation_failure_reason(exc)
     st.session_state[LAST_GENERATION_ERROR] = {
         "user_reason": reason,
         "detail": str(exc),

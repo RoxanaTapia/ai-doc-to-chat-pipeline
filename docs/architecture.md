@@ -24,7 +24,20 @@ Open these in order. Each file starts with the step it is.
 
 The refusal line is: "This isn't in the document, so I won't guess. Ask about something it covers."
 
-[`apps/demo/app.py`](../apps/demo/app.py) paints the page and calls these steps. It shows a status line between ingest, chunk, and index, and it can stop after retrieve when the pages do not cover the question. There is no extra wrapper around that sequence.
+[`apps/demo/app.py`](../apps/demo/app.py) paints the page in four short phases and calls these steps. It shows a status line between ingest, chunk, and index, and it can stop after retrieve when the pages do not cover the question.
+
+### Demo file map
+
+| File | Role |
+|------|------|
+| [`apps/demo/app.py`](../apps/demo/app.py) | Phases A to D only |
+| [`apps/demo/document_flow.py`](../apps/demo/document_flow.py) | Sample or upload: ingest, chunk, index |
+| [`apps/demo/ask_form.py`](../apps/demo/ask_form.py) | Question box, chips, queue |
+| [`apps/demo/ask_flow.py`](../apps/demo/ask_flow.py) | Ask orchestration and busy UI |
+| [`apps/demo/retrieve_step.py`](../apps/demo/retrieve_step.py) | Retrieve (and resume) ranked chunks |
+| [`apps/demo/generate_step.py`](../apps/demo/generate_step.py) | Context guard, usage cap, generate |
+| [`apps/demo/answer_cards.py`](../apps/demo/answer_cards.py) | Finished cards and cite paint |
+| [`apps/demo/ask_models.py`](../apps/demo/ask_models.py) | Shared ask types and timing |
 
 [`src/ai_doc/api/app.py`](../src/ai_doc/api/app.py) is `POST /chat` and `GET /health`. Chat writes from context you pass. It does not search the PDF.
 

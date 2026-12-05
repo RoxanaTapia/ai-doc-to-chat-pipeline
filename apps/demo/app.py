@@ -34,13 +34,13 @@ except (FileNotFoundError, OSError, yaml.YAMLError, KeyError, TypeError, ValueEr
     st.error(f"Configuration error in {CONFIG_PATH}: {exc}")
     st.stop()
 
-# Phase A: session, presentation mode, and the developer sidebar.
+# Phase A: setup
 show_sidebar = run_setup(settings=SETTINGS)
 
-# Phase B: the sample or an upload, indexed and ready to search.
+# Phase B: ingest, chunk, index
 doc = render_document(settings=SETTINGS, show_sidebar=show_sidebar)
 
-# Phase C: the question box and starter chips.
+# Phase C: question
 seed_capture_storyboard()
 ask = render_ask_form(
     chat_ready=doc.chat_ready,
@@ -48,7 +48,7 @@ ask = render_ask_form(
     resolved_upload=doc.resolved_upload,
 )
 
-# Phase D: answer the queued question (that path reruns), then paint cards.
+# Phase D: retrieve, generate, cite
 answer_question(
     query=ask.query,
     chat_ready=doc.chat_ready,
