@@ -1,3 +1,5 @@
+"""Streamlit demo entry: run phases A to D in order. The work lives in the phase folders."""
+
 from __future__ import annotations
 
 import os
