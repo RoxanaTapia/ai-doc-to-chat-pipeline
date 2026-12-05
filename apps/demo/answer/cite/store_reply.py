@@ -1,4 +1,4 @@
-"""Phase D, answer: store the look-up as an assistant turn, then rerun.
+"""Phase D, cite: store the look-up as an assistant turn, then rerun.
 
 Every path ends in ``st.rerun()`` so the idle pass paints the new card.
 """
@@ -6,17 +6,14 @@ Every path ends in ``st.rerun()`` so the idle pass paints the new card.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.rag.citations import visitor_refusal_answer
 from ai_doc.rag.question import extract_target_section
-from answer.answer_text import _build_sources_payload
-from answer.busy_screen import BusySurface
-from answer.cards import _append_chat_message
 from answer.generate import generation_failure_reason
-from answer.timing import _remember_response_timing
 from document.status import paint_status
 from question.form import finish_ask
 from setup.session_keys import DEVELOPER_MODE, LAST_ANSWER, LAST_GENERATION_ERROR
@@ -24,6 +21,13 @@ from setup.settings import DemoSettings
 from shared.models import LookUp
 from shared.page_copy import _CLIENT_COPY
 from shared.runtime import AskTimeoutError
+
+from .answer_text import _build_sources_payload
+from .cards import _append_chat_message
+from .timing import _remember_response_timing
+
+if TYPE_CHECKING:
+    from answer.busy_screen import BusySurface
 
 RETRIEVAL_FAILED_REPLY = "I couldn't retrieve relevant document chunks right now. Please try again."
 NO_ANSWER_FALLBACK = "I could not generate an answer at this time. Please try again."
@@ -41,7 +45,7 @@ class Reply:
     eval_context: str | None
 
 
-def _store_reply(
+def store_reply(
     look_up: LookUp,
     *,
     question: str,

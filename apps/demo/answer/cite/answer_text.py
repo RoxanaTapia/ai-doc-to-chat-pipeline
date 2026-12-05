@@ -1,4 +1,4 @@
-"""Phase D, answer: plain-text helpers for the headline, panel titles, and source payloads."""
+"""Phase D, cite: plain-text helpers for the headline, panel titles, and source payloads."""
 
 from __future__ import annotations
 

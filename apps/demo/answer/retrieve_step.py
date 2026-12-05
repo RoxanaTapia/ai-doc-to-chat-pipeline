@@ -1,4 +1,4 @@
-"""Phase D, answer: retrieve ranked chunks for one ask: knobs, first stage, resume, context."""
+"""Phase D, retrieve: retrieve ranked chunks for one ask: knobs, first stage, resume, context."""
 
 from __future__ import annotations
 

@@ -14,8 +14,6 @@ from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
 )
-from answer.generate.errors import hosted_user_reason
-from answer.generate.usage_caps import ModelCallPermit, begin_model_call, visitor_key
 from setup.session_keys import (
     DUMMY_GENERATOR_ONLY,
     LAST_ANSWER,
@@ -36,6 +34,9 @@ from shared.runtime import (
     remember_answer,
     run_model_once,
 )
+
+from .errors import hosted_user_reason
+from .usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)
 

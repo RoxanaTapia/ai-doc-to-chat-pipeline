@@ -6,7 +6,7 @@ from typing import Any
 
 import streamlit as st
 
-from answer.answer_text import _dev_panel_title, _question_preview
+from answer.cite import _dev_panel_title, _question_preview
 from setup.session_keys import (
     DEVELOPER_MODE,
     ENABLE_RERANKER,

@@ -119,8 +119,8 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
 def test_refusal_timing_is_skipped() -> None:
     """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
     from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
-    from answer import sources_panel
-    from answer.sources_panel import _render_answer_card
+    from answer.cite import sources_panel
+    from answer.cite.sources_panel import _render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 
@@ -175,8 +175,8 @@ def test_refusal_timing_is_skipped() -> None:
 
 def test_answer_body_html_is_escaped() -> None:
     """Model/PDF HTML in the body must not be rendered as markup."""
-    from answer import sources_panel
-    from answer.sources_panel import _render_answer_card
+    from answer.cite import sources_panel
+    from answer.cite.sources_panel import _render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 

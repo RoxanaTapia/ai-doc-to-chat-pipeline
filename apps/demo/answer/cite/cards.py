@@ -1,4 +1,4 @@
-"""Phase D, answer: the finished answer cards, the chat transcript, and the error banner."""
+"""Phase D, cite: the finished answer cards, the chat transcript, and the error banner."""
 
 from __future__ import annotations
 
@@ -7,8 +7,6 @@ from dataclasses import dataclass
 import streamlit as st
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from answer import sources_panel
-from answer.answer_text import _dev_panel_title, _paired_turns, _question_preview
 from answer.dev_panels import _render_eval_context_panel, _render_source_checklist
 from document.status import _document_is_indexed, _ready_message, paint_status
 from setup.session_keys import (
@@ -24,6 +22,9 @@ from setup.session_keys import (
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
 from shared.page_chrome import _render_booking_cta, _render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
+
+from . import sources_panel
+from .answer_text import _dev_panel_title, _paired_turns, _question_preview
 
 BOOKING_CTA_MIN_ANSWERS = 3
 

@@ -21,7 +21,7 @@ from streamlit.runtime.scriptrunner import (
     get_script_run_ctx,
 )
 
-from answer.cards import _append_chat_message, _keep_earlier_answers
+from answer.cite import _append_chat_message, _keep_earlier_answers
 from document.status import paint_status
 from question.queue import user_turn_open
 from setup.session_keys import MESSAGES

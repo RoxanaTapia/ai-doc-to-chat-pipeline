@@ -17,13 +17,13 @@ from langchain_core.documents import Document  # noqa: E402
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
 from ai_doc.rag.ingest import page_text_counts  # noqa: E402
-from answer.answer_text import (  # noqa: E402
+from answer.cite.answer_text import (  # noqa: E402
     display_answer_parts,
     split_answer_headline,
     strip_headline_markup,
 )
+from answer.cite.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
 from answer.generate import anthropic_user_reason  # noqa: E402
-from answer.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
 from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
 from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
 from shared.page_copy import (  # noqa: E402
@@ -331,7 +331,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert (
         '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) {\n    margin-bottom: 0;\n  }'
     ) in mobile
-    text = (DEMO_DIR / "answer" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -584,8 +584,8 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
         "answer/generate/generate_step.py",
         "answer/flow.py",
         "answer/busy_screen.py",
-        "answer/store_reply.py",
-        "answer/cards.py",
+        "answer/cite/store_reply.py",
+        "answer/cite/cards.py",
     )
     assert "queued_question" in text
     assert "st.write_stream(" not in text
@@ -604,7 +604,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = _demo_text("answer/store_reply.py", "answer/cards.py")
+    text = _demo_text("answer/cite/store_reply.py", "answer/cite/cards.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -635,7 +635,11 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
             assert "\u2014" not in value
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
-    panel = _demo_text("answer/sources_panel.py", "answer/answer_text.py", "answer/timing.py")
+    panel = _demo_text(
+        "answer/cite/sources_panel.py",
+        "answer/cite/answer_text.py",
+        "answer/cite/timing.py",
+    )
     assert "\u2014" not in panel
     app = _demo_text("document/page.py")
     assert "operator = request_is_operator()" in app
@@ -678,7 +682,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
         "question/form.py",
         "answer/flow.py",
         "answer/busy_screen.py",
-        "answer/cards.py",
+        "answer/cite/cards.py",
     )
     assert "st.form(" not in text
     assert "form_submit_button" not in text
@@ -721,7 +725,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "answer" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -731,7 +735,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    from answer import sources_panel
+    from answer.cite import sources_panel
 
     class _State(dict):
         def __getattr__(self, name):

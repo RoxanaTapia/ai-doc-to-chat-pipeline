@@ -13,8 +13,8 @@ import streamlit as st
 import yaml
 from dotenv import load_dotenv
 
-from answer.cards import paint_idle_answers, render_generation_error_banner, seed_capture_storyboard
-from answer.flow import answer_question
+from answer import answer_question
+from answer.cite import paint_idle_answers, render_generation_error_banner, seed_capture_storyboard
 from document.page import render_document
 from question.form import render_ask_form
 from setup.settings import APP_ROOT, CONFIG_PATH, load_demo_settings

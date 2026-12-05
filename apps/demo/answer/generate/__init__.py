@@ -3,13 +3,13 @@
 Front door for the generate stage. Code outside this folder imports only from here.
 """
 
-from answer.generate.errors import anthropic_user_reason, hosted_user_reason
-from answer.generate.generate_step import (
+from .errors import anthropic_user_reason, hosted_user_reason
+from .generate_step import (
     active_provider_for_errors,
     answer_from_context,
     generation_failure_reason,
 )
-from answer.generate.usage_caps import (
+from .usage_caps import (
     DEFAULT_DAILY_CAP,
     DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,

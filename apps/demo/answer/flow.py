@@ -1,4 +1,4 @@
-"""Phase D, answer: run one look-up, from the queued question to the stored reply.
+"""Phase D, answer: the stages in order, from the queued question to the stored reply.
 
 Retrieve, context guard, usage cap, generate, then store and rerun. Each step
 takes its inputs as arguments and returns a frozen result. Session writes stay
@@ -21,10 +21,10 @@ from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, Stop
 
 from ai_doc.rag import load_generation_config
 from answer.busy_screen import _open_busy_surface, _run_busy, _show_answering
+from answer.cite import store_reply
 from answer.dev_panels import _show_look_up_details
 from answer.generate import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
-from answer.store_reply import _store_reply
 from document.status import _chat_blocked_user_message, paint_status
 from question.queue import note_started
 from setup.session_keys import ASK_INFLIGHT, DUMMY_GENERATOR_ONLY, LAST_ANSWER, QUEUED_QUESTION
@@ -109,7 +109,7 @@ def run_ask(
             # Step 4: metrics, and the developer panels for this look-up.
             _show_look_up_details(look_up, question=question, total_ms=total_ms, settings=settings)
         # Step 5: store the reply and rerun.
-        _store_reply(
+        store_reply(
             look_up,
             question=question,
             total_ms=total_ms,
@@ -168,7 +168,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
     Story: one question becomes ranked chunks, a context, and an answer.
     Steps: read the knobs, retrieve (or reuse a stashed retrieval), then
     decide guard, cap, or model.
-    Downstream: ``_store_reply`` turns the result into a chat message. A
+    Downstream: ``store_reply`` turns the result into a chat message. A
     failure in any step comes back as a retrieval error, not an exception.
     """
     retrieval_start = time.perf_counter()

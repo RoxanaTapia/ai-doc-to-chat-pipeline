@@ -1,4 +1,4 @@
-"""Phase D, answer: the "Answered in" timing line under each card."""
+"""Phase D, cite: the "Answered in" timing line under each card."""
 
 from __future__ import annotations
 
