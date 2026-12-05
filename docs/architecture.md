@@ -36,11 +36,13 @@ Each phase has its own folder. Every file starts with its phase and its one job.
 | [`apps/demo/setup/`](../apps/demo/setup/) | Phase A: settings, session keys and defaults, sidebar |
 | [`apps/demo/document/`](../apps/demo/document/) | Phase B: sample or upload, ingest, chunk, index, status line, page preview |
 | [`apps/demo/question/`](../apps/demo/question/) | Phase C: question box, chips, queue |
-| [`apps/demo/answer/`](../apps/demo/answer/) | Phase D: retrieve, generate, usage cap, busy screen, stored reply, cards, sources, developer panels |
+| [`apps/demo/answer/`](../apps/demo/answer/) | Phase D front door: `answer_question`, plus flow, retrieve, busy screen, developer panels |
+| [`apps/demo/answer/generate/`](../apps/demo/answer/generate/) | Phase D, generate: answer from context, usage caps, failure copy |
+| [`apps/demo/answer/cite/`](../apps/demo/answer/cite/) | Phase D, cite: store the reply, cards, sources panel, answer text, timing |
 | [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome, API client |
 | [`apps/demo/shared/theme/`](../apps/demo/shared/theme/) | Theme CSS and the ask-pending script |
 
-In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) runs one question: [`retrieve_step.py`](../apps/demo/answer/retrieve_step.py), then [`generate_step.py`](../apps/demo/answer/generate_step.py), then [`store_reply.py`](../apps/demo/answer/store_reply.py). [`cards.py`](../apps/demo/answer/cards.py) paints the finished answers.
+In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) runs one question: [`retrieve_step.py`](../apps/demo/answer/retrieve_step.py), then [`generate/`](../apps/demo/answer/generate/), then [`cite/`](../apps/demo/answer/cite/). Each of those stages has its own front door.
 
 [`src/ai_doc/api/app.py`](../src/ai_doc/api/app.py) is `POST /chat` and `GET /health`. Chat writes from context you pass. It does not search the PDF.
 
