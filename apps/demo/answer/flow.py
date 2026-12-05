@@ -13,10 +13,16 @@ from dataclasses import replace
 
 import streamlit as st
 
-from answer.attempt import begin_ask, interrupted_ask
-from answer.busy_screen import open_busy_surface, run_busy, show_answering
-from answer.cite import store_reply
-from answer.dev_panels import show_look_up_details
+from answer.attempt import log_if_rerun_stops, start_or_resume_attempt
+from answer.busy_screen import (
+    TypingLine,
+    answer_area,
+    run_busy,
+    show_page_as_answering,
+    show_question_with_typing_dots,
+)
+from answer.cite import save_answer_and_repaint
+from answer.dev_panels import show_developer_panels
 from answer.generate import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from document.status import chat_blocked_user_message, paint_status
@@ -62,49 +68,60 @@ def run_ask(
     settings: DemoSettings,
     slots: PageSlots,
 ) -> None:
-    """Answer one queued question and rerun so the idle pass paints its card.
+    """Answer one question: busy screen, look-up, developer panels, saved card.
 
     Story: the visitor asked; earlier cards stay up while this one is found.
     Steps: start or resume the attempt, go busy, look it up, show developer
-    panels, then store the reply.
+    panels, then save the reply.
     Downstream: every branch ends in ``st.rerun()``. ``doc_status`` stays
     ``answering`` until ``paint_idle_answers`` has painted the new card.
     """
     # Each step paints or writes session state; their order is the busy-line contract.
-    with interrupted_ask(question):
-        # Step 1: start this attempt, or resume one a rerun stopped.
-        start = begin_ask(question)
-        # Step 2: clear the chips, keep earlier cards, and go busy.
-        show_answering(question, slots=slots)
-        with st.container():
-            # Step 3: the look-up, under the typing line.
-            surface = open_busy_surface(question)
-            look_up = run_busy(
-                surface,
-                lambda: _look_up(start, settings=settings, total_start=surface.started),
-            )
-            total_ms = elapsed_ms(surface.started)
-            # Step 4: metrics, and the developer panels for this look-up.
-            show_look_up_details(look_up, question=question, total_ms=total_ms, settings=settings)
-        # Step 5: store the reply and rerun.
-        store_reply(
+    with log_if_rerun_stops(question):
+        # Step 1: a new attempt, or the one a rerun cut off.
+        attempt = start_or_resume_attempt(question)
+        # Step 2: hide the chips, keep earlier cards, show "answering".
+        show_page_as_answering(question, slots=slots)
+        with answer_area():
+            # Step 3: echo the question with typing dots, and look it up meanwhile.
+            typing = show_question_with_typing_dots(question)
+            look_up = look_up_while_typing(typing, attempt=attempt, settings=settings)
+            # Freeze wall time here, before developer panels, same moment as before.
+            total_ms = typing.elapsed_ms()
+            # Step 4: timings and chunks, developers only.
+            show_developer_panels(look_up, question=question, total_ms=total_ms, settings=settings)
+        # Step 5: save the answer card and repaint the page.
+        save_answer_and_repaint(
             look_up,
             question=question,
             total_ms=total_ms,
-            surface=surface,
+            typing=typing,
             slots=slots,
             settings=settings,
         )
 
 
-def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
+def look_up_while_typing(
+    typing: TypingLine,
+    *,
+    attempt: AskStart,
+    settings: DemoSettings,
+) -> LookUp:
+    """Run the look-up under the typing line; clear it only when the look-up raised."""
+    return run_busy(
+        typing,
+        lambda: _look_up(attempt, settings=settings, total_start=typing.started),
+    )
+
+
+def _look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
     """Retrieve, then let the guard, the cap, or the model answer.
 
     Story: one question becomes ranked chunks, a context, and an answer.
     Steps: read the knobs, retrieve (or reuse a stashed retrieval), then
     decide guard, cap, or model.
-    Downstream: ``store_reply`` turns the result into a chat message. A
-    failure in any step comes back as a retrieval error, not an exception.
+    Downstream: ``save_answer_and_repaint`` turns the result into a chat message.
+    A failure in any step comes back as a retrieval error, not an exception.
     """
     retrieval_start = time.perf_counter()
     retrieved = Retrieved()
@@ -114,7 +131,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
         timeout_seconds = settings.ask_timeout_seconds
         # Step 2: retrieve, or reuse what an interrupted pass already found.
         retrieved = retrieve_or_resume(
-            start,
+            attempt,
             inputs=inputs,
             settings=settings,
             retrieval_start=retrieval_start,
@@ -123,7 +140,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
         )
         # Step 3: context guard, usage cap, then the model.
         generated = answer_from_context(
-            start,
+            attempt,
             retrieved=retrieved,
             settings=settings,
             dummy_mode=inputs.dummy_mode,
@@ -131,9 +148,9 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
             timeout_seconds=timeout_seconds,
         )
     except RetrievalFailed as failed:
-        return _failed_look_up(start.question, failed.partial, failed.cause, retrieval_start)
+        return _failed_look_up(attempt.question, failed.partial, failed.cause, retrieval_start)
     except LOOKUP_ERRORS as exc:
-        return _failed_look_up(start.question, retrieved, exc, retrieval_start)
+        return _failed_look_up(attempt.question, retrieved, exc, retrieval_start)
     return LookUp(retrieved=retrieved, generated=generated)
 
 

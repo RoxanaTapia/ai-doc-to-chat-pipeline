@@ -22,7 +22,7 @@ from .cards import (
     seed_capture_storyboard,
 )
 from .sources_panel import source_chip_label
-from .store_reply import store_reply
+from .store_reply import save_answer_and_repaint
 from .timing import (
     answer_timing_line,
     format_elapsed_ms,
@@ -51,6 +51,6 @@ __all__ = [
     "source_chip_label",
     "sources_panel_title",
     "split_answer_headline",
-    "store_reply",
+    "save_answer_and_repaint",
     "strip_headline_markup",
 ]

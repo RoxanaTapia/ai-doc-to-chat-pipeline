@@ -73,23 +73,26 @@ def test_run_ask_busy_line_order() -> None:
     """Busy-line contract: start, show answering, open surface, run busy, store."""
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
     markers = [
-        "begin_ask(question)",
-        "show_answering(question, slots=slots)",
-        "open_busy_surface(question)",
-        "run_busy(",
-        "store_reply(",
+        "start_or_resume_attempt(question)",
+        "show_page_as_answering(question, slots=slots)",
+        "show_question_with_typing_dots(question)",
+        "look_up_while_typing(",
+        "save_answer_and_repaint(",
     ]
     positions = [text.find(marker) for marker in markers]
     assert all(pos != -1 for pos in positions)
     assert positions == sorted(positions)
+    assert "total_ms = typing.elapsed_ms()" in text
+    assert text.find("look_up_while_typing(") < text.find("total_ms = typing.elapsed_ms()")
+    assert text.find("total_ms = typing.elapsed_ms()") < text.find("show_developer_panels(")
 
 
 def test_attempt_lives_beside_flow() -> None:
     """Ask attempt lifecycle is its own module with the Streamlit stop quirk documented."""
     text = (DEMO_DIR / "answer" / "attempt.py").read_text(encoding="utf-8")
-    assert "def begin_ask(" in text
+    assert "def start_or_resume_attempt(" in text
     assert "def ask_key_for(" in text
-    assert "def interrupted_ask(" in text
+    assert "def log_if_rerun_stops(" in text
     assert "RerunException" in text
     assert "StopException" in text
     assert "Story:" in text

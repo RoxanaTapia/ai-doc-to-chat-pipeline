@@ -2,7 +2,7 @@
 
 Story: Ask can stop mid look-up with a BaseException that is not Exception.
 Steps: key the attempt, start or resume it, and log a stop that left it open.
-Downstream: flow.run_ask wraps the busy path in interrupted_ask so a stop is
+Downstream: flow.run_ask wraps the busy path in log_if_rerun_stops so a stop is
 logged once and the queued question stays put for the next pass.
 """
 
@@ -21,7 +21,7 @@ from shared.models import AskKey, AskStart
 from shared.runtime import current_generation, log_ask_stage, open_generation
 
 
-def begin_ask(question: str) -> AskStart:
+def start_or_resume_attempt(question: str) -> AskStart:
     """Open a new attempt, or pick up the one a rerun stopped mid look-up."""
     ask_key = ask_key_for(question)
     resuming = (st.session_state.get(ASK_INFLIGHT) or "").strip() == question
@@ -46,7 +46,7 @@ def ask_key_for(question: str) -> AskKey:
 
 
 @contextmanager
-def interrupted_ask(question: str) -> Iterator[None]:
+def log_if_rerun_stops(question: str) -> Iterator[None]:
     """Log a Streamlit stop that is not an Exception, then let the rerun proceed.
 
     Story: ``RerunException`` and ``StopException`` inherit from BaseException,

@@ -18,7 +18,7 @@ from setup.settings import DemoSettings
 from shared.models import LookUp, Retrieved
 
 
-def show_look_up_details(
+def show_developer_panels(
     look_up: LookUp,
     *,
     question: str,

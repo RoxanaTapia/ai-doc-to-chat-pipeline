@@ -1,4 +1,4 @@
-"""Phase D, cite: store the look-up as an assistant turn, then rerun.
+"""Phase D, cite: save the look-up as an assistant turn, then rerun.
 
 Every path ends in ``st.rerun()`` so the idle pass paints the new card.
 """
@@ -26,7 +26,7 @@ from .cards import append_chat_message
 from .timing import remember_response_timing
 
 if TYPE_CHECKING:
-    from answer.busy_screen import BusySurface
+    from answer.busy_screen import TypingLine
 
 RETRIEVAL_FAILED_REPLY = "I couldn't retrieve relevant document chunks right now. Please try again."
 NO_ANSWER_FALLBACK = "I could not generate an answer at this time. Please try again."
@@ -44,12 +44,12 @@ class Reply:
     eval_context: str | None
 
 
-def store_reply(
+def save_answer_and_repaint(
     look_up: LookUp,
     *,
     question: str,
     total_ms: float,
-    surface: BusySurface,
+    typing: TypingLine,
     slots: PageSlots,
     settings: DemoSettings,
 ) -> None:
@@ -66,7 +66,7 @@ def store_reply(
             message=RETRIEVAL_FAILED_REPLY,
             status_text=RETRIEVAL_FAILED_REPLY,
             timing=timing,
-            surface=surface,
+            typing=typing,
             slots=slots,
         )
     elif generation_error is not None:
@@ -76,11 +76,11 @@ def store_reply(
             message=f"{GENERATION_FAILED_PREFIX} {reason}",
             status_text=reason,
             timing=timing,
-            surface=surface,
+            typing=typing,
             slots=slots,
         )
     else:
-        _store_answer(look_up, question=question, timing=timing, surface=surface, settings=settings)
+        _store_answer(look_up, question=question, timing=timing, typing=typing, settings=settings)
 
 
 def _reply_timing(look_up: LookUp, *, total_ms: float) -> dict[str, float] | None:
@@ -99,7 +99,7 @@ def _store_failure(
     message: str,
     status_text: str,
     timing: dict[str, float] | None,
-    surface: BusySurface,
+    typing: TypingLine,
     slots: PageSlots,
 ) -> None:
     """Store a failed look-up as an assistant turn, show the error line, and rerun."""
@@ -111,8 +111,8 @@ def _store_failure(
         for_question=question,
     )
     finish_ask(question)
-    surface.typing_slot.empty()
-    surface.timer_placeholder.empty()
+    typing.typing_slot.empty()
+    typing.timer_placeholder.empty()
     paint_status(slots.status, "error", status_text)
     st.rerun()
 
@@ -136,7 +136,7 @@ def _store_answer(
     *,
     question: str,
     timing: dict[str, float] | None,
-    surface: BusySurface,
+    typing: TypingLine,
     settings: DemoSettings,
 ) -> None:
     """Store the answer (or the cap text) and rerun so the idle pass paints its card."""
@@ -155,8 +155,8 @@ def _store_answer(
         eval_chunk_count=None if usage_blocked else len(raw_results),
     )
     finish_ask(question)
-    surface.typing_slot.empty()
-    surface.timer_placeholder.empty()
+    typing.typing_slot.empty()
+    typing.timer_placeholder.empty()
     # Keep doc_status "answering" across this rerun. Painting "ready" here
     # cleared the busy line before the idle run could paint the new card.
     st.rerun()
