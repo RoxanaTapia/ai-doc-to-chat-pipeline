@@ -19,11 +19,9 @@ from shared.models import (
 )
 from shared.runtime import log_ask_stage
 
-from .hybrid_search import hybrid_rrf_search
-from .knobs import read_retrieval_knobs
-from .narrow import filter_to_asked_section, keep_top_k
-from .rerank import rerank
+from .resources import read_retrieval_knobs
 from .session import load_saved_search, publish_retrieval, save_search
+from .stages import filter_to_asked_section, hybrid_rrf_search, keep_top_k, rerank
 
 
 def retrieve_chunks(

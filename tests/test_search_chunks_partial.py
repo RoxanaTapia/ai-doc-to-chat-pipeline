@@ -22,9 +22,8 @@ for folder in (SRC_DIR, DEMO_DIR):
         sys.path.insert(0, str(folder))
 
 from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes  # noqa: E402
-from answer.retrieve import narrow as narrow_mod  # noqa: E402
 from answer.retrieve import pipeline as pipeline_mod  # noqa: E402
-from answer.retrieve import rerank as rerank_mod  # noqa: E402
+from answer.retrieve import stages as stages_mod  # noqa: E402
 from shared.models import (  # noqa: E402
     LookUpClock,
     Ranking,
@@ -174,35 +173,35 @@ def test_rerank_ms_positive_only_when_reranker_on(
         reranker_model_name="unused",
     )
 
-    def _core_keep(_question, *, pool, mode, reranker_warning, config):
+    def _engine_keep(_question, *, pool, mode, reranker_warning, config):
         return FinalizeResult(ranked=pool[:1], mode=mode, warning=reranker_warning)
 
-    monkeypatch.setattr(narrow_mod, "core_keep_top_k", _core_keep)
+    monkeypatch.setattr(stages_mod.engine, "keep_top_k", _engine_keep)
 
-    off = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=None)
-    off_ranking = narrow_mod.keep_top_k("term?", off, candidates=candidates, settings=settings)
+    off = stages_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=None)
+    off_ranking = stages_mod.keep_top_k("term?", off, candidates=candidates, settings=settings)
     assert off_ranking.rerank_ms == 0.0
 
     started = time.perf_counter()
     time.sleep(0.002)
-    on = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=started)
-    on_ranking = narrow_mod.keep_top_k("term?", on, candidates=candidates, settings=settings)
+    on = stages_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=started)
+    on_ranking = stages_mod.keep_top_k("term?", on, candidates=candidates, settings=settings)
     assert on_ranking.rerank_ms > 0.0
 
     # rerank() only starts the timer when the knobs say the reranker is on.
     monkeypatch.setattr(
-        rerank_mod,
-        "core_rerank",
+        stages_mod.engine,
+        "rerank",
         lambda *_a, **_k: SimpleNamespace(ranked=pool, mode="hybrid_rrf", warning=None),
     )
     knobs_off = _knobs()
     assert knobs_off.enable_reranker is False
     assert (
-        rerank_mod.rerank("term?", candidates, knobs=knobs_off, settings=settings).started_at
+        stages_mod.rerank("term?", candidates, knobs=knobs_off, settings=settings).started_at
         is None
     )
     knobs_on = _knobs(enable_reranker=True)
     assert (
-        rerank_mod.rerank("term?", candidates, knobs=knobs_on, settings=settings).started_at
+        stages_mod.rerank("term?", candidates, knobs=knobs_on, settings=settings).started_at
         is not None
     )

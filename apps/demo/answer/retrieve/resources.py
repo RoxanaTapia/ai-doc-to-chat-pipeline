@@ -1,4 +1,4 @@
-"""Phase D, retrieve: what the search reads once from session."""
+"""Phase D, retrieve: what retrieve loads or caches once."""
 
 from __future__ import annotations
 
@@ -56,3 +56,11 @@ def cached_bm25_index() -> tuple[object | None, str | None]:
     if index is not None:
         st.session_state[BM25_STATE] = {"index": index, "chunk_count": len(chunks)}
     return index, warning
+
+
+@st.cache_resource(show_spinner=False)
+def cross_encoder(model_name: str):
+    """Cache cross-encoder reranker model."""
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(model_name)
