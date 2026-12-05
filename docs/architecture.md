@@ -37,7 +37,7 @@ Each phase has its own folder. Every file starts with its phase and its one job.
 | [`apps/demo/document/`](../apps/demo/document/) | Phase B: sample or upload, ingest, chunk, index, status line, page preview |
 | [`apps/demo/question/`](../apps/demo/question/) | Phase C: question box, chips, queue |
 | [`apps/demo/answer/`](../apps/demo/answer/) | Phase D front door: `answer_question`, plus flow, attempt, busy screen, developer panels |
-| [`apps/demo/answer/retrieve/`](../apps/demo/answer/retrieve/) | Phase D, retrieve: inputs, search, resume |
+| [`apps/demo/answer/retrieve/`](../apps/demo/answer/retrieve/) | Phase D, retrieve: retrieve, knobs, search, rerank, saved search |
 | [`apps/demo/answer/generate/`](../apps/demo/answer/generate/) | Phase D, generate: answer from context, usage caps, failure copy |
 | [`apps/demo/answer/cite/`](../apps/demo/answer/cite/) | Phase D, cite: save the reply and repaint, cards, sources panel, answer text, timing |
 | [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome, API client |

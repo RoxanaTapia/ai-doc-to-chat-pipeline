@@ -1,32 +1,30 @@
-"""Phase D, retrieve: first-stage candidates, rerank, section filter, and context."""
+"""Phase D, retrieve: first-stage candidates, then section filter and context."""
 
 from __future__ import annotations
 
-import time
 from dataclasses import replace
-
-import streamlit as st
 
 from ai_doc.rag.citations import assemble_context
 from ai_doc.rag.question import apply_hard_section_context_filter
-from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
+from ai_doc.rag.retrieve import first_stage_retrieval
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
     LookUpClock,
-    Ranked,
     RetrievalFailed,
-    RetrievalInputs,
+    RetrievalKnobs,
     Retrieved,
     elapsed_ms,
 )
 from shared.runtime import remaining_timeout, run_with_timeout
 
+from .rerank import rerank_and_trim
 
-def retrieve_fresh(
+
+def search_chunks(
     query: str,
     *,
-    inputs: RetrievalInputs,
+    knobs: RetrievalKnobs,
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
@@ -42,16 +40,16 @@ def retrieve_fresh(
     try:
         # Step 1: first-stage candidates on a worker, under the ask budget.
         first_stage = run_with_timeout(
-            lambda: run_first_stage_retrieval(query, inputs=inputs, settings=settings),
+            lambda: find_candidates(query, knobs=knobs, settings=settings),
             remaining_timeout(clock.total_start, clock.timeout_s),
         )
         partial = Retrieved(diag=dict(first_stage.diag))
         # Step 2: rerank (when on) and trim to top-k.
-        raw_results, mode, reranker_warning, rerank_ms = finalize_retrieval_candidates(
+        raw_results, mode, reranker_warning, rerank_ms = rerank_and_trim(
             query,
             candidate_pool=first_stage.ranked,
             mode=first_stage.mode,
-            enable_reranker=inputs.enable_reranker,
+            enable_reranker=knobs.enable_reranker,
             settings=settings,
         )
         partial = replace(
@@ -64,13 +62,8 @@ def retrieve_fresh(
         for doc, score in raw_results:
             doc.metadata["similarity"] = score
         # Step 3: keep only the asked-for section when the question names one.
-        context_results, filter_warning = apply_hard_section_context_filter(
-            query,
-            raw_results,
-            all_chunks=inputs.chunks,
-            top_k=settings.retrieval_config.top_k,
-            enabled=settings.section_hard_context_filter,
-            min_chunks=settings.section_context_min_chunks,
+        context_results, filter_warning = _filter_to_asked_section(
+            query, raw_results, knobs=knobs, settings=settings
         )
         if filter_warning:
             partial = replace(
@@ -79,7 +72,7 @@ def retrieve_fresh(
                 mode=f"{partial.mode}_section_filtered",
             )
         # Step 4: the context the model reads.
-        context = assemble_context(context_results, use_page_separators=inputs.use_page_separators)
+        context = assemble_context(context_results, use_page_separators=knobs.use_page_separators)
         return replace(
             partial,
             raw_results=raw_results,
@@ -90,50 +83,33 @@ def retrieve_fresh(
         raise RetrievalFailed(exc, partial) from exc
 
 
-def run_first_stage_retrieval(query: str, *, inputs: RetrievalInputs, settings: DemoSettings):
+def find_candidates(query: str, *, knobs: RetrievalKnobs, settings: DemoSettings):
     """First-stage hybrid or semantic candidates for one ask."""
     return first_stage_retrieval(
         query,
-        strategy=inputs.strategy,
-        vector_store=inputs.vector_store,
-        chunks=inputs.chunks,
-        bm25_index=inputs.bm25_index,
-        bm25_warning=inputs.bm25_warning,
+        strategy=knobs.strategy,
+        vector_store=knobs.vector_store,
+        chunks=knobs.chunks,
+        bm25_index=knobs.bm25_index,
+        bm25_warning=knobs.bm25_warning,
         config=settings.retrieval_config,
-        candidate_limit=inputs.candidate_limit,
+        candidate_limit=knobs.candidate_limit,
     )
 
 
-def finalize_retrieval_candidates(
+def _filter_to_asked_section(
     query: str,
+    raw_results,
     *,
-    candidate_pool: Ranked,
-    mode: str,
-    enable_reranker: bool,
+    knobs: RetrievalKnobs,
     settings: DemoSettings,
-) -> tuple[Ranked, str, str | None, float]:
-    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
-
-    def _rerank_predict(pairs):
-        return get_cross_encoder(settings.reranker_model_name).predict(pairs)
-
-    rerank_predict = _rerank_predict if enable_reranker else None
-    rerank_start = time.perf_counter() if rerank_predict is not None else None
-    result = finalize_retrieval(
+):
+    """Keep only the asked-for section when the question names one."""
+    return apply_hard_section_context_filter(
         query,
-        candidate_pool=candidate_pool,
-        mode=mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=rerank_predict,
-        config=settings.retrieval_config,
+        raw_results,
+        all_chunks=knobs.chunks,
+        top_k=settings.retrieval_config.top_k,
+        enabled=settings.section_hard_context_filter,
+        min_chunks=settings.section_context_min_chunks,
     )
-    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
-    return result.ranked, result.mode, result.warning, rerank_ms
-
-
-@st.cache_resource(show_spinner=False)
-def get_cross_encoder(model_name: str):
-    """Cache cross-encoder reranker model."""
-    from sentence_transformers import CrossEncoder
-
-    return CrossEncoder(model_name)

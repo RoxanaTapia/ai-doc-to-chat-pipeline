@@ -38,7 +38,7 @@ class AskStart:
 
 
 @dataclass(frozen=True)
-class RetrievalInputs:
+class RetrievalKnobs:
     """Session knobs read once at the start of a look-up."""
 
     strategy: str
@@ -49,7 +49,6 @@ class RetrievalInputs:
     candidate_limit: int
     enable_reranker: bool
     use_page_separators: bool
-    dummy_mode: bool
 
 
 @dataclass(frozen=True)

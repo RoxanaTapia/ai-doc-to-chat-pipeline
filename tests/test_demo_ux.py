@@ -581,8 +581,10 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     text = _demo_text(
         "question/form.py",
         "answer/retrieve/search.py",
-        "answer/retrieve/resume.py",
-        "answer/retrieve/inputs.py",
+        "answer/retrieve/retrieve.py",
+        "answer/retrieve/knobs.py",
+        "answer/retrieve/rerank.py",
+        "answer/retrieve/saved_search.py",
         "answer/generate/generate_step.py",
         "answer/flow.py",
         "answer/busy_screen.py",
