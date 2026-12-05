@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from langchain_core.documents import Document
+from streamlit.delta_generator import DeltaGenerator
 
 from shared.runtime import AskTimeoutError
 
@@ -15,6 +16,15 @@ Ranked = list[tuple[Document, float]]
 
 # A look-up that raises one of these stores a retrieval failure instead of crashing.
 LOOKUP_ERRORS = (AskTimeoutError, AttributeError, KeyError, TypeError, ValueError, RuntimeError)
+
+
+@dataclass(frozen=True)
+class PageSlots:
+    """The three Streamlit slots Phase D paints into for one page run."""
+
+    status: DeltaGenerator
+    chips: DeltaGenerator
+    answers: DeltaGenerator
 
 
 @dataclass(frozen=True)
@@ -39,6 +49,7 @@ class RetrievalInputs:
     candidate_limit: int
     enable_reranker: bool
     use_page_separators: bool
+    dummy_mode: bool
 
 
 @dataclass(frozen=True)

@@ -25,7 +25,7 @@ from answer.cite import append_chat_message, keep_earlier_answers
 from document.status import paint_status
 from question.queue import user_turn_open
 from setup.session_keys import MESSAGES
-from shared.models import LookUp
+from shared.models import LookUp, PageSlots
 from shared.page_copy import CLIENT_COPY
 
 WORKING_TIMER_TICK_S = 0.12
@@ -43,19 +43,13 @@ class BusySurface:
     started: float
 
 
-def show_answering(
-    question: str,
-    *,
-    chip_slot: DeltaGenerator,
-    answers_slot: DeltaGenerator,
-    status_slot: DeltaGenerator,
-) -> None:
+def show_answering(question: str, *, slots: PageSlots) -> None:
     """Clear the chips, keep earlier cards, add the user turn, and go busy."""
-    chip_slot.empty()
-    keep_earlier_answers(answers_slot)
+    slots.chips.empty()
+    keep_earlier_answers(slots.answers)
     if not user_turn_open(st.session_state[MESSAGES], question):
         append_chat_message("user", question)
-    paint_status(status_slot, "answering", CLIENT_COPY["doc_answering"])
+    paint_status(slots.status, "answering", CLIENT_COPY["doc_answering"])
 
 
 def open_busy_surface(question: str) -> BusySurface:

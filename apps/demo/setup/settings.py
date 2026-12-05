@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+import yaml
+
+from ai_doc.rag import load_generation_config
 from ai_doc.rag.config import RetrievalConfig, load_retrieval_settings, load_yaml_config
 
 # apps/demo/setup/settings.py: the repo root is three folders up.
@@ -14,6 +17,8 @@ APP_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
 MAX_CHAT_MESSAGES = 40
 GITHUB_REPO_URL = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
+DEFAULT_ASK_TIMEOUT_S = 90.0
+MIN_ASK_TIMEOUT_S = 1.0
 
 
 @dataclass(frozen=True)
@@ -36,8 +41,18 @@ class DemoSettings:
     context_sufficiency_guard: bool
     sources_display_max: int
     source_preview_chars: int
+    ask_timeout_seconds: float
     max_chat_messages: int
     github_url: str
+
+
+def read_ask_timeout_seconds() -> float:
+    """Wall-clock cap for one look-up; matches generation.timeout_seconds."""
+    try:
+        configured = load_generation_config().get("timeout_seconds", DEFAULT_ASK_TIMEOUT_S)
+        return max(MIN_ASK_TIMEOUT_S, float(configured))
+    except (FileNotFoundError, OSError, yaml.YAMLError, TypeError, ValueError, KeyError):
+        return DEFAULT_ASK_TIMEOUT_S
 
 
 @lru_cache(maxsize=1)
@@ -72,6 +87,7 @@ def load_demo_settings() -> DemoSettings:
         context_sufficiency_guard=retrieval.context_sufficiency_guard,
         sources_display_max=int(ui_cfg.get("sources_display_max", 3)),
         source_preview_chars=int(ui_cfg.get("source_preview_chars", 280)),
+        ask_timeout_seconds=read_ask_timeout_seconds(),
         max_chat_messages=MAX_CHAT_MESSAGES,
         github_url=GITHUB_REPO_URL,
     )

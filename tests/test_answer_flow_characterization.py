@@ -18,49 +18,53 @@ for folder in (SRC_DIR, DEMO_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
-from answer import flow as answer_flow  # noqa: E402
+from setup import settings as demo_settings  # noqa: E402
 
 
 def test_ask_timeout_default_min_and_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
     """Wall-clock look-up cap stays 90s by default, at least 1s, and 90s on bad config."""
     monkeypatch.setattr(
-        answer_flow,
+        demo_settings,
         "load_generation_config",
         lambda: {"timeout_seconds": 90},
     )
-    assert answer_flow._ask_timeout_seconds() == 90.0
+    assert demo_settings.read_ask_timeout_seconds() == 90.0
 
     monkeypatch.setattr(
-        answer_flow,
+        demo_settings,
         "load_generation_config",
         lambda: {"timeout_seconds": 0.5},
     )
-    assert answer_flow._ask_timeout_seconds() == 1.0
+    assert demo_settings.read_ask_timeout_seconds() == 1.0
 
     monkeypatch.setattr(
-        answer_flow,
+        demo_settings,
         "load_generation_config",
         lambda: {"timeout_seconds": "nope"},
     )
-    assert answer_flow._ask_timeout_seconds() == 90.0
+    assert demo_settings.read_ask_timeout_seconds() == 90.0
 
     def _missing() -> dict:
         raise FileNotFoundError("gone")
 
-    monkeypatch.setattr(answer_flow, "load_generation_config", _missing)
-    assert answer_flow._ask_timeout_seconds() == 90.0
+    monkeypatch.setattr(demo_settings, "load_generation_config", _missing)
+    assert demo_settings.read_ask_timeout_seconds() == 90.0
+
+
+def test_demo_settings_carries_ask_timeout() -> None:
+    demo_settings.load_demo_settings.cache_clear()
+    settings = demo_settings.load_demo_settings()
+    assert settings.ask_timeout_seconds == 90.0
 
 
 def test_answer_question_early_return_messages() -> None:
     """The three early outcomes stay the same copy and the same branch order."""
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
     assert 'EMPTY_QUESTION_REPLY = "Please enter a non-empty question."' in text
-    assert "chat_blocked_user_message(uploaded_file)" in text or (
-        "chat_blocked_user_message(uploaded_file)" in text
-    )
+    assert "chat_blocked_user_message(uploaded_file)" in text
     run_at = text.find("if query and query.strip() and chat_ready:")
-    blocked_at = text.find("elif query is not None and not chat_ready:")
-    empty_at = text.find("elif query is not None:")
+    blocked_at = text.find("if query is not None and not chat_ready:")
+    empty_at = text.find("if query is not None:", blocked_at + 1)
     assert run_at != -1 and blocked_at != -1 and empty_at != -1
     assert run_at < blocked_at < empty_at
 
@@ -70,13 +74,22 @@ def test_run_ask_busy_line_order() -> None:
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
     markers = [
         "begin_ask(question)",
-        "show_answering(" if "show_answering(" in text else "show_answering(",
-        "open_busy_surface(question)"
-        if "open_busy_surface(question)" in text
-        else "open_busy_surface(question)",
-        "run_busy(" if "run_busy(" in text else "run_busy(",
+        "show_answering(question, slots=slots)",
+        "open_busy_surface(question)",
+        "run_busy(",
         "store_reply(",
     ]
     positions = [text.find(marker) for marker in markers]
     assert all(pos != -1 for pos in positions)
     assert positions == sorted(positions)
+
+
+def test_attempt_lives_beside_flow() -> None:
+    """Ask attempt lifecycle is its own module with the Streamlit stop quirk documented."""
+    text = (DEMO_DIR / "answer" / "attempt.py").read_text(encoding="utf-8")
+    assert "def begin_ask(" in text
+    assert "def ask_key_for(" in text
+    assert "def interrupted_ask(" in text
+    assert "RerunException" in text
+    assert "StopException" in text
+    assert "Story:" in text

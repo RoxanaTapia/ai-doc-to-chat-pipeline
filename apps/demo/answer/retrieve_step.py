@@ -15,6 +15,7 @@ from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
 from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
+    DUMMY_GENERATOR_ONLY,
     ENABLE_RERANKER,
     LAST_CONTEXT,
     LAST_QUERY,
@@ -58,6 +59,7 @@ def retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:
         candidate_limit=candidate_limit,
         enable_reranker=enable_reranker,
         use_page_separators=bool(st.session_state[USE_PAGE_SEPARATORS]),
+        dummy_mode=bool(st.session_state[DUMMY_GENERATOR_ONLY]),
     )
 
 

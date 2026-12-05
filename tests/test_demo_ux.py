@@ -595,7 +595,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # finally still clears typing/timer so an uncaught error cannot leave them up.
     assert text.find("run_with_timeout") < text.find("typing_slot.empty()")
     assert text.find("_collect_generated_answer") < text.find("typing_slot.empty()")
-    assert 'paint_status(status_slot, "answering"' in text
+    assert 'paint_status(slots.status, "answering"' in text
     assert 'id="app-ask-done"' in text
     assert "ask_paint_id" in text
     assert "Looking through the document" in CLIENT_COPY["doc_answering"]
@@ -701,19 +701,19 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     assert "chat_ready=chat_ready" in text
     assert "shell_ready=shell_was_ready" in text
     assert "chip_slot = _render_starter_chips(" in text
-    assert "chip_slot.empty()" in text
+    assert "slots.chips.empty()" in text
     assert "answers_slot = st.empty()" in text
     assert "def keep_earlier_answers" in text
-    assert "keep_earlier_answers(answers_slot)" in text
+    assert "keep_earlier_answers(slots.answers)" in text
     assert "_clear_answer_history" not in text
     assert "with answers_slot.container()" in text
-    assert text.find("chip_slot = _render_starter_chips") < text.find("chip_slot.empty()")
-    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(answers_slot)")
-    assert text.find("chip_slot.empty()") < text.find('paint_status(status_slot, "answering"')
-    assert text.find("keep_earlier_answers(answers_slot)") < text.find(
-        'paint_status(status_slot, "answering"'
+    assert text.find("chip_slot = _render_starter_chips") < text.find("slots.chips.empty()")
+    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(slots.answers)")
+    assert text.find("slots.chips.empty()") < text.find('paint_status(slots.status, "answering"')
+    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
+        'paint_status(slots.status, "answering"'
     )
-    assert text.find("keep_earlier_answers(answers_slot)") < text.find(
+    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
         "with answers_slot.container()"
     )
     assert "Press Enter to apply" not in text
@@ -836,7 +836,11 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
     text = _demo_text(
-        "app.py", "question/form.py", "answer/flow.py", "answer/generate/generate_step.py"
+        "app.py",
+        "question/form.py",
+        "answer/flow.py",
+        "answer/attempt.py",
+        "answer/generate/generate_step.py",
     )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text

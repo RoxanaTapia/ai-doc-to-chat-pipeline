@@ -19,6 +19,7 @@ from document.page import render_document
 from question.form import render_ask_form
 from setup.settings import APP_ROOT, CONFIG_PATH, load_demo_settings
 from setup.sidebar import render_client_footer, run_setup
+from shared.models import PageSlots
 
 _FAVICON = Path(__file__).resolve().parents[2] / "vendor" / "demo-kit" / "favicon-32.png"
 st.set_page_config(
@@ -51,15 +52,14 @@ ask = render_ask_form(
 )
 
 # Phase D: retrieve, generate, cite
+slots = PageSlots(status=doc.status_slot, chips=ask.chip_slot, answers=ask.answers_slot)
 answer_question(
     query=ask.query,
     chat_ready=doc.chat_ready,
     uploaded_file=doc.uploaded_file,
     settings=SETTINGS,
-    status_slot=doc.status_slot,
-    chip_slot=ask.chip_slot,
-    answers_slot=ask.answers_slot,
+    slots=slots,
 )
-paint_idle_answers(answers_slot=ask.answers_slot, status_slot=doc.status_slot, query=ask.query)
+paint_idle_answers(answers_slot=slots.answers, status_slot=slots.status, query=ask.query)
 render_client_footer(show_sidebar=show_sidebar)
 render_generation_error_banner()

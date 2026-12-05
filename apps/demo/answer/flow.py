@@ -9,40 +9,31 @@ Ask rerun, so its place relative to the stash and the logs matters.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import replace
 
 import streamlit as st
-import yaml
-from streamlit.delta_generator import DeltaGenerator
-from streamlit.runtime.scriptrunner import get_script_run_ctx
-from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
 
-from ai_doc.rag import load_generation_config
+from answer.attempt import begin_ask, interrupted_ask
 from answer.busy_screen import open_busy_surface, run_busy, show_answering
 from answer.cite import store_reply
 from answer.dev_panels import show_look_up_details
 from answer.generate import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from document.status import chat_blocked_user_message, paint_status
-from question.queue import note_started
-from setup.session_keys import ASK_INFLIGHT, DUMMY_GENERATOR_ONLY, LAST_ANSWER, QUEUED_QUESTION
+from setup.session_keys import LAST_ANSWER
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
-    AskKey,
     AskStart,
     Generated,
     LookUp,
+    PageSlots,
     RetrievalFailed,
     Retrieved,
     elapsed_ms,
 )
-from shared.runtime import current_generation, log_ask_stage, open_generation
+from shared.runtime import log_ask_stage
 
-DEFAULT_ASK_TIMEOUT_S = 90.0
-MIN_ASK_TIMEOUT_S = 1.0
 EMPTY_QUESTION_REPLY = "Please enter a non-empty question."
 
 
@@ -52,32 +43,24 @@ def answer_question(
     chat_ready: bool,
     uploaded_file,
     settings: DemoSettings,
-    status_slot: DeltaGenerator,
-    chip_slot: DeltaGenerator,
-    answers_slot: DeltaGenerator,
+    slots: PageSlots,
 ) -> None:
     """Run the queued question, or say why it cannot run yet."""
     if query and query.strip() and chat_ready:
-        run_ask(
-            query.strip(),
-            settings=settings,
-            status_slot=status_slot,
-            chip_slot=chip_slot,
-            answers_slot=answers_slot,
-        )
-    elif query is not None and not chat_ready:
-        paint_status(status_slot, "empty", chat_blocked_user_message(uploaded_file))
-    elif query is not None:
-        paint_status(status_slot, "error", EMPTY_QUESTION_REPLY)
+        run_ask(query.strip(), settings=settings, slots=slots)
+        return
+    if query is not None and not chat_ready:
+        paint_status(slots.status, "empty", chat_blocked_user_message(uploaded_file))
+        return
+    if query is not None:
+        paint_status(slots.status, "error", EMPTY_QUESTION_REPLY)
 
 
 def run_ask(
     question: str,
     *,
     settings: DemoSettings,
-    status_slot: DeltaGenerator,
-    chip_slot: DeltaGenerator,
-    answers_slot: DeltaGenerator,
+    slots: PageSlots,
 ) -> None:
     """Answer one queued question and rerun so the idle pass paints its card.
 
@@ -92,12 +75,7 @@ def run_ask(
         # Step 1: start this attempt, or resume one a rerun stopped.
         start = begin_ask(question)
         # Step 2: clear the chips, keep earlier cards, and go busy.
-        show_answering(
-            question,
-            chip_slot=chip_slot,
-            answers_slot=answers_slot,
-            status_slot=status_slot,
-        )
+        show_answering(question, slots=slots)
         with st.container():
             # Step 3: the look-up, under the typing line.
             surface = open_busy_surface(question)
@@ -114,52 +92,9 @@ def run_ask(
             question=question,
             total_ms=total_ms,
             surface=surface,
-            status_slot=status_slot,
+            slots=slots,
             settings=settings,
         )
-
-
-@contextmanager
-def interrupted_ask(question: str) -> Iterator[None]:
-    """Log a Streamlit stop that is not an Exception, then let the rerun proceed.
-
-    ``RerunException`` and ``StopException`` inherit from BaseException, so the
-    look-up's ``except Exception`` handlers never see them and nothing is logged.
-    ``st.rerun()`` after the reply is stored raises too; that pass is the paint,
-    and the question is no longer in flight.
-    """
-    try:
-        yield
-    except (RerunException, StopException) as exc:
-        inflight = (st.session_state.get(ASK_INFLIGHT) or "").strip()
-        queued = (st.session_state.get(QUEUED_QUESTION) or "").strip()
-        if question and (inflight == question or queued == question):
-            log_ask_stage("interrupted", question=question, reason=type(exc).__name__)
-        raise
-
-
-def begin_ask(question: str) -> AskStart:
-    """Open a new attempt, or pick up the one a rerun stopped mid look-up."""
-    ask_key = _ask_key(question)
-    resuming = (st.session_state.get(ASK_INFLIGHT) or "").strip() == question
-    if resuming:
-        # The previous pass was stopped mid look-up (Ask's rerun). Finish it
-        # once. Do not treat that pass's in-flight mark as a second question.
-        log_ask_stage("abandoned", question=question, reason="unfinished")
-        generation = current_generation(ask_key)
-        if generation is None:
-            generation = open_generation(ask_key)
-    else:
-        note_started(st.session_state, question)
-        generation = open_generation(ask_key)
-    return AskStart(question=question, ask_key=ask_key, generation=generation, resuming=resuming)
-
-
-def _ask_key(question: str) -> AskKey:
-    """Stash key for this browser session and question."""
-    ctx = get_script_run_ctx()
-    session_id = str(getattr(ctx, "session_id", "") or "")
-    return session_id, (question or "").strip()
 
 
 def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
@@ -176,8 +111,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
     try:
         # Step 1: knobs for this look-up.
         inputs = retrieval_inputs(settings)
-        dummy_mode = st.session_state[DUMMY_GENERATOR_ONLY]
-        timeout_seconds = _ask_timeout_seconds()
+        timeout_seconds = settings.ask_timeout_seconds
         # Step 2: retrieve, or reuse what an interrupted pass already found.
         retrieved = retrieve_or_resume(
             start,
@@ -192,7 +126,7 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
             start,
             retrieved=retrieved,
             settings=settings,
-            dummy_mode=dummy_mode,
+            dummy_mode=inputs.dummy_mode,
             total_start=total_start,
             timeout_seconds=timeout_seconds,
         )
@@ -201,15 +135,6 @@ def _look_up(start: AskStart, *, settings: DemoSettings, total_start: float) -> 
     except LOOKUP_ERRORS as exc:
         return _failed_look_up(start.question, retrieved, exc, retrieval_start)
     return LookUp(retrieved=retrieved, generated=generated)
-
-
-def _ask_timeout_seconds() -> float:
-    """Wall-clock cap for one look-up; matches generation.timeout_seconds."""
-    try:
-        configured = load_generation_config().get("timeout_seconds", DEFAULT_ASK_TIMEOUT_S)
-        return max(MIN_ASK_TIMEOUT_S, float(configured))
-    except (FileNotFoundError, OSError, yaml.YAMLError, TypeError, ValueError, KeyError):
-        return DEFAULT_ASK_TIMEOUT_S
 
 
 def _failed_look_up(

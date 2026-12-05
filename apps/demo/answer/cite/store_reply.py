@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import streamlit as st
-from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.rag.citations import visitor_refusal_answer
 from ai_doc.rag.question import extract_target_section
@@ -18,7 +17,7 @@ from document.status import paint_status
 from question.form import finish_ask
 from setup.session_keys import DEVELOPER_MODE, LAST_ANSWER, LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
-from shared.models import LookUp
+from shared.models import LookUp, PageSlots
 from shared.page_copy import CLIENT_COPY
 from shared.runtime import AskTimeoutError
 
@@ -51,7 +50,7 @@ def store_reply(
     question: str,
     total_ms: float,
     surface: BusySurface,
-    status_slot: DeltaGenerator,
+    slots: PageSlots,
     settings: DemoSettings,
 ) -> None:
     """Route the look-up to the failure or answer store. Both end in ``st.rerun()``."""
@@ -68,7 +67,7 @@ def store_reply(
             status_text=RETRIEVAL_FAILED_REPLY,
             timing=timing,
             surface=surface,
-            status_slot=status_slot,
+            slots=slots,
         )
     elif generation_error is not None:
         reason = _record_generation_error(generation_error)
@@ -78,7 +77,7 @@ def store_reply(
             status_text=reason,
             timing=timing,
             surface=surface,
-            status_slot=status_slot,
+            slots=slots,
         )
     else:
         _store_answer(look_up, question=question, timing=timing, surface=surface, settings=settings)
@@ -101,7 +100,7 @@ def _store_failure(
     status_text: str,
     timing: dict[str, float] | None,
     surface: BusySurface,
-    status_slot: DeltaGenerator,
+    slots: PageSlots,
 ) -> None:
     """Store a failed look-up as an assistant turn, show the error line, and rerun."""
     remember_response_timing(timing)
@@ -114,7 +113,7 @@ def _store_failure(
     finish_ask(question)
     surface.typing_slot.empty()
     surface.timer_placeholder.empty()
-    paint_status(status_slot, "error", status_text)
+    paint_status(slots.status, "error", status_text)
     st.rerun()
 
 
