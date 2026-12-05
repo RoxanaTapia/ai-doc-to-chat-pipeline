@@ -22,7 +22,7 @@ from answer.answer_text import (  # noqa: E402
     split_answer_headline,
     strip_headline_markup,
 )
-from answer.generation_errors import anthropic_user_reason  # noqa: E402
+from answer.generate import anthropic_user_reason  # noqa: E402
 from answer.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
 from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
 from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
@@ -172,7 +172,7 @@ def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "
         "'message': 'temperature: Extra inputs are not permitted'}}"
     )
-    with caplog.at_level(logging.WARNING, logger="answer.generation_errors"):
+    with caplog.at_level(logging.WARNING, logger="answer.generate.errors"):
         reason = anthropic_user_reason(exc)
     assert reason == "The answer service could not use these settings. Please try again."
     assert "Extra inputs are not permitted" not in reason
@@ -581,7 +581,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     text = _demo_text(
         "question/form.py",
         "answer/retrieve_step.py",
-        "answer/generate_step.py",
+        "answer/generate/generate_step.py",
         "answer/flow.py",
         "answer/busy_screen.py",
         "answer/store_reply.py",
@@ -621,7 +621,7 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     """Visitors have no upload header unless the demo allows it. Operators do."""
-    from answer.usage_caps import upload_controls_open
+    from answer.generate import upload_controls_open
 
     assert request_is_operator({}) is False
     assert request_is_operator({"Host": "local"}) is False
@@ -831,7 +831,9 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = _demo_text("app.py", "question/form.py", "answer/flow.py", "answer/generate_step.py")
+    text = _demo_text(
+        "app.py", "question/form.py", "answer/flow.py", "answer/generate/generate_step.py"
+    )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text

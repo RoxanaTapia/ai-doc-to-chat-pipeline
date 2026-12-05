@@ -1,4 +1,4 @@
-"""Phase D, answer: sample-only uploads and model-call caps for the public demo.
+"""Phase D, generate: sample-only uploads and model-call caps for the public demo.
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
@@ -97,8 +97,8 @@ def usage_store_path() -> Path:
     raw = (os.getenv(USAGE_STORE_ENV) or "").strip()
     if raw:
         return Path(raw)
-    # apps/demo/answer/usage_caps.py: the repo root is three folders up.
-    return Path(__file__).resolve().parents[3] / "data" / "usage.sqlite"
+    # apps/demo/answer/generate/usage_caps.py: the repo root is four folders up.
+    return Path(__file__).resolve().parents[4] / "data" / "usage.sqlite"
 
 
 def visitor_address(headers: object | None) -> str | None:

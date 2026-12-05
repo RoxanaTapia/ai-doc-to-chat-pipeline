@@ -1,4 +1,4 @@
-"""Phase D, answer: generate from the retrieved context: guard, usage cap, then the model."""
+"""Phase D, generate: answer from the retrieved context: guard, usage cap, then the model."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
 )
-from answer.generation_errors import hosted_user_reason
-from answer.usage_caps import ModelCallPermit, begin_model_call, visitor_key
+from answer.generate.errors import hosted_user_reason
+from answer.generate.usage_caps import ModelCallPermit, begin_model_call, visitor_key
 from setup.session_keys import (
     DUMMY_GENERATOR_ONLY,
     LAST_ANSWER,

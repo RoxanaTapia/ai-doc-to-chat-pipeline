@@ -1,4 +1,4 @@
-"""Phase D, answer: visitor-facing copy for generation failures.
+"""Phase D, generate: visitor-facing copy for generation failures.
 
 Provider exceptions stay in the log. Chat and the error banner never repeat
 the raw API body.

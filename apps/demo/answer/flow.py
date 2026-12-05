@@ -22,7 +22,7 @@ from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, Stop
 from ai_doc.rag import load_generation_config
 from answer.busy_screen import _open_busy_surface, _run_busy, _show_answering
 from answer.dev_panels import _show_look_up_details
-from answer.generate_step import answer_from_context
+from answer.generate import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from answer.store_reply import _store_reply
 from document.status import _chat_blocked_user_message, paint_status

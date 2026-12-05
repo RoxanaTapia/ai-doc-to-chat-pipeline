@@ -15,7 +15,7 @@ from ai_doc.rag.question import extract_target_section
 from answer.answer_text import _build_sources_payload
 from answer.busy_screen import BusySurface
 from answer.cards import _append_chat_message
-from answer.generate_step import generation_failure_reason
+from answer.generate import generation_failure_reason
 from answer.timing import _remember_response_timing
 from document.status import paint_status
 from question.form import finish_ask

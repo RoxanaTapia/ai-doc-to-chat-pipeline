@@ -16,7 +16,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER  # noqa: E402
-from answer.usage_caps import (  # noqa: E402
+from answer.generate import (  # noqa: E402
     DEFAULT_DAILY_CAP,
     DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,
