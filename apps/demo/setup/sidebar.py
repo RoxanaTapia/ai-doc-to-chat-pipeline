@@ -7,7 +7,6 @@ from collections.abc import Callable
 import streamlit as st
 
 from ai_doc.rag import load_generation_config, resolve_llm_provider_name
-from page_copy import _render_client_footer, _render_sidebar_footer, _render_sidebar_pitch
 from setup.session_keys import (
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
@@ -17,6 +16,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
 )
 from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
+from shared.page_chrome import _render_client_footer, _render_sidebar_footer, _render_sidebar_pitch
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",

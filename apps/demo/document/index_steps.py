@@ -23,9 +23,9 @@ from document.upload import (
     _set_processed_document,
     mark_upload_unreadable,
 )
-from page_copy import _CLIENT_COPY
 from setup.session_keys import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
 from setup.settings import DemoSettings
+from shared.page_copy import _CLIENT_COPY
 
 logger = logging.getLogger(__name__)
 

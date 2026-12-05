@@ -552,7 +552,9 @@ def _open_pending_sim(playwright):
     page = browser.new_page()
     page.set_content(_SIM_HTML)
     page.evaluate("() => { window.__APP_ASK_TEST_HOOKS = true; }")
-    page.add_script_tag(content=(DEMO_DIR / "ask_pending.js").read_text(encoding="utf-8"))
+    page.add_script_tag(
+        content=(DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
+    )
     page.wait_for_function("() => window.__appAskPending && window.__appAskBootBound")
     return browser, page
 

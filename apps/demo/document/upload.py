@@ -9,7 +9,6 @@ import streamlit as st
 
 from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_nda_path
 from document.status import _document_is_indexed, _set_doc_status
-from page_copy import _CLIENT_COPY, sample_preload_error_copy, should_preload_sample
 from setup.session_keys import (
     APP_BOOT_ID,
     BM25_STATE,
@@ -40,6 +39,7 @@ from setup.session_keys import (
     UPLOADER_WIDGET_HAD_FILE,
     VECTOR_STORE,
 )
+from shared.page_copy import _CLIENT_COPY, sample_preload_error_copy, should_preload_sample
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())

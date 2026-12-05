@@ -1,0 +1,7 @@
+
+[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarCollapseButton"],
+section[data-testid="stSidebar"] {
+  display: none !important;
+}

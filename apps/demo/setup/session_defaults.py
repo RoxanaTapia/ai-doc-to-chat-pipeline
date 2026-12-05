@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import streamlit as st
 
-from page_copy import _CLIENT_COPY
 from setup.session_keys import (
     ASK_BOX,
     ASK_PAINT_ID,
@@ -41,6 +40,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
     VECTOR_STORE,
 )
+from shared.page_copy import _CLIENT_COPY
 
 
 def init_session_state(

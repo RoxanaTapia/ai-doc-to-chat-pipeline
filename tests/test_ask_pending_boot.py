@@ -8,7 +8,7 @@ import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-ASK_JS = DEMO_DIR / "ask_pending.js"
+ASK_JS = DEMO_DIR / "shared" / "theme" / "ask_pending.js"
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
 
@@ -51,8 +51,8 @@ def test_ask_pending_js_guards_and_failsafe() -> None:
 
 
 def test_theme_busy_uses_css_var_not_literal_copy() -> None:
-    from page_copy import _CLIENT_COPY
-    from ui_theme import _THEME_CSS, inject_theme
+    from shared.page_copy import _CLIENT_COPY
+    from shared.theme import _THEME_CSS, inject_theme
 
     assert "app-ask-pending" in _THEME_CSS
     assert "app-status::before" in _THEME_CSS
@@ -66,17 +66,17 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     assert render_at != -1 and marker_at != -1
     assert render_at < marker_at
     assert _CLIENT_COPY["doc_answering"] == "Looking through the document"
-    src = (DEMO_DIR / "ui_theme.py").read_text(encoding="utf-8")
+    src = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
     assert "unsafe_allow_javascript=True" in src
     assert "inject_ask_pending_client" in src
     assert "busy_label" in src
     assert inject_theme.__name__ == "inject_theme"
-    page_copy = (DEMO_DIR / "page_copy.py").read_text(encoding="utf-8")
-    assert 'busy_label=_CLIENT_COPY["doc_answering"]' in page_copy
+    chrome = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
+    assert 'busy_label=_CLIENT_COPY["doc_answering"]' in chrome
 
 
 def test_app_timing_specificity_beats_markdown_p() -> None:
-    from ui_theme import _THEME_CSS
+    from shared.theme import _THEME_CSS
 
     assert '[data-testid="stMarkdownContainer"] p.app-timing' in _THEME_CSS
     assert "font-size: 0.9rem !important" in _THEME_CSS

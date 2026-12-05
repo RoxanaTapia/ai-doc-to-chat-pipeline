@@ -17,13 +17,13 @@ from answer.busy_screen import BusySurface
 from answer.cards import _append_chat_message
 from answer.generate_step import generation_failure_reason
 from answer.timing import _remember_response_timing
-from ask_models import LookUp
-from ask_runtime import AskTimeoutError
 from document.status import paint_status
-from page_copy import _CLIENT_COPY
 from question.form import finish_ask
 from setup.session_keys import DEVELOPER_MODE, LAST_ANSWER, LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
+from shared.models import LookUp
+from shared.page_copy import _CLIENT_COPY
+from shared.runtime import AskTimeoutError
 
 RETRIEVAL_FAILED_REPLY = "I couldn't retrieve relevant document chunks right now. Please try again."
 NO_ANSWER_FALLBACK = "I could not generate an answer at this time. Please try again."

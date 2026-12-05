@@ -1,4 +1,4 @@
-"""Shared ask-path types and timing. Keeps retrieve and generate free of cycles."""
+"""Shared, models: frozen ask-path types and timing, so retrieve and generate avoid cycles."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 
 from langchain_core.documents import Document
 
-from ask_runtime import AskTimeoutError
+from shared.runtime import AskTimeoutError
 
 AskKey = tuple[str, str]
 Ranked = list[tuple[Document, float]]

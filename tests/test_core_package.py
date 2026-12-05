@@ -20,13 +20,10 @@ _DEMO_MODULES = frozenset(
     {
         "app",
         "answer",
-        "api_client",
-        "ask_runtime",
         "document",
-        "page_copy",
         "question",
         "setup",
-        "ui_theme",
+        "shared",
     }
 )
 
@@ -84,13 +81,10 @@ demo = {
     "apps",
     "app",
     "answer",
-    "api_client",
-    "ask_runtime",
     "document",
-    "page_copy",
     "question",
     "setup",
-    "ui_theme",
+    "shared",
 }
 loaded = [
     name

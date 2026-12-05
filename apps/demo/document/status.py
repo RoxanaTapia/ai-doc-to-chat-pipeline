@@ -7,12 +7,6 @@ import html
 import streamlit as st
 
 from ai_doc.rag.index import SAMPLE_NDA_NAME
-from page_copy import (
-    _CLIENT_COPY,
-    SAMPLE_DOCUMENT_TITLE,
-    human_document_name,
-    sample_document_line,
-)
 from setup.session_keys import (
     CURRENT_FILE,
     DEV_INDEX_LOGS,
@@ -24,6 +18,12 @@ from setup.session_keys import (
     UPLOADED_PDF_BYTES,
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
+)
+from shared.page_copy import (
+    _CLIENT_COPY,
+    SAMPLE_DOCUMENT_TITLE,
+    human_document_name,
+    sample_document_line,
 )
 
 _STATUS_KINDS = frozenset({"empty", "reading", "ready", "answering", "error"})

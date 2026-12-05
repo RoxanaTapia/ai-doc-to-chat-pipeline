@@ -17,7 +17,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER  # noqa: E402
-from page_copy import _BOOKING_PAGE_URL, STARTER_CHIPS  # noqa: E402
+from shared.page_copy import _BOOKING_PAGE_URL, STARTER_CHIPS  # noqa: E402
 
 TERM_QUESTION = STARTER_CHIPS[0]["question"]
 LAW_QUESTION = STARTER_CHIPS[1]["question"]
@@ -378,7 +378,7 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    import ask_runtime
+    from shared import runtime as ask_runtime
 
     ask_runtime.reset_call_state()
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

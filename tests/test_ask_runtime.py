@@ -17,7 +17,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-from ask_runtime import (  # noqa: E402
+from shared.runtime import (  # noqa: E402
     ASK_LOGGER,
     AskTimeoutError,
     call_once,

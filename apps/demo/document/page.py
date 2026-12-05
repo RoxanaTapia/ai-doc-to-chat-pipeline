@@ -28,12 +28,6 @@ from document.upload import (
     preload_sample_nda,
     render_sample_preload_error,
 )
-from page_copy import (
-    _CLIENT_COPY,
-    _render_client_hero,
-    _render_privacy_badge,
-    request_is_operator,
-)
 from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
@@ -50,6 +44,8 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
+from shared.page_chrome import _render_client_hero, _render_privacy_badge, request_is_operator
+from shared.page_copy import _CLIENT_COPY
 
 
 @dataclass(frozen=True)

@@ -22,11 +22,11 @@ from streamlit.runtime.scriptrunner import (
 )
 
 from answer.cards import _append_chat_message, _keep_earlier_answers
-from ask_models import LookUp
 from document.status import paint_status
-from page_copy import _CLIENT_COPY
 from question.queue import user_turn_open
 from setup.session_keys import MESSAGES
+from shared.models import LookUp
+from shared.page_copy import _CLIENT_COPY
 
 WORKING_TIMER_TICK_S = 0.12
 WORKING_TIMER_JOIN_S = 5.0

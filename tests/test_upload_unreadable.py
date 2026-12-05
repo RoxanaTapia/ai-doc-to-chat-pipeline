@@ -15,7 +15,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
         sys.path.insert(0, str(_folder))
 
 from ai_doc.rag.ingest import extract_pdf  # noqa: E402
-from page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import _CLIENT_COPY  # noqa: E402
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
 

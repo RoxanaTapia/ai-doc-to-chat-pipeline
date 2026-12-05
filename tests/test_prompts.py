@@ -120,7 +120,7 @@ def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
 
 
 def test_starter_chips_include_two_hits_and_one_miss() -> None:
-    from page_copy import STARTER_CHIPS
+    from shared.page_copy import STARTER_CHIPS
 
     questions = [chip["question"] for chip in STARTER_CHIPS]
     assert questions == [
@@ -132,7 +132,7 @@ def test_starter_chips_include_two_hits_and_one_miss() -> None:
 
 
 def test_privacy_line_follows_generator_without_overclaiming() -> None:
-    from page_copy import _CLIENT_COPY, privacy_line_for_provider
+    from shared.page_copy import _CLIENT_COPY, privacy_line_for_provider
 
     hosted = (
         "Your PDF and search stay on this server for this browser session; "

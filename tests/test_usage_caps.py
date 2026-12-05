@@ -35,7 +35,7 @@ from answer.usage_caps import (  # noqa: E402
     visitor_key,
     visitor_uploads_enabled,
 )
-from page_copy import _CLIENT_COPY  # noqa: E402
+from shared.page_copy import _CLIENT_COPY  # noqa: E402
 
 CAP_COPY = (
     "This demo has reached its limit for now. "

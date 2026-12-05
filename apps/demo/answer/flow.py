@@ -25,7 +25,11 @@ from answer.dev_panels import _show_look_up_details
 from answer.generate_step import answer_from_context
 from answer.retrieve_step import publish_retrieval, retrieval_inputs, retrieve_or_resume
 from answer.store_reply import _store_reply
-from ask_models import (
+from document.status import _chat_blocked_user_message, paint_status
+from question.queue import note_started
+from setup.session_keys import ASK_INFLIGHT, DUMMY_GENERATOR_ONLY, LAST_ANSWER, QUEUED_QUESTION
+from setup.settings import DemoSettings
+from shared.models import (
     LOOKUP_ERRORS,
     AskKey,
     AskStart,
@@ -35,11 +39,7 @@ from ask_models import (
     Retrieved,
     elapsed_ms,
 )
-from ask_runtime import current_generation, log_ask_stage, open_generation
-from document.status import _chat_blocked_user_message, paint_status
-from question.queue import note_started
-from setup.session_keys import ASK_INFLIGHT, DUMMY_GENERATOR_ONLY, LAST_ANSWER, QUEUED_QUESTION
-from setup.settings import DemoSettings
+from shared.runtime import current_generation, log_ask_stage, open_generation
 
 DEFAULT_ASK_TIMEOUT_S = 90.0
 MIN_ASK_TIMEOUT_S = 1.0

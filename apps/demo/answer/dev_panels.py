@@ -7,7 +7,6 @@ from typing import Any
 import streamlit as st
 
 from answer.answer_text import _dev_panel_title, _question_preview
-from ask_models import LookUp, Retrieved
 from setup.session_keys import (
     DEVELOPER_MODE,
     ENABLE_RERANKER,
@@ -16,6 +15,7 @@ from setup.session_keys import (
     RETRIEVAL_STRATEGY,
 )
 from setup.settings import DemoSettings
+from shared.models import LookUp, Retrieved
 
 
 def _show_look_up_details(

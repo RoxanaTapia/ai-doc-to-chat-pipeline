@@ -16,9 +16,17 @@ from ai_doc.rag.citations import (
 )
 from answer.generation_errors import hosted_user_reason
 from answer.usage_caps import ModelCallPermit, begin_model_call, visitor_key
-from api_client import api_base_url, chat_via_api
-from ask_models import AskKey, AskStart, Generated, Retrieved, elapsed_ms
-from ask_runtime import (
+from setup.session_keys import (
+    DUMMY_GENERATOR_ONLY,
+    LAST_ANSWER,
+    LAST_GENERATION_ERROR,
+    LAST_RETRIEVAL_MODE,
+)
+from setup.settings import DemoSettings
+from shared.api_client import api_base_url, chat_via_api
+from shared.models import AskKey, AskStart, Generated, Retrieved, elapsed_ms
+from shared.page_copy import _CLIENT_COPY
+from shared.runtime import (
     call_with_stage_timeout,
     generation_pending,
     invalidate_answer,
@@ -28,14 +36,6 @@ from ask_runtime import (
     remember_answer,
     run_model_once,
 )
-from page_copy import _CLIENT_COPY
-from setup.session_keys import (
-    DUMMY_GENERATOR_ONLY,
-    LAST_ANSWER,
-    LAST_GENERATION_ERROR,
-    LAST_RETRIEVAL_MODE,
-)
-from setup.settings import DemoSettings
 
 logger = logging.getLogger(__name__)
 

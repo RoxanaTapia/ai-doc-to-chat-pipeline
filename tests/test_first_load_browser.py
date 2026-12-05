@@ -28,7 +28,7 @@ APP_PATH = DEMO_DIR / "app.py"
 if str(DEMO_DIR) not in sys.path:
     sys.path.insert(0, str(DEMO_DIR))
 
-from page_copy import _BOOKING_PAGE_URL  # noqa: E402
+from shared.page_copy import _BOOKING_PAGE_URL  # noqa: E402
 
 READY_HINT = "Ask about this document"
 TERM_CHIP = "How long does this last?"

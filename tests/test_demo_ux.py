@@ -25,23 +25,22 @@ from answer.answer_text import (  # noqa: E402
 from answer.generation_errors import anthropic_user_reason  # noqa: E402
 from answer.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
 from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
-from page_copy import (  # noqa: E402
+from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
+from shared.page_copy import (  # noqa: E402
     _CLIENT_COPY,
     BOOKING_URL_ENV,
     STARTER_CHIPS,
     booking_cta,
     booking_url,
     checked_all_pages_note,
-    client_footer_html,
     privacy_badge_for_provider,
     privacy_line_for_provider,
-    request_is_operator,
     sample_preload_error_copy,
     should_preload_sample,
     should_show_booking,
     should_show_starter_chips,
 )
-from ui_theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
+from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
 
 SECTION_4_SENTENCE = (
     "This Agreement shall remain in effect for a period of three (3) years "
@@ -104,7 +103,7 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "Claude · Claude Haiku 4.5" in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
-    theme = (DEMO_DIR / "ui_theme.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "shared" / "theme" / "theme.css").read_text(encoding="utf-8")
     assert "footer.dk-footer" in theme
     assert "visibility: visible !important" in theme
     assert "text-decoration: none !important" in theme
@@ -460,10 +459,10 @@ def test_streamlit_boot_patch_covers_first_paint() -> None:
 
 def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
-    from ui_theme import _THEME_CSS
+    from shared.theme import _THEME_CSS
 
-    theme = (DEMO_DIR / "ui_theme.py").read_text(encoding="utf-8")
-    ask_js = (DEMO_DIR / "ask_pending.js").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
+    ask_js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS
     assert "unsafe_allow_javascript=True" in theme
@@ -658,7 +657,7 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     assert text.find('class="app-toolbar-mark"') < text.find("st.columns([1.1, 2.2, 1.4])")
     assert text.find("_render_privacy_badge") < text.find("status_slot = status_col.empty()")
     assert text.find("status_slot = status_col.empty()") < text.find('key="own_pdf_toggle"')
-    badge = (DEMO_DIR / "page_copy.py").read_text(encoding="utf-8")
+    badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'class="app-lock"' in badge
     assert 'class="app-lock__line"' in badge
     assert "<details" in badge

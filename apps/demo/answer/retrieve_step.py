@@ -12,22 +12,6 @@ from ai_doc.rag.citations import assemble_context
 from ai_doc.rag.index import build_bm25_index
 from ai_doc.rag.question import apply_hard_section_context_filter
 from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
-from ask_models import (
-    LOOKUP_ERRORS,
-    AskStart,
-    Ranked,
-    RetrievalFailed,
-    RetrievalInputs,
-    Retrieved,
-    elapsed_ms,
-)
-from ask_runtime import (
-    log_ask_stage,
-    peek_retrieval,
-    remaining_timeout,
-    remember_retrieval,
-    run_with_timeout,
-)
 from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
@@ -42,6 +26,22 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
+from shared.models import (
+    LOOKUP_ERRORS,
+    AskStart,
+    Ranked,
+    RetrievalFailed,
+    RetrievalInputs,
+    Retrieved,
+    elapsed_ms,
+)
+from shared.runtime import (
+    log_ask_stage,
+    peek_retrieval,
+    remaining_timeout,
+    remember_retrieval,
+    run_with_timeout,
+)
 
 
 def retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:

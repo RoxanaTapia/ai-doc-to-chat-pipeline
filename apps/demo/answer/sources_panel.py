@@ -11,8 +11,8 @@ from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_an
 from answer.answer_text import display_answer_parts
 from answer.timing import _answer_timing_line, _live_timing_html
 from document.preview import highlight_top_ratio, render_highlighted_page
-from page_copy import checked_all_pages_note
 from setup.session_keys import OPEN_PAGE_PREVIEW
+from shared.page_copy import checked_all_pages_note
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})

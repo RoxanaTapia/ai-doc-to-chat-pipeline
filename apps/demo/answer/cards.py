@@ -11,13 +11,6 @@ from answer import sources_panel
 from answer.answer_text import _dev_panel_title, _paired_turns, _question_preview
 from answer.dev_panels import _render_eval_context_panel, _render_source_checklist
 from document.status import _document_is_indexed, _ready_message, paint_status
-from page_copy import (
-    STARTER_CHIPS,
-    _render_booking_cta,
-    _render_case_end,
-    booking_url,
-    walkthrough_tally,
-)
 from setup.session_keys import (
     ANSWER_HISTORY_CLEARED,
     ASK_PAINT_ID,
@@ -29,6 +22,8 @@ from setup.session_keys import (
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
+from shared.page_chrome import _render_booking_cta, _render_case_end
+from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
