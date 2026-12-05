@@ -21,6 +21,8 @@ for folder in (SRC_DIR, DEMO_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
+from ai_doc.rag.retrieve import FinalizeResult  # noqa: E402
+from answer.retrieve import rerank as rerank_mod  # noqa: E402
 from answer.retrieve import search as search_mod  # noqa: E402
 from shared.models import (  # noqa: E402
     LookUpClock,
@@ -157,3 +159,56 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     assert partial.warning == expected.warning
     assert partial.rerank_ms == expected.rerank_ms
     assert partial.diag == expected.diag
+
+
+def test_rerank_ms_positive_only_when_reranker_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    candidates = _candidates()
+    pool = candidates.ranked
+    settings = SimpleNamespace(
+        retrieval_config=SimpleNamespace(),
+        reranker_model_name="unused",
+    )
+
+    def _core_keep(_question, *, pool, mode, reranker_warning, config):
+        return FinalizeResult(ranked=pool[:1], mode=mode, warning=reranker_warning)
+
+    monkeypatch.setattr(rerank_mod, "core_keep_top_k", _core_keep)
+
+    off = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=None)
+    off_ranking = rerank_mod.keep_top_k("term?", off, candidates=candidates, settings=settings)
+    assert off_ranking.rerank_ms == 0.0
+
+    started = time.perf_counter()
+    time.sleep(0.002)
+    on = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=started)
+    on_ranking = rerank_mod.keep_top_k("term?", on, candidates=candidates, settings=settings)
+    assert on_ranking.rerank_ms > 0.0
+
+    # rerank() only starts the timer when the knobs say the reranker is on.
+    monkeypatch.setattr(
+        rerank_mod,
+        "core_rerank",
+        lambda *_a, **_k: SimpleNamespace(ranked=pool, mode="hybrid_rrf", warning=None),
+    )
+    knobs_off = _knobs()
+    assert knobs_off.enable_reranker is False
+    assert (
+        rerank_mod.rerank("term?", candidates, knobs=knobs_off, settings=settings).started_at
+        is None
+    )
+    knobs_on = RetrievalKnobs(
+        strategy="hybrid",
+        vector_store=object(),
+        chunks=[_doc("alpha")],
+        bm25_index=None,
+        bm25_warning=None,
+        candidate_limit=2,
+        enable_reranker=True,
+        use_page_separators=False,
+    )
+    assert (
+        rerank_mod.rerank("term?", candidates, knobs=knobs_on, settings=settings).started_at
+        is not None
+    )

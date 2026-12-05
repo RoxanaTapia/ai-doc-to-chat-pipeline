@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from dataclasses import replace
 
 from ai_doc.rag.citations import assemble_context
@@ -41,32 +40,19 @@ def search_chunks(
     """
     found = Retrieved()  # what a failure can still show
     try:
-        # Step 1: hybrid search (meaning plus words, merged with RRF), under the
-        # time budget. Semantic-only strategy skips words and RRF as today.
+        # Step 1: hybrid search. Meaning plus words, merged with RRF, under the time budget.
         candidates = hybrid_candidates(question, knobs=knobs, settings=settings, clock=clock)
         found = Retrieved(diag=dict(candidates.diag))
-        # Step 2: rerank. Cross-encoder re-sorts when it is on.
-        # Step 3: keep top k. Section-aware cut, page cap, dedupe.
-        # Timing: when the reranker is on, measure rerank + keep_top_k together
-        # (same span as today's finalize_retrieval wrap).
-        rerank_start = time.perf_counter() if knobs.enable_reranker else None
+        # Step 2: rerank. The cross-encoder re-sorts the best candidates.
         reranked = rerank(question, candidates, knobs=knobs, settings=settings)
-        ranking = keep_top_k(
-            question,
-            reranked,
-            first_stage_warning=candidates.warning,
-            settings=settings,
-        )
-        if rerank_start is not None:
-            ranking = replace(ranking, rerank_ms=elapsed_ms(rerank_start))
-        found = record_ranking(found, ranking, clock=clock)
+        # Step 3: keep the top k. Section boost, one-page cap, drop near-duplicates.
+        top_k = keep_top_k(question, reranked, candidates=candidates, settings=settings)
+        found = record_ranking(found, top_k, clock=clock)
         # Step 4: section filter, when the question names a section.
-        in_section = filter_to_asked_section(
-            question, ranking.chunks, knobs=knobs, settings=settings
-        )
+        in_section = filter_to_asked_section(question, top_k.chunks, knobs=knobs, settings=settings)
         found = record_section_filter(found, in_section)
         # Step 5: context. Join the chunks into the text the model reads.
-        return add_context(found, ranking=ranking, in_section=in_section, knobs=knobs)
+        return add_context(found, ranking=top_k, in_section=in_section, knobs=knobs)
     except LOOKUP_ERRORS as error:
         raise RetrievalFailed(error, partial=found) from error
 
