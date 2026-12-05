@@ -580,11 +580,12 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: form queues, retrieve and generate run, the busy screen clears the busy line.
     text = _demo_text(
         "question/form.py",
-        "answer/retrieve/search.py",
-        "answer/retrieve/retrieve.py",
+        "answer/retrieve/pipeline.py",
+        "answer/retrieve/hybrid_search.py",
         "answer/retrieve/knobs.py",
         "answer/retrieve/rerank.py",
-        "answer/retrieve/saved_search.py",
+        "answer/retrieve/narrow.py",
+        "answer/retrieve/session.py",
         "answer/generate/generate_step.py",
         "answer/flow.py",
         "answer/busy_screen.py",

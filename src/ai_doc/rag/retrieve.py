@@ -370,6 +370,7 @@ def first_stage_retrieval(
 ) -> FirstStageResult:
     """First-stage search over FAISS and optionally BM25.
 
+    Stage 1 of 2 (hybrid RRF search); stage 2 is rerank.
     Story: FAISS finds chunks close in meaning; BM25 finds chunks that share
     the question's words; RRF merges the two rankings when the strategy is
     hybrid. Semantic strategy runs FAISS only. A preferred clause may rise next.
@@ -460,6 +461,7 @@ def rerank(
 ) -> RerankResult:
     """Rerank: the cross-encoder re-sorts candidates when it is on.
 
+    Stage 2 of 2: the cross-encoder re-sorts stage 1 candidates.
     Story: first-stage order is a draft; the cross-encoder reshapes it.
     Steps: optional predict, then tag the mode with ``_reranked``.
     Downstream: ``keep_top_k`` cuts and diversifies this pool.

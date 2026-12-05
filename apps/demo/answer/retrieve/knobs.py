@@ -1,4 +1,4 @@
-"""Phase D, retrieve: read the session knobs and BM25 index for one search."""
+"""Phase D, retrieve: what the search reads once from session."""
 
 from __future__ import annotations
 

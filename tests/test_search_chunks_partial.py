@@ -22,8 +22,9 @@ for folder in (SRC_DIR, DEMO_DIR):
         sys.path.insert(0, str(folder))
 
 from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes  # noqa: E402
+from answer.retrieve import narrow as narrow_mod  # noqa: E402
+from answer.retrieve import pipeline as pipeline_mod  # noqa: E402
 from answer.retrieve import rerank as rerank_mod  # noqa: E402
-from answer.retrieve import search as search_mod  # noqa: E402
 from shared.models import (  # noqa: E402
     LookUpClock,
     Ranking,
@@ -73,15 +74,15 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
 ) -> None:
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(pipeline_mod, "hybrid_rrf_search", lambda *a, **k: candidates)
 
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
 
-    monkeypatch.setattr(search_mod, "rerank", _boom)
+    monkeypatch.setattr(pipeline_mod, "rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        search_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
+        pipeline_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
 
     assert raised.value.partial == Retrieved(diag=dict(candidates.diag))
     assert raised.value.partial.mode is None
@@ -93,9 +94,9 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
 ) -> None:
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(pipeline_mod, "hybrid_rrf_search", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        search_mod,
+        pipeline_mod,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning=None
@@ -105,10 +106,10 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     def _boom(*_a, **_k):
         raise RuntimeError("keep top k down")
 
-    monkeypatch.setattr(search_mod, "keep_top_k", _boom)
+    monkeypatch.setattr(pipeline_mod, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        search_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
+        pipeline_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
 
     assert raised.value.partial == Retrieved(diag=dict(candidates.diag))
     assert raised.value.partial.mode is None
@@ -127,23 +128,23 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     )
     clock = _clock()
 
-    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(pipeline_mod, "hybrid_rrf_search", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        search_mod,
+        pipeline_mod,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning=None
         ),
     )
-    monkeypatch.setattr(search_mod, "keep_top_k", lambda *a, **k: ranking)
+    monkeypatch.setattr(pipeline_mod, "keep_top_k", lambda *a, **k: ranking)
 
     def _boom(*_a, **_k):
         raise RuntimeError("section filter down")
 
-    monkeypatch.setattr(search_mod, "filter_to_asked_section", _boom)
+    monkeypatch.setattr(pipeline_mod, "filter_to_asked_section", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        search_mod.search_chunks("Section 1?", knobs=_knobs(), settings=object(), clock=_clock())
+        pipeline_mod.search_chunks("Section 1?", knobs=_knobs(), settings=object(), clock=_clock())
 
     partial = raised.value.partial
     assert partial.diag == dict(candidates.diag)
@@ -154,7 +155,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     assert partial.raw_results == []
     assert partial.context == ""
     # Same fields record_ranking would have written before the filter ran.
-    expected = search_mod.record_ranking(
+    expected = pipeline_mod.record_ranking(
         Retrieved(diag=dict(candidates.diag)), ranking, clock=clock
     )
     assert partial.mode == expected.mode
@@ -176,16 +177,16 @@ def test_rerank_ms_positive_only_when_reranker_on(
     def _core_keep(_question, *, pool, mode, reranker_warning, config):
         return FinalizeResult(ranked=pool[:1], mode=mode, warning=reranker_warning)
 
-    monkeypatch.setattr(rerank_mod, "core_keep_top_k", _core_keep)
+    monkeypatch.setattr(narrow_mod, "core_keep_top_k", _core_keep)
 
     off = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=None)
-    off_ranking = rerank_mod.keep_top_k("term?", off, candidates=candidates, settings=settings)
+    off_ranking = narrow_mod.keep_top_k("term?", off, candidates=candidates, settings=settings)
     assert off_ranking.rerank_ms == 0.0
 
     started = time.perf_counter()
     time.sleep(0.002)
     on = rerank_mod.Reranked(ranked=pool, mode="hybrid_rrf", warning=None, started_at=started)
-    on_ranking = rerank_mod.keep_top_k("term?", on, candidates=candidates, settings=settings)
+    on_ranking = narrow_mod.keep_top_k("term?", on, candidates=candidates, settings=settings)
     assert on_ranking.rerank_ms > 0.0
 
     # rerank() only starts the timer when the knobs say the reranker is on.

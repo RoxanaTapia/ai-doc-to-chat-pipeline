@@ -1,16 +1,14 @@
-"""Phase D, retrieve: hybrid search, rerank, keep top k, section filter, context."""
+"""Phase D, retrieve: the retrieve story from knobs through context."""
 
 from __future__ import annotations
 
 from dataclasses import replace
-from functools import partial
 
 from ai_doc.rag.citations import assemble_context
-from ai_doc.rag.question import apply_hard_section_context_filter
-from ai_doc.rag.retrieve import FirstStageResult, first_stage_retrieval
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
+    AskStart,
     LookUpClock,
     Ranking,
     RetrievalFailed,
@@ -19,9 +17,42 @@ from shared.models import (
     SectionFilter,
     elapsed_ms,
 )
-from shared.runtime import run_with_timeout
+from shared.runtime import log_ask_stage
 
-from .rerank import keep_top_k, rerank
+from .hybrid_search import hybrid_rrf_search
+from .knobs import read_retrieval_knobs
+from .narrow import filter_to_asked_section, keep_top_k
+from .rerank import rerank
+from .session import load_saved_search, publish_retrieval, save_search
+
+
+def retrieve_chunks(
+    attempt: AskStart,
+    *,
+    settings: DemoSettings,
+    clock: LookUpClock,
+) -> Retrieved:
+    """Retrieve: find the chunks that answer the question.
+
+    Story: read the knobs, reuse a finished search on resume, or search fresh.
+    Steps: knobs, resume check, search and save.
+    Downstream: ``generate_answer`` writes from the returned context.
+    """
+    # Step 1: the knobs for this search (strategy, store, BM25, reranker).
+    knobs = read_retrieval_knobs(settings)
+    # Step 2: a rerun reuses the search it already finished.
+    saved = load_saved_search(attempt)
+    if not attempt.resuming:
+        log_ask_stage("start", question=attempt.question)
+    if saved is not None:
+        # This pass is finishing a look-up that already retrieved.
+        # Do not retrieve again, and do not log retrieval_done again.
+        return publish_retrieval(attempt.question, saved)
+    # Step 3: search fresh, then save it in case the page reruns.
+    retrieved = search_chunks(attempt.question, knobs=knobs, settings=settings, clock=clock)
+    published = publish_retrieval(attempt.question, retrieved)
+    save_search(attempt, retrieved)
+    return published
 
 
 def search_chunks(
@@ -34,17 +65,17 @@ def search_chunks(
     """Retrieve in five steps named for the RAG flow.
 
     Story: the question becomes ranked chunks and a context the model can read.
-    Steps: 1 candidates (FAISS plus BM25, merged with RRF), 2 rerank,
-    3 keep top k, 4 section filter, 5 context.
+    Steps: 1 hybrid RRF search (stage 1), 2 rerank (stage 2), 3 keep top k,
+    4 section filter, 5 context.
     Downstream: a failing step raises ``RetrievalFailed`` with what was already
     known, so the developer metrics still show the diag and warnings.
     """
     found = Retrieved()  # what a failure can still show
     try:
-        # Step 1: candidates. FAISS plus BM25, merged with RRF, under the time budget.
-        candidates = find_candidates(question, knobs=knobs, settings=settings, clock=clock)
+        # Step 1: hybrid RRF search (stage 1). FAISS plus BM25, merged with RRF.
+        candidates = hybrid_rrf_search(question, knobs=knobs, settings=settings, clock=clock)
         found = Retrieved(diag=dict(candidates.diag))
-        # Step 2: rerank. The cross-encoder re-sorts the best candidates.
+        # Step 2: rerank (stage 2). The cross-encoder re-sorts the best candidates.
         reranked = rerank(question, candidates, knobs=knobs, settings=settings)
         # Step 3: keep the top k. Section boost, one-page cap, drop near-duplicates.
         top_k = keep_top_k(question, reranked, candidates=candidates, settings=settings)
@@ -56,55 +87,6 @@ def search_chunks(
         return add_context(found, ranking=top_k, in_section=in_section, knobs=knobs)
     except LOOKUP_ERRORS as error:
         raise RetrievalFailed(error, partial=found) from error
-
-
-def find_candidates(
-    question: str,
-    *,
-    knobs: RetrievalKnobs,
-    settings: DemoSettings,
-    clock: LookUpClock,
-) -> FirstStageResult:
-    """First-stage search, under the time budget for this question."""
-    search = partial(search_faiss_and_bm25, question, knobs=knobs, settings=settings)
-    return run_with_timeout(search, clock.seconds_left())
-
-
-def search_faiss_and_bm25(
-    question: str,
-    *,
-    knobs: RetrievalKnobs,
-    settings: DemoSettings,
-) -> FirstStageResult:
-    """FAISS finds chunks close in meaning, BM25 finds chunks sharing the
-    question's words, and RRF merges the two rankings. With the semantic
-    strategy only FAISS runs."""
-    return first_stage_retrieval(
-        question,
-        strategy=knobs.strategy,  # "hybrid" or "semantic"
-        indexes=knobs.indexes,  # FAISS, BM25 and the chunks
-        config=settings.retrieval_config,
-        limit=knobs.candidate_limit,
-    )
-
-
-def filter_to_asked_section(
-    question: str,
-    ranked,
-    *,
-    knobs: RetrievalKnobs,
-    settings: DemoSettings,
-) -> SectionFilter:
-    """Keep only the asked-for section when the question names one."""
-    chunks, warning = apply_hard_section_context_filter(
-        question,
-        ranked,
-        all_chunks=knobs.indexes.chunks,
-        top_k=settings.retrieval_config.top_k,
-        enabled=settings.section_hard_context_filter,
-        min_chunks=settings.section_context_min_chunks,
-    )
-    return SectionFilter(chunks=chunks, warning=warning)
 
 
 def record_ranking(found: Retrieved, ranking: Ranking, *, clock: LookUpClock) -> Retrieved:

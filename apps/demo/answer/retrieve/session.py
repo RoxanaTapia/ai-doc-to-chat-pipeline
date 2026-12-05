@@ -1,9 +1,18 @@
-"""Phase D, retrieve: stash a finished search, or load one a rerun left behind."""
+"""Phase D, retrieve: what the search reads from and writes to Streamlit session."""
 
 from __future__ import annotations
 
 from typing import Any
 
+import streamlit as st
+
+from setup.session_keys import (
+    LAST_CONTEXT,
+    LAST_QUERY,
+    LAST_RAW_RESULTS,
+    LAST_RETRIEVAL_MODE,
+    LAST_RETRIEVED_DOCS,
+)
 from shared.models import AskStart, Retrieved
 from shared.runtime import log_ask_stage, peek_retrieval, remember_retrieval
 
@@ -38,6 +47,16 @@ def save_search(attempt: AskStart, retrieved: Retrieved) -> None:
         chunks=len(retrieved.raw_results),
         mode=retrieved.mode,
     )
+
+
+def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
+    """Write the look-up's mode, chunks, and context into session for the page."""
+    st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
+    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
+    st.session_state[LAST_QUERY] = question
+    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
+    st.session_state[LAST_CONTEXT] = retrieved.context
+    return retrieved
 
 
 def _retrieved_from_saved(saved: dict[str, Any]) -> Retrieved:
