@@ -18,7 +18,7 @@ Open these in order. Each file starts with the step it is.
 | 2 | [`src/ai_doc/rag/chunk.py`](../src/ai_doc/rag/chunk.py) | Split each page at its section headers, then into overlapping windows. |
 | 3 | [`src/ai_doc/rag/index.py`](../src/ai_doc/rag/index.py) | Build and load the FAISS index and the BM25 index, including the sample PDF warmed before the first question. |
 | 4 | [`src/ai_doc/rag/question.py`](../src/ai_doc/rag/question.py) | Read the question for a named section or a clause the search should prefer. |
-| 5 | [`src/ai_doc/rag/retrieve.py`](../src/ai_doc/rag/retrieve.py) | FAISS meaning search, BM25 word search, RRF merge (`SearchIndexes` / `find_candidates`), then rerank and keep top k. |
+| 5 | [`src/ai_doc/rag/retrieve/`](../src/ai_doc/rag/retrieve/) | FAISS meaning search, BM25 word search, RRF merge (`SearchIndexes` / `find_candidates`), then rerank and keep top k. Package files: `__init__.py`, `indexes.py`, `scores.py`, `search.py`, `rerank.py`, `top_k.py`. |
 | 6 | [`src/ai_doc/rag/generate.py`](../src/ai_doc/rag/generate.py) | Write the answer from the retrieved pages. Hosted AI does this step. |
 | 7 | [`src/ai_doc/rag/citations.py`](../src/ai_doc/rag/citations.py) | Answer check: the matching page and a short quote, or the refusal. |
 
