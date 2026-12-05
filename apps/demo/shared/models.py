@@ -85,6 +85,24 @@ class LookUp:
     retrieval_error: BaseException | None = None
 
 
+@dataclass(frozen=True)
+class LookUpClock:
+    """Wall and retrieval clocks for one look-up, plus the ask timeout budget."""
+
+    total_start: float
+    retrieval_start: float
+    timeout_s: float
+
+    @classmethod
+    def start(cls, total_start: float, *, timeout_s: float) -> LookUpClock:
+        """Freeze the retrieval start at the same moment as today's look-up."""
+        return cls(
+            total_start=total_start,
+            retrieval_start=time.perf_counter(),
+            timeout_s=timeout_s,
+        )
+
+
 class RetrievalFailed(Exception):
     """Carries what retrieval had already learned when one of its steps failed."""
 

@@ -6,7 +6,7 @@ Front door for the generate stage. Code outside this folder imports only from he
 from .errors import anthropic_user_reason, hosted_user_reason
 from .generate_step import (
     active_provider_for_errors,
-    answer_from_context,
+    generate_answer,
     generation_failure_reason,
 )
 from .usage_caps import (
@@ -37,10 +37,10 @@ __all__ = [
     "ModelCallPermit",
     "UsageStore",
     "active_provider_for_errors",
-    "answer_from_context",
     "anthropic_user_reason",
     "begin_model_call",
     "daily_cap",
+    "generate_answer",
     "generation_failure_reason",
     "hosted_user_reason",
     "reset_usage_store",

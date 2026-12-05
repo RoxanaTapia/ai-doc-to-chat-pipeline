@@ -8,7 +8,6 @@ Ask rerun, so its place relative to the stash and the logs matters.
 
 from __future__ import annotations
 
-import time
 from dataclasses import replace
 
 import streamlit as st
@@ -23,8 +22,8 @@ from answer.busy_screen import (
 )
 from answer.cite import save_answer_and_repaint
 from answer.dev_panels import show_developer_panels
-from answer.generate import answer_from_context
-from answer.retrieve import publish_retrieval, retrieval_inputs, retrieve_or_resume
+from answer.generate import generate_answer
+from answer.retrieve import publish_retrieval, retrieve_chunks
 from document.status import chat_blocked_user_message, paint_status
 from setup.session_keys import LAST_ANSWER
 from setup.settings import DemoSettings
@@ -33,6 +32,7 @@ from shared.models import (
     AskStart,
     Generated,
     LookUp,
+    LookUpClock,
     PageSlots,
     RetrievalFailed,
     Retrieved,
@@ -115,54 +115,41 @@ def look_up_while_typing(
 
 
 def _look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
-    """Retrieve, then let the guard, the cap, or the model answer.
+    """RAG for one question: retrieve the chunks, then generate the answer.
 
-    Story: one question becomes ranked chunks, a context, and an answer.
-    Steps: read the knobs, retrieve (or reuse a stashed retrieval), then
-    decide guard, cap, or model.
-    Downstream: ``save_answer_and_repaint`` turns the result into a chat message.
-    A failure in any step comes back as a retrieval error, not an exception.
+    Story: the question becomes ranked chunks and a context, then an answer.
+    Steps: 1 retrieve, 2 generate.
+    Downstream: save_answer_and_repaint turns the result into a chat card.
+    Any failure comes back as an error card, never an exception.
     """
-    retrieval_start = time.perf_counter()
-    retrieved = Retrieved()
+    clock = LookUpClock.start(total_start, timeout_s=settings.ask_timeout_seconds)
+    retrieved = Retrieved()  # what the error card can still show
     try:
-        # Step 1: knobs for this look-up.
-        inputs = retrieval_inputs(settings)
-        timeout_seconds = settings.ask_timeout_seconds
-        # Step 2: retrieve, or reuse what an interrupted pass already found.
-        retrieved = retrieve_or_resume(
-            attempt,
-            inputs=inputs,
-            settings=settings,
-            retrieval_start=retrieval_start,
-            total_start=total_start,
-            timeout_seconds=timeout_seconds,
-        )
-        # Step 3: context guard, usage cap, then the model.
-        generated = answer_from_context(
-            attempt,
-            retrieved=retrieved,
-            settings=settings,
-            dummy_mode=inputs.dummy_mode,
-            total_start=total_start,
-            timeout_seconds=timeout_seconds,
-        )
+        # Step 1: retrieve. Find the chunks that answer the question,
+        # or reuse the search a rerun already finished.
+        retrieved = retrieve_chunks(attempt, settings=settings, clock=clock)
+        # Step 2: generate. Write the answer from those chunks
+        # (context guard, usage cap, then the model).
+        generated = generate_answer(attempt, retrieved=retrieved, settings=settings, clock=clock)
     except RetrievalFailed as failed:
-        return _failed_look_up(attempt.question, failed.partial, failed.cause, retrieval_start)
-    except LOOKUP_ERRORS as exc:
-        return _failed_look_up(attempt.question, retrieved, exc, retrieval_start)
+        return look_up_failed(
+            attempt.question, retrieved=failed.partial, error=failed.cause, clock=clock
+        )
+    except LOOKUP_ERRORS as error:
+        return look_up_failed(attempt.question, retrieved=retrieved, error=error, clock=clock)
     return LookUp(retrieved=retrieved, generated=generated)
 
 
-def _failed_look_up(
+def look_up_failed(
     question: str,
+    *,
     retrieved: Retrieved,
-    exc: BaseException,
-    retrieval_start: float,
+    error: BaseException,
+    clock: LookUpClock,
 ) -> LookUp:
     """The one error handler for the look-up: log, clear the last retrieval, keep diagnostics."""
-    retrieval_ms = elapsed_ms(retrieval_start)
-    log_ask_stage("error", question=question, elapsed_ms=retrieval_ms, reason=type(exc).__name__)
+    retrieval_ms = elapsed_ms(clock.retrieval_start)
+    log_ask_stage("error", question=question, elapsed_ms=retrieval_ms, reason=type(error).__name__)
     failed = replace(
         retrieved,
         raw_results=[],
@@ -173,4 +160,4 @@ def _failed_look_up(
     )
     publish_retrieval(question, failed)
     st.session_state[LAST_ANSWER] = None
-    return LookUp(retrieved=failed, generated=Generated(), retrieval_error=exc)
+    return LookUp(retrieved=failed, generated=Generated(), retrieval_error=error)

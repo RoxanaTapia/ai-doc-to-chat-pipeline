@@ -14,10 +14,34 @@ from setup.session_keys import (
     LAST_RETRIEVED_DOCS,
 )
 from setup.settings import DemoSettings
-from shared.models import AskStart, RetrievalInputs, Retrieved
+from shared.models import AskStart, LookUpClock, RetrievalInputs, Retrieved
 from shared.runtime import log_ask_stage, peek_retrieval, remember_retrieval
 
+from .inputs import retrieval_inputs
 from .search import retrieve_fresh
+
+
+def retrieve_chunks(
+    attempt: AskStart,
+    *,
+    settings: DemoSettings,
+    clock: LookUpClock,
+) -> Retrieved:
+    """Find the chunks that answer the question, or reuse a finished search.
+
+    Story: read the session knobs, then retrieve once per attempt.
+    Steps: knobs, then retrieve or resume.
+    Downstream: ``generate_answer`` writes from the returned context.
+    """
+    # Step 1: knobs and indexes for this look-up.
+    inputs = retrieval_inputs(settings)
+    # Step 2: retrieve, or reuse what an interrupted pass already found.
+    return retrieve_or_resume(
+        attempt,
+        inputs=inputs,
+        settings=settings,
+        clock=clock,
+    )
 
 
 def retrieve_or_resume(
@@ -25,9 +49,7 @@ def retrieve_or_resume(
     *,
     inputs: RetrievalInputs,
     settings: DemoSettings,
-    retrieval_start: float,
-    total_start: float,
-    timeout_seconds: float,
+    clock: LookUpClock,
 ) -> Retrieved:
     """Retrieve once per attempt; a resumed pass reuses the stashed result."""
     saved = peek_retrieval(start.ask_key) if start.resuming else None
@@ -43,9 +65,7 @@ def retrieve_or_resume(
         start.question,
         inputs=inputs,
         settings=settings,
-        retrieval_start=retrieval_start,
-        total_start=total_start,
-        timeout_seconds=timeout_seconds,
+        clock=clock,
     )
     publish_retrieval(start.question, retrieved)
     remember_retrieval(start.ask_key, start.generation, saved_payload(retrieved))

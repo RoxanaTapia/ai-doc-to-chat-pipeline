@@ -13,6 +13,7 @@ from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
+    LookUpClock,
     Ranked,
     RetrievalFailed,
     RetrievalInputs,
@@ -27,9 +28,7 @@ def retrieve_fresh(
     *,
     inputs: RetrievalInputs,
     settings: DemoSettings,
-    retrieval_start: float,
-    total_start: float,
-    timeout_seconds: float,
+    clock: LookUpClock,
 ) -> Retrieved:
     """Rank chunks for the question and build the context the model reads.
 
@@ -44,7 +43,7 @@ def retrieve_fresh(
         # Step 1: first-stage candidates on a worker, under the ask budget.
         first_stage = run_with_timeout(
             lambda: run_first_stage_retrieval(query, inputs=inputs, settings=settings),
-            remaining_timeout(total_start, timeout_seconds),
+            remaining_timeout(clock.total_start, clock.timeout_s),
         )
         partial = Retrieved(diag=dict(first_stage.diag))
         # Step 2: rerank (when on) and trim to top-k.
@@ -60,7 +59,7 @@ def retrieve_fresh(
             mode=mode,
             warning=reranker_warning or first_stage.warning,
             rerank_ms=rerank_ms,
-            retrieval_ms=elapsed_ms(retrieval_start),
+            retrieval_ms=elapsed_ms(clock.retrieval_start),
         )
         for doc, score in raw_results:
             doc.metadata["similarity"] = score

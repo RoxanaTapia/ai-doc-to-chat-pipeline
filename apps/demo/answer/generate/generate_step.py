@@ -22,7 +22,7 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from shared.api_client import api_base_url, chat_via_api
-from shared.models import AskKey, AskStart, Generated, Retrieved, elapsed_ms
+from shared.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
 from shared.page_copy import CLIENT_COPY
 from shared.runtime import (
     call_with_stage_timeout,
@@ -52,37 +52,35 @@ _HOSTED_TIMEOUT_STAGES = {
 }
 
 
-def answer_from_context(
-    start: AskStart,
+def generate_answer(
+    attempt: AskStart,
     *,
     retrieved: Retrieved,
     settings: DemoSettings,
-    dummy_mode: bool,
-    total_start: float,
-    timeout_seconds: float,
+    clock: LookUpClock,
 ) -> Generated:
-    """Pick who answers: the context guard, the usage cap, or the model.
+    """Write the answer from the retrieved chunks: guard, usage cap, then the model.
 
     Story: a thin context is refused without a model call, a spent cap gets the
     cap text, and everything else goes to the model once.
     Steps: guard, cap, model.
     Downstream: ``Generated.answer`` is also in ``last_answer`` for the reply.
     """
+    dummy_mode = bool(st.session_state[DUMMY_GENERATOR_ONLY])
     # Step 1: the context guard. The model is not called and no cap slot is used.
-    context_ok, _context_gap = context_sufficient_for_query(start.question, retrieved.context)
+    context_ok, _context_gap = context_sufficient_for_query(attempt.question, retrieved.context)
     if settings.context_sufficiency_guard and not context_ok:
-        return _skip_for_context_guard(start)
+        return _skip_for_context_guard(attempt)
     # Step 2: the usage cap.
-    permit = _model_call_permit(start)
+    permit = _model_call_permit(attempt)
     if permit is None or not permit.call_model:
-        return _block_for_usage_cap(start, permit)
+        return _block_for_usage_cap(attempt, permit)
     # Step 3: the model, once per attempt.
     return _generate(
-        start,
+        attempt,
         context=retrieved.context,
         dummy_mode=dummy_mode,
-        total_start=total_start,
-        timeout_seconds=timeout_seconds,
+        clock=clock,
         retrieval_ms=retrieved.retrieval_ms,
     )
 
@@ -151,13 +149,12 @@ def _generate(
     *,
     context: str,
     dummy_mode: bool,
-    total_start: float,
-    timeout_seconds: float,
+    clock: LookUpClock,
     retrieval_ms: float,
 ) -> Generated:
     """Call the model once for this attempt; a resumed pass reads the stash."""
     generation_start = time.perf_counter()
-    model_timeout = remaining_timeout(total_start, timeout_seconds)
+    model_timeout = remaining_timeout(clock.total_start, clock.timeout_s)
     answer: str | None = None
     generation_error: BaseException | None = None
     try:
