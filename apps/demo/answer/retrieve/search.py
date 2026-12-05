@@ -1,7 +1,8 @@
-"""Phase D, retrieve: candidates, rerank, section filter, then context."""
+"""Phase D, retrieve: hybrid search, rerank, keep top k, section filter, context."""
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 
 from ai_doc.rag.citations import assemble_context
@@ -20,7 +21,7 @@ from shared.models import (
 )
 from shared.runtime import remaining_timeout, run_with_timeout
 
-from .rerank import rerank_and_trim
+from .rerank import keep_top_k, rerank
 
 
 def search_chunks(
@@ -30,40 +31,57 @@ def search_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Retrieve in four steps: candidates, rerank, section filter, context.
+    """Retrieve in five steps named for the RAG flow.
 
     Story: the question becomes ranked chunks and a context the model can read.
-    Steps: 1 candidates, 2 rerank, 3 section filter, 4 context.
+    Steps: 1 hybrid search (meaning plus words, merged with RRF), 2 rerank,
+    3 keep top k, 4 section filter, 5 context.
     Downstream: a failing step raises ``RetrievalFailed`` with what was already
     known, so the developer metrics still show the diag and warnings.
     """
     found = Retrieved()  # what a failure can still show
     try:
-        # Step 1: candidates. Hybrid or semantic search, under the time budget.
-        candidates = find_candidates(question, knobs=knobs, settings=settings, clock=clock)
+        # Step 1: hybrid search (meaning plus words, merged with RRF), under the
+        # time budget. Semantic-only strategy skips words and RRF as today.
+        candidates = hybrid_candidates(question, knobs=knobs, settings=settings, clock=clock)
         found = Retrieved(diag=dict(candidates.diag))
-        # Step 2: rerank and trim to the top k.
-        ranking = rerank_and_trim(question, candidates, knobs=knobs, settings=settings)
+        # Step 2: rerank. Cross-encoder re-sorts when it is on.
+        # Step 3: keep top k. Section-aware cut, page cap, dedupe.
+        # Timing: when the reranker is on, measure rerank + keep_top_k together
+        # (same span as today's finalize_retrieval wrap).
+        rerank_start = time.perf_counter() if knobs.enable_reranker else None
+        reranked = rerank(question, candidates, knobs=knobs, settings=settings)
+        ranking = keep_top_k(
+            question,
+            reranked,
+            first_stage_warning=candidates.warning,
+            settings=settings,
+        )
+        if rerank_start is not None:
+            ranking = replace(ranking, rerank_ms=elapsed_ms(rerank_start))
         found = record_ranking(found, ranking, clock=clock)
-        # Step 3: section filter, when the question names a section.
+        # Step 4: section filter, when the question names a section.
         in_section = filter_to_asked_section(
             question, ranking.chunks, knobs=knobs, settings=settings
         )
         found = record_section_filter(found, in_section)
-        # Step 4: context. Join the chunks into the text the model reads.
+        # Step 5: context. Join the chunks into the text the model reads.
         return add_context(found, ranking=ranking, in_section=in_section, knobs=knobs)
     except LOOKUP_ERRORS as error:
         raise RetrievalFailed(error, partial=found) from error
 
 
-def find_candidates(
+def hybrid_candidates(
     question: str,
     *,
     knobs: RetrievalKnobs,
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> FirstStageResult:
-    """First-stage hybrid or semantic candidates, under the ask time budget."""
+    """Hybrid search under the ask time budget (meaning, words, merge with RRF).
+
+    Semantic-only strategy skips word search and RRF exactly as today.
+    """
     return run_with_timeout(
         lambda: first_stage_retrieval(
             question,
@@ -99,7 +117,7 @@ def filter_to_asked_section(
 
 
 def record_ranking(found: Retrieved, ranking: Ranking, *, clock: LookUpClock) -> Retrieved:
-    """Store mode, warning, and timings after rerank and trim."""
+    """Store mode, warning, and timings after keep top k."""
     return replace(
         found,
         mode=ranking.mode,

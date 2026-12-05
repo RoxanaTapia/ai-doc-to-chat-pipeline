@@ -20,6 +20,10 @@ from ai_doc.rag.retrieve import (  # noqa: E402
     RetrievalConfig,
     finalize_retrieval,
     first_stage_retrieval,
+    hybrid_rrf_search,
+    hybrid_search,
+    keep_top_k,
+    rerank,
 )
 
 
@@ -313,3 +317,89 @@ def test_finalize_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         "Governing law is California.",
     ]
     assert _scores(ranked) == [0.9, 0.7]
+
+
+def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:
+    dense_only = _doc("dense preferred", page=2, start_index=1)
+    both = _doc("both channels", page=3, start_index=2)
+    sparse_only = _doc("sparse preferred", page=4, start_index=3)
+    store = FakeVectorStore([(dense_only, 0.1), (both, 0.2)])
+    bm25 = FakeBM25([1.0, 5.0, 9.0])
+    config = _config(top_k=3, fetch_k=2, bm25_fetch_k=3)
+    chunks = [dense_only, both, sparse_only]
+
+    assert hybrid_rrf_search is hybrid_search
+
+    named = hybrid_search(
+        "both channels",
+        vector_store=store,
+        chunks=chunks,
+        bm25_index=bm25,
+        config=config,
+        limit=3,
+    )
+    alias = hybrid_rrf_search(
+        "both channels",
+        vector_store=store,
+        chunks=chunks,
+        bm25_index=bm25,
+        config=config,
+        limit=3,
+    )
+
+    assert named.mode == "hybrid_rrf"
+    assert alias.mode == named.mode
+    assert alias.warning == named.warning
+    assert dict(alias.diag) == dict(named.diag)
+    assert _contents(alias.ranked) == _contents(named.ranked)
+    assert _scores(alias.ranked) == _scores(named.ranked)
+
+
+def test_finalize_retrieval_equals_rerank_then_keep_top_k() -> None:
+    a = _doc("alpha chunk", page=1, start_index=1, section="1")
+    b = _doc("beta chunk", page=2, start_index=2, section="2")
+    c = _doc("gamma chunk", page=1, start_index=3, section="1")
+    pool = [(a, 0.9), (b, 0.8), (c, 0.7)]
+    config = _config(
+        top_k=2,
+        reranker_top_n=3,
+        section_aware_enabled=True,
+        section_aware_boost=2.0,
+        section_aware_min_chunks=1,
+        max_chunks_per_page=1,
+        dedupe_similar_chunks=True,
+        dedupe_prefix_chars=40,
+    )
+
+    def predict(pairs):
+        # Prefer the second pair so rerank reshapes the pool.
+        return [0.1, 0.9, 0.5][: len(pairs)]
+
+    wrapped = finalize_retrieval(
+        "What does Section 1 say?",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=True,
+        rerank_predict=predict,
+        config=config,
+    )
+    reranked = rerank(
+        "What does Section 1 say?",
+        candidate_pool=pool,
+        mode="hybrid_rrf",
+        enable_reranker=True,
+        rerank_predict=predict,
+        config=config,
+    )
+    stepped = keep_top_k(
+        "What does Section 1 say?",
+        pool=reranked.ranked,
+        mode=reranked.mode,
+        reranker_warning=reranked.warning,
+        config=config,
+    )
+
+    assert _contents(wrapped.ranked) == _contents(stepped.ranked)
+    assert _scores(wrapped.ranked) == _scores(stepped.ranked)
+    assert wrapped.mode == stepped.mode
+    assert wrapped.warning == stepped.warning

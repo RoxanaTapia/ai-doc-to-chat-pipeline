@@ -18,8 +18,10 @@ from ai_doc.rag.question import apply_section_aware_retrieval, prefer_clause_chu
 __all__ = [
     "FinalizeResult",
     "FirstStageResult",
+    "RerankResult",
     "RetrievalConfig",
     "apply_reranker",
+    "can_word_search",
     "dense_candidates",
     "distance_to_ui_similarity",
     "doc_key",
@@ -27,10 +29,17 @@ __all__ = [
     "first_stage_retrieval",
     "fuse_rrf",
     "hybrid_rrf_search",
+    "hybrid_search",
+    "keep_top_k",
+    "meaning_only",
+    "meaning_search",
+    "merge_with_rrf",
     "normalize_scores",
+    "rerank",
     "select_early_or_global",
     "semantic_search",
     "sparse_candidates",
+    "word_search",
 ]
 
 
@@ -64,6 +73,15 @@ class FinalizeResult:
         yield self.warning
 
 
+@dataclass(frozen=True)
+class RerankResult:
+    """Pool after the optional cross-encoder pass, before keep-top-k."""
+
+    ranked: list[tuple[Document, float]]
+    mode: str
+    warning: str | None
+
+
 def doc_key(doc: Document) -> tuple:
     """Stable key for merging dense and sparse retrieval results."""
     stable_fingerprint = hashlib.blake2b(
@@ -93,14 +111,17 @@ def normalize_scores(scores: list[float]) -> list[float]:
     return [(score - minimum) / (maximum - minimum) for score in scores]
 
 
-def dense_candidates(
+def meaning_search(
     query: str,
     *,
     vector_store,
     fetch_k: int,
 ) -> list[tuple[Document, float]]:
-    """Ask the vector store for the top dense hits."""
+    """Meaning search: ask the embedding index for the top dense hits."""
     return vector_store.similarity_search_with_score(query, k=fetch_k)
+
+
+dense_candidates = meaning_search
 
 
 def select_early_or_global(
@@ -149,10 +170,27 @@ def semantic_search(
 ) -> FirstStageResult:
     """Dense retrieval with early-page preference."""
     effective_limit = max(1, int(limit or config.top_k))
-    # Step 1: one dense pass, then early-or-global selection.
-    dense_results = dense_candidates(query, vector_store=vector_store, fetch_k=config.fetch_k)
+    # Step 1: one meaning search, then early-or-global selection.
+    dense_results = meaning_search(query, vector_store=vector_store, fetch_k=config.fetch_k)
     ranked, mode, diag = select_early_or_global(dense_results, config=config, limit=effective_limit)
     return FirstStageResult(ranked=ranked, mode=mode, warning=None, diag=diag)
+
+
+def word_search(
+    question: str,
+    *,
+    chunks: list[Document],
+    bm25_index,
+    fetch_k: int,
+) -> list[Document]:
+    """Word search: rank chunks by BM25 and return the top sparse hits."""
+    query_tokens = tokenize_for_bm25(question)
+    return sparse_candidates(
+        query_tokens,
+        chunks=chunks,
+        bm25_index=bm25_index,
+        fetch_k=fetch_k,
+    )
 
 
 def sparse_candidates(
@@ -162,7 +200,7 @@ def sparse_candidates(
     bm25_index,
     fetch_k: int,
 ) -> list[Document]:
-    """Rank chunks by BM25 and return the top sparse hits."""
+    """Rank chunks by BM25 from already-tokenized query words."""
     bm25_scores = bm25_index.get_scores(query_tokens)
     top_sparse_indices = [
         idx
@@ -175,14 +213,14 @@ def sparse_candidates(
     return [chunks[idx] for idx in top_sparse_indices]
 
 
-def fuse_rrf(
+def merge_with_rrf(
     dense_results: list[tuple[Document, float]],
     sparse_docs: list[Document],
     *,
     config: RetrievalConfig,
     limit: int,
 ) -> tuple[list[tuple[Document, float]], dict[str, int]]:
-    """Fuse dense and sparse ranks with Reciprocal Rank Fusion."""
+    """Merge meaning and word ranks with Reciprocal Rank Fusion."""
     fused_scores: dict[tuple, float] = defaultdict(float)
     doc_map: dict[tuple, Document] = {}
 
@@ -213,6 +251,30 @@ def fuse_rrf(
     return normalized_candidates[:limit], diag
 
 
+fuse_rrf = merge_with_rrf
+
+
+def can_word_search(*, bm25_index, query_tokens: list[str]) -> bool:
+    """True when BM25 and query tokens are both usable for a word search."""
+    return bm25_index is not None and bool(query_tokens)
+
+
+def meaning_only(
+    dense_results: list[tuple[Document, float]],
+    *,
+    config: RetrievalConfig,
+    limit: int,
+    reason: str,
+) -> FirstStageResult:
+    """Fall back to meaning search alone when word search cannot run."""
+    return _semantic_fallback_from_dense(
+        dense_results,
+        config=config,
+        limit=limit,
+        mode_suffix=reason,
+    )
+
+
 def _semantic_fallback_from_dense(
     dense_results: list[tuple[Document, float]],
     *,
@@ -236,8 +298,8 @@ def _semantic_fallback_from_dense(
     )
 
 
-def hybrid_rrf_search(
-    query: str,
+def hybrid_search(
+    question: str,
     *,
     vector_store,
     chunks: list[Document],
@@ -245,48 +307,46 @@ def hybrid_rrf_search(
     config: RetrievalConfig,
     limit: int | None = None,
 ) -> FirstStageResult:
-    """Hybrid retrieval using dense + BM25 with Reciprocal Rank Fusion.
+    """Hybrid retrieval: meaning search, word search, then merge with RRF.
 
-    Story: one dense pass always runs. BM25 joins when the index and query
-    tokens are usable; otherwise the same dense hits drive the semantic fallback.
-    Steps: dense candidates, sparse candidates or fallback, then RRF fuse.
+    Story: one meaning pass always runs. Word search joins when BM25 and query
+    tokens are usable; otherwise the same dense hits drive the meaning-only
+    fallback.
+    Steps: 1 meaning search, 2 word search or meaning-only, 3 merge with RRF.
     Downstream: first_stage_retrieval may lift a preferred clause next.
     """
     effective_limit = max(1, int(limit or config.top_k))
-    # Step 1: dense once. Fallbacks reuse these hits instead of searching again.
-    dense_results = dense_candidates(query, vector_store=vector_store, fetch_k=config.fetch_k)
+    # Step 1: meaning search (embeddings). Fallbacks reuse these hits.
+    dense_results = meaning_search(question, vector_store=vector_store, fetch_k=config.fetch_k)
 
-    if bm25_index is None:
-        return _semantic_fallback_from_dense(
+    query_tokens = tokenize_for_bm25(question)
+    if not can_word_search(bm25_index=bm25_index, query_tokens=query_tokens):
+        reason = "bm25_unavailable" if bm25_index is None else "empty_query_tokens"
+        return meaning_only(
             dense_results,
             config=config,
             limit=effective_limit,
-            mode_suffix="bm25_unavailable",
+            reason=reason,
         )
 
-    query_tokens = tokenize_for_bm25(query)
-    if not query_tokens:
-        return _semantic_fallback_from_dense(
-            dense_results,
-            config=config,
-            limit=effective_limit,
-            mode_suffix="empty_query_tokens",
-        )
-
-    # Step 2: sparse ranks, then fuse with dense.
-    sparse_docs = sparse_candidates(
-        query_tokens,
+    # Step 2: word search (BM25).
+    sparse_docs = word_search(
+        question,
         chunks=chunks,
         bm25_index=bm25_index,
         fetch_k=config.bm25_fetch_k,
     )
-    ranked, diag = fuse_rrf(
+    # Step 3: merge ranks with RRF.
+    ranked, diag = merge_with_rrf(
         dense_results,
         sparse_docs,
         config=config,
         limit=effective_limit,
     )
     return FirstStageResult(ranked=ranked, mode="hybrid_rrf", warning=None, diag=diag)
+
+
+hybrid_rrf_search = hybrid_search
 
 
 def first_stage_retrieval(
@@ -302,7 +362,7 @@ def first_stage_retrieval(
 ) -> FirstStageResult:
     """Run hybrid or semantic retrieval, then prefer a matching clause chunk."""
     if strategy == "hybrid":
-        result = hybrid_rrf_search(
+        result = hybrid_search(
             query,
             vector_store=vector_store,
             chunks=chunks,
@@ -374,7 +434,7 @@ def apply_reranker(
         )
 
 
-def finalize_retrieval(
+def rerank(
     query: str,
     *,
     candidate_pool: list[tuple[Document, float]],
@@ -382,18 +442,15 @@ def finalize_retrieval(
     enable_reranker: bool,
     rerank_predict: Callable | None,
     config: RetrievalConfig,
-) -> FinalizeResult:
-    """Rerank, then apply section routing, page diversity, and dedupe.
+) -> RerankResult:
+    """Rerank: the cross-encoder re-sorts candidates when it is on.
 
-    Story: first-stage order is a draft. Rerank and section routing reshape it
-    before the model sees context.
-    Steps: optional rerank, section-aware boost or plain truncate, page cap,
-    then near-duplicate drop.
-    Downstream: hard section filter and context assembly use this top-k.
+    Story: first-stage order is a draft; the cross-encoder reshapes it.
+    Steps: optional predict, then tag the mode with ``_reranked``.
+    Downstream: ``keep_top_k`` cuts and diversifies this pool.
     """
     pool = candidate_pool
     reranker_warning: str | None = None
-
     # --- Phase A: optional cross-encoder rerank ---
     if enable_reranker and rerank_predict is not None:
         pool, reranker_warning = apply_reranker(
@@ -404,7 +461,23 @@ def finalize_retrieval(
             predict=rerank_predict,
         )
         mode = f"{mode}_reranked"
+    return RerankResult(ranked=pool, mode=mode, warning=reranker_warning)
 
+
+def keep_top_k(
+    query: str,
+    *,
+    pool: list[tuple[Document, float]],
+    mode: str,
+    reranker_warning: str | None,
+    config: RetrievalConfig,
+) -> FinalizeResult:
+    """Keep top k: section-aware boost or plain cut, page cap, then dedupe.
+
+    Story: after rerank, trim and diversify so the model sees a tight context.
+    Steps: section-aware or plain truncate, page cap, near-duplicate drop.
+    Downstream: hard section filter and context assembly use this top-k.
+    """
     # --- Phase B: section routing or plain top-k cut ---
     section_warning: str | None = None
     if config.section_aware_enabled:
@@ -442,4 +515,31 @@ def finalize_retrieval(
         ranked=pool[: config.top_k],
         mode=mode,
         warning=combined_warning,
+    )
+
+
+def finalize_retrieval(
+    query: str,
+    *,
+    candidate_pool: list[tuple[Document, float]],
+    mode: str,
+    enable_reranker: bool,
+    rerank_predict: Callable | None,
+    config: RetrievalConfig,
+) -> FinalizeResult:
+    """Rerank, then keep top k. Thin wrapper; result matches the old one-shot path."""
+    reranked = rerank(
+        query,
+        candidate_pool=candidate_pool,
+        mode=mode,
+        enable_reranker=enable_reranker,
+        rerank_predict=rerank_predict,
+        config=config,
+    )
+    return keep_top_k(
+        query,
+        pool=reranked.ranked,
+        mode=reranked.mode,
+        reranker_warning=reranked.warning,
+        config=config,
     )

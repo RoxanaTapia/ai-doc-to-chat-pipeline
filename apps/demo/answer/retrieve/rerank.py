@@ -1,28 +1,28 @@
-"""Phase D, retrieve: rerank candidates and trim to top-k."""
+"""Phase D, retrieve: rerank, then keep top k."""
 
 from __future__ import annotations
 
-import time
-
 import streamlit as st
 
-from ai_doc.rag.retrieve import FirstStageResult, finalize_retrieval
+from ai_doc.rag.retrieve import FirstStageResult, RerankResult
+from ai_doc.rag.retrieve import keep_top_k as core_keep_top_k
+from ai_doc.rag.retrieve import rerank as core_rerank
 from setup.settings import DemoSettings
-from shared.models import Ranking, RetrievalKnobs, elapsed_ms
+from shared.models import Ranking, RetrievalKnobs
 
 
-def rerank_and_trim(
+def rerank(
     question: str,
     candidates: FirstStageResult,
     *,
     knobs: RetrievalKnobs,
     settings: DemoSettings,
-) -> Ranking:
-    """Rerank and trim first-stage candidates to the top k.
+) -> RerankResult:
+    """Rerank: the cross-encoder re-sorts candidates when it is on.
 
     Story: first-stage order is a draft; the cross-encoder reshapes it when on.
-    Steps: optional predict, finalize_retrieval, then tag similarity scores.
-    Downstream: the section filter and context assembly use this Ranking.
+    Steps: optional predict via the core ``rerank`` pass.
+    Downstream: ``keep_top_k`` cuts and diversifies this pool.
     """
 
     def predict(pairs):
@@ -30,8 +30,7 @@ def rerank_and_trim(
 
     enable_reranker = knobs.enable_reranker
     rerank_predict = predict if enable_reranker else None
-    rerank_start = time.perf_counter() if rerank_predict is not None else None
-    result = finalize_retrieval(
+    return core_rerank(
         question,
         candidate_pool=candidates.ranked,
         mode=candidates.mode,
@@ -39,15 +38,38 @@ def rerank_and_trim(
         rerank_predict=rerank_predict,
         config=settings.retrieval_config,
     )
-    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
+
+
+def keep_top_k(
+    question: str,
+    reranked: RerankResult,
+    *,
+    first_stage_warning: str | None,
+    settings: DemoSettings,
+) -> Ranking:
+    """Keep top k: section-aware boost or plain cut, page cap, then dedupe.
+
+    Story: after rerank, trim and diversify so the model sees a tight context.
+    Steps: core ``keep_top_k``, then tag each chunk with its similarity score.
+    Downstream: the section filter and context assembly use this Ranking.
+    ``rerank_ms`` is filled by the caller after this returns, so the timer can
+    cover rerank and keep top k together.
+    """
+    result = core_keep_top_k(
+        question,
+        pool=reranked.ranked,
+        mode=reranked.mode,
+        reranker_warning=reranked.warning,
+        config=settings.retrieval_config,
+    )
     chunks = result.ranked
     for doc, score in chunks:
         doc.metadata["similarity"] = score
     return Ranking(
         chunks=chunks,
         mode=result.mode,
-        warning=result.warning or candidates.warning,
-        rerank_ms=rerank_ms,
+        warning=result.warning or first_stage_warning,
+        rerank_ms=0.0,
     )
 
 

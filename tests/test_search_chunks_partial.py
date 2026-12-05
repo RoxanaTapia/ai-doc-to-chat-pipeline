@@ -1,7 +1,7 @@
 """Pin RetrievalFailed.partial after each search_chunks step fails.
 
-A rerank failure keeps only the first-stage diag. A section-filter failure
-keeps the ranking fields recorded before that step.
+A rerank or keep-top-k failure keeps only the first-stage diag. A section-filter
+failure keeps the ranking fields recorded before that step.
 """
 
 from __future__ import annotations
@@ -69,12 +69,39 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
 ) -> None:
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
 
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
 
-    monkeypatch.setattr(search_mod, "rerank_and_trim", _boom)
+    monkeypatch.setattr(search_mod, "rerank", _boom)
+
+    with pytest.raises(RetrievalFailed) as raised:
+        search_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
+
+    assert raised.value.partial == Retrieved(diag=dict(candidates.diag))
+    assert raised.value.partial.mode is None
+    assert raised.value.partial.raw_results == []
+
+
+def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
+
+    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(
+        search_mod,
+        "rerank",
+        lambda *_a, **_k: SimpleNamespace(
+            ranked=candidates.ranked, mode="hybrid_rrf", warning=None
+        ),
+    )
+
+    def _boom(*_a, **_k):
+        raise RuntimeError("keep top k down")
+
+    monkeypatch.setattr(search_mod, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         search_mod.search_chunks("term?", knobs=_knobs(), settings=object(), clock=_clock())
@@ -96,8 +123,15 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     )
     clock = _clock()
 
-    monkeypatch.setattr(search_mod, "find_candidates", lambda *a, **k: candidates)
-    monkeypatch.setattr(search_mod, "rerank_and_trim", lambda *a, **k: ranking)
+    monkeypatch.setattr(search_mod, "hybrid_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(
+        search_mod,
+        "rerank",
+        lambda *_a, **_k: SimpleNamespace(
+            ranked=candidates.ranked, mode="hybrid_rrf", warning=None
+        ),
+    )
+    monkeypatch.setattr(search_mod, "keep_top_k", lambda *a, **k: ranking)
 
     def _boom(*_a, **_k):
         raise RuntimeError("section filter down")
