@@ -2,7 +2,7 @@
 
 These tests walk retrieve → context guard → usage cap → refusal → generate →
 error using the same building blocks the demo ask path uses. A later
-ask_flow.py move must keep these outcomes.
+move of apps/demo/answer/flow.py must keep these outcomes.
 """
 
 from __future__ import annotations
@@ -33,8 +33,8 @@ from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for 
 from ai_doc.rag.providers import DUMMY_UI_RESPONSE  # noqa: E402
 from ai_doc.rag.question import apply_hard_section_context_filter  # noqa: E402
 from ai_doc.rag.retrieve import finalize_retrieval, first_stage_retrieval  # noqa: E402
+from answer.usage_caps import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
 from page_copy import _CLIENT_COPY  # noqa: E402
-from usage_caps import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
 
 TERM_QUESTION = "How long does this agreement last?"
 FEE_QUESTION = "What is the penalty fee amount?"

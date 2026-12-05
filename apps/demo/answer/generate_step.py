@@ -1,4 +1,4 @@
-"""Generate an answer from retrieved context: guard, usage cap, then the model."""
+"""Phase D, answer: generate from the retrieved context: guard, usage cap, then the model."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
 )
+from answer.generation_errors import hosted_user_reason
+from answer.usage_caps import ModelCallPermit, begin_model_call, visitor_key
 from api_client import api_base_url, chat_via_api
 from ask_models import AskKey, AskStart, Generated, Retrieved, elapsed_ms
 from ask_runtime import (
@@ -26,7 +28,6 @@ from ask_runtime import (
     remember_answer,
     run_model_once,
 )
-from generation_errors import hosted_user_reason
 from page_copy import _CLIENT_COPY
 from setup.session_keys import (
     DUMMY_GENERATOR_ONLY,
@@ -35,7 +36,6 @@ from setup.session_keys import (
     LAST_RETRIEVAL_MODE,
 )
 from setup.settings import DemoSettings
-from usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)
 
@@ -49,78 +49,6 @@ _HOSTED_TIMEOUT_STAGES = {
     "openai": ("openai_call_start", "openai_call_end", "openai_timeout"),
     "xai": ("xai_call_start", "xai_call_end", "xai_timeout"),
 }
-
-
-def active_provider_for_errors() -> str:
-    """Provider name used when mapping generation failures to user-facing copy."""
-    return resolve_llm_provider_name(dummy_mode=st.session_state.get(DUMMY_GENERATOR_ONLY, True))
-
-
-def generation_failure_reason(exc: BaseException) -> tuple[str, str]:
-    """Return (short_user_reason, normalized_error_text)."""
-    error_text = str(exc).lower()
-    provider = active_provider_for_errors()
-
-    known = _PROVIDER_ERROR.get(provider)
-    if known:
-        # Raw API text stays in the log. Chat and the banner get a short reason.
-        label, key_env = known
-        return hosted_user_reason(exc, label=label, key_env=key_env), error_text
-    return "Could not generate an answer right now.", error_text
-
-
-def _current_visitor_key() -> str:
-    """Address from X-Forwarded-For, or this browser session when it is absent."""
-    ctx = get_script_run_ctx()
-    session_id = str(getattr(ctx, "session_id", "") or "")
-    return visitor_key(st.context.headers, session_id)
-
-
-def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
-    """One id per look-up attempt, so a rerun does not take a second slot."""
-    session_id, question = ask_key
-    return f"{session_id}:{generation}:{question}"
-
-
-def _collect_generated_answer(
-    *,
-    context: str,
-    query: str,
-    dummy_mode: bool,
-    stash_key: AskKey,
-    generation: int,
-    timeout_seconds: float,
-) -> str:
-    """Join token chunks on the worker. Stash the text before returning.
-
-    The script thread may be stopped at the next session-state write, after
-    this returns. The stash is what the following pass stores, so the model
-    is not called again. Anthropic gets its own timeout log on this thread:
-    a hung call logs ``anthropic_timeout`` even if the script is already gone.
-    """
-    provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
-    stages = _HOSTED_TIMEOUT_STAGES.get(provider)
-    if api_base_url():
-        text = chat_via_api(context=context, query=query, dummy_mode=dummy_mode)
-    elif stages:
-        start_stage, end_stage, timeout_stage = stages
-        text = call_with_stage_timeout(
-            lambda: "".join(
-                rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
-            ),
-            timeout_seconds,
-            question=query,
-            start_stage=start_stage,
-            end_stage=end_stage,
-            timeout_stage=timeout_stage,
-        )
-    else:
-        text = "".join(
-            rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
-        )
-    answer = text if isinstance(text, str) else ""
-    remember_answer(stash_key, generation, answer)
-    return answer
 
 
 def answer_from_context(
@@ -191,6 +119,19 @@ def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
         return None
 
 
+def _current_visitor_key() -> str:
+    """Address from X-Forwarded-For, or this browser session when it is absent."""
+    ctx = get_script_run_ctx()
+    session_id = str(getattr(ctx, "session_id", "") or "")
+    return visitor_key(st.context.headers, session_id)
+
+
+def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
+    """One id per look-up attempt, so a rerun does not take a second slot."""
+    session_id, question = ask_key
+    return f"{session_id}:{generation}:{question}"
+
+
 def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
     cap_text = _CLIENT_COPY["usage_cap"]
     remember_answer(start.ask_key, start.generation, cap_text)
@@ -219,19 +160,11 @@ def _generate(
     answer: str | None = None
     generation_error: BaseException | None = None
     try:
-        streamed = run_model_once(
-            start.ask_key,
-            lambda: _collect_generated_answer(
-                context=context,
-                query=start.question,
-                dummy_mode=dummy_mode,
-                stash_key=start.ask_key,
-                generation=start.generation,
-                timeout_seconds=model_timeout,
-            ),
-            model_timeout,
-            question=start.question,
-            resuming=start.resuming,
+        streamed = _model_text(
+            start,
+            context=context,
+            dummy_mode=dummy_mode,
+            model_timeout=model_timeout,
             retrieval_ms=retrieval_ms,
         )
         # End is logged inside run_model_once, before this write.
@@ -253,3 +186,88 @@ def _generate(
             reason=type(generation_error).__name__,
         )
     return Generated(answer=answer, generation_ms=generation_ms, error=generation_error)
+
+
+def _model_text(
+    start: AskStart,
+    *,
+    context: str,
+    dummy_mode: bool,
+    model_timeout: float,
+    retrieval_ms: float,
+) -> str:
+    """The model text for this attempt: one call, or the stash a stopped pass left."""
+    return run_model_once(
+        start.ask_key,
+        lambda: _collect_generated_answer(
+            context=context,
+            query=start.question,
+            dummy_mode=dummy_mode,
+            stash_key=start.ask_key,
+            generation=start.generation,
+            timeout_seconds=model_timeout,
+        ),
+        model_timeout,
+        question=start.question,
+        resuming=start.resuming,
+        retrieval_ms=retrieval_ms,
+    )
+
+
+def _collect_generated_answer(
+    *,
+    context: str,
+    query: str,
+    dummy_mode: bool,
+    stash_key: AskKey,
+    generation: int,
+    timeout_seconds: float,
+) -> str:
+    """Join token chunks on the worker. Stash the text before returning.
+
+    The script thread may be stopped at the next session-state write, after
+    this returns. The stash is what the following pass stores, so the model
+    is not called again. Anthropic gets its own timeout log on this thread:
+    a hung call logs ``anthropic_timeout`` even if the script is already gone.
+    """
+    provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
+    stages = _HOSTED_TIMEOUT_STAGES.get(provider)
+    if api_base_url():
+        text = chat_via_api(context=context, query=query, dummy_mode=dummy_mode)
+    elif stages:
+        start_stage, end_stage, timeout_stage = stages
+        text = call_with_stage_timeout(
+            lambda: "".join(
+                rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
+            ),
+            timeout_seconds,
+            question=query,
+            start_stage=start_stage,
+            end_stage=end_stage,
+            timeout_stage=timeout_stage,
+        )
+    else:
+        text = "".join(
+            rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
+        )
+    answer = text if isinstance(text, str) else ""
+    remember_answer(stash_key, generation, answer)
+    return answer
+
+
+def generation_failure_reason(exc: BaseException) -> tuple[str, str]:
+    """Return (short_user_reason, normalized_error_text)."""
+    error_text = str(exc).lower()
+    provider = active_provider_for_errors()
+
+    known = _PROVIDER_ERROR.get(provider)
+    if known:
+        # Raw API text stays in the log. Chat and the banner get a short reason.
+        label, key_env = known
+        return hosted_user_reason(exc, label=label, key_env=key_env), error_text
+    return "Could not generate an answer right now.", error_text
+
+
+def active_provider_for_errors() -> str:
+    """Provider name used when mapping generation failures to user-facing copy."""
+    return resolve_llm_provider_name(dummy_mode=st.session_state.get(DUMMY_GENERATOR_ONLY, True))

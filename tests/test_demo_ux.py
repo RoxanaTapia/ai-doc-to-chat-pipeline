@@ -17,8 +17,14 @@ from langchain_core.documents import Document  # noqa: E402
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
 from ai_doc.rag.ingest import page_text_counts  # noqa: E402
+from answer.answer_text import (  # noqa: E402
+    display_answer_parts,
+    split_answer_headline,
+    strip_headline_markup,
+)
+from answer.generation_errors import anthropic_user_reason  # noqa: E402
+from answer.timing import _format_elapsed_ms, _response_timing_caption  # noqa: E402
 from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
-from generation_errors import anthropic_user_reason  # noqa: E402
 from page_copy import (  # noqa: E402
     _CLIENT_COPY,
     BOOKING_URL_ENV,
@@ -34,13 +40,6 @@ from page_copy import (  # noqa: E402
     should_preload_sample,
     should_show_booking,
     should_show_starter_chips,
-)
-from sources_panel import (  # noqa: E402
-    _format_elapsed_ms,
-    _response_timing_caption,
-    display_answer_parts,
-    split_answer_headline,
-    strip_headline_markup,
 )
 from ui_theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
 
@@ -174,7 +173,7 @@ def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "
         "'message': 'temperature: Extra inputs are not permitted'}}"
     )
-    with caplog.at_level(logging.WARNING, logger="generation_errors"):
+    with caplog.at_level(logging.WARNING, logger="answer.generation_errors"):
         reason = anthropic_user_reason(exc)
     assert reason == "The answer service could not use these settings. Please try again."
     assert "Extra inputs are not permitted" not in reason
@@ -333,7 +332,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert (
         '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) {\n    margin-bottom: 0;\n  }'
     ) in mobile
-    text = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "sources_panel.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -573,19 +572,21 @@ def test_page_index_is_one_based() -> None:
 
 
 def test_working_timer_stays_in_developer_mode() -> None:
-    text = _demo_text("ask_flow.py")
+    text = _demo_text("answer/busy_screen.py")
     assert "Working…" in text
     assert "script_ctx is not None and st.session_state.developer_mode" in text
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
-    # Call order: form queues, retrieve and generate run, ask_flow clears the busy line.
+    # Call order: form queues, retrieve and generate run, the busy screen clears the busy line.
     text = _demo_text(
         "question/form.py",
-        "retrieve_step.py",
-        "generate_step.py",
-        "ask_flow.py",
-        "answer_cards.py",
+        "answer/retrieve_step.py",
+        "answer/generate_step.py",
+        "answer/flow.py",
+        "answer/busy_screen.py",
+        "answer/store_reply.py",
+        "answer/cards.py",
     )
     assert "queued_question" in text
     assert "st.write_stream(" not in text
@@ -604,7 +605,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = _demo_text("ask_flow.py", "answer_cards.py")
+    text = _demo_text("answer/store_reply.py", "answer/cards.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -621,7 +622,7 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     """Visitors have no upload header unless the demo allows it. Operators do."""
-    from usage_caps import upload_controls_open
+    from answer.usage_caps import upload_controls_open
 
     assert request_is_operator({}) is False
     assert request_is_operator({"Host": "local"}) is False
@@ -635,7 +636,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
             assert "\u2014" not in value
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
-    panel = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    panel = _demo_text("answer/sources_panel.py", "answer/answer_text.py", "answer/timing.py")
     assert "\u2014" not in panel
     app = _demo_text("document/page.py")
     assert "operator = request_is_operator()" in app
@@ -673,7 +674,13 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
 
 def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """Streamlit 1.54 paints 'Missing Submit Button' while a form hydrates."""
-    text = _demo_text("app.py", "question/form.py", "ask_flow.py", "answer_cards.py")
+    text = _demo_text(
+        "app.py",
+        "question/form.py",
+        "answer/flow.py",
+        "answer/busy_screen.py",
+        "answer/cards.py",
+    )
     assert "st.form(" not in text
     assert "form_submit_button" not in text
     assert 'key="ask_submit"' in text
@@ -715,7 +722,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "answer" / "sources_panel.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -725,7 +732,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    import sources_panel
+    from answer import sources_panel
 
     class _State(dict):
         def __getattr__(self, name):
@@ -825,7 +832,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
 
 def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
-    text = _demo_text("app.py", "question/form.py", "ask_flow.py", "generate_step.py")
+    text = _demo_text("app.py", "question/form.py", "answer/flow.py", "answer/generate_step.py")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text

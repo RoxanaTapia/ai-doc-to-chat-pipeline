@@ -1,4 +1,4 @@
-"""Finished answer cards, the chat transcript, and the developer error banner."""
+"""Phase D, answer: the finished answer cards, the chat transcript, and the error banner."""
 
 from __future__ import annotations
 
@@ -6,8 +6,10 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-import sources_panel
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from answer import sources_panel
+from answer.answer_text import _dev_panel_title, _paired_turns, _question_preview
+from answer.dev_panels import _render_eval_context_panel, _render_source_checklist
 from document.status import _document_is_indexed, _ready_message, paint_status
 from page_copy import (
     STARTER_CHIPS,
@@ -27,13 +29,6 @@ from setup.session_keys import (
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
-from sources_panel import (
-    _dev_panel_title,
-    _paired_turns,
-    _question_preview,
-    _render_eval_context_panel,
-    _render_source_checklist,
-)
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -47,62 +42,57 @@ class CardPage:
     pdf_bytes: bytes | None
 
 
-def _card_paint_key(message: dict, fallback: int) -> str:
-    """Card key that stays put when the history cap drops the oldest turn."""
-    paint_id = message.get("paint_id")
-    if paint_id:
-        return str(paint_id)
-    return str(fallback)
+def seed_capture_storyboard() -> None:
+    """Paint the walkthrough answers for stills. Off unless DEMO_CAPTURE_STORYBOARD is set."""
+    if not env_bool("DEMO_CAPTURE_STORYBOARD", False):
+        return
+    if st.session_state[MESSAGES] or not _document_is_indexed():
+        return
+    for question, answer, sources in _storyboard_turns():
+        _append_chat_message("user", question)
+        _append_chat_message("assistant", answer, sources=sources or None, for_question=question)
 
 
-def _append_chat_message(
-    role: str,
-    content: str,
-    *,
-    sources: list[dict] | None = None,
-    timing: dict[str, float] | None = None,
-    for_question: str | None = None,
-    eval_context: str | None = None,
-    target_section: str | None = None,
-    eval_chunk_count: int | None = None,
-) -> None:
-    """Append a chat message and prune old history."""
-    message = {"role": role, "content": content}
-    if sources:
-        message["sources"] = sources
-    if role == "assistant":
-        message["refusal"] = bool(is_insufficient_answer(content, for_question))
-    if role == "assistant" and timing and timing.get("total_ms", 0) > 0:
-        message["timing"] = {
-            "total_ms": timing["total_ms"],
-            "retrieval_ms": timing.get("retrieval_ms", 0.0),
-            "generation_ms": timing.get("generation_ms", 0.0),
-        }
-    if role == "assistant" and for_question:
-        message["for_question"] = _question_preview(for_question)
-    if role == "assistant" and st.session_state[DEVELOPER_MODE]:
-        if eval_context:
-            message["eval_context"] = eval_context
-        if target_section:
-            message["target_section"] = target_section
-        if eval_chunk_count is not None:
-            message["eval_chunk_count"] = eval_chunk_count
-    if role == "assistant":
-        # Stable card id. The turn index repeats once history is at the cap.
-        st.session_state[ASK_PAINT_ID] = int(st.session_state.get(ASK_PAINT_ID) or 0) + 1
-        message["paint_id"] = st.session_state[ASK_PAINT_ID]
-    st.session_state[MESSAGES].append(message)
-    if len(st.session_state[MESSAGES]) > MAX_CHAT_MESSAGES:
-        st.session_state[MESSAGES] = st.session_state[MESSAGES][-MAX_CHAT_MESSAGES:]
-
-
-def _card_page() -> CardPage:
-    indexed_stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    return CardPage(
-        page_count=int(indexed_stats.get("text_pages") or indexed_stats.get("pages") or 0),
-        any_blank_pages=int(indexed_stats.get("blank_pages") or 0) > 0,
-        pdf_bytes=st.session_state.get(UPLOADED_PDF_BYTES),
+def _storyboard_turns() -> tuple[tuple[str, str, list[dict]], ...]:
+    term = (
+        "This Agreement shall remain in effect for a period of three (3) years "
+        "from the date of signing."
     )
+    law = (
+        "This Agreement shall be governed by the laws of Spain. "
+        "Any dispute arising hereunder shall be resolved exclusively in the courts of Madrid."
+    )
+    term_source = {"page": 2, "section": "4", "preview": f"Section 4 - Term {term}", "score": "N/A"}
+    law_source = {
+        "page": 3,
+        "section": "7",
+        "preview": f"Section 7 - Governing Law {law}",
+        "score": "N/A",
+    }
+    return (
+        (STARTER_CHIPS[0]["question"], f"3 years\n\n{term}", [term_source]),
+        (STARTER_CHIPS[1]["question"], f"Spain / Madrid\n\n{law}", [law_source]),
+        (STARTER_CHIPS[2]["question"], INSUFFICIENT_CONTEXT_ANSWER, []),
+    )
+
+
+def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
+    """Paint the finished cards, then release the busy line.
+
+    Newest answer first so the last reply stays on screen without iframe
+    scroll. The ask path reruns before it reaches here. A resume paints
+    earlier cards up front, so this fill is the idle pass.
+    """
+    with answers_slot.container():
+        _fill_answer_cards()
+
+    # Cards are on screen; only now drop the busy line back to the document ready line.
+    if st.session_state.get("doc_status") == "answering" and not (query and str(query).strip()):
+        paint_status(
+            status_slot,
+            "ready",
+            _ready_message(st.session_state[CURRENT_FILE] or "Document"),
+        )
 
 
 def _fill_answer_cards() -> None:
@@ -137,6 +127,15 @@ def _fill_answer_cards() -> None:
     _paint_done_marker(ask_paint_id)
 
 
+def _card_page() -> CardPage:
+    indexed_stats = st.session_state.get(INDEXED_DOC_STATS) or {}
+    return CardPage(
+        page_count=int(indexed_stats.get("text_pages") or indexed_stats.get("pages") or 0),
+        any_blank_pages=int(indexed_stats.get("blank_pages") or 0) > 0,
+        pdf_bytes=st.session_state.get(UPLOADED_PDF_BYTES),
+    )
+
+
 def _paint_turn(
     *,
     user_msg: dict | None,
@@ -164,6 +163,14 @@ def _paint_turn(
         _render_booking_cta(booking_url())
     if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
         _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
+
+
+def _card_paint_key(message: dict, fallback: int) -> str:
+    """Card key that stays put when the history cap drops the oldest turn."""
+    paint_id = message.get("paint_id")
+    if paint_id:
+        return str(paint_id)
+    return str(fallback)
 
 
 def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
@@ -207,23 +214,45 @@ def _keep_earlier_answers(slot) -> None:
         _fill_answer_cards()
 
 
-def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
-    """Paint the finished cards, then release the busy line.
-
-    Newest answer first so the last reply stays on screen without iframe
-    scroll. The ask path reruns before it reaches here. A resume paints
-    earlier cards up front, so this fill is the idle pass.
-    """
-    with answers_slot.container():
-        _fill_answer_cards()
-
-    # Cards are on screen; only now drop the busy line back to the document ready line.
-    if st.session_state.get("doc_status") == "answering" and not (query and str(query).strip()):
-        paint_status(
-            status_slot,
-            "ready",
-            _ready_message(st.session_state[CURRENT_FILE] or "Document"),
-        )
+def _append_chat_message(
+    role: str,
+    content: str,
+    *,
+    sources: list[dict] | None = None,
+    timing: dict[str, float] | None = None,
+    for_question: str | None = None,
+    eval_context: str | None = None,
+    target_section: str | None = None,
+    eval_chunk_count: int | None = None,
+) -> None:
+    """Append a chat message and prune old history."""
+    message = {"role": role, "content": content}
+    if sources:
+        message["sources"] = sources
+    if role == "assistant":
+        message["refusal"] = bool(is_insufficient_answer(content, for_question))
+    if role == "assistant" and timing and timing.get("total_ms", 0) > 0:
+        message["timing"] = {
+            "total_ms": timing["total_ms"],
+            "retrieval_ms": timing.get("retrieval_ms", 0.0),
+            "generation_ms": timing.get("generation_ms", 0.0),
+        }
+    if role == "assistant" and for_question:
+        message["for_question"] = _question_preview(for_question)
+    if role == "assistant" and st.session_state[DEVELOPER_MODE]:
+        if eval_context:
+            message["eval_context"] = eval_context
+        if target_section:
+            message["target_section"] = target_section
+        if eval_chunk_count is not None:
+            message["eval_chunk_count"] = eval_chunk_count
+    if role == "assistant":
+        # Stable card id. The turn index repeats once history is at the cap.
+        st.session_state[ASK_PAINT_ID] = int(st.session_state.get(ASK_PAINT_ID) or 0) + 1
+        message["paint_id"] = st.session_state[ASK_PAINT_ID]
+    st.session_state[MESSAGES].append(message)
+    if len(st.session_state[MESSAGES]) > MAX_CHAT_MESSAGES:
+        st.session_state[MESSAGES] = st.session_state[MESSAGES][-MAX_CHAT_MESSAGES:]
 
 
 def render_generation_error_banner() -> None:
@@ -242,37 +271,3 @@ def render_generation_error_banner() -> None:
     if st.button("Dismiss", key="dismiss_generation_error_banner"):
         st.session_state[LAST_GENERATION_ERROR] = None
         st.rerun()
-
-
-def seed_capture_storyboard() -> None:
-    """Paint the walkthrough answers for stills. Off unless DEMO_CAPTURE_STORYBOARD is set."""
-    if not env_bool("DEMO_CAPTURE_STORYBOARD", False):
-        return
-    if st.session_state[MESSAGES] or not _document_is_indexed():
-        return
-    for question, answer, sources in _storyboard_turns():
-        _append_chat_message("user", question)
-        _append_chat_message("assistant", answer, sources=sources or None, for_question=question)
-
-
-def _storyboard_turns() -> tuple[tuple[str, str, list[dict]], ...]:
-    term = (
-        "This Agreement shall remain in effect for a period of three (3) years "
-        "from the date of signing."
-    )
-    law = (
-        "This Agreement shall be governed by the laws of Spain. "
-        "Any dispute arising hereunder shall be resolved exclusively in the courts of Madrid."
-    )
-    term_source = {"page": 2, "section": "4", "preview": f"Section 4 - Term {term}", "score": "N/A"}
-    law_source = {
-        "page": 3,
-        "section": "7",
-        "preview": f"Section 7 - Governing Law {law}",
-        "score": "N/A",
-    }
-    return (
-        (STARTER_CHIPS[0]["question"], f"3 years\n\n{term}", [term_source]),
-        (STARTER_CHIPS[1]["question"], f"Spain / Madrid\n\n{law}", [law_source]),
-        (STARTER_CHIPS[2]["question"], INSUFFICIENT_CONTEXT_ANSWER, []),
-    )

@@ -1,4 +1,4 @@
-"""Retrieve ranked chunks for one ask: knobs, first stage, resume, and context."""
+"""Phase D, answer: retrieve ranked chunks for one ask: knobs, first stage, resume, context."""
 
 from __future__ import annotations
 
@@ -44,68 +44,6 @@ from setup.session_keys import (
 from setup.settings import DemoSettings
 
 
-@st.cache_resource(show_spinner=False)
-def _get_cross_encoder(model_name: str):
-    """Cache cross-encoder reranker model."""
-    from sentence_transformers import CrossEncoder
-
-    return CrossEncoder(model_name)
-
-
-def _ensure_bm25_index() -> tuple[object | None, str | None]:
-    """Build and cache BM25 index for the current chunk set."""
-    chunks = st.session_state[CHUNKS] or []
-    if st.session_state.get(BM25_STATE) is not None:
-        state = st.session_state[BM25_STATE]
-        if state.get("chunk_count") == len(chunks):
-            return state.get("index"), None
-    index, warning = build_bm25_index(chunks)
-    if index is not None:
-        st.session_state[BM25_STATE] = {"index": index, "chunk_count": len(chunks)}
-    return index, warning
-
-
-def run_first_stage_retrieval(query: str, *, inputs: RetrievalInputs, settings: DemoSettings):
-    """First-stage hybrid or semantic candidates for one ask."""
-    return first_stage_retrieval(
-        query,
-        strategy=inputs.strategy,
-        vector_store=inputs.vector_store,
-        chunks=inputs.chunks,
-        bm25_index=inputs.bm25_index,
-        bm25_warning=inputs.bm25_warning,
-        config=settings.retrieval_config,
-        candidate_limit=inputs.candidate_limit,
-    )
-
-
-def finalize_retrieval_candidates(
-    query: str,
-    *,
-    candidate_pool: Ranked,
-    mode: str,
-    enable_reranker: bool,
-    settings: DemoSettings,
-) -> tuple[Ranked, str, str | None, float]:
-    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
-
-    def _rerank_predict(pairs):
-        return _get_cross_encoder(settings.reranker_model_name).predict(pairs)
-
-    rerank_predict = _rerank_predict if enable_reranker else None
-    rerank_start = time.perf_counter() if rerank_predict is not None else None
-    result = finalize_retrieval(
-        query,
-        candidate_pool=candidate_pool,
-        mode=mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=rerank_predict,
-        config=settings.retrieval_config,
-    )
-    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
-    return result.ranked, result.mode, result.warning, rerank_ms
-
-
 def retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:
     enable_reranker = st.session_state[ENABLE_RERANKER]
     config = settings.retrieval_config
@@ -123,12 +61,17 @@ def retrieval_inputs(settings: DemoSettings) -> RetrievalInputs:
     )
 
 
-def publish_retrieval(question: str, retrieved: Retrieved) -> None:
-    st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
-    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
-    st.session_state[LAST_QUERY] = question
-    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
-    st.session_state[LAST_CONTEXT] = retrieved.context
+def _ensure_bm25_index() -> tuple[object | None, str | None]:
+    """Build and cache BM25 index for the current chunk set."""
+    chunks = st.session_state[CHUNKS] or []
+    if st.session_state.get(BM25_STATE) is not None:
+        state = st.session_state[BM25_STATE]
+        if state.get("chunk_count") == len(chunks):
+            return state.get("index"), None
+    index, warning = build_bm25_index(chunks)
+    if index is not None:
+        st.session_state[BM25_STATE] = {"index": index, "chunk_count": len(chunks)}
+    return index, warning
 
 
 def retrieve_or_resume(
@@ -170,19 +113,6 @@ def retrieve_or_resume(
     return retrieved
 
 
-def _saved_payload(retrieved: Retrieved) -> dict[str, Any]:
-    return {
-        "raw_results": retrieved.raw_results,
-        "mode": retrieved.mode,
-        "warning": retrieved.warning,
-        "diag": retrieved.diag,
-        "retrieval_ms": retrieved.retrieval_ms,
-        "rerank_ms": retrieved.rerank_ms,
-        "retrieved_docs": retrieved.retrieved_docs,
-        "context": retrieved.context,
-    }
-
-
 def _from_saved(saved: dict[str, Any]) -> Retrieved:
     return Retrieved(
         raw_results=list(saved["raw_results"]),
@@ -194,6 +124,14 @@ def _from_saved(saved: dict[str, Any]) -> Retrieved:
         retrieved_docs=list(saved["retrieved_docs"]),
         context=str(saved.get("context") or ""),
     )
+
+
+def publish_retrieval(question: str, retrieved: Retrieved) -> None:
+    st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
+    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
+    st.session_state[LAST_QUERY] = question
+    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
+    st.session_state[LAST_CONTEXT] = retrieved.context
 
 
 def _retrieve_fresh(
@@ -212,6 +150,7 @@ def _retrieve_fresh(
     Downstream: a failing step raises ``RetrievalFailed`` with what was already
     known, so the developer metrics still show the diag and warnings.
     """
+    # ``partial`` grows after each step so a failure keeps what was learned; one try spans them.
     partial = Retrieved()
     try:
         # Step 1: first-stage candidates on a worker, under the ask budget.
@@ -262,3 +201,65 @@ def _retrieve_fresh(
         )
     except LOOKUP_ERRORS as exc:
         raise RetrievalFailed(exc, partial) from exc
+
+
+def run_first_stage_retrieval(query: str, *, inputs: RetrievalInputs, settings: DemoSettings):
+    """First-stage hybrid or semantic candidates for one ask."""
+    return first_stage_retrieval(
+        query,
+        strategy=inputs.strategy,
+        vector_store=inputs.vector_store,
+        chunks=inputs.chunks,
+        bm25_index=inputs.bm25_index,
+        bm25_warning=inputs.bm25_warning,
+        config=settings.retrieval_config,
+        candidate_limit=inputs.candidate_limit,
+    )
+
+
+def finalize_retrieval_candidates(
+    query: str,
+    *,
+    candidate_pool: Ranked,
+    mode: str,
+    enable_reranker: bool,
+    settings: DemoSettings,
+) -> tuple[Ranked, str, str | None, float]:
+    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms."""
+
+    def _rerank_predict(pairs):
+        return _get_cross_encoder(settings.reranker_model_name).predict(pairs)
+
+    rerank_predict = _rerank_predict if enable_reranker else None
+    rerank_start = time.perf_counter() if rerank_predict is not None else None
+    result = finalize_retrieval(
+        query,
+        candidate_pool=candidate_pool,
+        mode=mode,
+        enable_reranker=enable_reranker,
+        rerank_predict=rerank_predict,
+        config=settings.retrieval_config,
+    )
+    rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
+    return result.ranked, result.mode, result.warning, rerank_ms
+
+
+@st.cache_resource(show_spinner=False)
+def _get_cross_encoder(model_name: str):
+    """Cache cross-encoder reranker model."""
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(model_name)
+
+
+def _saved_payload(retrieved: Retrieved) -> dict[str, Any]:
+    return {
+        "raw_results": retrieved.raw_results,
+        "mode": retrieved.mode,
+        "warning": retrieved.warning,
+        "diag": retrieved.diag,
+        "retrieval_ms": retrieved.retrieval_ms,
+        "rerank_ms": retrieved.rerank_ms,
+        "retrieved_docs": retrieved.retrieved_docs,
+        "context": retrieved.context,
+    }
