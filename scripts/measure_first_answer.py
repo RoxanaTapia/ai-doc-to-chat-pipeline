@@ -54,12 +54,12 @@ def find_pages(bundle: dict) -> list[tuple[Document, float]]:
     """Run first-stage hybrid retrieval, then finalize without the reranker."""
     from ai_doc.rag.config import load_retrieval_settings
     from ai_doc.rag.index import build_bm25_index
-    from ai_doc.rag.retrieve import SearchIndexes, finalize_retrieval, first_stage_retrieval
+    from ai_doc.rag.retrieve import SearchIndexes, finalize_retrieval, find_candidates
 
     settings = load_retrieval_settings()
     config = settings.config
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
-    first_stage = first_stage_retrieval(
+    first_stage = find_candidates(
         QUESTION,
         strategy="hybrid",
         indexes=SearchIndexes(

@@ -27,6 +27,7 @@ __all__ = [
     "distance_to_ui_similarity",
     "doc_key",
     "finalize_retrieval",
+    "find_candidates",
     "first_stage_retrieval",
     "fuse_rrf",
     "hybrid_rrf_search",
@@ -324,7 +325,7 @@ def hybrid_search(
     tokens are usable; otherwise the same dense hits drive the meaning-only
     fallback.
     Steps: 1 meaning search, 2 word search or meaning-only, 3 merge with RRF.
-    Downstream: first_stage_retrieval may lift a preferred clause next.
+    Downstream: find_candidates may lift a preferred clause next.
     """
     effective_limit = max(1, int(limit or config.top_k))
     # Step 1: meaning search (embeddings). Fallbacks reuse these hits.
@@ -360,7 +361,7 @@ def hybrid_search(
 hybrid_rrf_search = hybrid_search
 
 
-def first_stage_retrieval(
+def find_candidates(
     question: str,
     *,
     strategy: str,
@@ -368,7 +369,7 @@ def first_stage_retrieval(
     config: RetrievalConfig,
     limit: int,
 ) -> FirstStageResult:
-    """First-stage search over FAISS and optionally BM25.
+    """Find the candidate pool that ``rerank`` (stage 2) sorts next.
 
     Stage 1 of 2 (hybrid RRF search); stage 2 is rerank.
     Story: FAISS finds chunks close in meaning; BM25 finds chunks that share
@@ -403,6 +404,10 @@ def first_stage_retrieval(
         warning=None,
         diag=result.diag,
     )
+
+
+# Old public name; scripts and older call sites may still import it.
+first_stage_retrieval = find_candidates
 
 
 def apply_reranker(

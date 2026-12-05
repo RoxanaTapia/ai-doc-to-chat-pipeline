@@ -1,4 +1,4 @@
-"""Pin first_stage_retrieval and finalize_retrieval behaviour with fakes.
+"""Pin find_candidates and finalize_retrieval behaviour with fakes.
 
 These tests lock today's pages, score order, and mode strings so a cleanup
 refactor cannot change retrieval outcomes by accident.
@@ -20,6 +20,7 @@ from ai_doc.rag.retrieve import (  # noqa: E402
     RetrievalConfig,
     SearchIndexes,
     finalize_retrieval,
+    find_candidates,
     first_stage_retrieval,
     hybrid_rrf_search,
     hybrid_search,
@@ -96,7 +97,7 @@ def test_first_stage_falls_back_when_bm25_index_missing() -> None:
     store = FakeVectorStore([(early, 0.2), (late, 0.1)])
     config = _config(top_k=2, fetch_k=2)
 
-    ranked, mode, warning, diag = first_stage_retrieval(
+    ranked, mode, warning, diag = find_candidates(
         "term length",
         strategy="hybrid",
         indexes=_indexes(store, [early, late], warning="BM25 missing"),
@@ -120,7 +121,7 @@ def test_first_stage_falls_back_on_empty_query_tokens() -> None:
     bm25 = FakeBM25([9.0, 1.0])
     config = _config(top_k=2, fetch_k=2)
 
-    ranked, mode, warning, diag = first_stage_retrieval(
+    ranked, mode, warning, diag = find_candidates(
         "!!!",
         strategy="hybrid",
         indexes=_indexes(store, [early, late], bm25=bm25),
@@ -141,7 +142,7 @@ def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
     store = FakeVectorStore([(late_a, 0.5), (late_b, 0.6)])
     config = _config(top_k=2, fetch_k=2, early_page_max=5)
 
-    ranked, mode, warning, diag = first_stage_retrieval(
+    ranked, mode, warning, diag = find_candidates(
         "governing law",
         strategy="semantic",
         indexes=_indexes(store, [late_a, late_b]),
@@ -166,7 +167,7 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
     bm25 = FakeBM25([1.0, 5.0, 9.0])
     config = _config(top_k=3, fetch_k=2, bm25_fetch_k=3)
 
-    ranked, mode, warning, diag = first_stage_retrieval(
+    ranked, mode, warning, diag = find_candidates(
         "both channels",
         strategy="hybrid",
         indexes=_indexes(store, [dense_only, both, sparse_only], bm25=bm25),
@@ -310,6 +311,10 @@ def test_finalize_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         "Governing law is California.",
     ]
     assert _scores(ranked) == [0.9, 0.7]
+
+
+def test_first_stage_retrieval_is_find_candidates_alias() -> None:
+    assert first_stage_retrieval is find_candidates
 
 
 def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:

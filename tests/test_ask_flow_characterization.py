@@ -35,7 +35,7 @@ from ai_doc.rag.question import apply_hard_section_context_filter  # noqa: E402
 from ai_doc.rag.retrieve import (  # noqa: E402
     SearchIndexes,
     finalize_retrieval,
-    first_stage_retrieval,
+    find_candidates,
 )
 from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
 from shared.page_copy import CLIENT_COPY  # noqa: E402
@@ -63,7 +63,7 @@ def retrieve_pages(question: str, *, bundle: dict) -> tuple[list[tuple[Document,
     settings = load_retrieval_settings()
     config = settings.config
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
-    first = first_stage_retrieval(
+    first = find_candidates(
         question,
         strategy="hybrid",
         indexes=SearchIndexes(

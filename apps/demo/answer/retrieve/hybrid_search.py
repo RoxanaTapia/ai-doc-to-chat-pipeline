@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ai_doc.rag.retrieve import FirstStageResult, first_stage_retrieval
+from ai_doc.rag.retrieve import FirstStageResult, find_candidates
 from setup.settings import DemoSettings
 from shared.models import LookUpClock, RetrievalKnobs
 from shared.runtime import run_with_timeout
@@ -20,12 +20,12 @@ def hybrid_rrf_search(
     budget. With the developer's semantic switch on, only FAISS runs.
 
     Story: meaning search and word search feed one ranking before rerank.
-    Steps: run ``first_stage_retrieval`` inside ``search``, under the ask time budget.
+    Steps: run ``find_candidates`` inside ``search``, under the ask time budget.
     Downstream: stage 2 ``rerank`` reshapes these candidates when it is on.
     """
 
     def search() -> FirstStageResult:
-        return first_stage_retrieval(
+        return find_candidates(
             question,
             strategy=knobs.strategy,
             indexes=knobs.indexes,
