@@ -6,41 +6,49 @@ import time
 
 import streamlit as st
 
-from ai_doc.rag.retrieve import finalize_retrieval
+from ai_doc.rag.retrieve import FirstStageResult, finalize_retrieval
 from setup.settings import DemoSettings
-from shared.models import Ranked, elapsed_ms
+from shared.models import Ranking, RetrievalKnobs, elapsed_ms
 
 
 def rerank_and_trim(
-    query: str,
+    question: str,
+    candidates: FirstStageResult,
     *,
-    candidate_pool: Ranked,
-    mode: str,
-    enable_reranker: bool,
+    knobs: RetrievalKnobs,
     settings: DemoSettings,
-) -> tuple[Ranked, str, str | None, float]:
-    """Rerank and trim candidates; return ranked docs plus rerank elapsed ms.
+) -> Ranking:
+    """Rerank and trim first-stage candidates to the top k.
 
     Story: first-stage order is a draft; the cross-encoder reshapes it when on.
-    Steps: optional predict, then finalize_retrieval's trim and routing.
-    Downstream: the section filter and context assembly use this top-k.
+    Steps: optional predict, finalize_retrieval, then tag similarity scores.
+    Downstream: the section filter and context assembly use this Ranking.
     """
 
     def predict(pairs):
         return cross_encoder(settings.reranker_model_name).predict(pairs)
 
+    enable_reranker = knobs.enable_reranker
     rerank_predict = predict if enable_reranker else None
     rerank_start = time.perf_counter() if rerank_predict is not None else None
     result = finalize_retrieval(
-        query,
-        candidate_pool=candidate_pool,
-        mode=mode,
+        question,
+        candidate_pool=candidates.ranked,
+        mode=candidates.mode,
         enable_reranker=enable_reranker,
         rerank_predict=rerank_predict,
         config=settings.retrieval_config,
     )
     rerank_ms = elapsed_ms(rerank_start) if rerank_start is not None else 0.0
-    return result.ranked, result.mode, result.warning, rerank_ms
+    chunks = result.ranked
+    for doc, score in chunks:
+        doc.metadata["similarity"] = score
+    return Ranking(
+        chunks=chunks,
+        mode=result.mode,
+        warning=result.warning or candidates.warning,
+        rerank_ms=rerank_ms,
+    )
 
 
 @st.cache_resource(show_spinner=False)

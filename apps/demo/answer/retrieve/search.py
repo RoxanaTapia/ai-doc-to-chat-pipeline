@@ -1,4 +1,4 @@
-"""Phase D, retrieve: first-stage candidates, then section filter and context."""
+"""Phase D, retrieve: candidates, rerank, section filter, then context."""
 
 from __future__ import annotations
 
@@ -6,14 +6,16 @@ from dataclasses import replace
 
 from ai_doc.rag.citations import assemble_context
 from ai_doc.rag.question import apply_hard_section_context_filter
-from ai_doc.rag.retrieve import first_stage_retrieval
+from ai_doc.rag.retrieve import FirstStageResult, first_stage_retrieval
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
     LookUpClock,
+    Ranking,
     RetrievalFailed,
     RetrievalKnobs,
     Retrieved,
+    SectionFilter,
     elapsed_ms,
 )
 from shared.runtime import remaining_timeout, run_with_timeout
@@ -22,94 +24,114 @@ from .rerank import rerank_and_trim
 
 
 def search_chunks(
-    query: str,
+    question: str,
     *,
     knobs: RetrievalKnobs,
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Rank chunks for the question and build the context the model reads.
+    """Retrieve in four steps: candidates, rerank, section filter, context.
 
-    Story: candidates, then rerank and trim, then a section filter, then context.
-    Steps: each step below narrows the chunks the previous one returned.
+    Story: the question becomes ranked chunks and a context the model can read.
+    Steps: 1 candidates, 2 rerank, 3 section filter, 4 context.
     Downstream: a failing step raises ``RetrievalFailed`` with what was already
     known, so the developer metrics still show the diag and warnings.
     """
-    # ``partial`` grows after each step so a failure keeps what was learned; one try spans them.
-    partial = Retrieved()
+    found = Retrieved()  # what a failure can still show
     try:
-        # Step 1: first-stage candidates on a worker, under the ask budget.
-        first_stage = run_with_timeout(
-            lambda: find_candidates(query, knobs=knobs, settings=settings),
-            remaining_timeout(clock.total_start, clock.timeout_s),
+        # Step 1: candidates. Hybrid or semantic search, under the time budget.
+        candidates = find_candidates(question, knobs=knobs, settings=settings, clock=clock)
+        found = Retrieved(diag=dict(candidates.diag))
+        # Step 2: rerank and trim to the top k.
+        ranking = rerank_and_trim(question, candidates, knobs=knobs, settings=settings)
+        found = record_ranking(found, ranking, clock=clock)
+        # Step 3: section filter, when the question names a section.
+        in_section = filter_to_asked_section(
+            question, ranking.chunks, knobs=knobs, settings=settings
         )
-        partial = Retrieved(diag=dict(first_stage.diag))
-        # Step 2: rerank (when on) and trim to top-k.
-        raw_results, mode, reranker_warning, rerank_ms = rerank_and_trim(
-            query,
-            candidate_pool=first_stage.ranked,
-            mode=first_stage.mode,
-            enable_reranker=knobs.enable_reranker,
-            settings=settings,
-        )
-        partial = replace(
-            partial,
-            mode=mode,
-            warning=reranker_warning or first_stage.warning,
-            rerank_ms=rerank_ms,
-            retrieval_ms=elapsed_ms(clock.retrieval_start),
-        )
-        for doc, score in raw_results:
-            doc.metadata["similarity"] = score
-        # Step 3: keep only the asked-for section when the question names one.
-        context_results, filter_warning = _filter_to_asked_section(
-            query, raw_results, knobs=knobs, settings=settings
-        )
-        if filter_warning:
-            partial = replace(
-                partial,
-                warning=" · ".join(part for part in (partial.warning, filter_warning) if part),
-                mode=f"{partial.mode}_section_filtered",
-            )
-        # Step 4: the context the model reads.
-        context = assemble_context(context_results, use_page_separators=knobs.use_page_separators)
-        return replace(
-            partial,
-            raw_results=raw_results,
-            retrieved_docs=[doc for doc, _score in context_results],
-            context=context,
-        )
-    except LOOKUP_ERRORS as exc:
-        raise RetrievalFailed(exc, partial) from exc
+        found = record_section_filter(found, in_section)
+        # Step 4: context. Join the chunks into the text the model reads.
+        return add_context(found, ranking=ranking, in_section=in_section, knobs=knobs)
+    except LOOKUP_ERRORS as error:
+        raise RetrievalFailed(error, partial=found) from error
 
 
-def find_candidates(query: str, *, knobs: RetrievalKnobs, settings: DemoSettings):
-    """First-stage hybrid or semantic candidates for one ask."""
-    return first_stage_retrieval(
-        query,
-        strategy=knobs.strategy,
-        vector_store=knobs.vector_store,
-        chunks=knobs.chunks,
-        bm25_index=knobs.bm25_index,
-        bm25_warning=knobs.bm25_warning,
-        config=settings.retrieval_config,
-        candidate_limit=knobs.candidate_limit,
-    )
-
-
-def _filter_to_asked_section(
-    query: str,
-    raw_results,
+def find_candidates(
+    question: str,
     *,
     knobs: RetrievalKnobs,
     settings: DemoSettings,
-):
+    clock: LookUpClock,
+) -> FirstStageResult:
+    """First-stage hybrid or semantic candidates, under the ask time budget."""
+    return run_with_timeout(
+        lambda: first_stage_retrieval(
+            question,
+            strategy=knobs.strategy,
+            vector_store=knobs.vector_store,
+            chunks=knobs.chunks,
+            bm25_index=knobs.bm25_index,
+            bm25_warning=knobs.bm25_warning,
+            config=settings.retrieval_config,
+            candidate_limit=knobs.candidate_limit,
+        ),
+        remaining_timeout(clock.total_start, clock.timeout_s),
+    )
+
+
+def filter_to_asked_section(
+    question: str,
+    ranked,
+    *,
+    knobs: RetrievalKnobs,
+    settings: DemoSettings,
+) -> SectionFilter:
     """Keep only the asked-for section when the question names one."""
-    return apply_hard_section_context_filter(
-        query,
-        raw_results,
+    chunks, warning = apply_hard_section_context_filter(
+        question,
+        ranked,
         all_chunks=knobs.chunks,
         top_k=settings.retrieval_config.top_k,
         enabled=settings.section_hard_context_filter,
         min_chunks=settings.section_context_min_chunks,
+    )
+    return SectionFilter(chunks=chunks, warning=warning)
+
+
+def record_ranking(found: Retrieved, ranking: Ranking, *, clock: LookUpClock) -> Retrieved:
+    """Store mode, warning, and timings after rerank and trim."""
+    return replace(
+        found,
+        mode=ranking.mode,
+        warning=ranking.warning,
+        rerank_ms=ranking.rerank_ms,
+        retrieval_ms=elapsed_ms(clock.retrieval_start),
+    )
+
+
+def record_section_filter(found: Retrieved, in_section: SectionFilter) -> Retrieved:
+    """Tag the mode and warning when the section filter kept a subset."""
+    if not in_section.warning:
+        return found
+    return replace(
+        found,
+        warning=" · ".join(part for part in (found.warning, in_section.warning) if part),
+        mode=f"{found.mode}_section_filtered",
+    )
+
+
+def add_context(
+    found: Retrieved,
+    *,
+    ranking: Ranking,
+    in_section: SectionFilter,
+    knobs: RetrievalKnobs,
+) -> Retrieved:
+    """Join the kept chunks into the context string the model reads."""
+    context = assemble_context(in_section.chunks, use_page_separators=knobs.use_page_separators)
+    return replace(
+        found,
+        raw_results=ranking.chunks,
+        retrieved_docs=[doc for doc, _score in in_section.chunks],
+        context=context,
     )

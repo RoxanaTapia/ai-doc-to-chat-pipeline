@@ -66,6 +66,24 @@ class Retrieved:
 
 
 @dataclass(frozen=True)
+class Ranking:
+    """Top-k chunks after rerank and trim, with the mode and timing."""
+
+    chunks: Ranked
+    mode: str
+    warning: str | None
+    rerank_ms: float
+
+
+@dataclass(frozen=True)
+class SectionFilter:
+    """Chunks kept after the asked-for section filter, plus any warning."""
+
+    chunks: Ranked
+    warning: str | None
+
+
+@dataclass(frozen=True)
 class Generated:
     """What the guard, cap, or model produced."""
 
