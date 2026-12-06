@@ -1,13 +1,17 @@
-"""Verify our FAISS store matches langchain-community behavior.
+"""Verify our FAISS store matches the recorded langchain-community behavior.
 
 Story: our vector_store module must return the same docs, order, and scores
-as langchain-community FAISS. This test locks that parity.
-Steps: build both stores on sample chunks, search with test questions, assert identical results.
-Downstream: when langchain-community is gone, the comparison skips but the new store still works.
+as langchain-community FAISS.from_documents did. This test locks that parity
+against a fixture recorded from langchain-community 0.4.1.
+Steps: build our store on sample chunks, search with recorded questions,
+assert same chunks by fingerprint, same order, same L2 scores within 1e-5.
+Downstream: runs in CI without langchain-community installed.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -23,133 +27,115 @@ from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for  #
 from ai_doc.rag.vector_store import build as build_vector_store  # noqa: E402
 
 
-def _extract_chunks_from_sample():
-    """Load the sample NDA chunks from the cached index."""
-    model_name, chunk_size, chunk_overlap, header_split = index_settings()
-    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
-    return bundle["chunks"], model_name
+def chunk_fingerprint(chunk_text: str, page: int, start_index: int) -> str:
+    """Stable fingerprint for a chunk: hash of text plus metadata.
+
+    Story: matches the fingerprinting in make_faiss_parity_fixture.py.
+    Steps: sha256 of text prefix plus page and start_index.
+    Downstream: the test matches our results to the fixture by fingerprint.
+    """
+    prefix = chunk_text[:300].encode("utf-8", errors="ignore")
+    stable = hashlib.sha256(prefix + f":{page}:{start_index}".encode()).hexdigest()[:16]
+    return stable
 
 
-def _search_both_stores(old_store, new_store, query: str, k: int):
-    """Search both stores and return their results for comparison."""
-    old_results = old_store.similarity_search_with_score(query, k=k)
-    new_results = new_store.similarity_search_with_score(query, k=k)
-    return old_results, new_results
+def load_parity_fixture() -> dict:
+    """Load the recorded LangChain FAISS results from the fixture file."""
+    fixture_path = PROJECT_ROOT / "tests" / "fixtures" / "faiss_parity.json"
+    with fixture_path.open() as f:
+        return json.load(f)
 
 
-def _assert_results_match(old_results, new_results, query: str):
-    """Assert that old and new results are identical in docs, order, and scores."""
-    assert len(old_results) == len(new_results), (
-        f"Result count mismatch for '{query}': old={len(old_results)}, new={len(new_results)}"
-    )
-
-    for idx, (old_pair, new_pair) in enumerate(zip(old_results, new_results)):
-        old_doc, old_score = old_pair
-        new_doc, new_score = new_pair
-
-        # Check document content and metadata match.
-        assert old_doc.page_content == new_doc.page_content, (
-            f"Doc {idx} content mismatch for '{query}': "
-            f"old={old_doc.page_content[:50]!r}, new={new_doc.page_content[:50]!r}"
-        )
-        assert old_doc.metadata == new_doc.metadata, (
-            f"Doc {idx} metadata mismatch for '{query}': "
-            f"old={old_doc.metadata}, new={new_doc.metadata}"
-        )
-
-        # Check L2 distance scores match (with small floating-point tolerance).
-        assert abs(old_score - new_score) < 1e-5, (
-            f"Doc {idx} score mismatch for '{query}': old={old_score:.6f}, new={new_score:.6f}"
-        )
+def test_faiss_parity_fixture_exists():
+    """Verify the parity fixture file exists and is valid JSON."""
+    fixture = load_parity_fixture()
+    assert "langchain_community_version" in fixture
+    assert "embeddings_model" in fixture
+    assert "questions" in fixture
+    assert len(fixture["questions"]) > 0
 
 
 @pytest.mark.parametrize(
-    "query",
-    [
+    "question_index",
+    list(range(6)),
+    ids=lambda i: [
         "What is Confidential Information?",
         "What are the obligations of the Receiving Party?",
         "What law governs this agreement?",
-        "Define the term Disclosing Party",
+        "How long does this agreement last?",
         "What happens if confidentiality is breached?",
-    ],
+        "Define the term Disclosing Party",
+    ][i],
 )
-def test_faiss_parity_with_langchain_community(query: str):
-    """Verify our FAISS store returns identical results to langchain-community.
+def test_faiss_parity_matches_fixture(question_index: int):
+    """Verify our FAISS store returns the same results as the recorded fixture.
 
-    Story: build both stores on sample NDA chunks, search with common questions,
-    assert same docs, order, and L2 scores.
-    Steps: 0 skip for stub and missing langchain_community, 1 load chunks,
-    2 build both stores from SAME embeddings, 3 search both, 4 assert match.
-    Downstream: skips when langchain_community is gone or when using stubs.
+    Story: build our store on sample NDA chunks, search with a recorded question,
+    assert same chunks by fingerprint, same order, same L2 scores within 1e-5.
+    Steps: 1 load fixture and chunks, 2 build our store, 3 search, 4 assert match.
+    Downstream: runs in CI without langchain-community installed.
     """
-    # Step 0a: skip if stub embeddings are enabled (they're non-deterministic).
-    import os
-
-    if os.getenv("USE_STUB_EMBEDDINGS", "").strip().lower() in {"1", "true", "yes", "on"}:
-        pytest.skip("Stub embeddings are non-deterministic; parity test requires real model")
-
-    # Step 0b: skip if langchain_community is not installed (after removal).
-    try:
-        from langchain_community.vectorstores import FAISS
-    except ImportError:
-        pytest.skip("langchain_community not installed; parity test skipped")
-
-    # Step 1: load sample NDA chunks and embeddings.
-    chunks, model_name = _extract_chunks_from_sample()
+    # Step 1: load the fixture and sample chunks.
+    fixture = load_parity_fixture()
+    model_name, chunk_size, chunk_overlap, header_split = index_settings()
+    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
+    chunks = bundle["chunks"]
     embeddings = embeddings_for(model_name)
 
-    # Step 2: embed all chunks ONCE, then build both stores from the same vectors.
-    # This ensures we're comparing FAISS behavior, not embeddings randomness.
-    texts = [doc.page_content for doc in chunks]
-    chunk_embeddings = embeddings.embed_documents(texts)
-
-    # Build old LangChain store by passing pre-computed embeddings.
-    import faiss
-    import numpy as np
-
-    embedding_matrix = np.array(chunk_embeddings, dtype=np.float32)
-    dimension = embedding_matrix.shape[1]
-    old_index = faiss.IndexFlatL2(dimension)
-    old_index.add(embedding_matrix)
-
-    # Build the old store from the same vectors.
-    from uuid import uuid4
-
-    from langchain_core.docstore.in_memory import InMemoryDocstore
-
-    index_to_id = {i: str(uuid4()) for i in range(len(chunks))}
-    id_to_doc = {index_to_id[i]: chunks[i] for i in range(len(chunks))}
-    old_store = FAISS(
-        embedding_function=embeddings,
-        index=old_index,
-        docstore=InMemoryDocstore(id_to_doc),
-        index_to_docstore_id=index_to_id,
+    # Verify we're using the same embeddings as the fixture.
+    assert model_name == fixture["embeddings_model"], (
+        f"Embeddings mismatch: test uses {model_name}, "
+        f"fixture was recorded with {fixture['embeddings_model']}"
     )
 
-    # Build new custom store from the same pre-computed embeddings.
-    new_index = faiss.IndexFlatL2(dimension)
-    new_index.add(embedding_matrix)
-    from ai_doc.rag.vector_store import FaissVectorStore
+    # Step 2: build our custom store.
+    store = build_vector_store(chunks, embeddings=embeddings)
 
-    new_store = FaissVectorStore(index=new_index, chunks=list(chunks), embeddings=embeddings)
+    # Step 3: get the question from the fixture and search our store.
+    question_data = fixture["questions"][question_index]
+    query = question_data["query"]
+    k = question_data["k"]
+    expected_results = question_data["results"]
 
-    # Step 3: search both stores with the same query.
-    k = 5
-    old_results, new_results = _search_both_stores(old_store, new_store, query, k)
+    our_results = store.similarity_search_with_score(query, k=k)
 
-    # Step 4: assert results are identical.
-    _assert_results_match(old_results, new_results, query)
+    # Step 4: assert our results match the fixture.
+    assert len(our_results) == len(expected_results), (
+        f"Result count mismatch for '{query}': "
+        f"our={len(our_results)}, fixture={len(expected_results)}"
+    )
+
+    for idx, ((doc, score), expected) in enumerate(zip(our_results, expected_results)):
+        # Compute fingerprint for our result.
+        our_fingerprint = chunk_fingerprint(
+            doc.page_content, doc.metadata.get("page", -1), doc.metadata.get("start_index", -1)
+        )
+
+        # Assert fingerprint matches.
+        assert our_fingerprint == expected["fingerprint"], (
+            f"Doc {idx} fingerprint mismatch for '{query}': "
+            f"our={our_fingerprint}, fixture={expected['fingerprint']}"
+        )
+
+        # Assert score matches within tolerance.
+        expected_score = expected["score"]
+        assert abs(score - expected_score) < 1e-5, (
+            f"Doc {idx} score mismatch for '{query}': "
+            f"our={score:.6f}, fixture={expected_score:.6f}, diff={abs(score - expected_score):.8f}"
+        )
 
 
 def test_new_faiss_store_works_without_langchain_community():
-    """Verify our FAISS store works standalone, even if langchain_community is gone.
+    """Verify our FAISS store works standalone.
 
     Story: after removal, the new store must still build, search, and return results.
     Steps: 1 load chunks, 2 build store, 3 search, 4 assert results shape and content.
     Downstream: CI runs this after langchain-community is uninstalled.
     """
     # Step 1: load sample NDA chunks and embeddings.
-    chunks, model_name = _extract_chunks_from_sample()
+    model_name, chunk_size, chunk_overlap, header_split = index_settings()
+    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
+    chunks = bundle["chunks"]
     embeddings = embeddings_for(model_name)
 
     # Step 2: build new custom store.
