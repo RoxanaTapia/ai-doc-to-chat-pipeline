@@ -8,13 +8,8 @@ Ask rerun, so its place relative to the stash and the logs matters.
 
 from __future__ import annotations
 
-from dataclasses import replace
-
-import streamlit as st
-
 from answer.attempt import log_if_rerun_stops, start_or_resume_attempt
 from answer.busy_screen import (
-    TypingLine,
     answer_area,
     run_busy,
     show_page_as_answering,
@@ -22,23 +17,10 @@ from answer.busy_screen import (
 )
 from answer.cite import save_answer_and_repaint
 from answer.dev_panels import show_developer_panels
-from answer.generate import generate_answer
-from answer.retrieve import publish_retrieval, retrieve_chunks
+from answer.look_up import look_up
 from document.status import chat_blocked_user_message, paint_status
-from setup.session_keys import LAST_ANSWER
 from setup.settings import DemoSettings
-from shared.models import (
-    LOOKUP_ERRORS,
-    AskStart,
-    Generated,
-    LookUp,
-    LookUpClock,
-    PageSlots,
-    RetrievalFailed,
-    Retrieved,
-    elapsed_ms,
-)
-from shared.runtime import log_ask_stage
+from shared.models import PageSlots
 
 EMPTY_QUESTION_REPLY = "Please enter a non-empty question."
 
@@ -85,79 +67,22 @@ def run_ask(
         with answer_area():
             # Step 3: echo the question with typing dots, and look it up meanwhile.
             typing = show_question_with_typing_dots(question)
-            look_up = look_up_while_typing(typing, attempt=attempt, settings=settings)
+            looked_up = run_busy(
+                typing,
+                lambda: look_up(attempt, settings=settings, total_start=typing.started),
+            )
             # Freeze wall time here, before developer panels, same moment as before.
             total_ms = typing.elapsed_ms()
             # Step 4: timings and chunks, developers only.
-            show_developer_panels(look_up, question=question, total_ms=total_ms, settings=settings)
+            show_developer_panels(
+                looked_up, question=question, total_ms=total_ms, settings=settings
+            )
         # Step 5: save the answer card and repaint the page.
         save_answer_and_repaint(
-            look_up,
+            looked_up,
             question=question,
             total_ms=total_ms,
             typing=typing,
             slots=slots,
             settings=settings,
         )
-
-
-def look_up_while_typing(
-    typing: TypingLine,
-    *,
-    attempt: AskStart,
-    settings: DemoSettings,
-) -> LookUp:
-    """Run the look-up under the typing line; clear it only when the look-up raised."""
-    return run_busy(
-        typing,
-        lambda: _look_up(attempt, settings=settings, total_start=typing.started),
-    )
-
-
-def _look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
-    """RAG for one question: retrieve the chunks, then generate the answer.
-
-    Story: the question becomes ranked chunks and a context, then an answer.
-    Steps: 1 retrieve, 2 generate.
-    Downstream: save_answer_and_repaint turns the result into a chat card.
-    Any failure comes back as an error card, never an exception.
-    """
-    clock = LookUpClock.start(total_start, timeout_s=settings.ask_timeout_seconds)
-    retrieved = Retrieved()  # what the error card can still show
-    try:
-        # Step 1: retrieve. Find the chunks that answer the question,
-        # or reuse the search a rerun already finished.
-        retrieved = retrieve_chunks(attempt, settings=settings, clock=clock)
-        # Step 2: generate. Write the answer from those chunks
-        # (context guard, usage cap, then the model).
-        generated = generate_answer(attempt, retrieved=retrieved, settings=settings, clock=clock)
-    except RetrievalFailed as failed:
-        return look_up_failed(
-            attempt.question, retrieved=failed.partial, error=failed.cause, clock=clock
-        )
-    except LOOKUP_ERRORS as error:
-        return look_up_failed(attempt.question, retrieved=retrieved, error=error, clock=clock)
-    return LookUp(retrieved=retrieved, generated=generated)
-
-
-def look_up_failed(
-    question: str,
-    *,
-    retrieved: Retrieved,
-    error: BaseException,
-    clock: LookUpClock,
-) -> LookUp:
-    """The one error handler for the look-up: log, clear the last retrieval, keep diagnostics."""
-    retrieval_ms = elapsed_ms(clock.retrieval_start)
-    log_ask_stage("error", question=question, elapsed_ms=retrieval_ms, reason=type(error).__name__)
-    failed = replace(
-        retrieved,
-        raw_results=[],
-        mode="retrieval_failed",
-        retrieval_ms=retrieval_ms,
-        retrieved_docs=[],
-        context="",
-    )
-    publish_retrieval(question, failed)
-    st.session_state[LAST_ANSWER] = None
-    return LookUp(retrieved=failed, generated=Generated(), retrieval_error=error)
