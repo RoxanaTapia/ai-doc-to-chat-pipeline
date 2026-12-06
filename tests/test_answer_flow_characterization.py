@@ -76,15 +76,19 @@ def test_run_ask_busy_line_order() -> None:
         "start_or_resume_attempt(question)",
         "show_page_as_answering(question, slots=slots)",
         "show_question_with_typing_dots(question)",
-        "look_up_while_typing(",
+        "run_busy(",
         "save_answer_and_repaint(",
     ]
     positions = [text.find(marker) for marker in markers]
     assert all(pos != -1 for pos in positions)
     assert positions == sorted(positions)
     assert "total_ms = typing.elapsed_ms()" in text
-    assert text.find("look_up_while_typing(") < text.find("total_ms = typing.elapsed_ms()")
+    assert text.find("run_busy(") < text.find("total_ms = typing.elapsed_ms()")
     assert text.find("total_ms = typing.elapsed_ms()") < text.find("show_developer_panels(")
+    assert "look_up(" in text
+    look_up_text = (DEMO_DIR / "answer" / "look_up.py").read_text(encoding="utf-8")
+    assert "def look_up(" in look_up_text
+    assert "def look_up_failed(" in look_up_text
 
 
 def test_attempt_lives_beside_flow() -> None:

@@ -23,7 +23,7 @@ def read_retrieval_knobs(settings: DemoSettings) -> RetrievalKnobs:
 
     Story: strategy, FAISS, chunks, BM25, and reranker flags for one look-up.
     Steps: read the session, ensure BM25, pack the knobs.
-    Downstream: ``search_chunks`` uses these without reading session again.
+    Downstream: ``retrieve_chunks`` passes these into ``engine.retrieve``.
     """
     enable_reranker = st.session_state[ENABLE_RERANKER]
     config = settings.retrieval_config
