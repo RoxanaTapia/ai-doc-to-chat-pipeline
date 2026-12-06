@@ -23,7 +23,12 @@ from answer.cite.answer_text import (  # noqa: E402
 )
 from answer.cite.timing import format_elapsed_ms, response_timing_caption  # noqa: E402
 from answer.generate import anthropic_user_reason  # noqa: E402
-from document.preview import highlight_rects, page_index, render_highlighted_page  # noqa: E402
+from document.preview import (  # noqa: E402
+    highlight_rects,
+    highlight_top_ratio,
+    page_index,
+    render_highlighted_page,
+)
 from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
 from shared.page_copy import (  # noqa: E402
     BOOKING_URL_ENV,
@@ -390,7 +395,8 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "offline" not in client
     produced = (PROJECT_ROOT / "docs" / "README.md").read_text(encoding="utf-8")
     assert "assets/aidoc_architecture.png" in produced
-    assert "PyMuPDF" in produced
+    assert "pypdfium2" in produced
+    assert "PyMuPDF" not in produced
     assert "RRF" in produced
     assert "bge-reranker" in produced
     assert "caddy" not in produced.lower()
@@ -868,64 +874,61 @@ def test_ask_button_queues_through_the_same_callback_as_enter() -> None:
     assert "return queue_question(st.session_state, text)" in text
 
 
+def _covered(targets: list, hits: list) -> float:
+    covered = 0.0
+    for target in targets:
+        for hit in hits:
+            covered += target.intersection_area(hit)
+    return covered
+
+
 def test_highlight_covers_the_whole_passage_when_the_string_does_not_match() -> None:
     """A heading glued on with a different dash must not highlight only the first words."""
-    import pymupdf
-
+    pdf_bytes = SAMPLE_NDA.read_bytes()
     quote = "Section 4 – Term " + SECTION_4_SENTENCE
-    doc = pymupdf.open(SAMPLE_NDA)
-    try:
-        page = doc[1]
-        rects = highlight_rects(page, quote)
-        sentence = page.search_for(SECTION_4_SENTENCE)
-        opening = page.search_for(" ".join(SECTION_4_SENTENCE.split()[:3]))
-    finally:
-        doc.close()
+    rects = highlight_rects(pdf_bytes, 2, quote)
+    sentence = highlight_rects(pdf_bytes, 2, SECTION_4_SENTENCE)
+    opening = highlight_rects(pdf_bytes, 2, " ".join(SECTION_4_SENTENCE.split()[:3]))
     assert sentence
     assert rects
-    sentence_area = sum(rect.get_area() for rect in sentence)
-    covered = 0.0
-    for target in sentence:
-        for hit in rects:
-            covered += (target & hit).get_area()
-    assert covered + 1e-6 >= sentence_area * 0.9
-    opening_area = sum(rect.get_area() for rect in opening) or 1.0
-    assert sum(rect.get_area() for rect in rects) > opening_area * 1.5
+    sentence_area = sum(rect.area() for rect in sentence)
+    assert _covered(sentence, rects) + 1e-6 >= sentence_area * 0.9
+    opening_area = sum(rect.area() for rect in opening) or 1.0
+    assert sum(rect.area() for rect in rects) > opening_area * 1.5
 
 
 def test_highlight_covers_section_4_sentence() -> None:
-    import pymupdf
+    import io
+
+    from PIL import Image
 
     pdf_bytes = SAMPLE_NDA.read_bytes()
     png = render_highlighted_page(pdf_bytes, 2, SECTION_4_SENTENCE)
     assert png
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    image = Image.open(io.BytesIO(png)).convert("RGB")
+    yellow = 0
+    dark = 0
+    for pixel in image.get_flattened_data():
+        if pixel[0] > 210 and pixel[1] > 190 and pixel[2] < 200 and pixel[0] > pixel[2] + 30:
+            yellow += 1
+        if pixel[0] < 80 and pixel[1] < 80 and pixel[2] < 80:
+            dark += 1
+    assert yellow > 100
+    assert dark > 50
 
-    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
-    try:
-        page = doc[1]
-        expected = page.search_for(SECTION_4_SENTENCE)
-        rects = highlight_rects(page, SECTION_4_SENTENCE)
-    finally:
-        doc.close()
-    assert expected
+    rects = highlight_rects(pdf_bytes, 2, SECTION_4_SENTENCE)
     assert rects
-    expected_area = sum(rect.get_area() for rect in expected)
-    covered = 0.0
-    for target in expected:
-        for hit in rects:
-            covered += (target & hit).get_area()
-    assert covered + 1e-6 >= expected_area
+    assert max(rect.y1 - rect.y0 for rect in rects) >= 14
+    ratio = highlight_top_ratio(pdf_bytes, 2, SECTION_4_SENTENCE)
+    assert ratio is not None
+    assert 0.25 < ratio < 0.40
 
 
 def test_sample_nda_copy_matches_pdf() -> None:
-    import pymupdf
+    from ai_doc.rag.pdfium import read_page_texts
 
-    doc = pymupdf.open(SAMPLE_NDA)
-    try:
-        pages = [page.get_text() for page in doc]
-    finally:
-        doc.close()
+    pages = read_page_texts(SAMPLE_NDA)
     assert len(pages) == 3
     assert "Section 4 - Term" in pages[1]
     assert SECTION_4_SENTENCE in " ".join(pages[1].split())

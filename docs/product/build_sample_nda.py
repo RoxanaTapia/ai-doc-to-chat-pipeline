@@ -1,6 +1,8 @@
 """Rebuild docs/product/sample-nda.pdf with a filmable layout.
 
 Keeps term on page 2, governing law on page 3, and Remedies with its body.
+This script is not part of the running app. From the repo root, install
+PyMuPDF with ``pip install -e '.[sample-nda]'`` before running it.
 """
 
 from __future__ import annotations

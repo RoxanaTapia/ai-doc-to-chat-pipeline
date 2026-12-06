@@ -96,10 +96,9 @@ def test_sample_nda_pdf_is_present() -> None:
 
 
 def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
-    import pymupdf
+    from ai_doc.rag.pdfium import read_page_texts
 
-    doc = pymupdf.open(PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf")
-    pages = [page.get_text() for page in doc]
+    pages = read_page_texts(PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf")
     full = "\n".join(pages)
     assert len(pages) >= 3
     assert "Convert this file to PDF" not in full
@@ -108,13 +107,8 @@ def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
     assert "Section 4" in pages[1]
     assert "Spain" in pages[2]
     assert "Madrid" in pages[2]
-    assert "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT" in pages[0]
-    title_lines = [
-        line
-        for block in doc[0].get_text("blocks")
-        for line in str(block[4]).splitlines()
-        if "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT" in line
-    ]
+    title = "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT"
+    title_lines = [line for line in pages[0].splitlines() if title in line]
     assert title_lines, "title should appear as one line on page 1"
     remedies_pages = [text for text in pages if "Remedies" in text]
     assert remedies_pages

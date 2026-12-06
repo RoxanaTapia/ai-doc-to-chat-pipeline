@@ -31,20 +31,13 @@ def _make_pytesseract_stub(return_value: str = "extracted text") -> types.Module
     return mod
 
 
-class _FakePixmap:
-    """Minimal pymupdf.Pixmap stand-in returning a 10×10 white PNG."""
+def _white_png() -> bytes:
+    """A 10×10 white PNG, the stand-in for a rendered page."""
+    from PIL import Image as PILImage
 
-    def tobytes(self, fmt: str) -> bytes:
-        from PIL import Image as PILImage
-
-        buf = io.BytesIO()
-        PILImage.new("L", (10, 10), 255).save(buf, format="PNG")
-        return buf.getvalue()
-
-
-class _FakePage:
-    def get_pixmap(self, dpi: int) -> _FakePixmap:
-        return _FakePixmap()
+    buf = io.BytesIO()
+    PILImage.new("L", (10, 10), 255).save(buf, format="PNG")
+    return buf.getvalue()
 
 
 # ---------------------------------------------------------------------------
@@ -86,20 +79,20 @@ class TestOcrPageText:
     def test_returns_stripped_text_and_no_error_on_success(self) -> None:
         stub = _make_pytesseract_stub("  Extracted text  ")
         with mock.patch.dict(sys.modules, {"pytesseract": stub}):
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert err is None
         assert text == "Extracted text"
 
     def test_returns_empty_string_and_no_error_on_blank_page(self) -> None:
         stub = _make_pytesseract_stub("   ")
         with mock.patch.dict(sys.modules, {"pytesseract": stub}):
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert err is None
         assert text == ""
 
     def test_returns_error_message_when_pytesseract_import_fails(self) -> None:
         with mock.patch.dict(sys.modules, {"pytesseract": None}):  # type: ignore[dict-item]
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert text == ""
         assert err is not None
         assert "OCR dependencies not installed" in err
@@ -111,7 +104,7 @@ class TestOcrPageText:
         stub = _make_pytesseract_stub()
         stub.image_to_string = _raise  # type: ignore[attr-defined]
         with mock.patch.dict(sys.modules, {"pytesseract": stub}):
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert text == ""
         assert err is not None
         assert "OCR failed on page" in err
@@ -124,7 +117,7 @@ class TestOcrPageText:
         stub = _make_pytesseract_stub()
         stub.image_to_string = _raise  # type: ignore[attr-defined]
         with mock.patch.dict(sys.modules, {"pytesseract": stub}):
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert text == ""
         assert "OCR failed on page" in (err or "")
 
@@ -135,6 +128,6 @@ class TestOcrPageText:
         stub = _make_pytesseract_stub()
         stub.image_to_string = _raise  # type: ignore[attr-defined]
         with mock.patch.dict(sys.modules, {"pytesseract": stub}):
-            text, err = ocr_page_text(_FakePage())
+            text, err = ocr_page_text(_white_png())
         assert text == ""
         assert "OCR failed on page" in (err or "")

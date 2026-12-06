@@ -4,7 +4,7 @@
 
 A **fictional non-disclosure agreement** so you can try the pilot at [ai-doc-pilot.roxanatapia.dev](https://ai-doc-pilot.roxanatapia.dev). All parties, amounts, and dates are invented. Do not rely on it for legal purposes.
 
-Prefer the PDF for upload: [sample-nda.pdf](sample-nda.pdf). Rebuild that file with `python docs/product/build_sample_nda.py` after editing this page.
+Prefer the PDF for upload: [sample-nda.pdf](sample-nda.pdf). Rebuild that file with `python docs/product/build_sample_nda.py` after editing this page. The builder needs PyMuPDF (`pip install -e '.[sample-nda]'` from the repo root). The running app does not.
 
 > **Takeaway:** Use this for demos and evaluation questions. Never upload real client documents to the shared pilot.
 
