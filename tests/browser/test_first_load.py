@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from tests.paths import load_deploy, repo_root
+from paths import load_deploy, repo_root
 
 from shared.page_copy import BOOKING_PAGE_URL
 

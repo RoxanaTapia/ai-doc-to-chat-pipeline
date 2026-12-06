@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
 

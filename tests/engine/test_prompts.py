@@ -1,4 +1,4 @@
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag import load_rag_prompt
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.paths import repo_root
+from paths import repo_root
 
 DEMO_DIR = repo_root() / "apps" / "demo"
 

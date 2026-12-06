@@ -4,7 +4,7 @@ No Streamlit, no Tesseract binary, no real PDF required.
 All external OCR dependencies are mocked via sys.modules patching.
 
 Run:
-    pytest tests/test_ocr.py -v
+    pytest tests/engine/test_ocr.py -v
 """
 
 import io

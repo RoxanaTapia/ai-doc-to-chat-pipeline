@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import pytest
-from tests.paths import load_deploy
+from paths import load_deploy
 
 import ai_doc.rag.index as sample_index
 

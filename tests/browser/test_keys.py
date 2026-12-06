@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tests.browser import drive
-from tests.browser.drive import (
+import browser_drive as drive
+from browser_drive import (
     LAW_QUESTION,
     READY_HINT,
     TERM_QUESTION,

@@ -11,7 +11,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.text_splitter import TextWindow, split_text
 

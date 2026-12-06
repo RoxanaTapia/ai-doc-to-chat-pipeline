@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.paths import load_deploy, repo_root
+from paths import load_deploy, repo_root
 
 PROJECT_ROOT = repo_root()
 DEPLOY_DIR = PROJECT_ROOT / "deploy"

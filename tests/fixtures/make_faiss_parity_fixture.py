@@ -4,7 +4,7 @@ Story: record what langchain-community FAISS.from_documents returns so CI tests
 can verify our custom store matches without installing the sunset package.
 Steps: install langchain-community==0.4.1 in a throwaway venv, run this once,
 commit the JSON fixture it writes.
-Downstream: tests/test_faiss_parity.py loads the fixture and asserts our store
+Downstream: tests/engine/test_faiss.py loads the fixture and asserts our store
 returns the same chunks in the same order with the same scores.
 
 Usage:
@@ -20,13 +20,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 from langchain_community.vectorstores import FAISS
-from tests.paths import repo_root
 
 from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for
 
-PROJECT_ROOT = repo_root()
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 # Questions to test with. These cover various aspects of the sample NDA.
 TEST_QUESTIONS = [

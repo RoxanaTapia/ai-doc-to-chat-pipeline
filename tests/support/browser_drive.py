@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 import streamlit as st
-from tests.paths import repo_root
+from paths import repo_root
 
 PROJECT_ROOT = repo_root()
 SRC_DIR = PROJECT_ROOT / "src"

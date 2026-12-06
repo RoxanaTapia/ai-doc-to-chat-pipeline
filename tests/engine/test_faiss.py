@@ -14,7 +14,7 @@ import hashlib
 import json
 
 import pytest
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for

@@ -220,7 +220,7 @@ Day 5   R4-F optional model A/B; VPS smoke (parallel)
 | Round 4 observed results | `docs/pilot-evaluation-round4.md` (after eval) |
 | Section chunking + retrieval | `src/app.py` (+ small helper if needed) |
 | Config defaults (if shipped) | `configs/config.yaml`, `configs/prompts.yaml` |
-| Tests | `tests/test_section_parsing.py` (minimal — section regex + metadata) |
+| Tests | `tests/engine/test_sections.py` (minimal — section regex + metadata) |
 
 ---
 

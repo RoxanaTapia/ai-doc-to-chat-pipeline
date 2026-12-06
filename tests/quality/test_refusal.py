@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.chunk import chunk_pages
 from ai_doc.rag.chunk_type import Chunk

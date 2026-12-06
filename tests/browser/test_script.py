@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.browser import drive
+import browser_drive as drive
 
 
 def test_done_marker_before_cards_does_not_clear() -> None:

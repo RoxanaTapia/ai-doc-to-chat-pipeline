@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from document.preview import (
     highlight_rects,

@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tests.paths import repo_root
+from paths import repo_root
 
 PROJECT_ROOT = repo_root()
 SRC_DIR = PROJECT_ROOT / "src"

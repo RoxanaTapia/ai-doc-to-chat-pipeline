@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.pdfium import read_page_chars, read_page_texts, run_pdfium
 

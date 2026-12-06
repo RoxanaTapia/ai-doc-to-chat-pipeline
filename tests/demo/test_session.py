@@ -6,7 +6,7 @@ import os
 import time
 
 import pytest
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
 from shared.page_copy import BOOKING_PAGE_URL, STARTER_CHIPS

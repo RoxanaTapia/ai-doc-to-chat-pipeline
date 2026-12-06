@@ -7,7 +7,7 @@ cleanup of answer/flow.py cannot change them by accident.
 from __future__ import annotations
 
 import pytest
-from tests.paths import repo_root
+from paths import repo_root
 
 from setup import settings as demo_settings
 

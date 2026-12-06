@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from ai_doc.rag.chunk import chunk_pages
 from ai_doc.rag.chunk_type import Chunk

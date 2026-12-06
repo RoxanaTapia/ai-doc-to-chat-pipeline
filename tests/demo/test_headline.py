@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from tests.demo.source import demo_text
-from tests.paths import repo_root
+from demo_text import demo_text
+from paths import repo_root
 
 from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER

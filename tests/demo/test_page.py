@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.paths import repo_root
+from paths import repo_root
 
 from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
 
