@@ -17,12 +17,7 @@ def retrieve_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Retrieve: find the chunks that answer the question.
-
-    Story: read the knobs, reuse a finished search on resume, or search fresh.
-    Steps: knobs, resume check, one engine retrieve under the ask time budget.
-    Downstream: ``generate_answer`` writes from the returned context.
-    """
+    """Knobs, resume a saved search, or one timed ``engine.retrieve`` call."""
     # Step 1: the knobs for this search (strategy, store, BM25, reranker).
     knobs = read_retrieval_knobs(settings)
     # Step 2: a rerun reuses the search it already finished.
@@ -30,8 +25,6 @@ def retrieve_chunks(
     if not attempt.resuming:
         log_ask_stage("start", question=attempt.question)
     if saved is not None:
-        # This pass is finishing a look-up that already retrieved.
-        # Do not retrieve again, and do not log retrieval_done again.
         return publish_retrieval(attempt.question, saved)
     # Step 3: one engine retrieve for the whole recipe, under the ask timeout.
     retrieved = search_chunks(attempt.question, knobs=knobs, settings=settings, clock=clock)
