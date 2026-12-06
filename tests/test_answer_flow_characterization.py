@@ -6,19 +6,13 @@ cleanup of answer/flow.py cannot change them by accident.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
+from tests.paths import repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
+from setup import settings as demo_settings
+
+PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for folder in (SRC_DIR, DEMO_DIR):
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
-
-from setup import settings as demo_settings  # noqa: E402
 
 
 def test_ask_timeout_default_min_and_fallback(monkeypatch: pytest.MonkeyPatch) -> None:

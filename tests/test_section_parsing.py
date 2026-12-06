@@ -1,12 +1,4 @@
-import sys
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from ai_doc.rag.chunk import (  # noqa: E402
+from ai_doc.rag.chunk import (
     annotate_chunk_sections,
     dominant_section_in_chunk,
     find_legal_headers,
@@ -15,8 +7,8 @@ from ai_doc.rag.chunk import (  # noqa: E402
     section_at_offset,
     split_documents_by_legal_headers,
 )
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.question import (  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.question import (
     apply_hard_section_context_filter,
     apply_section_aware_retrieval,
     chunk_contains_section,

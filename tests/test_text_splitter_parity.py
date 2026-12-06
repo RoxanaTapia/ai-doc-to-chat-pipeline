@@ -12,17 +12,15 @@ from __future__ import annotations
 
 import json
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+from tests.paths import repo_root
 
-from ai_doc.rag.text_splitter import TextWindow, split_text  # noqa: E402
+from ai_doc.rag.text_splitter import TextWindow, split_text
+
+PROJECT_ROOT = repo_root()
 
 FIXTURE_PATH = PROJECT_ROOT / "tests" / "fixtures" / "text_splitter_parity.json"
 REQUIRED_INPUTS = (

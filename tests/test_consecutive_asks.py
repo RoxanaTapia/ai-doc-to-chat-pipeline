@@ -3,21 +3,16 @@
 from __future__ import annotations
 
 import os
-import sys
 import time
-from pathlib import Path
 
 import pytest
+from tests.paths import repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
+from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
+from shared.page_copy import BOOKING_PAGE_URL, STARTER_CHIPS
+
+PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for _folder in (DEMO_DIR, SRC_DIR):
-    if str(_folder) not in sys.path:
-        sys.path.insert(0, str(_folder))
-
-from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER  # noqa: E402
-from shared.page_copy import BOOKING_PAGE_URL, STARTER_CHIPS  # noqa: E402
 
 TERM_QUESTION = STARTER_CHIPS[0]["question"]
 LAW_QUESTION = STARTER_CHIPS[1]["question"]

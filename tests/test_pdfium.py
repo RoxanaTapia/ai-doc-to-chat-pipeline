@@ -7,17 +7,14 @@ Downstream: ingest and the page preview share src/ai_doc/rag/pdfium.py.
 
 from __future__ import annotations
 
-import sys
 import threading
 import time
-from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+from tests.paths import repo_root
 
-from ai_doc.rag.pdfium import read_page_chars, read_page_texts, run_pdfium  # noqa: E402
+from ai_doc.rag.pdfium import read_page_chars, read_page_texts, run_pdfium
+
+PROJECT_ROOT = repo_root()
 
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 

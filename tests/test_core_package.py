@@ -8,12 +8,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from tests.paths import repo_root
+
+PROJECT_ROOT = repo_root()
 SRC_DIR = PROJECT_ROOT / "src"
 PACKAGE_ROOT = SRC_DIR / "ai_doc"
 
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
 
 # Top-level modules that live in apps/demo, not in the installable core.
 _DEMO_MODULES = frozenset(

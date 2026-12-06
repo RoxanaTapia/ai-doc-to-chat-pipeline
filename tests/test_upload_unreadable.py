@@ -2,20 +2,12 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for _folder in (DEMO_DIR, SRC_DIR):
-    if str(_folder) not in sys.path:
-        sys.path.insert(0, str(_folder))
-
-from ai_doc.rag.ingest import extract_pdf  # noqa: E402
-from shared.page_copy import CLIENT_COPY  # noqa: E402
+from ai_doc.rag.ingest import extract_pdf
+from shared.page_copy import CLIENT_COPY
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
 

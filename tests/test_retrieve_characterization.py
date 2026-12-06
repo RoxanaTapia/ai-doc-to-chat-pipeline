@@ -6,16 +6,8 @@ refactor cannot change retrieval outcomes by accident.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.retrieve import (  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.retrieve import (
     RetrievalConfig,
     SearchIndexes,
     finalize_retrieval,

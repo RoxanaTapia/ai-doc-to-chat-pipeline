@@ -15,15 +15,14 @@ Record it from main, before the Chunk swap:
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from tests.paths import repo_root
 
-from ai_doc.rag.chunk import chunk_pages  # noqa: E402
-from ai_doc.rag.index import index_settings, sample_nda_path  # noqa: E402
-from ai_doc.rag.ingest import extract_pdf  # noqa: E402
+from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.index import index_settings, sample_nda_path
+from ai_doc.rag.ingest import extract_pdf
+
+PROJECT_ROOT = repo_root()
 
 
 def main() -> None:

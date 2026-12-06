@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEPLOY_DIR = PROJECT_ROOT / "deploy"
-if str(DEPLOY_DIR) not in sys.path:
-    sys.path.insert(0, str(DEPLOY_DIR))
+from tests.paths import load_deploy, repo_root
 
-from patch_streamlit_index import MARKER, patch  # noqa: E402
+PROJECT_ROOT = repo_root()
+DEPLOY_DIR = PROJECT_ROOT / "deploy"
+
+_patch = load_deploy("patch_streamlit_index")
+_ops = load_deploy("ai_doc_ops")
+MARKER = _patch.MARKER
+patch = _patch.patch
 
 
 def test_patch_injects_boot_once(tmp_path: Path) -> None:
@@ -118,7 +120,7 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
 
 
 def test_operator_header_adds_flag_and_heartbeat() -> None:
-    from ai_doc_ops import transform_index
+    transform_index = _ops.transform_index
 
     raw = b'<!DOCTYPE html><html lang="en"><body><p>Hi</p></body></html>'
     visitor = transform_index(raw, operator=False)
@@ -144,7 +146,7 @@ def test_ops_hook_rewrites_only_operator_index(tmp_path: Path) -> None:
     """The static handler keeps visitors unchanged and rewrites an operator index."""
     import asyncio
 
-    from ai_doc_ops import wrap_static_handler
+    wrap_static_handler = _ops.wrap_static_handler
     from streamlit.web.server.starlette.starlette_static_routes import (
         create_streamlit_static_handler,
     )

@@ -1,14 +1,6 @@
-import sys
-from pathlib import Path
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.citations import assemble_context, readable_excerpt  # noqa: E402
-from ai_doc.rag.retrieve import normalize_scores  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.citations import assemble_context, readable_excerpt
+from ai_doc.rag.retrieve import normalize_scores
 
 
 def test_normalize_scores_scales_to_unit_interval() -> None:

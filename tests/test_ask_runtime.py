@@ -3,21 +3,12 @@
 from __future__ import annotations
 
 import logging
-import sys
 import threading
 import time
-from pathlib import Path
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for _folder in (DEMO_DIR, SRC_DIR):
-    if str(_folder) not in sys.path:
-        sys.path.insert(0, str(_folder))
-
-from shared.runtime import (  # noqa: E402
+from shared.runtime import (
     ASK_LOGGER,
     AskTimeoutError,
     call_once,

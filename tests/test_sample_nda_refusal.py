@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+from tests.paths import repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-from ai_doc.rag.chunk import chunk_pages  # noqa: E402
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.citations import (  # noqa: E402
+from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
     build_sources_payload,
@@ -20,10 +14,12 @@ from ai_doc.rag.citations import (  # noqa: E402
     is_insufficient_answer,
     visitor_refusal_answer,
 )
-from ai_doc.rag.config import load_rag_prompt  # noqa: E402
-from ai_doc.rag.index import build_bm25_index, tokenize_for_bm25  # noqa: E402
-from ai_doc.rag.ingest import extract_pdf  # noqa: E402
-from ai_doc.rag.question import prefer_clause_chunks  # noqa: E402
+from ai_doc.rag.config import load_rag_prompt
+from ai_doc.rag.index import build_bm25_index, tokenize_for_bm25
+from ai_doc.rag.ingest import extract_pdf
+from ai_doc.rag.question import prefer_clause_chunks
+
+PROJECT_ROOT = repo_root()
 
 PENALTY_QUESTION = "What is the penalty fee if Beta Labs breaks this agreement?"
 TERM_QUESTION = "How long does this agreement last?"

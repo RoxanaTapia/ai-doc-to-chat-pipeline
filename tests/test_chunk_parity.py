@@ -10,20 +10,18 @@ Downstream: a drift in splitting or section tags fails this test.
 from __future__ import annotations
 
 import json
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+from tests.paths import repo_root
 
-from ai_doc.rag.chunk import chunk_pages  # noqa: E402
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.index import index_settings, sample_nda_path  # noqa: E402
-from ai_doc.rag.ingest import extract_pdf  # noqa: E402
+from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.index import index_settings, sample_nda_path
+from ai_doc.rag.ingest import extract_pdf
+
+PROJECT_ROOT = repo_root()
 
 FIXTURE_PATH = PROJECT_ROOT / "tests" / "fixtures" / "sample_nda_chunks.json"
 

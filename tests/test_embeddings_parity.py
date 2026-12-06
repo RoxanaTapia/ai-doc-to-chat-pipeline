@@ -21,15 +21,12 @@ If this fails, vectors diverged and the FAISS index would need a rebuild.
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
+from tests.paths import repo_root
 
-from ai_doc.rag.embeddings import SentenceTransformerEmbeddings  # noqa: E402
+from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
+
+PROJECT_ROOT = repo_root()
 
 
 def test_sentence_transformer_embeddings_match_langchain() -> None:

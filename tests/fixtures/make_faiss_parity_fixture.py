@@ -20,16 +20,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import sys
-from pathlib import Path
 
-# Add src to path so we can import the rag modules.
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from langchain_community.vectorstores import FAISS
+from tests.paths import repo_root
 
-from langchain_community.vectorstores import FAISS  # noqa: E402
+from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for
 
-from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for  # noqa: E402
+PROJECT_ROOT = repo_root()
 
 # Questions to test with. These cover various aspects of the sample NDA.
 TEST_QUESTIONS = [

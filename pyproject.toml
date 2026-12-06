@@ -79,3 +79,15 @@ exclude = [
 [tool.basedpyright]
 extraPaths = ["src", "apps/demo"]
 stubPath = "typings"
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "apps/demo"]
+markers = [
+    "e2e: browser tests that open the Streamlit demo",
+    "quality: checks that answers from the sample document stay right",
+]
+filterwarnings = [
+    "ignore:builtin type SwigPyPacked has no __module__ attribute:DeprecationWarning",
+    "ignore:builtin type SwigPyObject has no __module__ attribute:DeprecationWarning",
+    "ignore:builtin type swigvarlink has no __module__ attribute:DeprecationWarning",
+]

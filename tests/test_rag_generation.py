@@ -1,16 +1,9 @@
-import sys
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
-
-import ai_doc.rag as rag  # noqa: E402
+import ai_doc.rag as rag
 
 
 @pytest.fixture(autouse=True)

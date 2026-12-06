@@ -5,8 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import streamlit as st
+from tests.paths import repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 ASK_JS = DEMO_DIR / "shared" / "theme" / "ask_pending.js"
 DEPLOY_DIR = PROJECT_ROOT / "deploy"

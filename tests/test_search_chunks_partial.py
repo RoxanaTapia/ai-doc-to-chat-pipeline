@@ -7,31 +7,26 @@ wraps the whole engine.retrieve call.
 
 from __future__ import annotations
 
-import sys
 import time
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tests.paths import repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for folder in (SRC_DIR, DEMO_DIR):
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
-
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes  # noqa: E402
-from ai_doc.rag.retrieve import pipeline as engine_pipeline  # noqa: E402
-from answer.retrieve import pipeline as demo_pipeline  # noqa: E402
-from shared.models import (  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes
+from ai_doc.rag.retrieve import pipeline as engine_pipeline
+from answer.retrieve import pipeline as demo_pipeline
+from shared.models import (
     LookUpClock,
     RetrievalFailed,
     RetrievalKnobs,
     Retrieved,
 )
-from shared.runtime import AskTimeoutError  # noqa: E402
+from shared.runtime import AskTimeoutError
+
+PROJECT_ROOT = repo_root()
+DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 
 
 def _doc(text: str, *, page: int = 1) -> Chunk:

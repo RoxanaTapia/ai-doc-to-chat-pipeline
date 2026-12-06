@@ -7,38 +7,29 @@ move of apps/demo/answer/flow.py must keep these outcomes.
 
 from __future__ import annotations
 
-import sys
 from dataclasses import dataclass
-from pathlib import Path
 
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for folder in (SRC_DIR, DEMO_DIR):
-    if str(folder) not in sys.path:
-        sys.path.insert(0, str(folder))
-
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.citations import (  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
-from ai_doc.rag.config import load_retrieval_settings  # noqa: E402
-from ai_doc.rag.generate import generate_answer  # noqa: E402
-from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for  # noqa: E402
-from ai_doc.rag.providers import DUMMY_UI_RESPONSE  # noqa: E402
-from ai_doc.rag.question import apply_hard_section_context_filter  # noqa: E402
-from ai_doc.rag.retrieve import (  # noqa: E402
+from ai_doc.rag.config import load_retrieval_settings
+from ai_doc.rag.generate import generate_answer
+from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for
+from ai_doc.rag.providers import DUMMY_UI_RESPONSE
+from ai_doc.rag.question import apply_hard_section_context_filter
+from ai_doc.rag.retrieve import (
     SearchIndexes,
     finalize_retrieval,
     find_candidates,
 )
-from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store  # noqa: E402
-from shared.page_copy import CLIENT_COPY  # noqa: E402
+from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store
+from shared.page_copy import CLIENT_COPY
 
 TERM_QUESTION = "How long does this agreement last?"
 FEE_QUESTION = "What is the penalty fee amount?"

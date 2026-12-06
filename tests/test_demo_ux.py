@@ -3,34 +3,27 @@
 from __future__ import annotations
 
 import logging
-import sys
-from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-for _folder in (DEMO_DIR, SRC_DIR):
-    if str(_folder) not in sys.path:
-        sys.path.insert(0, str(_folder))
+from tests.paths import repo_root
 
-from ai_doc.rag.chunk_type import Chunk  # noqa: E402
-from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
-from ai_doc.rag.ingest import page_text_counts  # noqa: E402
-from answer.cite.answer_text import (  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.rag.ingest import page_text_counts
+from answer.cite.answer_text import (
     display_answer_parts,
     split_answer_headline,
     strip_headline_markup,
 )
-from answer.cite.timing import format_elapsed_ms, response_timing_caption  # noqa: E402
-from answer.generate import anthropic_user_reason  # noqa: E402
-from document.preview import (  # noqa: E402
+from answer.cite.timing import format_elapsed_ms, response_timing_caption
+from answer.generate import anthropic_user_reason
+from document.preview import (
     highlight_rects,
     highlight_top_ratio,
     page_index,
     render_highlighted_page,
 )
-from shared.page_chrome import client_footer_html, request_is_operator  # noqa: E402
-from shared.page_copy import (  # noqa: E402
+from shared.page_chrome import client_footer_html, request_is_operator
+from shared.page_copy import (
     BOOKING_URL_ENV,
     CLIENT_COPY,
     STARTER_CHIPS,
@@ -44,7 +37,10 @@ from shared.page_copy import (  # noqa: E402
     should_show_booking,
     should_show_starter_chips,
 )
-from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS  # noqa: E402
+from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
+
+PROJECT_ROOT = repo_root()
+DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 
 SECTION_4_SENTENCE = (
     "This Agreement shall remain in effect for a period of three (3) years "

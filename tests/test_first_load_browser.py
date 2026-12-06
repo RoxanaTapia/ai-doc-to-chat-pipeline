@@ -19,16 +19,15 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from tests.paths import load_deploy, repo_root
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from shared.page_copy import BOOKING_PAGE_URL
+
+PROJECT_ROOT = repo_root()
 SRC_DIR = PROJECT_ROOT / "src"
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
 APP_PATH = DEMO_DIR / "app.py"
-if str(DEMO_DIR) not in sys.path:
-    sys.path.insert(0, str(DEMO_DIR))
-
-from shared.page_copy import BOOKING_PAGE_URL  # noqa: E402
 
 READY_HINT = "Ask about this document"
 TERM_CHIP = "How long does this last?"
@@ -70,9 +69,10 @@ def _strip_boot_patch(text: str) -> str:
 @pytest.fixture(scope="module")
 def _production_boot_patch() -> Iterator[None]:
     """Match the Dockerfile: patch Streamlit's index with boot CSS/JS, then restore."""
-    if str(DEPLOY_DIR) not in sys.path:
-        sys.path.insert(0, str(DEPLOY_DIR))
-    from patch_streamlit_index import _index_path, install_server_hook, patch
+    _patch = load_deploy("patch_streamlit_index")
+    _index_path = _patch._index_path
+    install_server_hook = _patch.install_server_hook
+    patch = _patch.patch
 
     index = _index_path()
     original = _strip_boot_patch(index.read_text(encoding="utf-8"))

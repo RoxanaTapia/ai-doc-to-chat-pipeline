@@ -3,19 +3,14 @@
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 import pytest
+from tests.paths import load_deploy
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-DEPLOY_DIR = PROJECT_ROOT / "deploy"
-if str(DEPLOY_DIR) not in sys.path:
-    sys.path.insert(0, str(DEPLOY_DIR))
+import ai_doc.rag.index as sample_index
 
-import warm_start  # noqa: E402
-
-import ai_doc.rag.index as sample_index  # noqa: E402
+warm_start = load_deploy("warm_start")
 
 
 @pytest.fixture(autouse=True)
