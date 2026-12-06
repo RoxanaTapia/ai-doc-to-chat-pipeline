@@ -134,7 +134,7 @@ def merge_with_rrf(
         doc_map[key] = doc
         fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
 
-    ranked_keys = sorted(fused_scores, key=fused_scores.get, reverse=True)
+    ranked_keys = sorted(fused_scores, key=lambda key: fused_scores[key], reverse=True)
     top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:limit]]
     normalized_scores = normalize_scores([score for _doc, score in top_candidates])
     normalized_candidates = [
