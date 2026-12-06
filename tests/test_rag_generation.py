@@ -147,8 +147,8 @@ def test_selected_provider_missing_key_is_a_clear_error(
         raise AssertionError("a missing key must not construct a model client")
 
     monkeypatch.setenv("LLM_PROVIDER", provider)
-    monkeypatch.setattr(rag.providers, "ChatAnthropic", _refuse_client)
-    monkeypatch.setattr(rag.providers, "ChatOpenAI", _refuse_client)
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _refuse_client)
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _refuse_client)
     with pytest.raises(RuntimeError, match=key_env) as exc_info:
         rag.generate_answer(
             context="Section A says notice period is 30 days.",
@@ -165,8 +165,8 @@ def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
     def _refuse_client(*args, **kwargs):
         raise AssertionError("dummy mode must not construct a model client")
 
-    monkeypatch.setattr(rag.providers, "ChatAnthropic", _refuse_client)
-    monkeypatch.setattr(rag.providers, "ChatOpenAI", _refuse_client)
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _refuse_client)
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _refuse_client)
     answer = rag.generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
@@ -192,19 +192,64 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
     assert answer == "via anthropic"
 
 
+def _anthropic_message(text: str):
+    from anthropic.types import Message, TextBlock, Usage
+
+    return Message(
+        id="msg_test",
+        type="message",
+        content=[TextBlock(type="text", text=text)],
+        model="claude-haiku-4-5-20251001",
+        role="assistant",
+        stop_reason="end_turn",
+        usage=Usage(input_tokens=3, output_tokens=2),
+    )
+
+
+class _FakeAnthropicMessages:
+    def __init__(self, created: dict) -> None:
+        self._created = created
+
+    def create(self, **kwargs):
+        self._created["request"] = kwargs
+        return _anthropic_message(" Cited answer. ")
+
+    def stream(self, **kwargs):
+        self._created["request"] = kwargs
+        return _FakeAnthropicStream()
+
+
+class _FakeAnthropicStream:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return None
+
+    @property
+    def text_stream(self):
+        yield ""
+        yield "Cited "
+        yield "answer."
+
+
+class _FakeAnthropic:
+    def __init__(self, **kwargs) -> None:
+        self.init_kwargs = kwargs
+        self.messages = _FakeAnthropicMessages(kwargs)
+
+
 def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None:
     created = {}
 
-    class FakeChatAnthropic:
-        def __init__(self, **kwargs):
-            created["kwargs"] = kwargs
-
-        def invoke(self, prompt):
-            created["prompt"] = prompt
-            return SimpleNamespace(content=" Cited answer. ")
+    def _client(**kwargs):
+        fake = _FakeAnthropic(**kwargs)
+        created["client"] = kwargs
+        created["messages"] = fake.messages
+        return fake
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
-    monkeypatch.setattr(rag.providers, "ChatAnthropic", FakeChatAnthropic)
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _client)
     monkeypatch.setattr(
         rag.providers,
         "load_generation_config",
@@ -225,18 +270,21 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
 
     output = rag._generate_with_anthropic("Context text", "Question text")
 
+    request = created["messages"]._created["request"]
     assert output == "Cited answer."
-    assert created["kwargs"]["model"] == "claude-haiku-4-5-20251001"
-    assert created["kwargs"]["api_key"] == "test-key-not-real"
-    assert created["kwargs"]["max_tokens"] == 128
-    assert created["kwargs"]["timeout"] == 30.0
+    assert created["client"]["api_key"] == "test-key-not-real"
+    assert created["client"]["timeout"] == 30.0
+    assert created["client"]["max_retries"] == 2
+    assert created["client"]["default_headers"]["anthropic-version"] == "2023-06-01"
+    assert request["model"] == "claude-haiku-4-5-20251001"
+    assert request["max_tokens"] == 128
     # Haiku 4.5 rejects temperature + top_p together; we send temperature only.
-    assert "top_p" not in created["kwargs"]
-    assert created["kwargs"]["temperature"] == 0.0
-    # anthropic 2.x defaults to API 2026-10-21, which rejects this field.
-    assert created["kwargs"]["default_headers"]["anthropic-version"] == "2023-06-01"
-    assert "CTX=Context text" in created["prompt"]
-    assert "Q=Question text" in created["prompt"]
+    assert "top_p" not in request
+    assert "temperature" not in request
+    assert request["extra_body"] == {"temperature": 0.0}
+    assert request["messages"] == [
+        {"role": "user", "content": "CTX=Context text\nQ=Question text\nA="}
+    ]
 
 
 def _sampling_temperature(payload: dict) -> float | None:
@@ -255,19 +303,59 @@ def _sampling_keys(payload: dict) -> set[str]:
 def test_haiku_temperature_stays_on_sampling_api_version(monkeypatch) -> None:
     """Reproduce the live 400 and require the request that Haiku 4.5 accepts.
 
-    langchain-anthropic>=1.7 moves temperature into extra_body when the SDK
-    dropped the named argument. anthropic 2.x then sends API version 2026-10-21,
-    and that version returns ``temperature: Extra inputs are not permitted``
-    for every model, including claude-haiku-4-5-20251001. The previous image
-    stayed on anthropic 1.x (API 2023-06-01), which still honors temperature 0.
+    anthropic>=1 drops temperature as a named argument, so the call puts it in
+    extra_body and the SDK merges that into the JSON body. anthropic 2.x then
+    sends API version 2026-10-21, and that version returns
+    ``temperature: Extra inputs are not permitted`` for every model, including
+    claude-haiku-4-5-20251001. The client pins 2023-06-01, which still honors
+    temperature 0.
     """
     import anthropic
     import httpx2
-    from anthropic.types import Message, TextBlock, Usage
 
     # Installed 1.x still reads this constant. Force the 2.x default so the
-    # test fails if the builder stops pinning the header.
+    # test fails if the client stops pinning the header.
     monkeypatch.setattr(anthropic._client, "ANTHROPIC_API_VERSION", "2026-10-21")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(
+        rag.providers,
+        "load_rag_prompt",
+        lambda: "Q={question}",
+    )
+
+    captured: dict = {}
+    real_client = anthropic.Anthropic
+
+    def factory(**kwargs):
+        client = real_client(**kwargs)
+        captured["init"] = kwargs
+        captured["version"] = client.default_headers.get("anthropic-version")
+
+        def create(**create_kwargs):
+            captured["kwargs"] = create_kwargs
+            temperature = _sampling_temperature(create_kwargs)
+            version = client.default_headers.get("anthropic-version")
+            if version != "2023-06-01" and temperature is not None:
+                request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+                body = {
+                    "type": "error",
+                    "error": {
+                        "type": "invalid_request_error",
+                        "message": "temperature: Extra inputs are not permitted",
+                    },
+                }
+                response = httpx2.Response(400, request=request, json=body)
+                raise anthropic.BadRequestError(
+                    "temperature: Extra inputs are not permitted",
+                    response=response,
+                    body=body,
+                )
+            return _anthropic_message("cited")
+
+        client.messages.create = create
+        return client
+
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", factory)
 
     settings = {
         "temperature": 0.55,
@@ -276,50 +364,19 @@ def test_haiku_temperature_stays_on_sampling_api_version(monkeypatch) -> None:
         "do_sample": False,
         "timeout_seconds": 30,
     }
-    llm = rag.providers._build_anthropic_llm(settings, "test-key-not-real")
-    captured: dict = {}
-
-    class _Raw:
-        def parse(self) -> Message:
-            return Message(
-                id="msg_test",
-                type="message",
-                content=[TextBlock(type="text", text="cited")],
-                model=rag.DEFAULT_ANTHROPIC_MODEL,
-                role="assistant",
-                stop_reason="end_turn",
-                usage=Usage(input_tokens=3, output_tokens=2),
-            )
-
-    def create(**kwargs):
-        version = llm._client.default_headers.get("anthropic-version")
-        captured["kwargs"] = kwargs
-        captured["version"] = version
-        temperature = _sampling_temperature(kwargs)
-        if version != "2023-06-01" and temperature is not None:
-            request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-            body = {
-                "type": "error",
-                "error": {
-                    "type": "invalid_request_error",
-                    "message": "temperature: Extra inputs are not permitted",
-                },
-            }
-            response = httpx2.Response(400, request=request, json=body)
-            raise anthropic.BadRequestError(
-                "temperature: Extra inputs are not permitted",
-                response=response,
-                body=body,
-            )
-        return _Raw()
-
-    llm._client.messages.with_raw_response.create = create
-    answer = llm.invoke("What is the notice period?")
+    answer = rag._generate_with_anthropic("Context text", "What is the notice period?", settings)
 
     assert rag.DEFAULT_ANTHROPIC_MODEL == "claude-haiku-4-5-20251001"
-    assert answer.content == "cited"
+    assert answer == "cited"
     assert captured["version"] == "2023-06-01"
+    assert captured["init"]["timeout"] == 30.0
+    assert captured["init"]["max_retries"] == 2
+    assert captured["init"]["default_headers"]["anthropic-version"] == "2023-06-01"
     assert captured["kwargs"]["model"] == "claude-haiku-4-5-20251001"
+    assert captured["kwargs"]["max_tokens"] == 128
+    assert captured["kwargs"]["messages"] == [
+        {"role": "user", "content": "Q=What is the notice period?"}
+    ]
     # do_sample false stays deterministic; top_p is not sent with temperature.
     assert _sampling_temperature(captured["kwargs"]) == 0.0
     assert _sampling_keys(captured["kwargs"]) == {"temperature"}
@@ -375,18 +432,57 @@ def test_load_generation_config_model_defaults_and_env(monkeypatch) -> None:
     assert cfg["xai_model"] == "grok-4"
 
 
+class _FakeOpenAI:
+    """Captures the OpenAI client constructor and the chat completion request."""
+
+    def __init__(self, **kwargs) -> None:
+        self.init_kwargs = kwargs
+        self.requests: list[dict] = []
+        self.chat = SimpleNamespace(completions=self)
+
+    def create(self, **kwargs):
+        self.requests.append(kwargs)
+        if kwargs.get("stream"):
+            return _FakeOpenAIStream(
+                [
+                    SimpleNamespace(choices=[]),
+                    SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=""))]),
+                    SimpleNamespace(
+                        choices=[SimpleNamespace(delta=SimpleNamespace(content="Hosted "))]
+                    ),
+                    SimpleNamespace(
+                        choices=[SimpleNamespace(delta=SimpleNamespace(content="answer."))]
+                    ),
+                ]
+            )
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=" Hosted answer. "))]
+        )
+
+
+class _FakeOpenAIStream:
+    """List of deltas with the `close` the OpenAI stream object provides."""
+
+    def __init__(self, chunks: list) -> None:
+        self._chunks = chunks
+        self.closed = False
+
+    def __iter__(self):
+        return iter(self._chunks)
+
+    def close(self) -> None:
+        self.closed = True
+
+
 def test_openai_and_xai_builders_use_fakes_and_their_own_keys(monkeypatch) -> None:
-    created = []
+    created: list[_FakeOpenAI] = []
 
-    class FakeChatOpenAI:
-        def __init__(self, **kwargs):
-            created.append(kwargs)
+    def _client(**kwargs):
+        fake = _FakeOpenAI(**kwargs)
+        created.append(fake)
+        return fake
 
-        def invoke(self, prompt):
-            created[-1]["prompt"] = prompt
-            return SimpleNamespace(content=" Hosted answer. ")
-
-    monkeypatch.setattr(rag.providers, "ChatOpenAI", FakeChatOpenAI)
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _client)
     monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
@@ -396,19 +492,26 @@ def test_openai_and_xai_builders_use_fakes_and_their_own_keys(monkeypatch) -> No
     )
     xai_answer = rag._generate_with_xai("Context text", "Question text", settings=_SAMPLE_SETTINGS)
 
+    prompt = "CTX=Context text\nQ=Question text\nA="
     assert openai_answer == "Hosted answer."
     assert xai_answer == "Hosted answer."
-    assert created[0]["model"] == "gpt-4.1-mini"
-    assert created[0]["api_key"] == "openai-test-key"
-    assert created[0]["max_tokens"] == 128
-    assert created[0]["temperature"] == 0.0
-    assert "base_url" not in created[0]
-    assert "top_p" not in created[0]
-    assert created[1]["model"] == "grok-4.7"
-    assert created[1]["api_key"] == "xai-test-key"
-    assert created[1]["base_url"] == rag.XAI_BASE_URL
-    assert "CTX=Context text" in created[0]["prompt"]
-    assert "Q=Question text" in created[1]["prompt"]
+    assert created[0].init_kwargs["api_key"] == "openai-test-key"
+    assert created[0].init_kwargs["timeout"] == 30.0
+    assert created[0].init_kwargs["max_retries"] == 2
+    assert "base_url" not in created[0].init_kwargs
+    openai_request = created[0].requests[0]
+    assert openai_request["model"] == "gpt-4.1-mini"
+    assert openai_request["max_tokens"] == 128
+    assert openai_request["temperature"] == 0.0
+    assert "top_p" not in openai_request
+    assert openai_request["messages"] == [{"role": "user", "content": prompt}]
+    assert created[1].init_kwargs["api_key"] == "xai-test-key"
+    assert created[1].init_kwargs["base_url"] == rag.XAI_BASE_URL
+    assert created[1].init_kwargs["max_retries"] == 2
+    assert created[1].requests[0]["model"] == "grok-4.7"
+    assert created[1].requests[0]["messages"] == [{"role": "user", "content": prompt}]
+    assert created[1].requests[0]["temperature"] == 0.0
+    assert created[1].requests[0]["max_tokens"] == 128
 
 
 def test_generate_answer_stream_dummy_yields_placeholder() -> None:
@@ -483,23 +586,17 @@ def test_dummy_provider_stream_yields_one_chunk() -> None:
     assert chunks == [rag.DUMMY_UI_RESPONSE]
 
 
-def test_stream_with_anthropic_uses_langchain_stream(monkeypatch) -> None:
+def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
     created = {}
 
-    class FakeChatAnthropic:
-        def __init__(self, **kwargs):
-            created["kwargs"] = kwargs
-
-        def stream(self, prompt):
-            created["prompt"] = prompt
-            yield SimpleNamespace(content="Cited ")
-            yield SimpleNamespace(content="answer.")
-
-        def invoke(self, prompt):
-            raise AssertionError("invoke should not be used for streaming path")
+    def _client(**kwargs):
+        fake = _FakeAnthropic(**kwargs)
+        created["client"] = kwargs
+        created["messages"] = fake.messages
+        return fake
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
-    monkeypatch.setattr(rag.providers, "ChatAnthropic", FakeChatAnthropic)
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _client)
     monkeypatch.setattr(
         rag.providers,
         "load_generation_config",
@@ -516,11 +613,83 @@ def test_stream_with_anthropic_uses_langchain_stream(monkeypatch) -> None:
 
     chunks = list(rag._stream_with_anthropic("Context text", "Question text"))
 
+    request = created["messages"]._created["request"]
     assert chunks == ["Cited ", "answer."]
-    assert created["kwargs"]["model"] == "claude-haiku-4-5-20251001"
-    assert created["kwargs"]["api_key"] == "test-key-not-real"
-    assert "CTX=Context text" in created["prompt"]
-    assert "Q=Question text" in created["prompt"]
+    assert created["client"]["api_key"] == "test-key-not-real"
+    assert created["client"]["default_headers"]["anthropic-version"] == "2023-06-01"
+    assert request["model"] == "claude-haiku-4-5-20251001"
+    assert request["max_tokens"] == 64
+    assert request["extra_body"] == {"temperature": 0.0}
+    assert request["messages"] == [
+        {"role": "user", "content": "CTX=Context text\nQ=Question text\nA="}
+    ]
+
+
+def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
+    created: list[_FakeOpenAI] = []
+
+    def _client(**kwargs):
+        fake = _FakeOpenAI(**kwargs)
+        created.append(fake)
+        return fake
+
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _client)
+    monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
+    monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
+
+    openai_chunks = list(
+        rag._stream_with_openai("Context text", "Question text", settings=_SAMPLE_SETTINGS)
+    )
+    xai_chunks = list(
+        rag._stream_with_xai("Context text", "Question text", settings=_SAMPLE_SETTINGS)
+    )
+
+    prompt = "CTX=Context text\nQ=Question text\nA="
+    assert openai_chunks == ["Hosted ", "answer."]
+    assert xai_chunks == ["Hosted ", "answer."]
+    assert created[0].init_kwargs["api_key"] == "openai-test-key"
+    assert "base_url" not in created[0].init_kwargs
+    assert created[0].requests[0]["stream"] is True
+    assert created[0].requests[0]["model"] == "gpt-4.1-mini"
+    assert created[0].requests[0]["temperature"] == 0.0
+    assert created[0].requests[0]["max_tokens"] == 128
+    assert created[0].requests[0]["messages"] == [{"role": "user", "content": prompt}]
+    assert created[1].init_kwargs["base_url"] == rag.XAI_BASE_URL
+    assert created[1].requests[0]["model"] == "grok-4.7"
+    assert created[1].requests[0]["messages"] == [{"role": "user", "content": prompt}]
+
+
+def test_do_sample_sends_configured_temperature(monkeypatch) -> None:
+    """When sampling is on, the configured temperature is the one on the wire."""
+    sampling = {**_SAMPLE_SETTINGS, "do_sample": True, "temperature": 0.55}
+    anthropic_seen: dict = {}
+    openai_seen: list[_FakeOpenAI] = []
+
+    def _anthropic_client(**kwargs):
+        fake = _FakeAnthropic(**kwargs)
+        anthropic_seen["messages"] = fake.messages
+        return fake
+
+    def _openai_client(**kwargs):
+        fake = _FakeOpenAI(**kwargs)
+        openai_seen.append(fake)
+        return fake
+
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _anthropic_client)
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _openai_client)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-test-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
+    monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
+
+    rag._generate_with_anthropic("ctx", "q", settings=sampling)
+    rag._generate_with_openai("ctx", "q", settings=sampling)
+    rag._generate_with_xai("ctx", "q", settings=sampling)
+
+    assert anthropic_seen["messages"]._created["request"]["extra_body"] == {"temperature": 0.55}
+    assert openai_seen[0].requests[0]["temperature"] == 0.55
+    assert openai_seen[1].requests[0]["temperature"] == 0.55
+    assert openai_seen[1].init_kwargs["base_url"] == rag.XAI_BASE_URL
 
 
 def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:

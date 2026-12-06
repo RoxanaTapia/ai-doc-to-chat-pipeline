@@ -44,7 +44,6 @@ python-dotenv>=1.2.1                       # .env support for API keys
 # Answer models: Claude, OpenAI, and Grok (xAI's OpenAI-compatible API).
 # Claude. anthropic 2.x (API 2026-10-21) rejects temperature on every model.
 # Stay on 1.x so Haiku 4.5 still honors temperature 0 when do_sample is false.
-# langchain-anthropic 1.7.7 dropped its anthropic<2 cap; pin both together.
-langchain-anthropic>=1.7.6,<1.8.0
 anthropic>=1.17.0,<2.0.0
-langchain-openai>=1.7.0,<1.8.0
+# OpenAI SDK for OpenAI and for xAI. 3.65.0 is the openai release this tree resolved.
+openai>=3.65.0,<4.0.0

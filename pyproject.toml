@@ -28,9 +28,8 @@ dependencies = [
     "torch>=2.10.0",
     "pyyaml>=6.0.3",
     "python-dotenv>=1.2.1",
-    "langchain-anthropic>=1.7.6,<1.8.0",
     "anthropic>=1.17.0,<2.0.0",
-    "langchain-openai>=1.7.0,<1.8.0",
+    "openai>=3.65.0,<4.0.0",
 ]
 
 [project.optional-dependencies]

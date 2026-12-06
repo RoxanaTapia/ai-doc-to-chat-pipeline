@@ -1,14 +1,35 @@
-"""Swappable hosted LLM backends for grounded answer generation."""
+"""Hosted answer models called through their own SDKs.
+
+Story
+-----
+Issue #294 step 3: the official `anthropic` and `openai` SDKs replace
+ChatAnthropic and ChatOpenAI. xAI stays on the OpenAI SDK with `XAI_BASE_URL`.
+A plain string prompt is still one user message. Temperature, max tokens,
+timeout, and retries stay what those LangChain clients sent.
+
+Steps
+-----
+1. `_ChatCall` records the model, temperature, max tokens, and timeout
+2. Each provider opens its SDK client and sends that one user message
+3. `generate` returns stripped text; `stream` yields plain text chunks
+
+Downstream
+----------
+`generate.py` calls `get_llm_provider`. The text splitter still uses LangChain.
+"""
 
 from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from langchain_anthropic import ChatAnthropic
-from langchain_openai import ChatOpenAI
+import anthropic
+import openai
+from anthropic.types import Message, MessageParam, TextBlock
+from openai.types.chat import ChatCompletion, ChatCompletionChunk, ChatCompletionMessageParam
 
 from ai_doc.rag.config import (
     DEFAULT_ANTHROPIC_MODEL,
@@ -28,6 +49,10 @@ logger = logging.getLogger(__name__)
 # `top_p`, and `top_k` on every model (400: "Extra inputs are not permitted").
 # Haiku 4.5 still honors temperature on 2023-06-01, including 0 for do_sample=false.
 _ANTHROPIC_SAMPLING_API_VERSION = "2023-06-01"
+
+# ChatAnthropic set max_retries=2. ChatOpenAI left it unset, and the OpenAI
+# SDK default is also 2. Pass 2 so a later SDK default cannot drift.
+_HOSTED_MAX_RETRIES = 2
 
 SUPPORTED_LLM_PROVIDERS = frozenset({"anthropic", "openai", "xai", "dummy"})
 _PROVIDER_API_KEYS = {
@@ -71,35 +96,30 @@ def _dummy_response() -> str:
     return DUMMY_UI_RESPONSE
 
 
-def _content_to_text(content: Any) -> str:
-    """Normalize LangChain message content (str or content blocks) to plain text."""
-    if content is None:
-        return ""
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        parts: list[str] = []
-        for block in content:
-            if isinstance(block, str):
-                parts.append(block)
-            elif isinstance(block, dict) and block.get("type") == "text":
-                parts.append(str(block.get("text", "")))
-            elif hasattr(block, "text"):
-                parts.append(str(block.text))
-        return "".join(parts)
-    return str(content)
-
-
 def _prompt_for_generation(context: str, query: str) -> str:
     """Build the RAG prompt from YAML template (or default)."""
     prompt_template = load_rag_prompt() if PROMPTS_PATH.exists() else DEFAULT_PROMPT_TEMPLATE
     return _format_prompt(prompt_template, context=context, query=query)
 
 
-def _effective_temperature(settings: dict[str, Any]) -> float:
+def _as_float(value: object) -> float:
+    """Read a generation number. Bool is rejected so True does not become 1.0."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise TypeError(f"expected a number, got {type(value).__name__}")
+    return float(value)
+
+
+def _as_int(value: object) -> int:
+    """Read a generation count. Bool is rejected so True does not become 1."""
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise TypeError(f"expected an integer, got {type(value).__name__}")
+    return int(value)
+
+
+def _effective_temperature(settings: Mapping[str, object]) -> float:
     """0.0 when sampling is off, so answers stay deterministic."""
     if settings["do_sample"]:
-        return float(settings["temperature"])
+        return _as_float(settings["temperature"])
     return 0.0
 
 
@@ -115,63 +135,198 @@ def _require_api_key(provider: str) -> str:
     return key
 
 
-def _build_anthropic_llm(settings: dict[str, Any], api_key: str) -> ChatAnthropic:
-    """Construct a ChatAnthropic client from generation settings.
+@dataclass(frozen=True, kw_only=True)
+class _ChatCall:
+    """The fields LangChain sent for one string prompt.
 
-    Haiku 4.5 accepts ``temperature`` on API version 2023-06-01 and rejects the
-    field on 2026-10-21. Pin that header so a newer ``anthropic`` SDK cannot
-    400 the request. Send temperature only (0.0 when ``do_sample`` is false)
-    and never ``top_p`` (Haiku 4.5 rejects both together).
+    Story
+    -----
+    ChatAnthropic and ChatOpenAI turned a plain string into a single user
+    message and sent the model, temperature, and max tokens. Timeout and
+    retries lived on the client. This record is that same call.
+
+    Steps
+    -----
+    1. Read the model name for the selected provider
+    2. Temperature is 0.0 when `do_sample` is off
+    3. Max tokens and timeout come from generation settings
+
+    Downstream
+    ----------
+    `_complete_anthropic`, `_stream_anthropic`, `_complete_openai`, and
+    `_stream_openai`.
     """
-    model = str(settings.get("anthropic_model") or DEFAULT_ANTHROPIC_MODEL)
-    return ChatAnthropic(
+
+    model: str
+    temperature: float
+    max_tokens: int
+    timeout_seconds: float
+
+
+def _chat_call(settings: Mapping[str, object], *, model_key: str, default_model: str) -> _ChatCall:
+    """Build one hosted call from generation settings."""
+    raw_model = settings.get(model_key)
+    model = str(raw_model) if raw_model else default_model
+    return _ChatCall(
         model=model,
-        api_key=api_key,
         temperature=_effective_temperature(settings),
-        max_tokens=int(settings["max_new_tokens"]),
-        timeout=float(settings["timeout_seconds"]),
+        max_tokens=_as_int(settings["max_new_tokens"]),
+        timeout_seconds=_as_float(settings["timeout_seconds"]),
+    )
+
+
+def _user_messages(prompt: str) -> list[MessageParam]:
+    """One user turn. LangChain wrapped a plain string prompt as a human message."""
+    return [{"role": "user", "content": prompt}]
+
+
+def _openai_messages(prompt: str) -> list[ChatCompletionMessageParam]:
+    """Same user turn, typed for the OpenAI chat completions API."""
+    return [{"role": "user", "content": prompt}]
+
+
+def _anthropic_client(*, api_key: str, timeout_seconds: float) -> anthropic.Anthropic:
+    """Open an Anthropic client with the sampling API version pinned.
+
+    Story
+    -----
+    Haiku 4.5 accepts temperature on API version 2023-06-01 and rejects it on
+    2026-10-21. The header is set here so a newer SDK default cannot 400 the
+    request. Send temperature only, never top_p. Haiku 4.5 rejects both together.
+
+    Steps
+    -----
+    1. Pass the key, the generation timeout, and two retries
+    2. Pin `anthropic-version` in the SDK default headers
+
+    Downstream
+    ----------
+    `_generate_with_anthropic` and `_stream_with_anthropic`.
+    """
+    # Step 1: Timeout matches the float LangChain stored on the client.
+    # Step 2: Custom headers override the SDK's anthropic-version constant.
+    return anthropic.Anthropic(
+        api_key=api_key,
+        timeout=timeout_seconds,
+        max_retries=_HOSTED_MAX_RETRIES,
         default_headers={"anthropic-version": _ANTHROPIC_SAMPLING_API_VERSION},
     )
 
 
-def _build_openai_llm(settings: dict[str, Any], api_key: str) -> ChatOpenAI:
-    """Construct a ChatOpenAI client. Temperature only, matching the other providers."""
-    model = str(settings.get("openai_model") or DEFAULT_OPENAI_MODEL)
-    return ChatOpenAI(
-        model=model,
+def _openai_client(
+    *,
+    api_key: str,
+    timeout_seconds: float,
+    base_url: str | None = None,
+) -> openai.OpenAI:
+    """Open an OpenAI client. xAI passes `base_url`; OpenAI leaves it to the SDK.
+
+    Story
+    -----
+    ChatOpenAI put the timeout on the client and left retries at the SDK
+    default of 2. xAI used the same client with `XAI_BASE_URL`.
+
+    Steps
+    -----
+    1. Pass the key, timeout, and two retries
+    2. Set `base_url` only for xAI
+
+    Downstream
+    ----------
+    OpenAI and xAI generate and stream.
+    """
+    if base_url is None:
+        return openai.OpenAI(
+            api_key=api_key,
+            timeout=timeout_seconds,
+            max_retries=_HOSTED_MAX_RETRIES,
+        )
+    return openai.OpenAI(
         api_key=api_key,
-        temperature=_effective_temperature(settings),
-        max_tokens=int(settings["max_new_tokens"]),
-        timeout=float(settings["timeout_seconds"]),
+        timeout=timeout_seconds,
+        max_retries=_HOSTED_MAX_RETRIES,
+        base_url=base_url,
     )
 
 
-def _build_xai_llm(settings: dict[str, Any], api_key: str) -> ChatOpenAI:
-    """Construct a Grok client on the xAI OpenAI-compatible endpoint."""
-    model = str(settings.get("xai_model") or DEFAULT_XAI_MODEL)
-    return ChatOpenAI(
-        model=model,
-        api_key=api_key,
-        base_url=XAI_BASE_URL,
-        temperature=_effective_temperature(settings),
-        max_tokens=int(settings["max_new_tokens"]),
-        timeout=float(settings["timeout_seconds"]),
+def _anthropic_answer_text(message: Message) -> str:
+    """Join Anthropic text blocks and strip, as the old content normalizer did."""
+    parts = [block.text for block in message.content if isinstance(block, TextBlock)]
+    return "".join(parts).strip()
+
+
+def _openai_answer_text(completion: ChatCompletion) -> str:
+    """Return the first choice's text, stripped. Empty when the model sends none."""
+    content = completion.choices[0].message.content
+    return (content or "").strip()
+
+
+def _openai_delta_text(chunk: ChatCompletionChunk) -> str:
+    """Text in one stream chunk. Usage chunks have no choices."""
+    if not chunk.choices:
+        return ""
+    return chunk.choices[0].delta.content or ""
+
+
+def _complete_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> str:
+    """Send one Anthropic completion and return stripped text.
+
+    `anthropic>=1` dropped `temperature` as a named argument. `extra_body` is
+    merged into the JSON body, so the wire request still carries temperature.
+    """
+    # Step 1: One user message. Temperature rides in extra_body.
+    message = client.messages.create(
+        model=call.model,
+        max_tokens=call.max_tokens,
+        messages=_user_messages(prompt),
+        extra_body={"temperature": call.temperature},
     )
+    # Step 2: Join text blocks.
+    return _anthropic_answer_text(message)
 
 
-def _iter_llm_text_chunks(llm: Any, prompt: str) -> Iterator[str]:
-    """Yield non-empty text pieces from `llm.stream(prompt)`."""
-    for chunk in llm.stream(prompt):
-        text = _content_to_text(chunk.content if hasattr(chunk, "content") else chunk)
-        if text:
-            yield text
+def _stream_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> Iterator[str]:
+    """Yield non-empty Anthropic text deltas. Empty deltas are skipped."""
+    with client.messages.stream(
+        model=call.model,
+        max_tokens=call.max_tokens,
+        messages=_user_messages(prompt),
+        extra_body={"temperature": call.temperature},
+    ) as stream:
+        for text in stream.text_stream:
+            if text:
+                yield text
 
 
-def _complete_with(llm: Any, context: str, query: str) -> str:
-    """Invoke `llm` with the RAG prompt and return stripped text."""
-    prompt = _prompt_for_generation(context, query)
-    response = llm.invoke(prompt)
-    return _content_to_text(response.content if hasattr(response, "content") else response).strip()
+def _complete_openai(client: openai.OpenAI, call: _ChatCall, prompt: str) -> str:
+    """Send one chat completion and return stripped text."""
+    completion = client.chat.completions.create(
+        model=call.model,
+        temperature=call.temperature,
+        max_tokens=call.max_tokens,
+        messages=_openai_messages(prompt),
+    )
+    return _openai_answer_text(completion)
+
+
+def _stream_openai(client: openai.OpenAI, call: _ChatCall, prompt: str) -> Iterator[str]:
+    """Yield non-empty OpenAI text deltas. Empty deltas are skipped."""
+    chunks = client.chat.completions.create(
+        model=call.model,
+        temperature=call.temperature,
+        max_tokens=call.max_tokens,
+        messages=_openai_messages(prompt),
+        stream=True,
+    )
+    # Step 1: Yield non-empty deltas. Step 2: Close the stream, including
+    #         when the caller stops early. LangChain did this with `with`.
+    try:
+        for chunk in chunks:
+            text = _openai_delta_text(chunk)
+            if text:
+                yield text
+    finally:
+        chunks.close()
 
 
 def _settings_or_loaded(settings: dict[str, Any] | None) -> dict[str, Any]:
@@ -185,10 +340,31 @@ def _generate_with_anthropic(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> str:
-    """Generate answer text using Anthropic Claude (ChatAnthropic)."""
+    """Generate answer text with the Anthropic SDK.
+
+    Story
+    -----
+    Same call ChatAnthropic made: one user message, temperature only, the
+    pinned API version on the client.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Open the client and send the RAG prompt
+    3. Return stripped text
+
+    Downstream
+    ----------
+    `AnthropicLLMProvider.generate`.
+    """
+    # Step 1: A missing key raises before the SDK client exists.
     api_key = _require_api_key("anthropic")
     resolved = _settings_or_loaded(settings)
-    return _complete_with(_build_anthropic_llm(resolved, api_key), context, query)
+    call = _chat_call(resolved, model_key="anthropic_model", default_model=DEFAULT_ANTHROPIC_MODEL)
+    # Step 2: Send the same prompt string the LangChain path sent.
+    client = _anthropic_client(api_key=api_key, timeout_seconds=call.timeout_seconds)
+    prompt = _prompt_for_generation(context, query)
+    return _complete_anthropic(client, call, prompt)
 
 
 def _generate_with_openai(
@@ -196,10 +372,28 @@ def _generate_with_openai(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> str:
-    """Generate answer text using OpenAI (ChatOpenAI)."""
+    """Generate answer text with the OpenAI SDK.
+
+    Story
+    -----
+    Same call ChatOpenAI made: one user message and temperature only.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Open the client and send the RAG prompt
+    3. Return stripped text
+
+    Downstream
+    ----------
+    `OpenAILLMProvider.generate`.
+    """
     api_key = _require_api_key("openai")
     resolved = _settings_or_loaded(settings)
-    return _complete_with(_build_openai_llm(resolved, api_key), context, query)
+    call = _chat_call(resolved, model_key="openai_model", default_model=DEFAULT_OPENAI_MODEL)
+    client = _openai_client(api_key=api_key, timeout_seconds=call.timeout_seconds)
+    prompt = _prompt_for_generation(context, query)
+    return _complete_openai(client, call, prompt)
 
 
 def _generate_with_xai(
@@ -207,10 +401,32 @@ def _generate_with_xai(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> str:
-    """Generate answer text using xAI Grok."""
+    """Generate answer text with xAI through the OpenAI SDK.
+
+    Story
+    -----
+    Same call as OpenAI, with `base_url` set to `XAI_BASE_URL`.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Open the client on the xAI endpoint and send the RAG prompt
+    3. Return stripped text
+
+    Downstream
+    ----------
+    `XAILLMProvider.generate`.
+    """
     api_key = _require_api_key("xai")
     resolved = _settings_or_loaded(settings)
-    return _complete_with(_build_xai_llm(resolved, api_key), context, query)
+    call = _chat_call(resolved, model_key="xai_model", default_model=DEFAULT_XAI_MODEL)
+    client = _openai_client(
+        api_key=api_key,
+        timeout_seconds=call.timeout_seconds,
+        base_url=XAI_BASE_URL,
+    )
+    prompt = _prompt_for_generation(context, query)
+    return _complete_openai(client, call, prompt)
 
 
 def _stream_with_anthropic(
@@ -218,11 +434,29 @@ def _stream_with_anthropic(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> Iterator[str]:
-    """Stream answer text chunks from Anthropic (`ChatAnthropic.stream`)."""
+    """Stream plain text chunks from the Anthropic SDK.
+
+    Story
+    -----
+    Each yielded string is one non-empty text delta, the same pieces the
+    LangChain stream path surfaced after content normalization.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Stream the RAG prompt
+    3. Yield each non-empty text delta
+
+    Downstream
+    ----------
+    `AnthropicLLMProvider.stream`.
+    """
     api_key = _require_api_key("anthropic")
     resolved = _settings_or_loaded(settings)
+    call = _chat_call(resolved, model_key="anthropic_model", default_model=DEFAULT_ANTHROPIC_MODEL)
+    client = _anthropic_client(api_key=api_key, timeout_seconds=call.timeout_seconds)
     prompt = _prompt_for_generation(context, query)
-    yield from _iter_llm_text_chunks(_build_anthropic_llm(resolved, api_key), prompt)
+    yield from _stream_anthropic(client, call, prompt)
 
 
 def _stream_with_openai(
@@ -230,11 +464,28 @@ def _stream_with_openai(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> Iterator[str]:
-    """Stream answer text chunks from OpenAI (`ChatOpenAI.stream`)."""
+    """Stream plain text chunks from the OpenAI SDK.
+
+    Story
+    -----
+    Each yielded string is one non-empty delta, matching the old stream path.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Stream the RAG prompt
+    3. Yield each non-empty text delta
+
+    Downstream
+    ----------
+    `OpenAILLMProvider.stream`.
+    """
     api_key = _require_api_key("openai")
     resolved = _settings_or_loaded(settings)
+    call = _chat_call(resolved, model_key="openai_model", default_model=DEFAULT_OPENAI_MODEL)
+    client = _openai_client(api_key=api_key, timeout_seconds=call.timeout_seconds)
     prompt = _prompt_for_generation(context, query)
-    yield from _iter_llm_text_chunks(_build_openai_llm(resolved, api_key), prompt)
+    yield from _stream_openai(client, call, prompt)
 
 
 def _stream_with_xai(
@@ -242,11 +493,32 @@ def _stream_with_xai(
     query: str,
     settings: dict[str, Any] | None = None,
 ) -> Iterator[str]:
-    """Stream answer text chunks from xAI Grok."""
+    """Stream plain text chunks from xAI through the OpenAI SDK.
+
+    Story
+    -----
+    Same stream as OpenAI, with `base_url` set to `XAI_BASE_URL`.
+
+    Steps
+    -----
+    1. Require the API key before any client is built
+    2. Stream the RAG prompt on the xAI endpoint
+    3. Yield each non-empty text delta
+
+    Downstream
+    ----------
+    `XAILLMProvider.stream`.
+    """
     api_key = _require_api_key("xai")
     resolved = _settings_or_loaded(settings)
+    call = _chat_call(resolved, model_key="xai_model", default_model=DEFAULT_XAI_MODEL)
+    client = _openai_client(
+        api_key=api_key,
+        timeout_seconds=call.timeout_seconds,
+        base_url=XAI_BASE_URL,
+    )
     prompt = _prompt_for_generation(context, query)
-    yield from _iter_llm_text_chunks(_build_xai_llm(resolved, api_key), prompt)
+    yield from _stream_openai(client, call, prompt)
 
 
 def _stream_with_generate_fallback(
