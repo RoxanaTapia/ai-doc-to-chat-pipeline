@@ -107,20 +107,41 @@ def _server_dir() -> Path:
 
 
 def install_server_hook() -> bool:
-    """Copy the operator rewriter beside Streamlit and call it from routes.py."""
-    server = _server_dir()
+    """Copy the operator rewriter beside Streamlit and call it from the static routes.
+
+    Story
+    -----
+    Streamlit 1.68 serves index.html from Starlette. The edge still marks an
+    operator request with X-Ops-Ok. The hook wraps the static handler so that
+    request gets the operator index.
+
+    Steps
+    -----
+    1. Copy ai_doc_ops.py into Streamlit's starlette package
+    2. Append the wrap call once, at the bottom of the static routes module
+
+    Downstream
+    ----------
+    The image build runs this before the server starts. The first-load test
+    restores the file afterwards.
+    """
+    # Step 1: The running server imports this copy, not the deploy/ source.
+    server = _server_dir() / "starlette"
     source = Path(__file__).resolve().parent / "ai_doc_ops.py"
     target = server / "ai_doc_ops.py"
     target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-    routes = server / "routes.py"
+    # Step 2: One assignment. A second run leaves the module alone.
+    routes = server / "starlette_static_routes.py"
     text = routes.read_text(encoding="utf-8")
     if HOOK_MARKER in text:
         return False
     snippet = (
         f"\n{HOOK_MARKER}\n"
-        "from streamlit.web.server.ai_doc_ops import install as _ai_doc_install_ops\n"
+        "from streamlit.web.server.starlette.ai_doc_ops import wrap_static_handler"
+        " as _ai_doc_wrap_static\n"
         "\n"
-        "_ai_doc_install_ops(StaticFileHandler)\n"
+        "create_streamlit_static_handler = "
+        "_ai_doc_wrap_static(create_streamlit_static_handler)\n"
     )
     routes.write_text(text + snippet, encoding="utf-8")
     return True

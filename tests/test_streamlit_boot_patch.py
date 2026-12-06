@@ -109,6 +109,8 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     assert 'class="app-boot__label"' in patcher
     assert "theme-init.js" in patcher
     assert "install_server_hook" in patcher
+    assert "starlette_static_routes.py" in patcher
+    assert "wrap_static_handler" in patcher
     ops = (DEPLOY_DIR / "ai_doc_ops.py").read_text(encoding="utf-8")
     assert 'OPS_HEADER = "X-Ops-Ok"' in ops
     assert "ops-heartbeat.js" in ops
@@ -129,53 +131,61 @@ def test_operator_header_adds_flag_and_heartbeat() -> None:
     assert again.count("ops-heartbeat.js") == 1
 
 
-def _handler_bytes(content: object) -> bytes:
-    if isinstance(content, (bytes, bytearray)):
-        return bytes(content)
-    return b"".join(content)  # type: ignore[arg-type]
+def _response_bytes(response: object) -> bytes:
+    """Bytes a static response will send. File responses still point at the file."""
+    path = getattr(response, "path", None)
+    if isinstance(path, (str, Path)):
+        return Path(path).read_bytes()
+    body = getattr(response, "body", b"")
+    return bytes(body)
 
 
 def test_ops_hook_rewrites_only_operator_index(tmp_path: Path) -> None:
     """The static handler keeps visitors unchanged and rewrites an operator index."""
-    import tornado.web
-    from ai_doc_ops import install
+    import asyncio
+
+    from ai_doc_ops import wrap_static_handler
+    from streamlit.web.server.starlette.starlette_static_routes import (
+        create_streamlit_static_handler,
+    )
 
     page = tmp_path / "index.html"
     page.write_text("<html><body>Hi</body></html>", encoding="utf-8")
     plain = tmp_path / "plain.txt"
     plain.write_bytes(b"plain")
 
-    class Handler(tornado.web.StaticFileHandler):
-        pass
+    handler = wrap_static_handler(create_streamlit_static_handler)(str(tmp_path), None)
 
-    install(Handler)
-    hashed = _handler_bytes(Handler.get_content(str(page)))
-    assert b"data-operator" not in hashed
+    def _scope(path: str, headers: dict[str, str]) -> dict:
+        return {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "headers": [(key.lower().encode(), value.encode()) for key, value in headers.items()],
+            "query_string": b"",
+        }
 
-    class _Request:
-        def __init__(self, headers: dict[str, str]) -> None:
-            self.headers = headers
+    async def _get(path: str, headers: dict[str, str]) -> object:
+        relative = path.lstrip("/")
+        return await handler.get_response(relative, _scope(path, headers))
 
-    def _fake(path: Path, headers: dict[str, str]) -> Handler:
-        handler = Handler.__new__(Handler)
-        handler.absolute_path = str(path)
-        handler.request = _Request(headers)  # type: ignore[attr-defined]
-        return handler
+    async def _check() -> None:
+        visitor = await _get("/", {})
+        operator = await _get("/", {"X-Ops-Ok": "1"})
+        asset = await _get("/plain.txt", {"X-Ops-Ok": "1"})
+        visitor_body = _response_bytes(visitor)
+        operator_body = _response_bytes(operator)
+        assert b"data-operator" not in visitor_body
+        assert b"ops-heartbeat.js" not in visitor_body
+        assert visitor_body == page.read_bytes()
+        assert b'data-operator="true"' in operator_body
+        assert b"/app/demo-kit/ops-heartbeat.js" in operator_body
+        assert operator.headers["content-length"] == str(len(operator_body))
+        assert operator.headers["etag"] != visitor.headers.get("etag")
+        assert operator.headers["etag"].endswith('-ops"')
+        assert _response_bytes(asset) == b"plain"
 
-    visitor = _fake(page, {})
-    operator = _fake(page, {"X-Ops-Ok": "1"})
-    asset = _fake(plain, {"X-Ops-Ok": "1"})
-
-    visitor_body = _handler_bytes(Handler.get_content(visitor, str(page)))
-    operator_body = _handler_bytes(Handler.get_content(operator, str(page)))
-    assert b"data-operator" not in visitor_body
-    assert b"ops-heartbeat.js" not in visitor_body
-    assert b'data-operator="true"' in operator_body
-    assert b"/app/demo-kit/ops-heartbeat.js" in operator_body
-    assert Handler.get_content_size(operator) == len(operator_body)
-    assert Handler.get_content_size(visitor) == page.stat().st_size
-    assert Handler.compute_etag(operator) != Handler.compute_etag(visitor)
-    assert _handler_bytes(Handler.get_content(asset, str(plain))) == b"plain"
+    asyncio.run(_check())
 
 
 def test_vendored_demo_kit_matches_sums() -> None:

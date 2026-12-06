@@ -38,7 +38,7 @@ From the repo root, on Python 3.12:
 
 ```bash
 pip install -r requirements.txt
-pip install pytest "ruff==0.17.2"
+pip install pytest "ruff==0.17.6"
 ruff check .
 ruff format --check .
 sh vendor/demo-kit/check-hash.sh
