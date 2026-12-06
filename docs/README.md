@@ -54,14 +54,14 @@ Each step keeps the answer inside the PDF you uploaded.
 
 | Step | Technique | Why? |
 |------|-----------|------|
-| **Ingest** | PyMuPDF, plus OCR on scanned pages | PDFs mix digital text and scans. Page numbers stay on the passage so you can check the match. |
+| **Ingest** | pypdfium2, plus OCR on scanned pages | PDFs mix digital text and scans. Page numbers stay on the passage so you can check the match. |
 | **Chunk** | Split at section headers | A sliding window glues neighboring clauses. Headers are the document's own boundaries. |
 | **Embed** | sentence-transformers, with the app | Search by meaning without sending the file to an outside embedding API. |
 | **Retrieve** | Hybrid search: FAISS + BM25, fused with RRF | Embeddings miss exact terms. Keyword search misses paraphrases. Fusion keeps both. |
 | **Rerank** | Cross-encoder (`bge-reranker`) | First-stage ranking is approximate. Re-score the question and the passage together before the model sees them. |
 | **Match or refuse** | Best-matching page and excerpt, or a note that the document doesn't cover the question | If the pages don't cover the question, you get that note. No evidence means no invented clause. |
 
-Stack: PyMuPDF · FAISS · BM25 · bge-reranker · sentence-transformers · Streamlit · FastAPI · Claude (default), OpenAI, or Grok.
+Stack: pypdfium2 · FAISS · BM25 · bge-reranker · sentence-transformers · Streamlit · FastAPI · Claude (default), OpenAI, or Grok.
 
 Two layers follow: the running services, then the Python modules that do the retrieval work.
 
