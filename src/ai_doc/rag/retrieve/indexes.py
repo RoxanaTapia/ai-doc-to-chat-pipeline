@@ -5,14 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
-from langchain_core.documents import Document
+from ai_doc.rag.chunk_type import Chunk
 
 
 @dataclass(frozen=True)
 class FirstStageResult:
     """Dense or hybrid candidates before rerank and section routing."""
 
-    ranked: list[tuple[Document, float]]
+    ranked: list[tuple[Chunk, float]]
     mode: str
     warning: str | None
     diag: Mapping[str, int]
@@ -28,7 +28,7 @@ class FirstStageResult:
 class FinalizeResult:
     """Top-k pages after rerank, section boost, page cap, and dedupe."""
 
-    ranked: list[tuple[Document, float]]
+    ranked: list[tuple[Chunk, float]]
     mode: str
     warning: str | None
 
@@ -42,7 +42,7 @@ class FinalizeResult:
 class RerankResult:
     """Pool after the optional cross-encoder pass, before keep-top-k."""
 
-    ranked: list[tuple[Document, float]]
+    ranked: list[tuple[Chunk, float]]
     mode: str
     warning: str | None
 
@@ -54,4 +54,4 @@ class SearchIndexes:
     faiss: object
     bm25: object | None
     bm25_warning: str | None
-    chunks: list[Document]
+    chunks: list[Chunk]

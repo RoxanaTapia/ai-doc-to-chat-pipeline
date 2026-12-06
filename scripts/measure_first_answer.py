@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from langchain_core.documents import Document
+    from ai_doc.rag.chunk_type import Chunk
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTION = "How long does this agreement last?"
@@ -50,7 +50,7 @@ def load_sample_index() -> dict:
     return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
 
 
-def find_pages(bundle: dict) -> list[tuple[Document, float]]:
+def find_pages(bundle: dict) -> list[tuple[Chunk, float]]:
     """Run first-stage hybrid retrieval, then finalize without the reranker."""
     from ai_doc.rag.config import load_retrieval_settings
     from ai_doc.rag.index import build_bm25_index
@@ -82,7 +82,7 @@ def find_pages(bundle: dict) -> list[tuple[Document, float]]:
     return finalized.ranked
 
 
-def cut_context(bundle: dict, ranked: list[tuple[Document, float]]) -> str:
+def cut_context(bundle: dict, ranked: list[tuple[Chunk, float]]) -> str:
     """Apply the hard section filter and assemble page-separated context."""
     from ai_doc.rag.citations import assemble_context
     from ai_doc.rag.config import load_retrieval_settings

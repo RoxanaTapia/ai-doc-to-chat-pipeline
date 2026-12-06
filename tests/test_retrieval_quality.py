@@ -1,13 +1,12 @@
 import sys
 from pathlib import Path
 
-from langchain_core.documents import Document
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.citations import (  # noqa: E402
     DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
     INSUFFICIENT_CONTEXT_ANSWER,
@@ -71,12 +70,10 @@ def test_amount_query_is_not_a_year_or_count() -> None:
 def test_dedupe_similar_chunks_drops_near_duplicates() -> None:
     text = "1. Definition of Confidential Information\nCommercial value and labeled Confidential."
     candidates = [
-        (Document(page_content=text, metadata={"page": 1}), 1.0),
-        (Document(page_content=text + " extra", metadata={"page": 1}), 0.6),
+        (Chunk(page_content=text, metadata={"page": 1}), 1.0),
+        (Chunk(page_content=text + " extra", metadata={"page": 1}), 0.6),
         (
-            Document(
-                page_content="3. Obligations\nHold in strict confidence.", metadata={"page": 2}
-            ),
+            Chunk(page_content="3. Obligations\nHold in strict confidence.", metadata={"page": 2}),
             0.5,
         ),
     ]
@@ -88,9 +85,9 @@ def test_dedupe_similar_chunks_drops_near_duplicates() -> None:
 
 def test_dedupe_drops_tiny_boilerplate_when_longer_chunk_on_page() -> None:
     candidates = [
-        (Document(page_content="Agreement.", metadata={"page": 2}), 1.0),
+        (Chunk(page_content="Agreement.", metadata={"page": 2}), 1.0),
         (
-            Document(
+            Chunk(
                 page_content="3. Obligations of the Receiving Party\nHold in strict confidence.",
                 metadata={"page": 2},
             ),
@@ -108,19 +105,19 @@ def test_context_has_obligation_markers() -> None:
 
 
 def test_sort_source_docs_on_section_before_off_section() -> None:
-    off_high = Document(
+    off_high = Chunk(
         page_content="1. Definition of Confidential Information\nTrade secrets.",
         metadata={"page": 1, "similarity": 0.95},
     )
-    on_low = Document(
+    on_low = Chunk(
         page_content="3. Obligations of the Receiving Party\nHold in confidence.",
         metadata={"page": 2, "similarity": 0.4},
     )
-    on_high = Document(
+    on_high = Chunk(
         page_content="3. Obligations\nReturn or destroy materials.",
         metadata={"page": 2, "similarity": 0.8},
     )
-    off_low = Document(
+    off_low = Chunk(
         page_content="4. Duration of Confidentiality\nFive years.",
         metadata={"page": 3, "similarity": 0.5},
     )
@@ -132,19 +129,19 @@ def test_sort_source_docs_on_section_before_off_section() -> None:
 
 
 def test_sort_source_docs_similarity_only_without_target() -> None:
-    low = Document(page_content="a", metadata={"similarity": 0.2})
-    high = Document(page_content="b", metadata={"similarity": 0.9})
-    mid = Document(page_content="c", metadata={"similarity": 0.5})
+    low = Chunk(page_content="a", metadata={"similarity": 0.2})
+    high = Chunk(page_content="b", metadata={"similarity": 0.9})
+    mid = Chunk(page_content="c", metadata={"similarity": 0.5})
     ordered = sort_source_docs([low, high, mid], target_section=None)
     assert ordered == [high, mid, low]
 
 
 def test_sort_source_docs_missing_similarity_sorts_last() -> None:
-    scored = Document(
+    scored = Chunk(
         page_content="3. Obligations\nDuty.",
         metadata={"similarity": 0.3},
     )
-    missing = Document(
+    missing = Chunk(
         page_content="3. Obligations\nAnother duty.",
         metadata={},
     )
@@ -171,14 +168,14 @@ def test_filter_docs_overlapping_answer_keeps_matching_chunks() -> None:
         "The Receiving Party must hold Confidential Information in strict confidence "
         "and not disclose trade secrets."
     )
-    matching = Document(
+    matching = Chunk(
         page_content=(
             "3. Obligations of the Receiving Party\n"
             "Hold Confidential Information in strict confidence and protect trade secrets."
         ),
         metadata={"page": 2, "similarity": 0.9},
     )
-    unrelated = Document(
+    unrelated = Chunk(
         page_content="7. Miscellaneous — governing law of Spain and exclusive venue.",
         metadata={"page": 4, "similarity": 0.85},
     )
@@ -189,11 +186,11 @@ def test_filter_docs_overlapping_answer_keeps_matching_chunks() -> None:
 def test_filter_docs_overlapping_answer_empty_filter_keeps_top_retrieved() -> None:
     answer = "Liquidated damages equal ten thousand euros upon breach."
     ranked = [
-        Document(
+        Chunk(
             page_content="1. Definition of Confidential Information\nTrade secrets.",
             metadata={"page": 1, "similarity": 0.9},
         ),
-        Document(
+        Chunk(
             page_content="4. Duration of Confidentiality\nFive years from disclosure.",
             metadata={"page": 3, "similarity": 0.7},
         ),
@@ -204,7 +201,7 @@ def test_filter_docs_overlapping_answer_empty_filter_keeps_top_retrieved() -> No
 
 def test_filter_docs_overlapping_answer_empty_answer_returns_original() -> None:
     docs = [
-        Document(page_content="3. Obligations\nHold in confidence.", metadata={"page": 2}),
+        Chunk(page_content="3. Obligations\nHold in confidence.", metadata={"page": 2}),
     ]
     assert filter_docs_overlapping_answer(docs, "") is docs
     assert filter_docs_overlapping_answer(docs, "   ") is docs
@@ -212,7 +209,7 @@ def test_filter_docs_overlapping_answer_empty_answer_returns_original() -> None:
 
 def test_term_sources_keep_retrieval_order_and_drop_unrelated() -> None:
     """Live demo: Entire Agreement and Governing Law must not outrank Term."""
-    entire = Document(
+    entire = Chunk(
         page_content=(
             "Section 8 - Entire Agreement\n"
             "This Agreement constitutes the entire understanding between the parties "
@@ -220,7 +217,7 @@ def test_term_sources_keep_retrieval_order_and_drop_unrelated() -> None:
         ),
         metadata={"page": 3, "similarity": 0.92},
     )
-    law = Document(
+    law = Chunk(
         page_content=(
             "Section 7 - Governing Law\n"
             "This Agreement shall be governed by the laws of Spain. "
@@ -228,7 +225,7 @@ def test_term_sources_keep_retrieval_order_and_drop_unrelated() -> None:
         ),
         metadata={"page": 3, "similarity": 0.88},
     )
-    term = Document(
+    term = Chunk(
         page_content=(
             "Section 4 - Term\n"
             "This Agreement shall remain in effect for a period of three (3) years "
@@ -266,7 +263,7 @@ def test_term_sources_keep_retrieval_order_and_drop_unrelated() -> None:
 
 
 def test_build_sources_payload_drops_off_section_for_definition_query() -> None:
-    definition = Document(
+    definition = Chunk(
         page_content=(
             "1. Definition of Confidential Information\n"
             '"Confidential Information" means any information disclosed by the '
@@ -274,14 +271,14 @@ def test_build_sources_payload_drops_off_section_for_definition_query() -> None:
         ),
         metadata={"page": 1, "similarity": 0.7},
     )
-    oral = Document(
+    oral = Chunk(
         page_content=(
             "5. Oral Disclosures\nAny oral disclosure of Confidential Information "
             "must be confirmed in writing within ten business days."
         ),
         metadata={"page": 2, "similarity": 0.95},
     )
-    duties = Document(
+    duties = Chunk(
         page_content=(
             "3. Obligations of the Receiving Party\nThe Receiving Party shall "
             "hold all Confidential Information in strict confidence."
@@ -341,7 +338,7 @@ def test_is_insufficient_answer_detects_core_phrase_and_unspecified() -> None:
 
 def test_build_sources_payload_empty_on_refusal() -> None:
     docs = [
-        Document(
+        Chunk(
             page_content="1. Definition of Confidential Information\nTrade secrets.",
             metadata={"page": 1, "similarity": 0.9},
         )

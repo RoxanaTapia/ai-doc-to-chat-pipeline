@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from langchain_core.documents import Document
+from ai_doc.rag.chunk_type import Chunk
 
 INSUFFICIENT_CONTEXT_ANSWER = (
     "This isn't in the document, so I won't guess. Ask about something it covers."
@@ -96,12 +96,12 @@ def _is_near_duplicate(snippet: str, seen: list[str]) -> bool:
 
 
 def dedupe_similar_chunks(
-    candidates: list[tuple[Document, float]],
+    candidates: list[tuple[Chunk, float]],
     *,
     top_k: int,
     prefix_chars: int = 180,
     min_tiny_chars: int = 40,
-) -> list[tuple[Document, float]]:
+) -> list[tuple[Chunk, float]]:
     """Drop near-duplicate chunks (same page, overlapping prefix, or tiny boilerplate)."""
     if not candidates:
         return []
@@ -112,7 +112,7 @@ def dedupe_similar_chunks(
         length = len((doc.page_content or "").strip())
         page_max_lens[page] = max(page_max_lens.get(page, 0), length)
 
-    final: list[tuple[Document, float]] = []
+    final: list[tuple[Chunk, float]] = []
     seen_snippets: list[str] = []
 
     for doc, score in candidates:
@@ -202,7 +202,7 @@ def context_sufficient_for_query(query: str, context: str) -> tuple[bool, str | 
     return True, None
 
 
-def _similarity_score(doc: Document) -> float:
+def _similarity_score(doc: Chunk) -> float:
     """UI similarity from metadata; missing/non-numeric → lowest."""
     score = doc.metadata.get("similarity")
     if isinstance(score, (int, float)):
@@ -211,10 +211,10 @@ def _similarity_score(doc: Document) -> float:
 
 
 def sort_source_docs(
-    docs: list[Document],
+    docs: list[Chunk],
     *,
     target_section: str | None,
-) -> list[Document]:
+) -> list[Chunk]:
     """
     Order Sources for display: on-section first, then similarity descending.
 
@@ -287,11 +287,11 @@ def _chunk_supports_answer_tokens(chunk_text: str, answer: str) -> bool:
 
 
 def filter_docs_overlapping_answer(
-    docs: list[Document],
+    docs: list[Chunk],
     answer: str,
     *,
     min_score: float = DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
-) -> list[Document]:
+) -> list[Chunk]:
     """
     Keep Sources chunks that support ``answer``, in the given retrieval order.
 
@@ -339,7 +339,7 @@ def readable_excerpt(text: str, max_chars: int) -> str:
 
 
 def assemble_context(
-    raw_results: list[tuple[Document, float]],
+    raw_results: list[tuple[Chunk, float]],
     *,
     use_page_separators: bool,
 ) -> str:
@@ -354,7 +354,7 @@ def assemble_context(
 
 
 def build_sources_payload(
-    retrieved_docs: list[Document],
+    retrieved_docs: list[Chunk],
     *,
     query: str | None = None,
     answer: str | None = None,

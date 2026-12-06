@@ -5,14 +5,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from langchain_core.documents import Document
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from ai_doc.rag.chunk import chunk_pages  # noqa: E402
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.citations import (  # noqa: E402
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
@@ -35,7 +34,7 @@ TERM_WITH_UNSPECIFIED = (
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
-def _retrieve_sample_nda(query: str, *, top_k: int = 5) -> list[Document]:
+def _retrieve_sample_nda(query: str, *, top_k: int = 5) -> list[Chunk]:
     extracted = extract_pdf(SAMPLE_NDA, enable_ocr=False)
     chunks = chunk_pages(
         extracted.page_docs,

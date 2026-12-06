@@ -16,13 +16,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from langchain_core.documents import Document
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for  # noqa: E402
 from ai_doc.rag.vector_store import build as build_vector_store  # noqa: E402
 
@@ -149,11 +149,11 @@ def test_new_faiss_store_works_without_langchain_community():
     # Step 4: assert results have the expected shape and content.
     assert len(results) == k, f"Expected {k} results, got {len(results)}"
     for doc, score in results:
-        assert isinstance(doc, Document), f"Expected Document, got {type(doc)}"
+        assert isinstance(doc, Chunk), f"Expected Chunk, got {type(doc)}"
         assert isinstance(score, float), f"Expected float score, got {type(score)}"
         assert score >= 0.0, f"L2 distance score should be non-negative, got {score}"
-        assert doc.page_content, "Document content should not be empty"
-        assert "page" in doc.metadata, "Document metadata should have 'page' field"
+        assert doc.page_content, "Chunk content should not be empty"
+        assert "page" in doc.metadata, "Chunk metadata should have 'page' field"
 
 
 def test_new_faiss_store_raises_on_empty_chunks():

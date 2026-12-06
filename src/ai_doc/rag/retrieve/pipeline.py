@@ -6,8 +6,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
-from langchain_core.documents import Document
-
+from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.citations import assemble_context
 from ai_doc.rag.config import RetrievalConfig
 from ai_doc.rag.question import apply_hard_section_context_filter
@@ -17,7 +16,7 @@ from .rerank import rerank
 from .search import find_candidates
 from .top_k import keep_top_k
 
-Ranked = list[tuple[Document, float]]
+Ranked = list[tuple[Chunk, float]]
 
 # Errors a retrieve step may raise; the caller gets RetrievalFailed with a partial.
 RETRIEVE_ERRORS = (AttributeError, KeyError, TypeError, ValueError, RuntimeError)
@@ -40,7 +39,7 @@ class Retrieval:
 
     context: str = ""  # Text the model reads
     raw_results: Ranked = field(default_factory=list)  # Top-k before section filter
-    retrieved_docs: list[Document] = field(default_factory=list)  # After section filter
+    retrieved_docs: list[Chunk] = field(default_factory=list)  # After section filter
     mode: str | None = None  # How the ranking was built
     warning: str | None = None  # Soft warnings along the path
     diag: dict[str, int] = field(default_factory=dict)  # First-stage candidate counts
@@ -162,6 +161,7 @@ def _rank(
     rerank_ms = (time.perf_counter() - timer_start) * 1000.0 if timer_start is not None else 0.0
     chunks = top.ranked
     for doc, score in chunks:
+        # Chunk is frozen. The metadata dict is not, so the score is written in place.
         doc.metadata["similarity"] = score
     return _RankedPool(chunks=chunks, mode=top.mode, warning=top.warning, rerank_ms=rerank_ms)
 

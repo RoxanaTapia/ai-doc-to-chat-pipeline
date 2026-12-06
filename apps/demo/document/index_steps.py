@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import streamlit as st
-from langchain_core.documents import Document
 from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.index import build_faiss_index
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
 from document.dev_notes import log_chunking, log_faiss, render_ocr_status, show_first_chunks
@@ -36,7 +36,7 @@ RAW_PREVIEW_CHARS = 2000
 class Extraction:
     """Pages read from one PDF, plus the counts the stats line shows."""
 
-    page_docs: list[Document]
+    page_docs: list[Chunk]
     char_count: int
     text_pages: int
     blank_pages: int
@@ -145,7 +145,7 @@ def _chunk(
     file_name: str,
     status_slot: DeltaGenerator,
     settings: DemoSettings,
-) -> list[Document]:
+) -> list[Chunk]:
     """Split pages into chunks, then say the next step is embedding."""
     chunks = chunk_pages(
         extraction.page_docs,
@@ -163,7 +163,7 @@ def _chunk(
 
 
 def _index_chunks(
-    chunks: list[Document],
+    chunks: list[Chunk],
     *,
     extraction: Extraction,
     file_name: str,
@@ -219,7 +219,7 @@ def _mark_no_text(
 
 
 def _build_index(
-    chunks: list[Document],
+    chunks: list[Chunk],
     *,
     extraction: Extraction,
     file_name: str,
