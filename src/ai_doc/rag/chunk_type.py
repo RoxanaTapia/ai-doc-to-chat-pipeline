@@ -1,12 +1,9 @@
-"""Chunk type: our frozen dataclass for document chunks, replacing LangChain Document.
+"""Chunk type: a frozen dataclass for one piece of document text.
 
-Story: step 2 of #294 removes the dependency on langchain_core.documents.Document
-by using our own type. The text splitter still returns LangChain Documents, so
-conversion happens at the boundary in chunk.py.
-
-Steps: define Chunk with page_content and metadata, provide conversion helpers.
-Downstream: the rest of the codebase uses Chunk, with the same field names for
-minimal diff size. Later steps will rename fields and remove the splitter.
+Story: retrieval and the demo pass the text and its metadata together.
+Steps: define Chunk with page_content and metadata.
+Downstream: the rest of the codebase uses Chunk. The metadata dict stays
+mutable so a caller can write a section tag or a score in place.
 """
 
 from __future__ import annotations
@@ -19,9 +16,9 @@ from typing import Any
 class Chunk:
     """A frozen chunk of document text with metadata.
 
-    Story: replaces langchain_core.documents.Document in step 2 of #294.
+    Story: one piece of a page, with the page number and any section tag.
     Steps: frozen dataclass with page_content and metadata fields.
-    Downstream: used throughout the codebase for retrieval and citation.
+    Downstream: retrieval, citation, and the demo read these fields.
 
     Note: the dataclass is frozen, so page_content and metadata cannot be
     replaced. The metadata dict itself stays mutable. Callers that tag a

@@ -1,9 +1,9 @@
-"""Local FAISS vector store without langchain-community.
+"""Local FAISS vector store.
 
-Story: langchain-community is being sunset and has no maintained FAISS integration.
-This module wraps faiss-cpu directly, keeping results identical to LangChain.
-Steps: build embeds chunks and creates IndexFlatL2; search returns docs with L2 scores.
-Downstream: index.py and retrieve.py use this in place of langchain_community.vectorstores.FAISS.
+Story: wrap faiss-cpu. build embeds chunks into an IndexFlatL2.
+search returns those chunks with L2 distances.
+Steps: build creates the index; search embeds the query and reads neighbors.
+Downstream: index.py and retrieve.py call this store.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from ai_doc.rag.chunk_type import Chunk
 class Embeddings(Protocol):
     """Protocol for embeddings models with query and document embedding methods.
 
-    Story: type the embeddings parameter without importing LangChain embeddings classes.
+    Story: type the embeddings parameter the vector store calls.
     Steps: define the two methods our vector store calls.
     Downstream: basedpyright checks embeddings calls without unknown type warnings.
     """
@@ -98,7 +98,7 @@ def build(chunks: list[Chunk], *, embeddings: Embeddings) -> FaissVectorStore:
     embedding_matrix = np.array(chunk_embeddings, dtype=np.float32)
     dimension = embedding_matrix.shape[1]
 
-    # Step 3: build a flat L2 index (same as LangChain FAISS default).
+    # Step 3: build a flat L2 index.
     index = faiss.IndexFlatL2(dimension)
     index.add(embedding_matrix)
 

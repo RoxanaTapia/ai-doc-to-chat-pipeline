@@ -18,10 +18,8 @@ pymupdf>=1.27.1                            # Fast PDF text + metadata extraction
 pytesseract>=0.3.13                        # Tesseract OCR wrapper (requires Tesseract binary installed)
 pillow>=10.4.0                             # Image processing for OCR page rendering (required by pytesseract path)
 
-# RAG & LangChain core (stable 1.x series)
-langchain>=1.2.10,<2.0.0
-langchain-text-splitters>=1.1.1,<2.0.0     # Chunking utilities
-pydantic>=2.12.5,<3.0.0                    # LangChain compatibility
+# Retrieval core
+pydantic>=2.12.5,<3.0.0                    # API models. FastAPI and the hosted SDKs use it too.
 
 # Local vector store (CPU-only, safe default)
 faiss-cpu>=1.13.2,<1.14.0

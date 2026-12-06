@@ -1,8 +1,6 @@
 import sys
 from pathlib import Path
 
-from langchain_core.prompts import PromptTemplate
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -14,15 +12,12 @@ from ai_doc.rag import load_rag_prompt  # noqa: E402
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER  # noqa: E402
 
 
-def _build_prompt() -> PromptTemplate:
-    template = load_rag_prompt()
-    return PromptTemplate(template=template, input_variables=["context", "question"])
+def _prompt_template() -> str:
+    return load_rag_prompt()
 
 
 def test_rag_prompt_renders_with_context_and_question() -> None:
-    prompt = _build_prompt()
-
-    rendered = prompt.format(
+    rendered = _prompt_template().format(
         context="Chunk 1: Non-compete clause...\nChunk 2: Term and scope...",
         question="Does this document contain a non-compete clause?",
     )
@@ -35,9 +30,7 @@ def test_rag_prompt_renders_with_context_and_question() -> None:
 
 
 def test_rag_prompt_handles_empty_context() -> None:
-    prompt = _build_prompt()
-
-    rendered = prompt.format(context="", question="Test question?")
+    rendered = _prompt_template().format(context="", question="Test question?")
 
     assert "Extracted context:" in rendered
     assert "User question:" in rendered
@@ -45,20 +38,29 @@ def test_rag_prompt_handles_empty_context() -> None:
 
 
 def test_rag_prompt_variables_match_expected_contract() -> None:
-    prompt = _build_prompt()
+    template = _prompt_template()
 
-    assert set(prompt.input_variables) == {"context", "question"}
+    rendered = template.format(context="CTX", question="Q?")
+    assert "CTX" in rendered
+    assert "Q?" in rendered
+    missing_question = ""
+    try:
+        missing_question = template.format(context="CTX")
+    except KeyError as exc:
+        assert "question" in str(exc)
+    assert missing_question == ""
 
 
 def test_rag_prompt_preserves_multiline_context() -> None:
-    prompt = _build_prompt()
     multiline_context = (
         "Section 5. Non-compete. Party shall not compete for 3 years.\n"
         "Section 6. Territory. Applies across all EU member states.\n"
         "Section 7. Exceptions. Internal advisory work is allowed."
     )
 
-    rendered = prompt.format(context=multiline_context, question="Summarize restrictions.")
+    rendered = _prompt_template().format(
+        context=multiline_context, question="Summarize restrictions."
+    )
 
     assert "3 years" in rendered
     assert "EU member states" in rendered
