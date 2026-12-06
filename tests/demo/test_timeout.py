@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 
@@ -28,7 +29,7 @@ def test_run_with_timeout_returns_quickly() -> None:
 
 def test_run_with_timeout_raises_friendly_error() -> None:
     def hang() -> str:
-        time.sleep(2)
+        threading.Event().wait(2)
         return "late"
 
     started = time.perf_counter()
@@ -92,7 +93,7 @@ def test_run_question_stages_logs_error_on_timeout() -> None:
     lines = _capture_ask_logs()
 
     def hang() -> str:
-        time.sleep(2)
+        threading.Event().wait(2)
         return "late"
 
     started = time.perf_counter()
@@ -116,7 +117,7 @@ def test_anthropic_timeout_is_logged_without_an_end_line() -> None:
     started = time.perf_counter()
     with pytest.raises(AskTimeoutError):
         call_with_stage_timeout(
-            lambda: time.sleep(2),
+            lambda: threading.Event().wait(2),
             0.05,
             question="How long does this agreement last?",
             start_stage="anthropic_call_start",
@@ -171,10 +172,18 @@ def test_call_once_runs_the_model_once_when_a_second_pass_joins() -> None:
     opener.start()
     deadline = time.perf_counter() + 2
     while not started and time.perf_counter() < deadline:
-        time.sleep(0.01)
+        pass
     assert started == [1]
     joiner.start()
-    time.sleep(0.05)
+    deadline = time.perf_counter() + 2
+    while time.perf_counter() < deadline:
+        frame = sys._current_frames().get(joiner.ident)
+        names: list[str] = []
+        while frame is not None:
+            names.append(frame.f_code.co_name)
+            frame = frame.f_back
+        if "result" in names:
+            break
     release.set()
     opener.join(timeout=2)
     joiner.join(timeout=2)

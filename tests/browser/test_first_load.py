@@ -132,7 +132,6 @@ def _wait_http(url: str, timeout: float) -> None:
                 last_error = f"status {response.status}"
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
             last_error = str(exc)
-        time.sleep(0.3)
     raise RuntimeError(f"Streamlit not ready at {url}: {last_error}")
 
 

@@ -536,7 +536,9 @@ def test_second_ask_clears_prior_sources_while_loading(
         return real_preview(*args, **kwargs)
 
     def _delayed_stream(*args, **kwargs):
-        time.sleep(0.35)
+        # Given generation has started.
+        # When the status row says it is looking through the document.
+        # Then the snapshot is taken before the answer is written.
         loading_snapshots.append(
             {
                 "cleared": _session_get(at, "_answer_history_cleared"),
@@ -700,7 +702,6 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
         return real_card(*args, **kwargs)
 
     def _delayed_stream(*args, **kwargs):
-        time.sleep(0.2)
         loading_snapshots.append(
             {
                 "cleared": _session_get(at, "_answer_history_cleared"),

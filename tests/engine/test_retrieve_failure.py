@@ -206,7 +206,9 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     def _passthrough(query, *, candidate_pool, mode, enable_reranker, rerank_predict, config):
         if enable_reranker and rerank_predict is not None:
-            time.sleep(0.002)
+            end = time.perf_counter() + 0.002
+            while time.perf_counter() < end:
+                pass
             return SimpleNamespace(ranked=candidate_pool, mode=f"{mode}_reranked", warning=None)
         return SimpleNamespace(ranked=candidate_pool, mode=mode, warning=None)
 

@@ -8,7 +8,6 @@ Downstream: ingest and the page preview share src/ai_doc/rag/pdfium.py.
 from __future__ import annotations
 
 import threading
-import time
 
 from tests.paths import repo_root
 
@@ -27,16 +26,22 @@ def test_run_pdfium_runs_one_job_at_a_time() -> None:
     Downstream: text extraction and rendering stay on this lock.
     """
     order: list[str] = []
+    first_inside = threading.Event()
+    release = threading.Event()
 
     def job(name: str) -> None:
         order.append(name + " start")
-        time.sleep(0.05)
+        if not first_inside.is_set():
+            first_inside.set()
+            assert release.wait(2)
         order.append(name + " end")
 
     first = threading.Thread(target=lambda: run_pdfium(lambda: job("a")))
     second = threading.Thread(target=lambda: run_pdfium(lambda: job("b")))
     first.start()
     second.start()
+    assert first_inside.wait(2)
+    release.set()
     first.join()
     second.join()
     assert order in (
