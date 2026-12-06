@@ -156,7 +156,7 @@ def _config_int(text: str, name: str) -> int:
     return int(match.group(1))
 
 
-def test_splitter_fixture_covers_the_recorded_inputs() -> None:
+def test_splitter_covers_the_recorded_inputs() -> None:
     """The fixture names the sample NDA, the awkward texts, and both sizes.
 
     Story: the recording has to include more than one document shape.
@@ -190,7 +190,7 @@ def _our_windows(text: str, run: RecordedRun) -> list[TextWindow]:
     return split_text(text, chunk_size=run.chunk_size, chunk_overlap=run.chunk_overlap)
 
 
-def test_splitter_matches_recorded_windows() -> None:
+def test_windows_match_the_recorded_splits() -> None:
     """Window texts and start indexes match the LangChain recording.
 
     Story: rebuild every recorded input and compare it to the fixture.

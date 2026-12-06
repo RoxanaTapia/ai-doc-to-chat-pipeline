@@ -78,7 +78,7 @@ def test_rag_prompt_includes_reliability_rules() -> None:
     assert "Do not use ### Summary or ### Details headings." in template
 
 
-def test_streamlit_disables_browser_usage_stats() -> None:
+def test_config_disables_browser_usage_stats() -> None:
     text = (PROJECT_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert "gatherUsageStats = false" in text
 

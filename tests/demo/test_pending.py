@@ -13,7 +13,7 @@ ASK_JS = DEMO_DIR / "shared" / "theme" / "ask_pending.js"
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
 
-def test_ask_pending_does_not_extend_first_load_patch() -> None:
+def test_pending_script_leaves_the_first_load_alone() -> None:
     """First-load patch stays as on main; ask-pending must not be wired into it."""
     boot_css = (DEPLOY_DIR / "streamlit_boot.css").read_text(encoding="utf-8")
     boot_js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
@@ -84,7 +84,7 @@ def test_app_timing_specificity_beats_markdown_p() -> None:
     assert "color: var(--app-muted) !important" in _THEME_CSS
 
 
-def test_stock_streamlit_has_no_ask_pending_in_index() -> None:
+def test_stock_streamlit_has_no_pending_script_in_the_index() -> None:
     """Ask-pending must not require rewriting Streamlit's installed index."""
     index = Path(st.__file__).resolve().parent / "static" / "index.html"
     text = index.read_text(encoding="utf-8")

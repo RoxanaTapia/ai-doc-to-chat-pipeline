@@ -12,7 +12,7 @@ from browser_drive import (
 )
 
 
-def test_unpatched_streamlit_sets_busy_on_ask() -> None:
+def test_busy_line_appears_on_ask_when_streamlit_is_unpatched() -> None:
     """Fresh Streamlit install (no index patch): click still sets app-ask-pending."""
     drive.ensure_streamlit_unpatched()
     sync_playwright, expect = drive.import_playwright()

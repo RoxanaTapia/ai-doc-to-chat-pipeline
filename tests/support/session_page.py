@@ -1,0 +1,152 @@
+"""AppTest helpers for a Streamlit session."""
+
+from __future__ import annotations
+
+import pytest
+from paths import repo_root
+
+from shared.page_copy import STARTER_CHIPS
+
+PROJECT_ROOT = repo_root()
+DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
+
+TERM_QUESTION = STARTER_CHIPS[0]["question"]
+LAW_QUESTION = STARTER_CHIPS[1]["question"]
+FEE_QUESTION = STARTER_CHIPS[2]["question"]
+ASK_KEY = "ask_submit"
+TERM_CHIP_KEY = f"chip_{STARTER_CHIPS[0]['label']}"
+
+
+def session_get(at, key, default=None):
+    try:
+        return at.session_state[key]
+    except Exception:
+        return default
+
+
+def card_questions(at) -> list[str]:
+    found: list[str] = []
+    for block in at.markdown:
+        value = block.value or ""
+        if 'class="app-answer-q' not in value:
+            continue
+        text = value.split(">", 1)[-1].rsplit("<", 1)[0]
+        found.append(text.replace("&#x27;", "'"))
+    return found
+
+
+def ask(at, question: str) -> None:
+    at.text_input[0].input(question)
+    at.button(ASK_KEY).click()
+    at.run(timeout=30)
+
+
+def chip_button_keys(at) -> set[str]:
+    keys: set[str] = set()
+    for btn in at.button:
+        key = getattr(btn, "key", None)
+        if key and str(key).startswith("chip_"):
+            keys.add(str(key))
+    return keys
+
+
+def markdown_blob(at) -> str:
+    return "\n".join(block.value or "" for block in at.markdown)
+
+
+def anchor_open(markup: str, label: str) -> str:
+    """The opening tag of the link whose visible text is ``label``."""
+    start = markup.find(f">{label}</a>")
+    assert start != -1, label
+    open_at = markup.rfind("<a", 0, start)
+    assert open_at != -1, label
+    return markup[open_at:start]
+
+
+def header_parts_present(at) -> dict[str, bool]:
+    """The header row must keep its three cells through load, ask, and answer."""
+    blob = markdown_blob(at)
+    own_keys = {str(getattr(btn, "key", "") or "") for btn in at.button}
+    return {
+        "toolbar": "app-toolbar-mark" in blob,
+        "lock": 'class="app-lock"' in blob or "app-lock" in blob,
+        "lock_line": "app-lock__line" in blob,
+        "status": "app-status" in blob,
+        "ask": ASK_KEY in own_keys,
+        "no_own_pdf": "own_pdf_toggle" not in own_keys,
+    }
+
+
+def assert_header_intact(at) -> None:
+    parts = header_parts_present(at)
+    missing = [name for name, present in parts.items() if not present]
+    assert not missing, f"header missing {missing} in {parts}"
+
+
+def plain_markdown_values(at) -> list[str]:
+    values: list[str] = []
+    for block in at.markdown:
+        value = (block.value or "").strip()
+        if value and "<" not in value:
+            values.append(value)
+    return values
+
+
+def chip_label_visible(at) -> bool:
+    """True when the starter-chip label or a chip button is on the page."""
+    if chip_button_keys(at):
+        return True
+    for block in at.markdown:
+        value = block.value or ""
+        # Theme CSS also mentions .app-chip-mark; ignore <style> blocks.
+        if "<style" in value:
+            continue
+        if 'class="app-chips-label app-chip-mark"' in value:
+            return True
+    return False
+
+
+def page_badge_visible(at) -> bool:
+    if any('class="app-page-badge"' in (block.value or "") for block in at.markdown):
+        return True
+    return any(str(getattr(btn, "label", "") or "").startswith("Page ") for btn in at.button)
+
+
+def show_page_buttons(at) -> list[str]:
+    found: list[str] = []
+    for btn in at.button:
+        label = getattr(btn, "label", None) or ""
+        key = str(getattr(btn, "key", "") or "")
+        if label == "Show page" or key.startswith("preview_"):
+            found.append(key or label)
+    return found
+
+
+def inline_quote_visible(at) -> bool:
+    return any('class="app-inline-quote"' in (block.value or "") for block in at.markdown)
+
+
+def status_trace(at, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Record doc_status transitions around generation and the post-ask rerun."""
+    import streamlit as st
+
+    import ai_doc.rag as rag
+    import ai_doc.rag.generate as generation
+
+    trace: list[str] = []
+    real_stream = generation.generate_answer_stream
+    real_rerun = st.rerun
+
+    def _tracked_stream(*args, **kwargs):
+        trace.append(f"gen_start:{session_get(at, 'doc_status')}")
+        yield from real_stream(*args, **kwargs)
+        trace.append(f"gen_end:{session_get(at, 'doc_status')}")
+
+    def _tracked_rerun(*args, **kwargs):
+        trace.append(f"rerun:{session_get(at, 'doc_status')}")
+        return real_rerun(*args, **kwargs)
+
+    monkeypatch.setattr(generation, "generate_answer_stream", _tracked_stream)
+    monkeypatch.setattr(rag, "generate_answer_stream", _tracked_stream)
+    monkeypatch.setattr(st, "rerun", _tracked_rerun)
+    return trace

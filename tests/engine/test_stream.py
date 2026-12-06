@@ -1,0 +1,246 @@
+"""An answer that arrives one piece at a time."""
+
+import time
+
+import pytest
+from fake_clients import FakeAnthropic, FakeOpenAI
+
+import ai_doc.rag as rag
+
+
+@pytest.fixture(autouse=True)
+def _clear_llm_provider_env(monkeypatch) -> None:
+    """Keep provider selection tests independent of the host env. No live API calls."""
+    for name in (
+        "LLM_PROVIDER",
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_MODEL",
+        "OPENAI_API_KEY",
+        "OPENAI_MODEL",
+        "XAI_API_KEY",
+        "XAI_MODEL",
+        "DEMO_STUB_LLM",
+        "USE_DUMMY_GENERATOR",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    rag.load_generation_config.cache_clear()
+
+
+_SAMPLE_SETTINGS = {
+    "anthropic_model": "claude-haiku-4-5-20251001",
+    "openai_model": "gpt-4.1-mini",
+    "xai_model": "grok-4.7",
+    "temperature": 0.55,
+    "top_p": 0.9,
+    "max_new_tokens": 128,
+    "do_sample": False,
+    "timeout_seconds": 30,
+}
+
+
+def test_generate_answer_stream_dummy_yields_placeholder() -> None:
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Section A says notice period is 30 days.",
+            query="What is the notice period?",
+            dummy_mode=True,
+        )
+    )
+    assert len(chunks) == 1
+    assert "no AI model is running here" in chunks[0]
+    assert "live pilot" in chunks[0]
+
+
+def test_stub_llm_streams_canned_answer_token_by_token(monkeypatch) -> None:
+    monkeypatch.setenv("DEMO_STUB_LLM", "1")
+    monkeypatch.delenv("DEMO_STUB_STREAM_DELAY_MS", raising=False)
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Section 4 - Term. Three years from signing.",
+            query="How long does this agreement last?",
+            dummy_mode=True,
+        )
+    )
+    assert len(chunks) > 1
+    assert "".join(chunks).startswith("3 years")
+
+
+def test_stub_llm_stream_delay_pauses_between_tokens(monkeypatch) -> None:
+    monkeypatch.setenv("DEMO_STUB_LLM", "1")
+    monkeypatch.setenv("DEMO_STUB_STREAM_DELAY_MS", "20")
+    start = time.perf_counter()
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Section 4 - Term. Three years from signing.",
+            query="How long does this agreement last?",
+            dummy_mode=True,
+        )
+    )
+    elapsed = time.perf_counter() - start
+    assert len(chunks) > 1
+    assert elapsed >= 0.02 * (len(chunks) - 1)
+
+
+def test_generate_answer_stream_empty_query_yields_error() -> None:
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Some context",
+            query="   ",
+            dummy_mode=True,
+        )
+    )
+    assert chunks == ["Please enter a non-empty question."]
+
+
+def test_dummy_provider_stream_yields_one_chunk() -> None:
+    provider = rag.DummyLLMProvider()
+    chunks = list(provider.stream("ctx", "q"))
+    assert chunks == [rag.DUMMY_UI_RESPONSE]
+
+
+def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
+    created = {}
+
+    def _client(**kwargs):
+        fake = FakeAnthropic(**kwargs)
+        created["client"] = kwargs
+        created["messages"] = fake.messages
+        return fake
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _client)
+    monkeypatch.setattr(
+        rag.providers,
+        "load_generation_config",
+        lambda: {
+            "anthropic_model": "claude-haiku-4-5-20251001",
+            "temperature": 0.3,
+            "top_p": 0.9,
+            "max_new_tokens": 64,
+            "do_sample": False,
+            "timeout_seconds": 30,
+        },
+    )
+    monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+
+    chunks = list(rag._stream_with_anthropic("Context text", "Question text"))
+
+    request = created["messages"]._created["request"]
+    assert chunks == ["Cited ", "answer."]
+    assert created["client"]["api_key"] == "test-key-not-real"
+    assert "default_headers" not in created["client"]
+    assert request["model"] == "claude-haiku-4-5-20251001"
+    assert request["max_tokens"] == 64
+    assert "temperature" not in request
+    assert "extra_body" not in request
+    assert request["messages"] == [
+        {"role": "user", "content": "CTX=Context text\nQ=Question text\nA="}
+    ]
+
+
+def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
+    created: list[FakeOpenAI] = []
+
+    def _client(**kwargs):
+        fake = FakeOpenAI(**kwargs)
+        created.append(fake)
+        return fake
+
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", _client)
+    monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
+    monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
+
+    openai_chunks = list(
+        rag._stream_with_openai("Context text", "Question text", settings=_SAMPLE_SETTINGS)
+    )
+    xai_chunks = list(
+        rag._stream_with_xai("Context text", "Question text", settings=_SAMPLE_SETTINGS)
+    )
+
+    prompt = "CTX=Context text\nQ=Question text\nA="
+    assert openai_chunks == ["Hosted ", "answer."]
+    assert xai_chunks == ["Hosted ", "answer."]
+    assert created[0].init_kwargs["api_key"] == "openai-test-key"
+    assert "base_url" not in created[0].init_kwargs
+    assert created[0].requests[0]["stream"] is True
+    assert created[0].requests[0]["model"] == "gpt-4.1-mini"
+    assert created[0].requests[0]["temperature"] == 0.0
+    assert created[0].requests[0]["max_tokens"] == 128
+    assert created[0].requests[0]["messages"] == [{"role": "user", "content": prompt}]
+    assert created[1].init_kwargs["base_url"] == rag.XAI_BASE_URL
+    assert created[1].requests[0]["model"] == "grok-4.7"
+    assert created[1].requests[0]["messages"] == [{"role": "user", "content": prompt}]
+
+
+def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+
+    def _fake_stream(context: str, query: str, settings=None):
+        yield "chunk-a"
+        yield "chunk-b"
+
+    monkeypatch.setattr(rag.providers, "_stream_with_anthropic", _fake_stream)
+
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Clause text",
+            query="What applies?",
+            dummy_mode=True,
+        )
+    )
+    assert chunks == ["chunk-a", "chunk-b"]
+
+
+def test_anthropic_provider_stream_falls_back_to_generate(monkeypatch) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+
+    def _failing_stream(context: str, query: str, settings=None):
+        raise ConnectionError("stream broken")
+        yield  # pragma: no cover — make this a generator
+
+    monkeypatch.setattr(rag.providers, "_stream_with_anthropic", _failing_stream)
+    monkeypatch.setattr(
+        rag.providers,
+        "_generate_with_anthropic",
+        lambda context, query, settings=None: "fallback full answer",
+    )
+
+    provider = rag.AnthropicLLMProvider(
+        settings={
+            "anthropic_model": "claude-haiku-4-5-20251001",
+            "temperature": 0.3,
+            "top_p": 0.9,
+            "max_new_tokens": 64,
+            "do_sample": False,
+            "timeout_seconds": 30,
+        }
+    )
+    chunks = list(provider.stream("Section A: 30 days.", "Notice?"))
+    assert chunks == ["fallback full answer"]
+
+
+def test_generate_answer_stream_openai_falls_back_to_generate(monkeypatch) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
+
+    def _failing_stream(context: str, query: str, settings=None):
+        raise TimeoutError("stream timed out")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(rag.providers, "_stream_with_openai", _failing_stream)
+    monkeypatch.setattr(
+        rag.providers,
+        "_generate_with_openai",
+        lambda context, query, settings=None: "non-stream answer",
+    )
+
+    chunks = list(
+        rag.generate_answer_stream(
+            context="Clause text",
+            query="What applies?",
+            dummy_mode=True,
+        )
+    )
+    assert chunks == ["non-stream answer"]

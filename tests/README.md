@@ -10,6 +10,7 @@ The folders follow the code.
 | `tests/browser` | The pilot in a browser. Marked `e2e` |
 | `tests/quality` | Answers and sources on the sample NDA. Marked `quality` |
 | `tests/fixtures` | Recorded JSON for the parity checks. These scripts are not tests |
+| `tests/support` | Helpers the tests share. Pytest imports them through `pythonpath` |
 
 From the repo root, with the dependencies in `requirements.txt` and pytest installed:
 

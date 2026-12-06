@@ -15,7 +15,7 @@ MARKER = _patch.MARKER
 patch = _patch.patch
 
 
-def test_patch_injects_boot_once(tmp_path: Path) -> None:
+def test_boot_script_is_injected_once(tmp_path: Path) -> None:
     index = tmp_path / "index.html"
     index.write_text(
         "<!DOCTYPE html><html><head><title>t</title></head><body></body></html>",

@@ -29,7 +29,7 @@ from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
 PROJECT_ROOT = repo_root()
 
 
-def test_sentence_transformer_embeddings_match_langchain() -> None:
+def test_embeddings_match_the_recorded_vectors() -> None:
     """Our embeddings module produces identical vectors to LangChain."""
     # Step 1: Load the fixture (LangChain vectors recorded before the change).
     fixture_path = PROJECT_ROOT / "tests" / "fixtures" / "embeddings_parity.json"
@@ -63,7 +63,7 @@ def test_sentence_transformer_embeddings_match_langchain() -> None:
         assert diff < 1e-6, f"Query dim {j} differs: {a} vs {e} (diff={diff})"
 
 
-def test_deterministic_fake_embeddings_dimension_matches_real() -> None:
+def test_stand_in_embeddings_match_the_real_width() -> None:
     """The test stub has the same dimension as all-MiniLM-L6-v2."""
     from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
 
@@ -83,7 +83,7 @@ def test_deterministic_fake_embeddings_dimension_matches_real() -> None:
     assert len(query_embedding) == 384
 
 
-def test_deterministic_fake_embeddings_is_deterministic() -> None:
+def test_stand_in_embeddings_repeat_the_same_vector() -> None:
     """The same text always produces the same vector."""
     from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
 
@@ -96,7 +96,7 @@ def test_deterministic_fake_embeddings_is_deterministic() -> None:
     assert emb1 == emb2
 
 
-def test_deterministic_fake_embeddings_is_normalized() -> None:
+def test_stand_in_embeddings_are_unit_length() -> None:
     """Vectors have unit norm like the real model."""
     import math
 

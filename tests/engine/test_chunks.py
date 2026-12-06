@@ -112,14 +112,14 @@ def load_chunk_fixture() -> ChunkFixture:
     )
 
 
-def test_sample_nda_chunk_fixture_exists() -> None:
+def test_chunk_record_is_present() -> None:
     """The recorded fixture names the sample NDA and at least one chunk."""
     fixture = load_chunk_fixture()
     assert fixture.source == "sample-nda.pdf"
     assert len(fixture.chunks) > 0
 
 
-def test_sample_nda_chunks_match_recorded_fixture() -> None:
+def test_chunks_match_the_recorded_texts() -> None:
     """Chunk texts, pages, and metadata match the recording from main.
 
     Story: rebuild the sample NDA chunks and compare them to the fixture.

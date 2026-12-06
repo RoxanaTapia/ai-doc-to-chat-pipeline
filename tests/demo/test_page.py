@@ -189,7 +189,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert (PROJECT_ROOT / "docs" / "assets" / "aidoc_architecture.png").is_file()
 
 
-def test_streamlit_keeps_base_path_and_no_usage_stats() -> None:
+def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     text = (PROJECT_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert 'baseUrlPath = "app"' in text
     assert "gatherUsageStats = false" in text
@@ -204,7 +204,7 @@ def test_streamlit_keeps_base_path_and_no_usage_stats() -> None:
     assert "fonts.googleapis.com" not in text
 
 
-def test_streamlit_boot_patch_covers_first_paint() -> None:
+def test_boot_hides_the_skeleton_on_first_paint() -> None:
     """Static boot CSS/JS must exist before Python theme CSS can load."""
     boot_css = (PROJECT_ROOT / "deploy" / "streamlit_boot.css").read_text(encoding="utf-8")
     boot_js = (PROJECT_ROOT / "deploy" / "streamlit_boot.js").read_text(encoding="utf-8")

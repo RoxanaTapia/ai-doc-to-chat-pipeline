@@ -42,7 +42,7 @@ def load_parity_fixture() -> dict:
         return json.load(f)
 
 
-def test_faiss_parity_fixture_exists():
+def test_index_record_is_present():
     """Verify the parity fixture file exists and is valid JSON."""
     fixture = load_parity_fixture()
     assert "langchain_community_version" in fixture
@@ -63,7 +63,7 @@ def test_faiss_parity_fixture_exists():
         "Define the term Disclosing Party",
     ][i],
 )
-def test_faiss_parity_matches_fixture(question_index: int):
+def test_index_matches_the_recorded_chunks(question_index: int):
     """Verify our FAISS store returns the same results as the recorded fixture.
 
     Story: build our store on sample NDA chunks, search with a recorded question,
@@ -121,7 +121,7 @@ def test_faiss_parity_matches_fixture(question_index: int):
         )
 
 
-def test_new_faiss_store_works_without_langchain_community():
+def test_index_searches_without_langchain():
     """Verify our FAISS store works standalone.
 
     Story: after removal, the new store must still build, search, and return results.
@@ -152,7 +152,7 @@ def test_new_faiss_store_works_without_langchain_community():
         assert "page" in doc.metadata, "Chunk metadata should have 'page' field"
 
 
-def test_new_faiss_store_raises_on_empty_chunks():
+def test_index_rejects_an_empty_chunk_list():
     """Verify our FAISS store raises ValueError on empty chunk list.
 
     Story: building an index from no chunks is a usage error; fail fast.
