@@ -18,9 +18,8 @@ from ai_doc.rag.citations import (
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
-from ai_doc.rag.config import load_retrieval_settings
 from ai_doc.rag.generate import generate_answer
-from ai_doc.rag.index import build_bm25_index, index_settings, sample_index_for
+from ai_doc.rag.index import build_bm25_index
 from ai_doc.rag.providers import DUMMY_UI_RESPONSE
 from ai_doc.rag.question import apply_hard_section_context_filter
 from ai_doc.rag.retrieve import (
@@ -44,14 +43,13 @@ class AskDecision:
     mode_suffix: str | None = None
 
 
-def _sample_bundle() -> dict:
-    model_name, chunk_size, chunk_overlap, header_split = index_settings()
-    return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
-
-
-def retrieve_pages(question: str, *, bundle: dict) -> tuple[list[tuple[Chunk, float]], str, str]:
+def retrieve_pages(
+    question: str,
+    *,
+    bundle: dict,
+    settings,
+) -> tuple[list[tuple[Chunk, float]], str, str]:
     """First-stage hybrid retrieve, finalize without rerank, then hard-filter context."""
-    settings = load_retrieval_settings()
     config = settings.config
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
     first = find_candidates(
@@ -134,9 +132,18 @@ def decide_after_context(
     return AskDecision(kind="answer", text=text)
 
 
-def test_retrieve_finds_term_pages_on_sample_nda() -> None:
-    bundle = _sample_bundle()
-    rows, mode, context = retrieve_pages(TERM_QUESTION, bundle=bundle)
+def test_search_finds_the_term_when_the_question_asks_how_long_it_lasts(
+    sample_nda_index: dict,
+    retrieval_settings,
+) -> None:
+    # Given the sample NDA is already indexed.
+    # When the question asks how long the agreement lasts.
+    # Then search returns the term clause, with a page on every hit.
+    rows, mode, context = retrieve_pages(
+        TERM_QUESTION,
+        bundle=sample_nda_index,
+        settings=retrieval_settings,
+    )
     assert rows
     assert "hybrid" in mode or "semantic" in mode
     assert "year" in context.lower() or "remain in effect" in context.lower()
@@ -144,10 +151,19 @@ def test_retrieve_finds_term_pages_on_sample_nda() -> None:
     assert all(isinstance(page, int) for page in pages)
 
 
-def test_context_guard_skips_model_for_unanswerable_fee() -> None:
+def test_guard_skips_the_model_when_the_fee_is_not_in_the_document(
+    sample_nda_index: dict,
+    retrieval_settings,
+) -> None:
+    # Given the sample NDA does not name a penalty fee.
+    # When the context guard is on.
+    # Then the model is not called and the answer is the refusal sentence.
     reset_usage_store()
-    bundle = _sample_bundle()
-    _rows, _mode, context = retrieve_pages(FEE_QUESTION, bundle=bundle)
+    _rows, _mode, context = retrieve_pages(
+        FEE_QUESTION,
+        bundle=sample_nda_index,
+        settings=retrieval_settings,
+    )
     decision = decide_after_context(
         FEE_QUESTION,
         context=context,
@@ -161,9 +177,12 @@ def test_context_guard_skips_model_for_unanswerable_fee() -> None:
     assert decision.mode_suffix == "context_guard"
 
 
-def test_usage_cap_blocks_model_when_permit_denies(
+def test_cap_blocks_the_model_when_the_hourly_permit_is_spent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Given this visitor has one question left this hour.
+    # When that question is already spent.
+    # Then the next ask is the cap message and the model does not run.
     monkeypatch.setenv("DEMO_VISITOR_HOURLY_CAP", "1")
     monkeypatch.setenv("DEMO_DAILY_CAP", "100")
     reset_usage_store()
@@ -190,7 +209,10 @@ def test_usage_cap_blocks_model_when_permit_denies(
     assert decision.text == CLIENT_COPY["usage_cap"]
 
 
-def test_refusal_rewrites_insufficient_model_text() -> None:
+def test_refusal_keeps_the_sentinel_when_the_model_says_the_context_is_insufficient() -> None:
+    # Given the model returns the sentinel refusal.
+    # When that text is prepared for the visitor.
+    # Then the visitor still sees the same sentence.
     raw = INSUFFICIENT_CONTEXT_ANSWER
     text = visitor_refusal_answer(raw, FEE_QUESTION)
     assert text == INSUFFICIENT_CONTEXT_ANSWER
@@ -198,7 +220,10 @@ def test_refusal_rewrites_insufficient_model_text() -> None:
     assert decision.kind == "refusal"
 
 
-def test_dummy_generator_returns_ui_placeholder() -> None:
+def test_generator_returns_a_placeholder_when_it_is_a_stub() -> None:
+    # Given the generator is the stub that needs no API key.
+    # When the ask path writes an answer.
+    # Then the first line is the placeholder the page shows.
     reset_usage_store()
     decision = decide_after_context(
         TERM_QUESTION,
@@ -212,7 +237,10 @@ def test_dummy_generator_returns_ui_placeholder() -> None:
     assert decision.text.splitlines()[0] == DUMMY_UI_RESPONSE.splitlines()[0]
 
 
-def test_error_branch_surfaces_generation_failure() -> None:
+def test_ask_reports_the_error_when_generation_fails() -> None:
+    # Given the hosted model raises.
+    # When the ask path catches that failure.
+    # Then the visitor sees the error and the model message.
     reset_usage_store()
 
     def boom(_context: str, _question: str) -> str:
@@ -231,7 +259,10 @@ def test_error_branch_surfaces_generation_failure() -> None:
     assert decision.text.startswith("I couldn't generate an answer right now.")
 
 
-def test_model_call_permit_shape_stays_frozen() -> None:
+def test_permit_keeps_the_block_reason_when_the_model_is_not_called() -> None:
+    # Given a permit that blocks the model.
+    # When the ask path reads it.
+    # Then the call flag stays off and the reason stays hourly.
     permit = ModelCallPermit(call_model=False, counted=False, blocked_reason="hourly")
     assert permit.call_model is False
     assert permit.blocked_reason == "hourly"

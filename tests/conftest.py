@@ -24,3 +24,30 @@ def _isolate_demo_usage_caps(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     from answer.generate import reset_usage_store
 
     reset_usage_store()
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark browser tests as e2e and sample-document checks as quality."""
+    for item in items:
+        parts = set(item.path.parts)
+        if "browser" in parts:
+            item.add_marker(pytest.mark.e2e)
+        if "quality" in parts:
+            item.add_marker(pytest.mark.quality)
+
+
+@pytest.fixture(scope="session")
+def sample_nda_index() -> dict:
+    """FAISS index and chunks for the sample NDA, built once for the session."""
+    from ai_doc.rag.index import index_settings, sample_index_for
+
+    model_name, chunk_size, chunk_overlap, header_split = index_settings()
+    return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
+
+
+@pytest.fixture(scope="session")
+def retrieval_settings():
+    """Retrieval config from configs/config.yaml."""
+    from ai_doc.rag.config import load_retrieval_settings
+
+    return load_retrieval_settings()

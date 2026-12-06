@@ -57,8 +57,10 @@ def _ask(at, question: str) -> None:
     at.run(timeout=30)
 
 
-def test_case_study_chips_cite_page_section_and_an_honest_miss(stub_env) -> None:
-    """The three taps cite page 2, page 3, and a search of all 3 sample pages."""
+def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> None:
+    # Given the sample NDA is loaded and the three starter chips are showing.
+    # When each chip is tapped.
+    # Then the term and the law cite a page, and the penalty fee is an honest miss.
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

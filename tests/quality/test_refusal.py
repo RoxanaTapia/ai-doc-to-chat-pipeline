@@ -50,7 +50,10 @@ def _stub_generator(_context: str, _query: str) -> str:
     return INSUFFICIENT_CONTEXT_ANSWER
 
 
-def test_prompt_forbids_adjacent_penalty_guess() -> None:
+def test_prompt_forbids_a_guess_when_the_penalty_is_missing() -> None:
+    # Given the prompt the hosted model follows.
+    # When the question is about a penalty the file does not state.
+    # Then the prompt requires the refusal sentence and forbids a nearby guess.
     template = load_rag_prompt()
     assert INSUFFICIENT_CONTEXT_ANSWER in template
     assert "Do not give partial or adjacent answers" in template
@@ -58,7 +61,10 @@ def test_prompt_forbids_adjacent_penalty_guess() -> None:
     assert "Use the exact sentinel sentence instead" in template
 
 
-def test_sample_nda_penalty_question_uses_sentinel_refusal() -> None:
+def test_answer_uses_the_refusal_sentence_when_the_penalty_is_missing() -> None:
+    # Given nearby passages from the sample NDA.
+    # When the model returns the refusal sentence for the penalty question.
+    # Then the page shows no sources.
     retrieved = _retrieve_sample_nda(PENALTY_QUESTION)
     assert retrieved, "retrieval should still return nearby passages from the NDA"
     context = assemble_context(
@@ -83,7 +89,10 @@ def test_sample_nda_penalty_question_uses_sentinel_refusal() -> None:
     )
 
 
-def test_penalty_fee_question_refuses_on_sample_nda() -> None:
+def test_answer_refuses_when_the_penalty_fee_is_not_in_the_document() -> None:
+    # Given the sample NDA has no penalty fee.
+    # When the model guesses, refuses, or quotes a nearby clause.
+    # Then the visitor sees the refusal sentence and no sources.
     retrieved = _retrieve_sample_nda(PENALTY_QUESTION)
     assert retrieved, "retrieval should still return nearby passages from the NDA"
     context = assemble_context(
@@ -114,7 +123,10 @@ def test_penalty_fee_question_refuses_on_sample_nda() -> None:
         )
 
 
-def test_term_answer_with_trailing_unspecified_keeps_sources() -> None:
+def test_sources_stay_on_page_two_when_the_term_answer_ends_with_unspecified() -> None:
+    # Given the term clause is on page 2 of the sample NDA.
+    # When the answer states the term and then says a date is not specified.
+    # Then the source stays on that clause.
     retrieved = _retrieve_sample_nda(TERM_QUESTION)
     assert retrieved, "retrieval should return the term clause from the NDA"
     assert not is_insufficient_answer(TERM_WITH_UNSPECIFIED)
@@ -135,8 +147,10 @@ def test_term_answer_with_trailing_unspecified_keeps_sources() -> None:
     assert "Governing Law" not in joined
 
 
-def test_who_are_the_parties_cites_page_one_not_section_8() -> None:
-    """Entire Agreement mentions 'the parties'. The names are on page 1."""
+def test_answer_cites_page_one_when_the_question_asks_who_the_parties_are() -> None:
+    # Given section 8 mentions "the parties" and the names are on page 1.
+    # When the question asks who the parties are.
+    # Then the source is page 1, not section 8.
     extracted = extract_pdf(SAMPLE_NDA, enable_ocr=False)
     chunks = chunk_pages(
         extracted.page_docs,
