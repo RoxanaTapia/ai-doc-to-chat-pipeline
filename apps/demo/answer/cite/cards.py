@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import streamlit as st
 
-from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from answer.dev_panels import render_eval_context_panel, render_source_checklist
 from document.status import document_is_indexed, paint_status, ready_message
 from setup.session_keys import (

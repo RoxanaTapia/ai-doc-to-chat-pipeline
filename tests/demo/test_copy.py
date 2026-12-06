@@ -7,7 +7,7 @@ import logging
 from demo_text import demo_text
 from paths import repo_root
 
-from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from answer.generate import anthropic_user_reason
 from shared.page_chrome import client_footer_html, request_is_operator
 from shared.page_copy import (

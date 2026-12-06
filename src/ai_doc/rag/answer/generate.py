@@ -7,7 +7,7 @@ import re
 import time
 from collections.abc import Iterator
 
-from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from ai_doc.rag.answer.providers import get_llm_provider, resolve_llm_provider_name
 
 # Verbatim sample-NDA lines used when DEMO_STUB_LLM is on (no API key).

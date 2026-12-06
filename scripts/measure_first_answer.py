@@ -84,9 +84,9 @@ def find_pages(bundle: dict) -> list[tuple[Chunk, float]]:
 
 def cut_context(bundle: dict, ranked: list[tuple[Chunk, float]]) -> str:
     """Apply the hard section filter and assemble page-separated context."""
-    from ai_doc.rag.answer.citations import assemble_context
     from ai_doc.rag.config import load_retrieval_settings
-    from ai_doc.rag.retrieve.question import apply_hard_section_context_filter
+    from ai_doc.rag.retrieve.context import assemble_context
+    from ai_doc.rag.retrieve.sections import apply_hard_section_context_filter
 
     settings = load_retrieval_settings()
     context_rows, _note = apply_hard_section_context_filter(
@@ -102,7 +102,7 @@ def cut_context(bundle: dict, ranked: list[tuple[Chunk, float]]) -> str:
 
 def check_context_is_enough(context: str) -> bool:
     """True when the assembled context can answer the starter question."""
-    from ai_doc.rag.answer.citations import context_sufficient_for_query
+    from ai_doc.rag.answer.checks import context_sufficient_for_query
 
     enough, _gap = context_sufficient_for_query(QUESTION, context)
     return enough
@@ -110,7 +110,7 @@ def check_context_is_enough(context: str) -> bool:
 
 def answer_from_context(context: str) -> str:
     """Dummy generator answer from context, or the insufficient-context refusal."""
-    from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+    from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
     from ai_doc.rag.answer.generate import generate_answer
 
     if not check_context_is_enough(context):

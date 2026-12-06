@@ -32,10 +32,10 @@ This page is the map of the repository. The [root README](../README.md) is the p
 | [`src/ai_doc/rag/ingest/pages.py`](../src/ai_doc/rag/ingest/pages.py) | Open the PDF, text per page, OCR when a page is almost empty |
 | [`src/ai_doc/rag/chunking/sections.py`](../src/ai_doc/rag/chunking/sections.py) | Split at section headers |
 | [`src/ai_doc/rag/index/sample.py`](../src/ai_doc/rag/index/sample.py) | Build and load the FAISS and BM25 index |
-| [`src/ai_doc/rag/retrieve/question.py`](../src/ai_doc/rag/retrieve/question.py) | Read the question for a section or a clause |
+| [`src/ai_doc/rag/retrieve/sections.py`](../src/ai_doc/rag/retrieve/sections.py) | Read the question for a section or a clause |
 | [`src/ai_doc/rag/retrieve/`](../src/ai_doc/rag/retrieve/) | Find the best pages. Rerank when it is on |
 | [`src/ai_doc/rag/answer/generate.py`](../src/ai_doc/rag/answer/generate.py) | Hosted AI writes the answer |
-| [`src/ai_doc/rag/answer/citations.py`](../src/ai_doc/rag/answer/citations.py) | Matching page and quote, or the refusal |
+| [`src/ai_doc/rag/answer/checks.py`](../src/ai_doc/rag/answer/checks.py) | Matching page and quote, or the refusal |
 | [`docs/architecture.md`](architecture.md) | Code map and reading order |
 | [`src/ai_doc/api/`](../src/ai_doc/api/) | Thin FastAPI `/health` and `/chat` |
 | [`configs/config.yaml`](../configs/config.yaml) | Chunk size, hybrid weights, reranker |
@@ -104,9 +104,9 @@ flowchart TB
   Ingest["src/ai_doc/rag/ingest/pages.py"]
   Chunk["src/ai_doc/rag/chunking/sections.py"]
   Index["src/ai_doc/rag/index/sample.py"]
-  Question["src/ai_doc/rag/retrieve/question.py"]
+  Question["src/ai_doc/rag/retrieve/sections.py"]
   Retrieve["src/ai_doc/rag/retrieve/"]
-  Cite["src/ai_doc/rag/answer/citations.py"]
+  Cite["src/ai_doc/rag/answer/checks.py"]
   Gen["src/ai_doc/rag/answer/generate.py"]
   Cfg["configs/config.yaml"]
   Prompts["configs/prompts.yaml"]

@@ -1,6 +1,7 @@
-from ai_doc.rag.answer.citations import assemble_context, readable_excerpt
+from ai_doc.rag.answer.sources import readable_excerpt
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.retrieve import normalize_scores
+from ai_doc.rag.retrieve.context import assemble_context
 
 
 def test_normalize_scores_scales_to_unit_interval() -> None:

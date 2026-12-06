@@ -175,7 +175,7 @@ def walkthrough_score(messages: list[dict] | None) -> str | None:
 
 def walkthrough_tally(messages: list[dict] | None) -> dict[str, int] | None:
     """Counts for the sample end card, or None until all three starter questions have answers."""
-    from ai_doc.rag.answer.citations import is_insufficient_answer
+    from ai_doc.rag.answer.checks import is_insufficient_answer
 
     wanted = [chip["question"] for chip in STARTER_CHIPS]
     found: dict[str, dict] = {}

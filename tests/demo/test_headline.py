@@ -5,7 +5,7 @@ from __future__ import annotations
 from demo_text import demo_text
 from paths import repo_root
 
-from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.ingest.pages import page_text_counts
 from answer.cite.answer_text import (

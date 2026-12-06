@@ -11,7 +11,7 @@ from session_page import (
     TERM_QUESTION,
 )
 
-from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 
 
 def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:

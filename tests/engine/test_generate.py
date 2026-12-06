@@ -295,7 +295,7 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
 
 
 def test_generate_answer_empty_context_uses_refusal_copy() -> None:
-    from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+    from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 
     answer = rag.generate_answer(
         context="   ",

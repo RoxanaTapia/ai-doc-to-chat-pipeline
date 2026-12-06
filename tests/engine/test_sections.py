@@ -8,7 +8,7 @@ from ai_doc.rag.chunking.sections import (
     section_at_offset,
     split_documents_by_legal_headers,
 )
-from ai_doc.rag.retrieve.question import (
+from ai_doc.rag.retrieve.sections import (
     apply_hard_section_context_filter,
     apply_section_aware_retrieval,
     chunk_contains_section,
