@@ -77,3 +77,4 @@ exclude = [
 
 [tool.basedpyright]
 extraPaths = ["src", "apps/demo"]
+stubPath = "typings"

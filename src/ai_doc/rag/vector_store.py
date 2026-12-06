@@ -9,10 +9,28 @@ Downstream: index.py and retrieve.py use this in place of langchain_community.ve
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 import faiss
 import numpy as np
 from langchain_core.documents import Document
+
+
+class Embeddings(Protocol):
+    """Protocol for embeddings models with query and document embedding methods.
+
+    Story: type the embeddings parameter without importing LangChain embeddings classes.
+    Steps: define the two methods our vector store calls.
+    Downstream: basedpyright checks embeddings calls without unknown type warnings.
+    """
+
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a single query text into a vector."""
+        ...
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        """Embed a list of document texts into vectors."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -26,7 +44,7 @@ class FaissVectorStore:
 
     index: faiss.IndexFlatL2
     chunks: list[Document]
-    embeddings: object
+    embeddings: Embeddings
 
     def similarity_search_with_score(self, query: str, k: int) -> list[tuple[Document, float]]:
         """Search for the top k nearest chunks by L2 distance.
@@ -61,7 +79,7 @@ class FaissVectorStore:
         return [doc for doc, _score in results_with_scores]
 
 
-def build(chunks: list[Document], *, embeddings) -> FaissVectorStore:
+def build(chunks: list[Document], *, embeddings: Embeddings) -> FaissVectorStore:
     """Build a FAISS IndexFlatL2 from chunks using the given embeddings model.
 
     Story: embed all chunks, create a flat L2 index, return a frozen store.
