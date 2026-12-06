@@ -1,4 +1,9 @@
-"""Private PDF Q&A pipeline: ingest, chunk, retrieve, cite, generate."""
+"""Private PDF Q&A pipeline.
+
+Stages, in the order a question runs: ingest reads the PDF, chunking
+cuts pages into chunks, index builds FAISS and BM25, retrieve ranks
+chunks and builds context, and answer writes a checked, cited reply.
+"""
 
 from ai_doc.rag.answer.generate import generate_answer, generate_answer_stream
 from ai_doc.rag.answer.providers import (
