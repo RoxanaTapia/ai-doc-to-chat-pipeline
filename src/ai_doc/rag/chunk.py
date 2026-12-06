@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.text_splitter import split_text
 
 NUMBERED_CLAUSE_RE = re.compile(r"(?m)^\s*(\d+)\.\s+(.+)$")
 TITLE_LINE_HEADER_RE = re.compile(r"(?m)^\s*([A-Z][A-Za-z][A-Za-z0-9 /&'-]{0,48})\.\s*(?:\n|$)")
@@ -167,18 +168,6 @@ def find_legal_headers(text: str) -> list[tuple[int, str, str]]:
 def find_section_headers(text: str) -> list[tuple[int, str, str]]:
     """Return sorted (char_offset, section_id, title_snippet) headers in page text."""
     return find_legal_headers(text)
-
-
-def langchain_document_to_chunk(doc: object) -> Chunk:
-    """Convert one LangChain document into our Chunk.
-
-    Story: the text splitter still returns LangChain documents in this step.
-    Steps: copy page_content and metadata onto a Chunk.
-    Downstream: chunk_pages is the only caller.
-    """
-    page_content = getattr(doc, "page_content", "")
-    metadata = getattr(doc, "metadata", {})
-    return Chunk(page_content=str(page_content or ""), metadata=dict(metadata))
 
 
 def split_documents_by_legal_headers(page_docs: list[Chunk]) -> list[Chunk]:
@@ -387,32 +376,26 @@ def chunk_pages(
 ) -> list[Chunk]:
     """Split page documents at headers, then into overlapping windows.
 
-    Story: the text splitter still returns LangChain Documents in this step.
-    Steps: hand it copies of our chunks, then convert each result back once.
-    Downstream: callers only see Chunk.
+    Story: each page or section becomes windows of chunk_size characters.
+    Steps: optional header split, then split_text, then section tags.
+    Downstream: index.py embeds these chunks.
     """
-    from langchain_core.documents import Document
-    from langchain_text_splitters import RecursiveCharacterTextSplitter
-
     # Step 1: optional header split, still on our Chunk type.
     docs_to_split = (
         split_documents_by_legal_headers(page_docs) if split_on_legal_headers else page_docs
     )
-    # Step 2: the splitter is the only place that still needs LangChain Documents.
-    # Copy metadata so the splitter cannot write start_index onto our chunks.
-    langchain_docs = [
-        Document(page_content=doc.page_content, metadata=dict(doc.metadata))
-        for doc in docs_to_split
-    ]
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
-        length_function=len,
-        add_start_index=True,
-    )
-    langchain_chunks = splitter.split_documents(langchain_docs)
-    # Step 3: one conversion back to Chunk, then section tags on those objects.
-    chunks = [langchain_document_to_chunk(doc) for doc in langchain_chunks]
+    # Step 2: overlapping windows. Copy metadata so start_index stays on the new chunk.
+    chunks: list[Chunk] = []
+    for doc in docs_to_split:
+        for window in split_text(
+            doc.page_content,
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+        ):
+            metadata = dict(doc.metadata)
+            metadata["start_index"] = window.start_index
+            chunks.append(Chunk(page_content=window.text, metadata=metadata))
+    # Step 3: section tags on those chunks.
     page_texts = {
         doc.metadata["page"]: doc.page_content
         for doc in page_docs

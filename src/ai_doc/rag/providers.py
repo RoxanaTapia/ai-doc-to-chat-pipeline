@@ -2,10 +2,9 @@
 
 Story
 -----
-Issue #294 step 3: the official `anthropic` and `openai` SDKs replace
-ChatAnthropic and ChatOpenAI. xAI stays on the OpenAI SDK with `XAI_BASE_URL`.
-A plain string prompt is still one user message. Temperature, max tokens,
-timeout, and retries stay what those LangChain clients sent.
+The official `anthropic` and `openai` SDKs send each answer. xAI stays on
+the OpenAI SDK with `XAI_BASE_URL`. A plain string prompt is one user
+message. Temperature, max tokens, timeout, and retries stay on that call.
 
 Steps
 -----
@@ -15,7 +14,7 @@ Steps
 
 Downstream
 ----------
-`generate.py` calls `get_llm_provider`. The text splitter still uses LangChain.
+`generate.py` calls `get_llm_provider`.
 """
 
 from __future__ import annotations
@@ -137,7 +136,7 @@ def _require_api_key(provider: str) -> str:
 
 @dataclass(frozen=True, kw_only=True)
 class _ChatCall:
-    """The fields LangChain sent for one string prompt.
+    """The fields sent for one string prompt.
 
     Story
     -----
@@ -176,7 +175,7 @@ def _chat_call(settings: Mapping[str, object], *, model_key: str, default_model:
 
 
 def _user_messages(prompt: str) -> list[MessageParam]:
-    """One user turn. LangChain wrapped a plain string prompt as a human message."""
+    """One user turn. A plain string prompt is a single user message."""
     return [{"role": "user", "content": prompt}]
 
 
@@ -203,7 +202,7 @@ def _anthropic_client(*, api_key: str, timeout_seconds: float) -> anthropic.Anth
     ----------
     `_generate_with_anthropic` and `_stream_with_anthropic`.
     """
-    # Step 1: Timeout matches the float LangChain stored on the client.
+    # Step 1: Timeout is the generation timeout in seconds.
     # Step 2: Custom headers override the SDK's anthropic-version constant.
     return anthropic.Anthropic(
         api_key=api_key,
@@ -319,7 +318,7 @@ def _stream_openai(client: openai.OpenAI, call: _ChatCall, prompt: str) -> Itera
         stream=True,
     )
     # Step 1: Yield non-empty deltas. Step 2: Close the stream, including
-    #         when the caller stops early. LangChain did this with `with`.
+    #         when the caller stops early.
     try:
         for chunk in chunks:
             text = _openai_delta_text(chunk)
@@ -361,7 +360,7 @@ def _generate_with_anthropic(
     api_key = _require_api_key("anthropic")
     resolved = _settings_or_loaded(settings)
     call = _chat_call(resolved, model_key="anthropic_model", default_model=DEFAULT_ANTHROPIC_MODEL)
-    # Step 2: Send the same prompt string the LangChain path sent.
+    # Step 2: Send the RAG prompt.
     client = _anthropic_client(api_key=api_key, timeout_seconds=call.timeout_seconds)
     prompt = _prompt_for_generation(context, query)
     return _complete_anthropic(client, call, prompt)
@@ -438,8 +437,7 @@ def _stream_with_anthropic(
 
     Story
     -----
-    Each yielded string is one non-empty text delta, the same pieces the
-    LangChain stream path surfaced after content normalization.
+    Each yielded string is one non-empty text delta.
 
     Steps
     -----

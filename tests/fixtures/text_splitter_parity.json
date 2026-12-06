@@ -1,0 +1,1779 @@
+{
+  "recorded_from": "7e74816fb55eade5abf5d4e10a274bdf858aae81",
+  "splitter": "langchain-text-splitters 1.2.0",
+  "document_type": "langchain-core 1.9.1",
+  "separators": [
+    "\n\n",
+    "\n",
+    " ",
+    ""
+  ],
+  "inputs": [
+    {
+      "name": "sample_nda_page_1",
+      "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (fictional - for demo use only).\nThis document is a fictional non-disclosure agreement included solely to let you test the pilot at\nai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for legal\npurposes.\nThis Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and Beta\nLabs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information\n\"Confidential Information\" means any information disclosed by the Disclosing Party that has commercial\nvalue and is labeled \"Confidential\", including but not limited to: business plans, technical data, customer\nlists, financial projections, product roadmaps, pricing strategies, and marketing materials. Information is\ndeemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:\n-  is or becomes publicly available through no fault of the Receiving Party;\n-  was rightfully known to the Receiving Party before disclosure;\n-  is independently developed by the Receiving Party without use of Confidential Information;\n-  is required to be disclosed by law or court order, provided prompt written notice is given.\nSample confidentiality agreement (fictional - for demo use only)\n1\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (fictional - for demo use only).\nThis document is a fictional non-disclosure agreement included solely to let you test the pilot at\nai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for legal\npurposes.\nThis Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and Beta\nLabs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information\n\"Confidential Information\" means any information disclosed by the Disclosing Party that has commercial\nvalue and is labeled \"Confidential\", including but not limited to: business plans, technical data, customer\nlists, financial projections, product roadmaps, pricing strategies, and marketing materials. Information is\ndeemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions",
+              "start_index": 0
+            },
+            {
+              "text": "deemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:\n-  is or becomes publicly available through no fault of the Receiving Party;\n-  was rightfully known to the Receiving Party before disclosure;\n-  is independently developed by the Receiving Party without use of Confidential Information;\n-  is required to be disclosed by law or court order, provided prompt written notice is given.\nSample confidentiality agreement (fictional - for demo use only)\n1",
+              "start_index": 826
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT",
+              "start_index": 0
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only).",
+              "start_index": 45
+            },
+            {
+              "text": "This document is a fictional non-disclosure agreement included solely to let you test the pilot at",
+              "start_index": 111
+            },
+            {
+              "text": "ai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for",
+              "start_index": 210
+            },
+            {
+              "text": "not rely on it for legal",
+              "start_index": 289
+            },
+            {
+              "text": "purposes.",
+              "start_index": 314
+            },
+            {
+              "text": "This Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and",
+              "start_index": 324
+            },
+            {
+              "text": "Party\") and Beta",
+              "start_index": 409
+            },
+            {
+              "text": "Labs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information",
+              "start_index": 426
+            },
+            {
+              "text": "\"Confidential Information\" means any information disclosed by the Disclosing Party that has",
+              "start_index": 507
+            },
+            {
+              "text": "Party that has commercial",
+              "start_index": 584
+            },
+            {
+              "text": "value and is labeled \"Confidential\", including but not limited to: business plans, technical data,",
+              "start_index": 610
+            },
+            {
+              "text": "technical data, customer",
+              "start_index": 693
+            },
+            {
+              "text": "lists, financial projections, product roadmaps, pricing strategies, and marketing materials.",
+              "start_index": 718
+            },
+            {
+              "text": "materials. Information is",
+              "start_index": 800
+            },
+            {
+              "text": "deemed confidential if marked as such or understood by a reasonable person to be so.",
+              "start_index": 826
+            },
+            {
+              "text": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:",
+              "start_index": 911
+            },
+            {
+              "text": "-  is or becomes publicly available through no fault of the Receiving Party;",
+              "start_index": 1002
+            },
+            {
+              "text": "-  was rightfully known to the Receiving Party before disclosure;",
+              "start_index": 1079
+            },
+            {
+              "text": "-  is independently developed by the Receiving Party without use of Confidential Information;",
+              "start_index": 1145
+            },
+            {
+              "text": "-  is required to be disclosed by law or court order, provided prompt written notice is given.",
+              "start_index": 1239
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n1",
+              "start_index": 1334
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sample_nda_page_2",
+      "text": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hold all Confidential Information in strict confidence;\n-  Restrict access to only those employees, contractors, and third parties who have a legitimate need to\nknow and who have signed identical nondisclosure restrictions;\n-  Not use the information for any purpose other than the evaluation of a potential business relationship;\n-  Return or destroy all materials containing Confidential Information upon written request of the\nDisclosing Party.\nSection 4 - Term\nThis Agreement shall remain in effect for a period of three (3) years from the date of signing. The\nobligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures\nAny oral disclosure of Confidential Information must be confirmed in writing by the Disclosing Party\nwithin ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct\nall personnel who receive oral disclosures to treat such information with the highest degree of care and to\nrefrain from discussing it in any public or semi-public setting.\nSample confidentiality agreement (fictional - for demo use only)\n2\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hold all Confidential Information in strict confidence;\n-  Restrict access to only those employees, contractors, and third parties who have a legitimate need to\nknow and who have signed identical nondisclosure restrictions;\n-  Not use the information for any purpose other than the evaluation of a potential business relationship;\n-  Return or destroy all materials containing Confidential Information upon written request of the\nDisclosing Party.\nSection 4 - Term\nThis Agreement shall remain in effect for a period of three (3) years from the date of signing. The\nobligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures\nAny oral disclosure of Confidential Information must be confirmed in writing by the Disclosing Party\nwithin ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct",
+              "start_index": 0
+            },
+            {
+              "text": "within ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct\nall personnel who receive oral disclosures to treat such information with the highest degree of care and to\nrefrain from discussing it in any public or semi-public setting.\nSample confidentiality agreement (fictional - for demo use only)\n2",
+              "start_index": 830
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:",
+              "start_index": 0
+            },
+            {
+              "text": "-  Hold all Confidential Information in strict confidence;",
+              "start_index": 74
+            },
+            {
+              "text": "-  Restrict access to only those employees, contractors, and third parties who have a legitimate",
+              "start_index": 133
+            },
+            {
+              "text": "have a legitimate need to",
+              "start_index": 212
+            },
+            {
+              "text": "know and who have signed identical nondisclosure restrictions;",
+              "start_index": 238
+            },
+            {
+              "text": "-  Not use the information for any purpose other than the evaluation of a potential business",
+              "start_index": 301
+            },
+            {
+              "text": "potential business relationship;",
+              "start_index": 375
+            },
+            {
+              "text": "-  Return or destroy all materials containing Confidential Information upon written request of the",
+              "start_index": 408
+            },
+            {
+              "text": "Disclosing Party.\nSection 4 - Term",
+              "start_index": 507
+            },
+            {
+              "text": "This Agreement shall remain in effect for a period of three (3) years from the date of signing. The",
+              "start_index": 542
+            },
+            {
+              "text": "obligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures",
+              "start_index": 642
+            },
+            {
+              "text": "Any oral disclosure of Confidential Information must be confirmed in writing by the Disclosing",
+              "start_index": 729
+            },
+            {
+              "text": "by the Disclosing Party",
+              "start_index": 806
+            },
+            {
+              "text": "within ten (10) business days of the disclosure. The Receiving Party further covenants that it will",
+              "start_index": 830
+            },
+            {
+              "text": "that it will instruct",
+              "start_index": 917
+            },
+            {
+              "text": "all personnel who receive oral disclosures to treat such information with the highest degree of",
+              "start_index": 939
+            },
+            {
+              "text": "highest degree of care and to",
+              "start_index": 1017
+            },
+            {
+              "text": "refrain from discussing it in any public or semi-public setting.",
+              "start_index": 1047
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n2",
+              "start_index": 1112
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sample_nda_page_3",
+      "text": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to\nthe Disclosing Party's market position and intellectual property rights. Any attempt by the Receiving\nParty to assert a shorter duration or to argue that certain information has lost its confidential character\nmust be supported by clear and convincing evidence. The Disclosing Party is entitled to seek injunctive\nrelief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be resolved\nexclusively in the courts of Madrid.\nSection 8 - Entire Agreement\nThis Agreement constitutes the entire understanding between the parties with respect to its subject matter\nand supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________\nSigned on behalf of Beta Labs Ltd: ___________________    Date: __________\nSample confidentiality agreement (fictional - for demo use only)\n3\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to\nthe Disclosing Party's market position and intellectual property rights. Any attempt by the Receiving\nParty to assert a shorter duration or to argue that certain information has lost its confidential character\nmust be supported by clear and convincing evidence. The Disclosing Party is entitled to seek injunctive\nrelief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be resolved\nexclusively in the courts of Madrid.\nSection 8 - Entire Agreement\nThis Agreement constitutes the entire understanding between the parties with respect to its subject matter\nand supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________",
+              "start_index": 0
+            },
+            {
+              "text": "and supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________\nSigned on behalf of Beta Labs Ltd: ___________________    Date: __________\nSample confidentiality agreement (fictional - for demo use only)\n3",
+              "start_index": 805
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "Section 6 - Remedies",
+              "start_index": 0
+            },
+            {
+              "text": "The Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to",
+              "start_index": 21
+            },
+            {
+              "text": "the Disclosing Party's market position and intellectual property rights. Any attempt by the",
+              "start_index": 120
+            },
+            {
+              "text": "Any attempt by the Receiving",
+              "start_index": 193
+            },
+            {
+              "text": "Party to assert a shorter duration or to argue that certain information has lost its confidential",
+              "start_index": 222
+            },
+            {
+              "text": "its confidential character",
+              "start_index": 303
+            },
+            {
+              "text": "must be supported by clear and convincing evidence. The Disclosing Party is entitled to seek",
+              "start_index": 330
+            },
+            {
+              "text": "is entitled to seek injunctive",
+              "start_index": 403
+            },
+            {
+              "text": "relief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law",
+              "start_index": 434
+            },
+            {
+              "text": "This Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be",
+              "start_index": 529
+            },
+            {
+              "text": "hereunder shall be resolved",
+              "start_index": 604
+            },
+            {
+              "text": "exclusively in the courts of Madrid.\nSection 8 - Entire Agreement",
+              "start_index": 632
+            },
+            {
+              "text": "This Agreement constitutes the entire understanding between the parties with respect to its subject",
+              "start_index": 698
+            },
+            {
+              "text": "to its subject matter",
+              "start_index": 783
+            },
+            {
+              "text": "and supersedes all prior negotiations, representations, and agreements.",
+              "start_index": 805
+            },
+            {
+              "text": "Signed on behalf of Acme Corp: ___________________    Date: __________",
+              "start_index": 877
+            },
+            {
+              "text": "Signed on behalf of Beta Labs Ltd: ___________________    Date: __________",
+              "start_index": 948
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n3",
+              "start_index": 1023
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sample_nda",
+      "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (fictional - for demo use only).\nThis document is a fictional non-disclosure agreement included solely to let you test the pilot at\nai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for legal\npurposes.\nThis Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and Beta\nLabs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information\n\"Confidential Information\" means any information disclosed by the Disclosing Party that has commercial\nvalue and is labeled \"Confidential\", including but not limited to: business plans, technical data, customer\nlists, financial projections, product roadmaps, pricing strategies, and marketing materials. Information is\ndeemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:\n-  is or becomes publicly available through no fault of the Receiving Party;\n-  was rightfully known to the Receiving Party before disclosure;\n-  is independently developed by the Receiving Party without use of Confidential Information;\n-  is required to be disclosed by law or court order, provided prompt written notice is given.\nSample confidentiality agreement (fictional - for demo use only)\n1\n\n\nSection 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hold all Confidential Information in strict confidence;\n-  Restrict access to only those employees, contractors, and third parties who have a legitimate need to\nknow and who have signed identical nondisclosure restrictions;\n-  Not use the information for any purpose other than the evaluation of a potential business relationship;\n-  Return or destroy all materials containing Confidential Information upon written request of the\nDisclosing Party.\nSection 4 - Term\nThis Agreement shall remain in effect for a period of three (3) years from the date of signing. The\nobligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures\nAny oral disclosure of Confidential Information must be confirmed in writing by the Disclosing Party\nwithin ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct\nall personnel who receive oral disclosures to treat such information with the highest degree of care and to\nrefrain from discussing it in any public or semi-public setting.\nSample confidentiality agreement (fictional - for demo use only)\n2\n\n\nSection 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to\nthe Disclosing Party's market position and intellectual property rights. Any attempt by the Receiving\nParty to assert a shorter duration or to argue that certain information has lost its confidential character\nmust be supported by clear and convincing evidence. The Disclosing Party is entitled to seek injunctive\nrelief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be resolved\nexclusively in the courts of Madrid.\nSection 8 - Entire Agreement\nThis Agreement constitutes the entire understanding between the parties with respect to its subject matter\nand supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________\nSigned on behalf of Beta Labs Ltd: ___________________    Date: __________\nSample confidentiality agreement (fictional - for demo use only)\n3\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (fictional - for demo use only).\nThis document is a fictional non-disclosure agreement included solely to let you test the pilot at\nai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for legal\npurposes.\nThis Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and Beta\nLabs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information\n\"Confidential Information\" means any information disclosed by the Disclosing Party that has commercial\nvalue and is labeled \"Confidential\", including but not limited to: business plans, technical data, customer\nlists, financial projections, product roadmaps, pricing strategies, and marketing materials. Information is\ndeemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions",
+              "start_index": 0
+            },
+            {
+              "text": "deemed confidential if marked as such or understood by a reasonable person to be so.\nSection 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:\n-  is or becomes publicly available through no fault of the Receiving Party;\n-  was rightfully known to the Receiving Party before disclosure;\n-  is independently developed by the Receiving Party without use of Confidential Information;\n-  is required to be disclosed by law or court order, provided prompt written notice is given.\nSample confidentiality agreement (fictional - for demo use only)\n1",
+              "start_index": 826
+            },
+            {
+              "text": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hold all Confidential Information in strict confidence;\n-  Restrict access to only those employees, contractors, and third parties who have a legitimate need to\nknow and who have signed identical nondisclosure restrictions;\n-  Not use the information for any purpose other than the evaluation of a potential business relationship;\n-  Return or destroy all materials containing Confidential Information upon written request of the\nDisclosing Party.\nSection 4 - Term\nThis Agreement shall remain in effect for a period of three (3) years from the date of signing. The\nobligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures\nAny oral disclosure of Confidential Information must be confirmed in writing by the Disclosing Party\nwithin ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct",
+              "start_index": 1403
+            },
+            {
+              "text": "within ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct\nall personnel who receive oral disclosures to treat such information with the highest degree of care and to\nrefrain from discussing it in any public or semi-public setting.\nSample confidentiality agreement (fictional - for demo use only)\n2",
+              "start_index": 2233
+            },
+            {
+              "text": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to\nthe Disclosing Party's market position and intellectual property rights. Any attempt by the Receiving\nParty to assert a shorter duration or to argue that certain information has lost its confidential character\nmust be supported by clear and convincing evidence. The Disclosing Party is entitled to seek injunctive\nrelief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be resolved\nexclusively in the courts of Madrid.\nSection 8 - Entire Agreement\nThis Agreement constitutes the entire understanding between the parties with respect to its subject matter\nand supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________",
+              "start_index": 2584
+            },
+            {
+              "text": "and supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________\nSigned on behalf of Beta Labs Ltd: ___________________    Date: __________\nSample confidentiality agreement (fictional - for demo use only)\n3",
+              "start_index": 3389
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT",
+              "start_index": 0
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only).",
+              "start_index": 45
+            },
+            {
+              "text": "This document is a fictional non-disclosure agreement included solely to let you test the pilot at",
+              "start_index": 111
+            },
+            {
+              "text": "ai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for",
+              "start_index": 210
+            },
+            {
+              "text": "not rely on it for legal",
+              "start_index": 289
+            },
+            {
+              "text": "purposes.",
+              "start_index": 314
+            },
+            {
+              "text": "This Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and",
+              "start_index": 324
+            },
+            {
+              "text": "Party\") and Beta",
+              "start_index": 409
+            },
+            {
+              "text": "Labs Ltd (\"Receiving Party\").\nSection 1 - Definition of Confidential Information",
+              "start_index": 426
+            },
+            {
+              "text": "\"Confidential Information\" means any information disclosed by the Disclosing Party that has",
+              "start_index": 507
+            },
+            {
+              "text": "Party that has commercial",
+              "start_index": 584
+            },
+            {
+              "text": "value and is labeled \"Confidential\", including but not limited to: business plans, technical data,",
+              "start_index": 610
+            },
+            {
+              "text": "technical data, customer",
+              "start_index": 693
+            },
+            {
+              "text": "lists, financial projections, product roadmaps, pricing strategies, and marketing materials.",
+              "start_index": 718
+            },
+            {
+              "text": "materials. Information is",
+              "start_index": 800
+            },
+            {
+              "text": "deemed confidential if marked as such or understood by a reasonable person to be so.",
+              "start_index": 826
+            },
+            {
+              "text": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:",
+              "start_index": 911
+            },
+            {
+              "text": "-  is or becomes publicly available through no fault of the Receiving Party;",
+              "start_index": 1002
+            },
+            {
+              "text": "-  was rightfully known to the Receiving Party before disclosure;",
+              "start_index": 1079
+            },
+            {
+              "text": "-  is independently developed by the Receiving Party without use of Confidential Information;",
+              "start_index": 1145
+            },
+            {
+              "text": "-  is required to be disclosed by law or court order, provided prompt written notice is given.",
+              "start_index": 1239
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n1",
+              "start_index": 1334
+            },
+            {
+              "text": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:",
+              "start_index": 1403
+            },
+            {
+              "text": "-  Hold all Confidential Information in strict confidence;",
+              "start_index": 1477
+            },
+            {
+              "text": "-  Restrict access to only those employees, contractors, and third parties who have a legitimate",
+              "start_index": 1536
+            },
+            {
+              "text": "have a legitimate need to",
+              "start_index": 1615
+            },
+            {
+              "text": "know and who have signed identical nondisclosure restrictions;",
+              "start_index": 1641
+            },
+            {
+              "text": "-  Not use the information for any purpose other than the evaluation of a potential business",
+              "start_index": 1704
+            },
+            {
+              "text": "potential business relationship;",
+              "start_index": 1778
+            },
+            {
+              "text": "-  Return or destroy all materials containing Confidential Information upon written request of the",
+              "start_index": 1811
+            },
+            {
+              "text": "Disclosing Party.\nSection 4 - Term",
+              "start_index": 1910
+            },
+            {
+              "text": "This Agreement shall remain in effect for a period of three (3) years from the date of signing. The",
+              "start_index": 1945
+            },
+            {
+              "text": "obligations of confidentiality shall survive termination.\nSection 5 - Oral Disclosures",
+              "start_index": 2045
+            },
+            {
+              "text": "Any oral disclosure of Confidential Information must be confirmed in writing by the Disclosing",
+              "start_index": 2132
+            },
+            {
+              "text": "by the Disclosing Party",
+              "start_index": 2209
+            },
+            {
+              "text": "within ten (10) business days of the disclosure. The Receiving Party further covenants that it will",
+              "start_index": 2233
+            },
+            {
+              "text": "that it will instruct",
+              "start_index": 2320
+            },
+            {
+              "text": "all personnel who receive oral disclosures to treat such information with the highest degree of",
+              "start_index": 2342
+            },
+            {
+              "text": "highest degree of care and to",
+              "start_index": 2420
+            },
+            {
+              "text": "refrain from discussing it in any public or semi-public setting.",
+              "start_index": 2450
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n2",
+              "start_index": 2515
+            },
+            {
+              "text": "Section 6 - Remedies",
+              "start_index": 2584
+            },
+            {
+              "text": "The Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to",
+              "start_index": 2605
+            },
+            {
+              "text": "the Disclosing Party's market position and intellectual property rights. Any attempt by the",
+              "start_index": 2704
+            },
+            {
+              "text": "Any attempt by the Receiving",
+              "start_index": 2777
+            },
+            {
+              "text": "Party to assert a shorter duration or to argue that certain information has lost its confidential",
+              "start_index": 2806
+            },
+            {
+              "text": "its confidential character",
+              "start_index": 2887
+            },
+            {
+              "text": "must be supported by clear and convincing evidence. The Disclosing Party is entitled to seek",
+              "start_index": 2914
+            },
+            {
+              "text": "is entitled to seek injunctive",
+              "start_index": 2987
+            },
+            {
+              "text": "relief in addition to any other remedies available at law or equity.\nSection 7 - Governing Law",
+              "start_index": 3018
+            },
+            {
+              "text": "This Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be",
+              "start_index": 3113
+            },
+            {
+              "text": "hereunder shall be resolved",
+              "start_index": 3188
+            },
+            {
+              "text": "exclusively in the courts of Madrid.\nSection 8 - Entire Agreement",
+              "start_index": 3216
+            },
+            {
+              "text": "This Agreement constitutes the entire understanding between the parties with respect to its subject",
+              "start_index": 3282
+            },
+            {
+              "text": "to its subject matter",
+              "start_index": 3367
+            },
+            {
+              "text": "and supersedes all prior negotiations, representations, and agreements.",
+              "start_index": 3389
+            },
+            {
+              "text": "Signed on behalf of Acme Corp: ___________________    Date: __________",
+              "start_index": 3461
+            },
+            {
+              "text": "Signed on behalf of Beta Labs Ltd: ___________________    Date: __________",
+              "start_index": 3532
+            },
+            {
+              "text": "Sample confidentiality agreement (fictional - for demo use only)\n3",
+              "start_index": 3607
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "long_paragraphs",
+      "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.\n\nThe receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.\n\nThe receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.\n\nThe receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party",
+              "start_index": 0
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.",
+              "start_index": 806
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party",
+              "start_index": 1765
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.",
+              "start_index": 2571
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party",
+              "start_index": 3530
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.",
+              "start_index": 4336
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party",
+              "start_index": 5295
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent. The receiving party shall hold every trade secret in strict confidence and shall not disclose it to any third party without prior written consent.",
+              "start_index": 6101
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 0
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 81
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 161
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 241
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 320
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 398
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 478
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 551
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 631
+            },
+            {
+              "text": "prior written consent. The receiving party shall hold every trade secret in strict confidence and",
+              "start_index": 712
+            },
+            {
+              "text": "confidence and shall not disclose it to any third party without prior written consent. The",
+              "start_index": 795
+            },
+            {
+              "text": "consent. The receiving party shall hold every trade secret in strict confidence and shall not",
+              "start_index": 873
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party",
+              "start_index": 953
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 1029
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 1110
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 1190
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 1270
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 1349
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 1427
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 1507
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 1580
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 1660
+            },
+            {
+              "text": "prior written consent.",
+              "start_index": 1741
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 1765
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 1846
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 1926
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 2006
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 2085
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 2163
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 2243
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 2316
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 2396
+            },
+            {
+              "text": "prior written consent. The receiving party shall hold every trade secret in strict confidence and",
+              "start_index": 2477
+            },
+            {
+              "text": "confidence and shall not disclose it to any third party without prior written consent. The",
+              "start_index": 2560
+            },
+            {
+              "text": "consent. The receiving party shall hold every trade secret in strict confidence and shall not",
+              "start_index": 2638
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party",
+              "start_index": 2718
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 2794
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 2875
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 2955
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 3035
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 3114
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 3192
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 3272
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 3345
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 3425
+            },
+            {
+              "text": "prior written consent.",
+              "start_index": 3506
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 3530
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 3611
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 3691
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 3771
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 3850
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 3928
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 4008
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 4081
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 4161
+            },
+            {
+              "text": "prior written consent. The receiving party shall hold every trade secret in strict confidence and",
+              "start_index": 4242
+            },
+            {
+              "text": "confidence and shall not disclose it to any third party without prior written consent. The",
+              "start_index": 4325
+            },
+            {
+              "text": "consent. The receiving party shall hold every trade secret in strict confidence and shall not",
+              "start_index": 4403
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party",
+              "start_index": 4483
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 4559
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 4640
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 4720
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 4800
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 4879
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 4957
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 5037
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 5110
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 5190
+            },
+            {
+              "text": "prior written consent.",
+              "start_index": 5271
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 5295
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 5376
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 5456
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 5536
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 5615
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 5693
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 5773
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 5846
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 5926
+            },
+            {
+              "text": "prior written consent. The receiving party shall hold every trade secret in strict confidence and",
+              "start_index": 6007
+            },
+            {
+              "text": "confidence and shall not disclose it to any third party without prior written consent. The",
+              "start_index": 6090
+            },
+            {
+              "text": "consent. The receiving party shall hold every trade secret in strict confidence and shall not",
+              "start_index": 6168
+            },
+            {
+              "text": "and shall not disclose it to any third party without prior written consent. The receiving party",
+              "start_index": 6248
+            },
+            {
+              "text": "The receiving party shall hold every trade secret in strict confidence and shall not disclose it to",
+              "start_index": 6324
+            },
+            {
+              "text": "not disclose it to any third party without prior written consent. The receiving party shall hold",
+              "start_index": 6405
+            },
+            {
+              "text": "party shall hold every trade secret in strict confidence and shall not disclose it to any third",
+              "start_index": 6485
+            },
+            {
+              "text": "it to any third party without prior written consent. The receiving party shall hold every trade",
+              "start_index": 6565
+            },
+            {
+              "text": "hold every trade secret in strict confidence and shall not disclose it to any third party without",
+              "start_index": 6644
+            },
+            {
+              "text": "third party without prior written consent. The receiving party shall hold every trade secret in",
+              "start_index": 6722
+            },
+            {
+              "text": "trade secret in strict confidence and shall not disclose it to any third party without prior",
+              "start_index": 6802
+            },
+            {
+              "text": "party without prior written consent. The receiving party shall hold every trade secret in strict",
+              "start_index": 6875
+            },
+            {
+              "text": "secret in strict confidence and shall not disclose it to any third party without prior written",
+              "start_index": 6955
+            },
+            {
+              "text": "prior written consent.",
+              "start_index": 7036
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "long_words",
+      "text": "alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta",
+              "start_index": 0
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma",
+              "start_index": 812
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma",
+              "start_index": 1781
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma",
+              "start_index": 2750
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma",
+              "start_index": 3719
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta alpha beta SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic gamma",
+              "start_index": 4688
+            },
+            {
+              "text": "gamma deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 5657
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "alpha beta",
+              "start_index": 0
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 11
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 90
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 170
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 250
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 330
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 410
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 490
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 570
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 650
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 730
+            },
+            {
+              "text": "gamma",
+              "start_index": 812
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 818
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 897
+            },
+            {
+              "text": "alpha beta",
+              "start_index": 969
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 980
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1059
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1139
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1219
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1299
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1379
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1459
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1539
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1619
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 1699
+            },
+            {
+              "text": "gamma",
+              "start_index": 1781
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 1787
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 1866
+            },
+            {
+              "text": "alpha beta",
+              "start_index": 1938
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 1949
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2028
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2108
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2188
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2268
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2348
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2428
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2508
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2588
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 2668
+            },
+            {
+              "text": "gamma",
+              "start_index": 2750
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 2756
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 2835
+            },
+            {
+              "text": "alpha beta",
+              "start_index": 2907
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2918
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 2997
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3077
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3157
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3237
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3317
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3397
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3477
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3557
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 3637
+            },
+            {
+              "text": "gamma",
+              "start_index": 3719
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 3725
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 3804
+            },
+            {
+              "text": "alpha beta",
+              "start_index": 3876
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3887
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 3966
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4046
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4126
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4206
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4286
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4366
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4446
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4526
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 4606
+            },
+            {
+              "text": "gamma",
+              "start_index": 4688
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 4694
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 4773
+            },
+            {
+              "text": "alpha beta",
+              "start_index": 4845
+            },
+            {
+              "text": "SupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4856
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 4935
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5015
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5095
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5175
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5255
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5335
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5415
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilisti",
+              "start_index": 5495
+            },
+            {
+              "text": "cSupercalifragilisticSupercalifragilisticSupercalifragilisticSupercalifragilistic",
+              "start_index": 5575
+            },
+            {
+              "text": "gamma",
+              "start_index": 5657
+            },
+            {
+              "text": "deltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelt",
+              "start_index": 5663
+            },
+            {
+              "text": "adeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadeltadelta",
+              "start_index": 5742
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "odd_whitespace",
+      "text": "\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.",
+              "start_index": 9
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.   \n\n\n\t\t\n\n\n\n   \t\n\nClause one.   \t  The parties agree to hold the notes.\n\n\n\n   \n\nClause two.\t\tSee the annex before noon.\n\n\n\n   trailing spaces stay until the window strips them.",
+              "start_index": 821
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 9
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 71
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 117
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 185
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 247
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 293
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 361
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 423
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 469
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 537
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 599
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 645
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 713
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 775
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 821
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 889
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 951
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 997
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 1065
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 1127
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 1173
+            },
+            {
+              "text": "Clause one.   \t  The parties agree to hold the notes.",
+              "start_index": 1241
+            },
+            {
+              "text": "Clause two.\t\tSee the annex before noon.",
+              "start_index": 1303
+            },
+            {
+              "text": "trailing spaces stay until the window strips them.",
+              "start_index": 1349
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unicode_de_es",
+      "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\n",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 0
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 896
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 1792
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.\n\nEl acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y corazón aparecen en la cláusula.\n\nDie Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 2688
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 0
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 79
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 163
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 210
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 285
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 364
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 448
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 527
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 611
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 658
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 733
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 812
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 896
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 975
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 1059
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 1106
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 1181
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 1260
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 1344
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 1423
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 1507
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 1554
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 1629
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 1708
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 1792
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 1871
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 1955
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 2002
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 2077
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 2156
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 2240
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 2319
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 2403
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 2450
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 2525
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 2604
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 2688
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 2767
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 2851
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 2898
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 2973
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 3052
+            },
+            {
+              "text": "El acuerdo de confidencialidad se rige por la ley española. La sede es Madrid, y la duración es de",
+              "start_index": 3136
+            },
+            {
+              "text": "y la duración es de tres años. ¿Cuál es la pena? El documento no fija una cantidad. Año, niño, y",
+              "start_index": 3215
+            },
+            {
+              "text": "Año, niño, y corazón aparecen en la cláusula.",
+              "start_index": 3299
+            },
+            {
+              "text": "Die Vertragsparteien vereinbaren, Geschäftsgeheimnisse zu schützen. Größe, Übung, und Straße",
+              "start_index": 3346
+            },
+            {
+              "text": "Übung, und Straße bleiben unverändert. Der Empfänger muß die Informationen für fünf Jahre geheim",
+              "start_index": 3421
+            },
+            {
+              "text": "fünf Jahre geheim halten. Übergröße und Weißraum: ä ö ü Ä Ö Ü ß ñ á é í ó ú ü ¡ ¿.",
+              "start_index": 3500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tiny",
+      "text": "Short note.",
+      "runs": [
+        {
+          "chunk_size": 1000,
+          "chunk_overlap": 200,
+          "windows": [
+            {
+              "text": "Short note.",
+              "start_index": 0
+            }
+          ]
+        },
+        {
+          "chunk_size": 100,
+          "chunk_overlap": 20,
+          "windows": [
+            {
+              "text": "Short note.",
+              "start_index": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
