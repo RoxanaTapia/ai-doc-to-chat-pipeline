@@ -3,15 +3,15 @@
 Story
 -----
 Issue #294 step 1: embed text with sentence-transformers directly, no LangChain.
-The frozen dataclass wraps `SentenceTransformer` and satisfies the LangChain
-Embeddings interface FAISS requires. Match LangChain exactly so vectors stay
-identical and no index rebuild is needed.
+The frozen dataclass wraps `SentenceTransformer` and satisfies the embeddings
+Protocol FAISS uses. Match LangChain exactly so vectors stay identical and no
+index rebuild is needed.
 
 Steps
 -----
 1. `SentenceTransformerEmbeddings`: real model, same settings as HuggingFaceEmbeddings
 2. `DeterministicFakeEmbeddings`: test stub, same dimension and behavior
-3. Both inherit from `langchain_core.embeddings.Embeddings` for FAISS compatibility
+3. Both have `embed_documents(texts)` and `embed_query(text)`, satisfying the Protocol
 
 Downstream
 ----------
@@ -25,14 +25,12 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from langchain_core.embeddings import Embeddings
-
 if TYPE_CHECKING:
     from sentence_transformers import SentenceTransformer
 
 
 @dataclass(frozen=True)
-class SentenceTransformerEmbeddings(Embeddings):
+class SentenceTransformerEmbeddings:
     """Real embeddings from a local sentence-transformers model.
 
     Story
@@ -126,7 +124,7 @@ class SentenceTransformerEmbeddings(Embeddings):
 
 
 @dataclass(frozen=True)
-class DeterministicFakeEmbeddings(Embeddings):
+class DeterministicFakeEmbeddings:
     """Deterministic test stub with the same dimension as the real model.
 
     Story
