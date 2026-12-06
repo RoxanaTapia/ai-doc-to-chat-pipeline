@@ -4,6 +4,7 @@ import pytest
 from fake_clients import FakeOpenAI
 
 import ai_doc.rag as rag
+import ai_doc.rag.answer.providers as providers
 
 
 @pytest.fixture(autouse=True)
@@ -97,8 +98,8 @@ def test_selected_provider_missing_key_is_a_clear_error(
         raise AssertionError("a missing key must not construct a model client")
 
     monkeypatch.setenv("LLM_PROVIDER", provider)
-    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _refuse_client)
-    monkeypatch.setattr(rag.providers.openai, "OpenAI", _refuse_client)
+    monkeypatch.setattr(providers.anthropic, "Anthropic", _refuse_client)
+    monkeypatch.setattr(providers.openai, "OpenAI", _refuse_client)
     with pytest.raises(RuntimeError, match=key_env) as exc_info:
         rag.generate_answer(
             context="Section A says notice period is 30 days.",
@@ -115,8 +116,8 @@ def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
     def _refuse_client(*args, **kwargs):
         raise AssertionError("dummy mode must not construct a model client")
 
-    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", _refuse_client)
-    monkeypatch.setattr(rag.providers.openai, "OpenAI", _refuse_client)
+    monkeypatch.setattr(providers.anthropic, "Anthropic", _refuse_client)
+    monkeypatch.setattr(providers.openai, "OpenAI", _refuse_client)
     answer = rag.generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
@@ -152,8 +153,8 @@ def test_openai_and_xai_builders_use_fakes_and_their_own_keys(monkeypatch) -> No
         created.append(fake)
         return fake
 
-    monkeypatch.setattr(rag.providers.openai, "OpenAI", _client)
-    monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+    monkeypatch.setattr(providers.openai, "OpenAI", _client)
+    monkeypatch.setattr(providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
 

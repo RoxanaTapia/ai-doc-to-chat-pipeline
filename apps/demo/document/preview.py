@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageChops, ImageDraw
 
-from ai_doc.rag.pdfium import PageChars, read_page_chars, render_page_png
+from ai_doc.rag.ingest.pdfium import PageChars, read_page_chars, render_page_png
 
 _WORD_RE = re.compile(r"[A-Za-z0-9']+")
 

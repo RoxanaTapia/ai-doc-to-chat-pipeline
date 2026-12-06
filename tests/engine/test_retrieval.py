@@ -1,5 +1,5 @@
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import assemble_context, readable_excerpt
+from ai_doc.rag.answer.citations import assemble_context, readable_excerpt
+from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.retrieve import normalize_scores
 
 

@@ -1,5 +1,4 @@
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import (
+from ai_doc.rag.answer.citations import (
     DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
     INSUFFICIENT_CONTEXT_ANSWER,
     build_sources_payload,
@@ -14,6 +13,7 @@ from ai_doc.rag.citations import (
     sort_source_docs,
     token_overlap_score,
 )
+from ai_doc.rag.chunking.chunk import Chunk
 
 
 def test_query_expects_obligations_detects_prohibition_questions() -> None:

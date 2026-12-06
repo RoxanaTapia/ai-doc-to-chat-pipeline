@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from ai_doc.rag.chunk_type import Chunk
+    from ai_doc.rag.chunking.chunk import Chunk
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTION = "How long does this agreement last?"
@@ -44,7 +44,7 @@ def _pythonpath() -> str:
 
 def load_sample_index() -> dict:
     """Build or reuse the sample NDA FAISS index for this process."""
-    from ai_doc.rag.index import index_settings, sample_index_for
+    from ai_doc.rag.index.sample import index_settings, sample_index_for
 
     model_name, chunk_size, chunk_overlap, header_split = index_settings()
     return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
@@ -53,7 +53,7 @@ def load_sample_index() -> dict:
 def find_pages(bundle: dict) -> list[tuple[Chunk, float]]:
     """Run first-stage hybrid retrieval, then finalize without the reranker."""
     from ai_doc.rag.config import load_retrieval_settings
-    from ai_doc.rag.index import build_bm25_index
+    from ai_doc.rag.index.bm25 import build_bm25_index
     from ai_doc.rag.retrieve import SearchIndexes, finalize_retrieval, find_candidates
 
     settings = load_retrieval_settings()
@@ -84,9 +84,9 @@ def find_pages(bundle: dict) -> list[tuple[Chunk, float]]:
 
 def cut_context(bundle: dict, ranked: list[tuple[Chunk, float]]) -> str:
     """Apply the hard section filter and assemble page-separated context."""
-    from ai_doc.rag.citations import assemble_context
+    from ai_doc.rag.answer.citations import assemble_context
     from ai_doc.rag.config import load_retrieval_settings
-    from ai_doc.rag.question import apply_hard_section_context_filter
+    from ai_doc.rag.retrieve.question import apply_hard_section_context_filter
 
     settings = load_retrieval_settings()
     context_rows, _note = apply_hard_section_context_filter(
@@ -102,7 +102,7 @@ def cut_context(bundle: dict, ranked: list[tuple[Chunk, float]]) -> str:
 
 def check_context_is_enough(context: str) -> bool:
     """True when the assembled context can answer the starter question."""
-    from ai_doc.rag.citations import context_sufficient_for_query
+    from ai_doc.rag.answer.citations import context_sufficient_for_query
 
     enough, _gap = context_sufficient_for_query(QUESTION, context)
     return enough
@@ -110,8 +110,8 @@ def check_context_is_enough(context: str) -> bool:
 
 def answer_from_context(context: str) -> str:
     """Dummy generator answer from context, or the insufficient-context refusal."""
-    from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
-    from ai_doc.rag.generate import generate_answer
+    from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+    from ai_doc.rag.answer.generate import generate_answer
 
     if not check_context_is_enough(context):
         return INSUFFICIENT_CONTEXT_ANSWER
@@ -143,7 +143,7 @@ def _child(mode: str) -> int:
     os.environ.pop("USE_STUB_EMBEDDINGS", None)
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     # Import before the clock so cold time is the index load, not interpreter start.
-    import ai_doc.rag.index as sample_index
+    import ai_doc.rag.index.sample as sample_index
 
     if mode == "warm":
         bundle = sample_index.warm_sample_index()

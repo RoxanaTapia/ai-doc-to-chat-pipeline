@@ -24,7 +24,7 @@ import json
 
 from paths import repo_root
 
-from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
+from ai_doc.rag.index.embeddings import SentenceTransformerEmbeddings
 
 PROJECT_ROOT = repo_root()
 
@@ -65,7 +65,7 @@ def test_embeddings_match_the_recorded_vectors() -> None:
 
 def test_stand_in_embeddings_match_the_real_width() -> None:
     """The test stub has the same dimension as all-MiniLM-L6-v2."""
-    from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
+    from ai_doc.rag.index.embeddings import DeterministicFakeEmbeddings
 
     # all-MiniLM-L6-v2 is 384-dimensional.
     fake = DeterministicFakeEmbeddings(size=384)
@@ -85,7 +85,7 @@ def test_stand_in_embeddings_match_the_real_width() -> None:
 
 def test_stand_in_embeddings_repeat_the_same_vector() -> None:
     """The same text always produces the same vector."""
-    from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
+    from ai_doc.rag.index.embeddings import DeterministicFakeEmbeddings
 
     fake = DeterministicFakeEmbeddings(size=384)
     text = "Determinism test."
@@ -100,7 +100,7 @@ def test_stand_in_embeddings_are_unit_length() -> None:
     """Vectors have unit norm like the real model."""
     import math
 
-    from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
+    from ai_doc.rag.index.embeddings import DeterministicFakeEmbeddings
 
     fake = DeterministicFakeEmbeddings(size=384)
     text = "Normalization test."

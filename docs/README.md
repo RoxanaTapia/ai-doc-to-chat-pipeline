@@ -29,13 +29,13 @@ This page is the map of the repository. The [root README](../README.md) is the p
 | Path | Open it for |
 |------|-------------|
 | [`apps/demo/app.py`](../apps/demo/app.py) | Upload and chat UI. It calls the pipeline |
-| [`src/ai_doc/rag/ingest.py`](../src/ai_doc/rag/ingest.py) | Open the PDF, text per page, OCR when a page is almost empty |
-| [`src/ai_doc/rag/chunk.py`](../src/ai_doc/rag/chunk.py) | Split at section headers |
-| [`src/ai_doc/rag/index.py`](../src/ai_doc/rag/index.py) | Build and load the FAISS and BM25 index |
-| [`src/ai_doc/rag/question.py`](../src/ai_doc/rag/question.py) | Read the question for a section or a clause |
-| [`src/ai_doc/rag/retrieve.py`](../src/ai_doc/rag/retrieve.py) | Find the best pages. Rerank when it is on |
-| [`src/ai_doc/rag/generate.py`](../src/ai_doc/rag/generate.py) | Hosted AI writes the answer |
-| [`src/ai_doc/rag/citations.py`](../src/ai_doc/rag/citations.py) | Matching page and quote, or the refusal |
+| [`src/ai_doc/rag/ingest/pages.py`](../src/ai_doc/rag/ingest/pages.py) | Open the PDF, text per page, OCR when a page is almost empty |
+| [`src/ai_doc/rag/chunking/sections.py`](../src/ai_doc/rag/chunking/sections.py) | Split at section headers |
+| [`src/ai_doc/rag/index/sample.py`](../src/ai_doc/rag/index/sample.py) | Build and load the FAISS and BM25 index |
+| [`src/ai_doc/rag/retrieve/question.py`](../src/ai_doc/rag/retrieve/question.py) | Read the question for a section or a clause |
+| [`src/ai_doc/rag/retrieve/`](../src/ai_doc/rag/retrieve/) | Find the best pages. Rerank when it is on |
+| [`src/ai_doc/rag/answer/generate.py`](../src/ai_doc/rag/answer/generate.py) | Hosted AI writes the answer |
+| [`src/ai_doc/rag/answer/citations.py`](../src/ai_doc/rag/answer/citations.py) | Matching page and quote, or the refusal |
 | [`docs/architecture.md`](architecture.md) | Code map and reading order |
 | [`src/ai_doc/api/`](../src/ai_doc/api/) | Thin FastAPI `/health` and `/chat` |
 | [`configs/config.yaml`](../configs/config.yaml) | Chunk size, hybrid weights, reranker |
@@ -101,13 +101,13 @@ Streamlit owns the session. Each retrieval step has its own module under `src/ai
 ```mermaid
 flowchart TB
   App["apps/demo/app.py · UI"]
-  Ingest["src/ai_doc/rag/ingest.py"]
-  Chunk["src/ai_doc/rag/chunk.py"]
-  Index["src/ai_doc/rag/index.py"]
-  Question["src/ai_doc/rag/question.py"]
-  Retrieve["src/ai_doc/rag/retrieve.py"]
-  Cite["src/ai_doc/rag/citations.py"]
-  Gen["src/ai_doc/rag/generate.py"]
+  Ingest["src/ai_doc/rag/ingest/pages.py"]
+  Chunk["src/ai_doc/rag/chunking/sections.py"]
+  Index["src/ai_doc/rag/index/sample.py"]
+  Question["src/ai_doc/rag/retrieve/question.py"]
+  Retrieve["src/ai_doc/rag/retrieve/"]
+  Cite["src/ai_doc/rag/answer/citations.py"]
+  Gen["src/ai_doc/rag/answer/generate.py"]
   Cfg["configs/config.yaml"]
   Prompts["configs/prompts.yaml"]
 
@@ -125,13 +125,13 @@ flowchart TB
 
 | Stage | Module | Role |
 |-------|--------|------|
-| Ingest | `ai_doc/rag/ingest.py` | Open the PDF. Keep page numbers. OCR when a page is almost empty. |
-| Chunk | `ai_doc/rag/chunk.py` | Split on section headers so clauses do not bleed. |
-| Index | `ai_doc/rag/index.py` | Embed locally. Build FAISS and BM25 for this session. |
-| Question | `ai_doc/rag/question.py` | Read the question for a section or a clause. |
-| Retrieve | `ai_doc/rag/retrieve.py` | Hybrid search (FAISS + BM25, RRF), then rerank when it is on. |
-| Check | `ai_doc/rag/citations.py` | Matching page and quote, or the refusal. |
-| Generate | `ai_doc/rag/generate.py` | Write the answer from the shortlist only. |
+| Ingest | `ai_doc/rag/ingest/pages.py` | Open the PDF. Keep page numbers. OCR when a page is almost empty. |
+| Chunk | `ai_doc/rag/chunking/sections.py` | Split on section headers so clauses do not bleed. |
+| Index | `ai_doc/rag/index/sample.py` | Embed locally. Build FAISS and BM25 for this session. |
+| Question | `ai_doc/rag/retrieve/question.py` | Read the question for a section or a clause. |
+| Retrieve | `ai_doc/rag/retrieve/` | Hybrid search (FAISS + BM25, RRF), then rerank when it is on. |
+| Check | `ai_doc/rag/answer/citations.py` | Matching page and quote, or the refusal. |
+| Generate | `ai_doc/rag/answer/generate.py` | Write the answer from the shortlist only. |
 | Show | `apps/demo/app.py` | Best-matching page and excerpt under the reply. |
 
 The FastAPI app in `src/ai_doc/api/` exposes the same generation path as `/chat`. It does not replace the Streamlit retrieval loop.

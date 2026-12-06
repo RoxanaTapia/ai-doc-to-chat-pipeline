@@ -14,7 +14,7 @@ from typing import Protocol
 import faiss
 import numpy as np
 
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
 
 
 class Embeddings(Protocol):

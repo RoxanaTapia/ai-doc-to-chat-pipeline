@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.config import RetrievalConfig
-from ai_doc.rag.index import tokenize_for_bm25
-from ai_doc.rag.question import prefer_clause_chunks
+from ai_doc.rag.index.bm25 import tokenize_for_bm25
+from ai_doc.rag.retrieve.question import prefer_clause_chunks
 
 from .indexes import FirstStageResult, SearchIndexes
 from .scores import distance_to_ui_similarity, doc_key, normalize_scores

@@ -5,8 +5,8 @@ from __future__ import annotations
 import hashlib
 import re
 
-from ai_doc.rag.chunk import _slugify_title, section_spans_in_chunk
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.sections import section_spans_in_chunk, slugify_title
 
 SECTION_IN_QUERY_RE = re.compile(r"section\s+(\d+)", re.IGNORECASE)
 SECTION_SYMBOL_RE = re.compile(r"§\s*(\d+)")
@@ -58,11 +58,11 @@ def chunk_contains_section(text: str, target_section: str) -> bool:
         return True
     if re.search(rf"(?i)\bsection\s+{re.escape(target)}\b", text or ""):
         return True
-    target_slug = _slugify_title(target.replace("_", " "))
+    target_slug = slugify_title(target.replace("_", " "))
     for section_id, _start, _end, title in section_spans_in_chunk(text):
         if section_id == target or section_id == target_slug:
             return True
-        if title and _slugify_title(title) == target_slug:
+        if title and slugify_title(title) == target_slug:
             return True
     return False
 

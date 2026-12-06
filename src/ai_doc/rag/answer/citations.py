@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
 
 INSUFFICIENT_CONTEXT_ANSWER = (
     "This isn't in the document, so I won't guess. Ask about something it covers."
@@ -228,7 +228,7 @@ def sort_source_docs(
     if not target_section:
         return sorted(docs, key=_similarity_score, reverse=True)
 
-    from ai_doc.rag.question import chunk_on_section
+    from ai_doc.rag.retrieve.question import chunk_on_section
 
     return sorted(
         docs,
@@ -363,7 +363,7 @@ def build_sources_payload(
     checklist_preview_chars: int = 80,
 ) -> list[dict]:
     """Create a compact serializable source payload per assistant answer."""
-    from ai_doc.rag.question import chunk_on_section, extract_target_section
+    from ai_doc.rag.retrieve.question import chunk_on_section, extract_target_section
 
     if is_insufficient_answer(answer or "", query):
         return []

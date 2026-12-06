@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import build_sources_payload as rag_build_sources_payload
+from ai_doc.rag.answer.citations import build_sources_payload as rag_build_sources_payload
+from ai_doc.rag.chunking.chunk import Chunk
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")

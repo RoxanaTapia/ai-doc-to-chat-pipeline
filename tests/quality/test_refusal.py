@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from ai_doc.rag.chunk import chunk_pages
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import (
+from ai_doc.rag.answer.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
     build_sources_payload,
@@ -14,10 +12,12 @@ from ai_doc.rag.citations import (
     is_insufficient_answer,
     visitor_refusal_answer,
 )
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.sections import chunk_pages
 from ai_doc.rag.config import load_rag_prompt
-from ai_doc.rag.index import build_bm25_index, tokenize_for_bm25
-from ai_doc.rag.ingest import extract_pdf
-from ai_doc.rag.question import prefer_clause_chunks
+from ai_doc.rag.index.bm25 import build_bm25_index, tokenize_for_bm25
+from ai_doc.rag.ingest.pages import extract_pdf
+from ai_doc.rag.retrieve.question import prefer_clause_chunks
 
 PROJECT_ROOT = repo_root()
 

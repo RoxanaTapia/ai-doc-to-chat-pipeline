@@ -131,7 +131,7 @@ def status_trace(at, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     import streamlit as st
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generate as generation
+    import ai_doc.rag.answer.generate as generation
 
     trace: list[str] = []
     real_stream = generation.generate_answer_stream

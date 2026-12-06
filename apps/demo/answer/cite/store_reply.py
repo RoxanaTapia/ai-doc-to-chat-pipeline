@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 
 import streamlit as st
 
-from ai_doc.rag.citations import visitor_refusal_answer
-from ai_doc.rag.question import extract_target_section
+from ai_doc.rag.answer.citations import visitor_refusal_answer
+from ai_doc.rag.retrieve.question import extract_target_section
 from answer.generate import generation_failure_reason
 from document.status import paint_status
 from question.form import finish_ask

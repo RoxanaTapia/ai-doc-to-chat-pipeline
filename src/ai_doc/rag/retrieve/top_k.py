@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from ai_doc.rag.chunk import limit_chunks_per_page
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import dedupe_similar_chunks
+from ai_doc.rag.answer.citations import dedupe_similar_chunks
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.sections import limit_chunks_per_page
 from ai_doc.rag.config import RetrievalConfig
-from ai_doc.rag.question import apply_section_aware_retrieval
+from ai_doc.rag.retrieve.question import apply_section_aware_retrieval
 
 from .indexes import FinalizeResult
 from .rerank import rerank

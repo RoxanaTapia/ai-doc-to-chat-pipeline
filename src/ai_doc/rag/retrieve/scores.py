@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
 
 # Fingerprint length for stable document identity across retrieval stages.
 _DOC_KEY_FINGERPRINT_CHARS = 300

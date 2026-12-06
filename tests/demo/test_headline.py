@@ -5,9 +5,9 @@ from __future__ import annotations
 from demo_text import demo_text
 from paths import repo_root
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
-from ai_doc.rag.ingest import page_text_counts
+from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.ingest.pages import page_text_counts
 from answer.cite.answer_text import (
     display_answer_parts,
     split_answer_headline,
@@ -93,7 +93,7 @@ def test_working_timer_stays_in_developer_mode() -> None:
 
 
 def test_sample_nda_copy_matches_pdf() -> None:
-    from ai_doc.rag.pdfium import read_page_texts
+    from ai_doc.rag.ingest.pdfium import read_page_texts
 
     pages = read_page_texts(SAMPLE_NDA)
     assert len(pages) == 3

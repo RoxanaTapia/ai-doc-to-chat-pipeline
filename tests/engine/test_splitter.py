@@ -18,7 +18,7 @@ from typing import cast
 
 from paths import repo_root
 
-from ai_doc.rag.text_splitter import TextWindow, split_text
+from ai_doc.rag.chunking.windows import TextWindow, split_text
 
 PROJECT_ROOT = repo_root()
 

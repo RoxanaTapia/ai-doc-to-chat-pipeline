@@ -6,10 +6,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import assemble_context
+from ai_doc.rag.answer.citations import assemble_context
+from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.config import RetrievalConfig
-from ai_doc.rag.question import apply_hard_section_context_filter
+from ai_doc.rag.retrieve.question import apply_hard_section_context_filter
 
 from .indexes import FirstStageResult, SearchIndexes
 from .rerank import rerank

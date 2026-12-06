@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from paths import repo_root
 
-from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.answer.citations import INSUFFICIENT_CONTEXT_ANSWER
 from answer.generate import (
     DEFAULT_DAILY_CAP,
     DEFAULT_UPLOAD_MAX_MB,

@@ -11,22 +11,22 @@ from dataclasses import dataclass
 
 import pytest
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import (
+from ai_doc.rag.answer.citations import (
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
-from ai_doc.rag.generate import generate_answer
-from ai_doc.rag.index import build_bm25_index
-from ai_doc.rag.providers import DUMMY_UI_RESPONSE
-from ai_doc.rag.question import apply_hard_section_context_filter
+from ai_doc.rag.answer.generate import generate_answer
+from ai_doc.rag.answer.providers import DUMMY_UI_RESPONSE
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.index.bm25 import build_bm25_index
 from ai_doc.rag.retrieve import (
     SearchIndexes,
     finalize_retrieval,
     find_candidates,
 )
+from ai_doc.rag.retrieve.question import apply_hard_section_context_filter
 from answer.generate import ModelCallPermit, begin_model_call, reset_usage_store
 from shared.page_copy import CLIENT_COPY
 

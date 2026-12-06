@@ -24,7 +24,7 @@ from pathlib import Path
 
 from langchain_community.vectorstores import FAISS
 
-from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for
+from ai_doc.rag.index.sample import embeddings_for, index_settings, sample_index_for
 
 PROJECT_ROOT = next(
     parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()

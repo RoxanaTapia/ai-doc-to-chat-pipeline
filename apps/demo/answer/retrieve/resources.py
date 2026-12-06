@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ai_doc.rag.index import build_bm25_index
+from ai_doc.rag.index.bm25 import build_bm25_index
 from ai_doc.rag.retrieve import SearchIndexes
 from setup.session_keys import (
     BM25_STATE,

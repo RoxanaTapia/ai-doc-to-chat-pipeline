@@ -1,4 +1,5 @@
-from ai_doc.rag.chunk import (
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.sections import (
     annotate_chunk_sections,
     dominant_section_in_chunk,
     find_legal_headers,
@@ -7,8 +8,7 @@ from ai_doc.rag.chunk import (
     section_at_offset,
     split_documents_by_legal_headers,
 )
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.question import (
+from ai_doc.rag.retrieve.question import (
     apply_hard_section_context_filter,
     apply_section_aware_retrieval,
     chunk_contains_section,
