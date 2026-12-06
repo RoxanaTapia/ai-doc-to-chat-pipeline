@@ -32,7 +32,7 @@ def _make_pytesseract_stub(return_value: str = "extracted text") -> types.Module
 
 
 class _FakePixmap:
-    """Minimal fitz.Pixmap stand-in returning a 10×10 white PNG."""
+    """Minimal pymupdf.Pixmap stand-in returning a 10×10 white PNG."""
 
     def tobytes(self, fmt: str) -> bytes:
         from PIL import Image as PILImage
