@@ -91,13 +91,13 @@ def embeddings_for(model_name: str):
     if cached is not None:
         return cached
     if _use_stub_embeddings():
-        from langchain_core.embeddings import FakeEmbeddings
+        from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
 
-        model = FakeEmbeddings(size=32)
+        model = DeterministicFakeEmbeddings(size=384)
     else:
-        from langchain_huggingface import HuggingFaceEmbeddings
+        from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
 
-        model = HuggingFaceEmbeddings(model_name=model_name)
+        model = SentenceTransformerEmbeddings(model_name=model_name)
     _EMBEDDINGS[key] = model
     return model
 
