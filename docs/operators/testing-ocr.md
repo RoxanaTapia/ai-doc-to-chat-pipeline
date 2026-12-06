@@ -19,7 +19,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install pytest pillow
 
-pytest tests/test_ocr.py -v
+pytest tests/engine/test_ocr.py -v
 ```
 
 Expected: **13 passed**.

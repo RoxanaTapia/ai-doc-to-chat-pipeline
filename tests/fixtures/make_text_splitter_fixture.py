@@ -6,7 +6,7 @@ replacement, so the parity test can prove the texts and start indexes
 did not change.
 Steps: build several texts, split each one with the LangChain splitter at
 the app's chunk settings and at 100/20, write JSON.
-Downstream: tests/test_text_splitter_parity.py loads the fixture. It does
+Downstream: tests/engine/test_splitter.py loads the fixture. It does
 not import this script.
 
 This is a one-off recorder. It is not a test, and CI does not run it.

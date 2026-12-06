@@ -4,7 +4,7 @@ Story: step 2 of #294 swaps LangChain Document for our Chunk. This script
 writes the chunks that main produced, so the parity test can prove the swap
 did not change the text, the page, or the metadata.
 Steps: read the sample NDA, chunk it with the config settings, write JSON.
-Downstream: tests/test_chunk_parity.py loads the fixture and rebuilds the chunks.
+Downstream: tests/engine/test_chunks.py loads the fixture and rebuilds the chunks.
 
 Record it from main, before the Chunk swap:
 
@@ -15,15 +15,15 @@ Record it from main, before the Chunk swap:
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from ai_doc.rag.chunk import chunk_pages
+from ai_doc.rag.index import index_settings, sample_nda_path
+from ai_doc.rag.ingest import extract_pdf
 
-from ai_doc.rag.chunk import chunk_pages  # noqa: E402
-from ai_doc.rag.index import index_settings, sample_nda_path  # noqa: E402
-from ai_doc.rag.ingest import extract_pdf  # noqa: E402
+PROJECT_ROOT = next(
+    parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()
+)
 
 
 def main() -> None:
