@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from langchain_core.documents import Document
 
@@ -75,7 +76,7 @@ def finalize_retrieval(
     candidate_pool: list[tuple[Document, float]],
     mode: str,
     enable_reranker: bool,
-    rerank_predict: Callable | None,
+    rerank_predict: Callable[[list[tuple[str, str]]], Any] | None,
     config: RetrievalConfig,
 ) -> FinalizeResult:
     """Rerank, then keep top k. Thin wrapper; result matches the old one-shot path."""

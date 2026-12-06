@@ -36,14 +36,10 @@ __all__ = [
     "SearchIndexes",
     "apply_reranker",
     "can_word_search",
-    "dense_candidates",
     "distance_to_ui_similarity",
     "doc_key",
     "finalize_retrieval",
     "find_candidates",
-    "first_stage_retrieval",
-    "fuse_rrf",
-    "hybrid_rrf_search",
     "hybrid_search",
     "keep_top_k",
     "meaning_only",
@@ -59,9 +55,9 @@ __all__ = [
 ]
 
 # ---------------------------------------------------------------------------
-# Old aliases: stay for clients pinned to older tags.
+# Backward-compatible aliases for older imports.
 # ---------------------------------------------------------------------------
 dense_candidates = meaning_search
+first_stage_retrieval = find_candidates
 fuse_rrf = merge_with_rrf
 hybrid_rrf_search = hybrid_search
-first_stage_retrieval = find_candidates
