@@ -6,7 +6,7 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-import fitz
+import pymupdf
 from langchain_core.documents import Document
 
 
@@ -19,7 +19,7 @@ def ocr_page_text(page) -> tuple[str, str | None]:
     """Run Tesseract OCR on a PyMuPDF page.
 
     Args:
-        page: A ``fitz.Page`` object.
+        page: A ``pymupdf.Page`` object.
 
     Returns:
         ``(ocr_text, error_message)``. ``error_message`` is ``None`` on success.
@@ -67,7 +67,7 @@ class ExtractedPdf:
 
 def extract_pdf(path: Path, *, enable_ocr: bool) -> ExtractedPdf:
     """Read a PDF into one Document per page. Page numbers stay on metadata."""
-    doc = fitz.open(str(path))
+    doc = pymupdf.open(str(path))
     page_docs: list[Document] = []
     preview_parts: list[str] = []
     scanned_pages_detected = 0
