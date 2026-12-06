@@ -121,8 +121,8 @@ def merge_with_rrf(
     limit: int,
 ) -> tuple[list[tuple[Document, float]], dict[str, int]]:
     """Merge meaning and word ranks with Reciprocal Rank Fusion."""
-    fused_scores: dict[tuple, float] = defaultdict(float)
-    doc_map: dict[tuple, Document] = {}
+    fused_scores: dict[tuple[str | int, str | int, str], float] = defaultdict(float)
+    doc_map: dict[tuple[str | int, str | int, str], Document] = {}
 
     for rank, (doc, _distance) in enumerate(dense_results, start=1):
         key = doc_key(doc)

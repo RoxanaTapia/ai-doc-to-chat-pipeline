@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from langchain_core.documents import Document
 
@@ -11,6 +12,9 @@ from ai_doc.rag.config import RetrievalConfig
 from .indexes import RerankResult
 from .scores import doc_key, normalize_scores
 
+# Maximum passage length sent to the cross-encoder reranker.
+_RERANKER_MAX_PASSAGE_CHARS = 2000
+
 
 def apply_reranker(
     query: str,
@@ -18,7 +22,7 @@ def apply_reranker(
     *,
     top_n: int,
     top_k: int,
-    predict: Callable,
+    predict: Callable[[list[tuple[str, str]]], Any],
 ) -> tuple[list[tuple[Document, float]], str | None]:
     """Second-stage reranking. ``predict`` scores (query, passage) pairs."""
     if not candidates:
@@ -26,7 +30,10 @@ def apply_reranker(
     try:
         effective_top_n = max(1, int(top_n))
         limited_candidates = candidates[:effective_top_n]
-        pairs = [(query, doc.page_content[:2000]) for doc, _score in limited_candidates]
+        pairs = [
+            (query, doc.page_content[:_RERANKER_MAX_PASSAGE_CHARS])
+            for doc, _score in limited_candidates
+        ]
         raw_scores = predict(pairs)
         if hasattr(raw_scores, "tolist"):
             score_values = [float(score) for score in raw_scores.tolist()]
@@ -63,7 +70,7 @@ def rerank(
     candidate_pool: list[tuple[Document, float]],
     mode: str,
     enable_reranker: bool,
-    rerank_predict: Callable | None,
+    rerank_predict: Callable[[list[tuple[str, str]]], Any] | None,
     config: RetrievalConfig,
 ) -> RerankResult:
     """Rerank: the cross-encoder re-sorts candidates when it is on.
