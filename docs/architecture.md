@@ -50,7 +50,7 @@ In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of con
 
 Settings and the prompt stay in [`configs/config.yaml`](../configs/config.yaml) and [`configs/prompts.yaml`](../configs/prompts.yaml).
 
-Two files in `src/ai_doc/rag/` are support, not steps: `config.py` loads the settings, and `answer/providers.py` calls hosted AI for the generate step.
+Two places in `src/ai_doc/rag/` are support, not steps: `config.py` loads the settings, and `answer/providers/` calls hosted AI for the generate step.
 
 ---
 

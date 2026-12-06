@@ -109,9 +109,9 @@ def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
         return fake
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
-    monkeypatch.setattr(providers.anthropic, "Anthropic", _client)
+    monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _client)
     monkeypatch.setattr(
-        providers,
+        providers.base,
         "load_generation_config",
         lambda: {
             "anthropic_model": "claude-haiku-4-5-20251001",
@@ -122,7 +122,9 @@ def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
             "timeout_seconds": 30,
         },
     )
-    monkeypatch.setattr(providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+    monkeypatch.setattr(
+        providers.base, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA="
+    )
 
     chunks = list(rag._stream_with_anthropic("Context text", "Question text"))
 
@@ -147,8 +149,10 @@ def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
         created.append(fake)
         return fake
 
-    monkeypatch.setattr(providers.openai, "OpenAI", _client)
-    monkeypatch.setattr(providers, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA=")
+    monkeypatch.setattr(providers.openai.openai, "OpenAI", _client)
+    monkeypatch.setattr(
+        providers.base, "load_rag_prompt", lambda: "CTX={context}\nQ={question}\nA="
+    )
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
 
@@ -182,7 +186,7 @@ def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:
         yield "chunk-a"
         yield "chunk-b"
 
-    monkeypatch.setattr(providers, "_stream_with_anthropic", _fake_stream)
+    monkeypatch.setattr(providers.anthropic, "_stream_with_anthropic", _fake_stream)
 
     chunks = list(
         rag.generate_answer_stream(
@@ -201,9 +205,9 @@ def test_anthropic_provider_stream_falls_back_to_generate(monkeypatch) -> None:
         raise ConnectionError("stream broken")
         yield  # pragma: no cover — make this a generator
 
-    monkeypatch.setattr(providers, "_stream_with_anthropic", _failing_stream)
+    monkeypatch.setattr(providers.anthropic, "_stream_with_anthropic", _failing_stream)
     monkeypatch.setattr(
-        providers,
+        providers.anthropic,
         "_generate_with_anthropic",
         lambda context, query, settings=None: "fallback full answer",
     )
@@ -230,9 +234,9 @@ def test_generate_answer_stream_openai_falls_back_to_generate(monkeypatch) -> No
         raise TimeoutError("stream timed out")
         yield  # pragma: no cover
 
-    monkeypatch.setattr(providers, "_stream_with_openai", _failing_stream)
+    monkeypatch.setattr(providers.openai, "_stream_with_openai", _failing_stream)
     monkeypatch.setattr(
-        providers,
+        providers.openai,
         "_generate_with_openai",
         lambda context, query, settings=None: "non-stream answer",
     )

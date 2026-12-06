@@ -56,7 +56,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
         captured["settings"] = settings
         return "final from anthropic"
 
-    monkeypatch.setattr(providers, "_generate_with_anthropic", _fake_generate)
+    monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
 
     answer = rag.generate_answer(
         context="Clause 5: Non-compete applies for 3 years.",
@@ -84,7 +84,7 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(
-        providers,
+        providers.anthropic,
         "_generate_with_anthropic",
         lambda context, query, settings=None: "via anthropic",
     )
@@ -106,9 +106,9 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
         return fake
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
-    monkeypatch.setattr(providers.anthropic, "Anthropic", _client)
+    monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _client)
     monkeypatch.setattr(
-        providers,
+        providers.base,
         "load_generation_config",
         lambda: {
             "anthropic_model": "claude-haiku-4-5-20251001",
@@ -120,7 +120,7 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
         },
     )
     monkeypatch.setattr(
-        providers,
+        providers.base,
         "load_rag_prompt",
         lambda: "CTX={context}\nQ={question}\nA=",
     )
@@ -230,12 +230,12 @@ def test_anthropic_wire_omits_temperature_openai_and_xai_keep_it(monkeypatch) ->
         kwargs["http_client"] = httpx2.Client(transport=_ChatCapture())
         return real_openai(**kwargs)
 
-    monkeypatch.setattr(providers.anthropic, "Anthropic", anthropic_factory)
-    monkeypatch.setattr(providers.openai, "OpenAI", openai_factory)
+    monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", anthropic_factory)
+    monkeypatch.setattr(providers.openai.openai, "OpenAI", openai_factory)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
-    monkeypatch.setattr(providers, "load_rag_prompt", lambda: "Q={question}")
+    monkeypatch.setattr(providers.base, "load_rag_prompt", lambda: "Q={question}")
 
     stock = real_anthropic(
         api_key="test-key-not-real",
@@ -277,7 +277,7 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
         captured["settings"] = settings
         return "anthropic answer"
 
-    monkeypatch.setattr(providers, "_generate_with_anthropic", _fake_generate)
+    monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
     provider = rag.AnthropicLLMProvider(
         settings={
             "anthropic_model": "claude-haiku-4-5-20251001",
@@ -322,8 +322,8 @@ def test_do_sample_sends_configured_temperature(monkeypatch) -> None:
         openai_seen.append(fake)
         return fake
 
-    monkeypatch.setattr(providers.anthropic, "Anthropic", _anthropic_client)
-    monkeypatch.setattr(providers.openai, "OpenAI", _openai_client)
+    monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _anthropic_client)
+    monkeypatch.setattr(providers.openai.openai, "OpenAI", _openai_client)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
