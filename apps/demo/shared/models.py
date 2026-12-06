@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
-from langchain_core.documents import Document
 from streamlit.delta_generator import DeltaGenerator
 
-from ai_doc.rag.retrieve import SearchIndexes
+from ai_doc.rag.retrieve import Retrieval as Retrieved
+from ai_doc.rag.retrieve import RetrievalFailed as RetrievalFailed
+from ai_doc.rag.retrieve import SearchIndexes as SearchIndexes
 from shared.runtime import AskTimeoutError, remaining_timeout
 
 AskKey = tuple[str, str]
-Ranked = list[tuple[Document, float]]
 
 # A look-up that raises one of these stores a retrieval failure instead of crashing.
 LOOKUP_ERRORS = (AskTimeoutError, AttributeError, KeyError, TypeError, ValueError, RuntimeError)
@@ -46,38 +46,6 @@ class RetrievalKnobs:
     candidate_limit: int
     enable_reranker: bool
     use_page_separators: bool
-
-
-@dataclass(frozen=True)
-class Retrieved:
-    """Ranked chunks and the context built from them."""
-
-    raw_results: Ranked = field(default_factory=list)
-    mode: str | None = None
-    warning: str | None = None
-    diag: dict[str, int] = field(default_factory=dict)
-    retrieval_ms: float = 0.0
-    rerank_ms: float = 0.0
-    retrieved_docs: list[Document] = field(default_factory=list)
-    context: str = ""
-
-
-@dataclass(frozen=True)
-class Ranking:
-    """Top-k chunks after rerank and trim, with the mode and timing."""
-
-    chunks: Ranked
-    mode: str
-    warning: str | None
-    rerank_ms: float
-
-
-@dataclass(frozen=True)
-class SectionFilter:
-    """Chunks kept after the asked-for section filter, plus any warning."""
-
-    chunks: Ranked
-    warning: str | None
 
 
 @dataclass(frozen=True)
@@ -119,15 +87,6 @@ class LookUpClock:
     def seconds_left(self) -> float:
         """Seconds still inside the ask time budget (same as remaining_timeout)."""
         return remaining_timeout(self.total_start, self.timeout_s)
-
-
-class RetrievalFailed(Exception):
-    """Carries what retrieval had already learned when one of its steps failed."""
-
-    def __init__(self, cause: BaseException, partial: Retrieved) -> None:
-        super().__init__(str(cause))
-        self.cause = cause
-        self.partial = partial
 
 
 def elapsed_ms(started: float) -> float:
