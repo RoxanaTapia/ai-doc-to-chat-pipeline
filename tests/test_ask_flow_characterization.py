@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from langchain_core.documents import Document
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
@@ -21,6 +20,7 @@ for folder in (SRC_DIR, DEMO_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.citations import (  # noqa: E402
     INSUFFICIENT_CONTEXT_ANSWER,
     assemble_context,
@@ -58,7 +58,7 @@ def _sample_bundle() -> dict:
     return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
 
 
-def retrieve_pages(question: str, *, bundle: dict) -> tuple[list[tuple[Document, float]], str, str]:
+def retrieve_pages(question: str, *, bundle: dict) -> tuple[list[tuple[Chunk, float]], str, str]:
     """First-stage hybrid retrieve, finalize without rerank, then hard-filter context."""
     settings = load_retrieval_settings()
     config = settings.config

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import streamlit as st
-from langchain_core.documents import Document
 
+from ai_doc.rag.chunk_type import Chunk
 from document.upload import set_dev_index_logs
 from setup.session_keys import DEVELOPER_MODE
 from setup.settings import DemoSettings
@@ -44,7 +44,7 @@ def render_ocr_status(
         st.caption(ocr_warning)
 
 
-def log_chunking(chunks: list[Document], *, settings: DemoSettings) -> None:
+def log_chunking(chunks: list[Chunk], *, settings: DemoSettings) -> None:
     if not st.session_state[DEVELOPER_MODE]:
         return
     split_note = " · header split ON" if settings.split_on_legal_headers else ""
@@ -56,7 +56,7 @@ def log_chunking(chunks: list[Document], *, settings: DemoSettings) -> None:
     )
 
 
-def show_first_chunks(chunks: list[Document]) -> None:
+def show_first_chunks(chunks: list[Chunk]) -> None:
     with st.expander("First 3 chunks (debug view)", expanded=False):
         for i, chunk in enumerate(chunks[:CHUNK_PREVIEW_COUNT], 1):
             preview = (

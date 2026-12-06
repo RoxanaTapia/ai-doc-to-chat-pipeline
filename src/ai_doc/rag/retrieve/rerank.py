@@ -5,8 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from langchain_core.documents import Document
-
+from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.config import RetrievalConfig
 
 from .indexes import RerankResult
@@ -18,12 +17,12 @@ _RERANKER_MAX_PASSAGE_CHARS = 2000
 
 def apply_reranker(
     query: str,
-    candidates: list[tuple[Document, float]],
+    candidates: list[tuple[Chunk, float]],
     *,
     top_n: int,
     top_k: int,
     predict: Callable[[list[tuple[str, str]]], Any],
-) -> tuple[list[tuple[Document, float]], str | None]:
+) -> tuple[list[tuple[Chunk, float]], str | None]:
     """Second-stage reranking. ``predict`` scores (query, passage) pairs."""
     if not candidates:
         return [], None
@@ -67,7 +66,7 @@ def apply_reranker(
 def rerank(
     query: str,
     *,
-    candidate_pool: list[tuple[Document, float]],
+    candidate_pool: list[tuple[Chunk, float]],
     mode: str,
     enable_reranker: bool,
     rerank_predict: Callable[[list[tuple[str, str]]], Any] | None,

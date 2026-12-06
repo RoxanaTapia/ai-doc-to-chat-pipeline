@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from langchain_core.documents import Document
+from ai_doc.rag.chunk_type import Chunk
 
 NUMBERED_CLAUSE_RE = re.compile(r"(?m)^\s*(\d+)\.\s+(.+)$")
 TITLE_LINE_HEADER_RE = re.compile(r"(?m)^\s*([A-Z][A-Za-z][A-Za-z0-9 /&'-]{0,48})\.\s*(?:\n|$)")
@@ -169,14 +169,26 @@ def find_section_headers(text: str) -> list[tuple[int, str, str]]:
     return find_legal_headers(text)
 
 
-def split_documents_by_legal_headers(page_docs: list[Document]) -> list[Document]:
+def langchain_document_to_chunk(doc: object) -> Chunk:
+    """Convert one LangChain document into our Chunk.
+
+    Story: the text splitter still returns LangChain documents in this step.
+    Steps: copy page_content and metadata onto a Chunk.
+    Downstream: chunk_pages is the only caller.
+    """
+    page_content = getattr(doc, "page_content", "")
+    metadata = getattr(doc, "metadata", {})
+    return Chunk(page_content=str(page_content or ""), metadata=dict(metadata))
+
+
+def split_documents_by_legal_headers(page_docs: list[Chunk]) -> list[Chunk]:
     """
     Split each page into header-bounded sections before character chunking (tuning #2).
 
     Keeps preamble (text before the first header) as its own document when non-empty.
     Peels trailing TOC/FAQ bleed from section bodies into a separate notes document.
     """
-    section_docs: list[Document] = []
+    section_docs: list[Chunk] = []
     for page_doc in page_docs:
         text = page_doc.page_content or ""
         base_metadata = dict(page_doc.metadata)
@@ -191,7 +203,7 @@ def split_documents_by_legal_headers(page_docs: list[Document]) -> list[Document
             preamble = text[: headers[0][0]].strip()
             if preamble:
                 section_docs.append(
-                    Document(
+                    Chunk(
                         page_content=preamble,
                         metadata={**base_metadata, "section_title": "preamble"},
                     )
@@ -208,7 +220,7 @@ def split_documents_by_legal_headers(page_docs: list[Document]) -> list[Document
             if not body:
                 continue
             section_docs.append(
-                Document(
+                Chunk(
                     page_content=body,
                     metadata={
                         **base_metadata,
@@ -222,7 +234,7 @@ def split_documents_by_legal_headers(page_docs: list[Document]) -> list[Document
             notes = "\n\n".join(page_bleed).strip()
             if notes:
                 section_docs.append(
-                    Document(
+                    Chunk(
                         page_content=notes,
                         metadata={**base_metadata, "section_title": "notes"},
                     )
@@ -299,10 +311,15 @@ def _section_from_chunk_start(text: str) -> tuple[str | None, str | None]:
 
 
 def annotate_chunk_sections(
-    chunks: list[Document],
+    chunks: list[Chunk],
     page_texts: dict[int, str],
-) -> list[Document]:
-    """R4-B: attach metadata.section from in-chunk headers (dominant span) + page fallback."""
+) -> list[Chunk]:
+    """R4-B: attach metadata.section from in-chunk headers (dominant span) + page fallback.
+
+    Chunk is frozen, so the fields cannot be reassigned. The metadata dict is
+    still mutable, and this function writes section keys on that dict in place,
+    the same way the old Document path did. Callers keep the same chunk objects.
+    """
     header_cache: dict[int, list[tuple[int, str, str]]] = {}
     for chunk in chunks:
         page = chunk.metadata.get("page")
@@ -339,17 +356,17 @@ def annotate_chunk_sections(
 
 
 def limit_chunks_per_page(
-    candidates: list[tuple[Document, float]],
+    candidates: list[tuple[Chunk, float]],
     *,
     top_k: int,
     max_per_page: int = 2,
-) -> list[tuple[Document, float]]:
+) -> list[tuple[Chunk, float]]:
     """R4-D: cap how many chunks from the same page appear in top-k."""
     if max_per_page <= 0:
         return candidates[:top_k]
 
     page_counts: dict[object, int] = {}
-    limited: list[tuple[Document, float]] = []
+    limited: list[tuple[Chunk, float]] = []
     for doc, score in candidates:
         page = doc.metadata.get("page", "?")
         if page_counts.get(page, 0) >= max_per_page:
@@ -362,25 +379,40 @@ def limit_chunks_per_page(
 
 
 def chunk_pages(
-    page_docs: list[Document],
+    page_docs: list[Chunk],
     *,
     chunk_size: int,
     chunk_overlap: int,
     split_on_legal_headers: bool,
-) -> list[Document]:
-    """Split page documents at headers, then into overlapping windows."""
+) -> list[Chunk]:
+    """Split page documents at headers, then into overlapping windows.
+
+    Story: the text splitter still returns LangChain Documents in this step.
+    Steps: hand it copies of our chunks, then convert each result back once.
+    Downstream: callers only see Chunk.
+    """
+    from langchain_core.documents import Document
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+    # Step 1: optional header split, still on our Chunk type.
+    docs_to_split = (
+        split_documents_by_legal_headers(page_docs) if split_on_legal_headers else page_docs
+    )
+    # Step 2: the splitter is the only place that still needs LangChain Documents.
+    # Copy metadata so the splitter cannot write start_index onto our chunks.
+    langchain_docs = [
+        Document(page_content=doc.page_content, metadata=dict(doc.metadata))
+        for doc in docs_to_split
+    ]
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
         length_function=len,
         add_start_index=True,
     )
-    docs_to_split = (
-        split_documents_by_legal_headers(page_docs) if split_on_legal_headers else page_docs
-    )
-    chunks = splitter.split_documents(docs_to_split)
+    langchain_chunks = splitter.split_documents(langchain_docs)
+    # Step 3: one conversion back to Chunk, then section tags on those objects.
+    chunks = [langchain_document_to_chunk(doc) for doc in langchain_chunks]
     page_texts = {
         doc.metadata["page"]: doc.page_content
         for doc in page_docs

@@ -13,8 +13,7 @@ for _folder in (DEMO_DIR, SRC_DIR):
     if str(_folder) not in sys.path:
         sys.path.insert(0, str(_folder))
 
-from langchain_core.documents import Document  # noqa: E402
-
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer  # noqa: E402
 from ai_doc.rag.ingest import page_text_counts  # noqa: E402
 from answer.cite.answer_text import (  # noqa: E402
@@ -544,9 +543,9 @@ def test_sample_preload_error_offers_retry() -> None:
 
 def test_page_text_counts_ignore_blank_pages() -> None:
     docs = [
-        Document(page_content="Section 4 - Term", metadata={"page": 1}),
-        Document(page_content="   ", metadata={"page": 2}),
-        Document(page_content="Spain / Madrid", metadata={"page": 3}),
+        Chunk(page_content="Section 4 - Term", metadata={"page": 1}),
+        Chunk(page_content="   ", metadata={"page": 2}),
+        Chunk(page_content="Spain / Madrid", metadata={"page": 3}),
     ]
     text_pages, blank_pages = page_text_counts(docs)
     assert text_pages == 2

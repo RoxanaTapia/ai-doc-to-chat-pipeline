@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 
-from langchain_core.documents import Document
+from ai_doc.rag.chunk_type import Chunk
 
 # Fingerprint length for stable document identity across retrieval stages.
 _DOC_KEY_FINGERPRINT_CHARS = 300
@@ -12,7 +12,7 @@ _DOC_KEY_FINGERPRINT_CHARS = 300
 _SCORE_NORMALIZATION_EPSILON = 1e-12
 
 
-def doc_key(doc: Document) -> tuple[str | int, str | int, str]:
+def doc_key(doc: Chunk) -> tuple[str | int, str | int, str]:
     """Stable key for merging dense and sparse retrieval results."""
     stable_fingerprint = hashlib.blake2b(
         doc.page_content[:_DOC_KEY_FINGERPRINT_CHARS].encode("utf-8", errors="ignore"),

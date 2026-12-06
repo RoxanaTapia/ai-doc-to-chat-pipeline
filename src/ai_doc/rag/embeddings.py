@@ -15,8 +15,8 @@ Steps
 
 Downstream
 ----------
-Called by `index.py:embeddings_for()` instead of langchain-huggingface. The Document
-type, text splitter, and chat providers stay LangChain until later PRs.
+Called by `index.py:embeddings_for()` instead of langchain-huggingface. The text
+splitter and chat providers stay LangChain until later steps.
 """
 
 from __future__ import annotations

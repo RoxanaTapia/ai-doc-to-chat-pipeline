@@ -1,0 +1,98 @@
+{
+  "source": "sample-nda.pdf",
+  "chunk_size": 1000,
+  "chunk_overlap": 200,
+  "split_on_legal_headers": true,
+  "chunk_count": 10,
+  "chunks": [
+    {
+      "page_content": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (fictional - for demo use only).\nThis document is a fictional non-disclosure agreement included solely to let you test the pilot at\nai-doc-pilot.roxanatapia.dev. All parties, amounts, and dates are invented. Do not rely on it for legal\npurposes.\nThis Agreement is entered into as of January 1, 2025, between Acme Corp (\"Disclosing Party\") and Beta\nLabs Ltd (\"Receiving Party\").",
+      "metadata": {
+        "page": 1,
+        "section_title": "preamble",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 1 - Definition of Confidential Information\n\"Confidential Information\" means any information disclosed by the Disclosing Party that has commercial\nvalue and is labeled \"Confidential\", including but not limited to: business plans, technical data, customer\nlists, financial projections, product roadmaps, pricing strategies, and marketing materials. Information is\ndeemed confidential if marked as such or understood by a reasonable person to be so.",
+      "metadata": {
+        "page": 1,
+        "section": "1",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to information that:\n-  is or becomes publicly available through no fault of the Receiving Party;\n-  was rightfully known to the Receiving Party before disclosure;\n-  is independently developed by the Receiving Party without use of Confidential Information;\n-  is required to be disclosed by law or court order, provided prompt written notice is given.\nSample confidentiality agreement (fictional - for demo use only)\n1",
+      "metadata": {
+        "page": 1,
+        "section": "2",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hold all Confidential Information in strict confidence;\n-  Restrict access to only those employees, contractors, and third parties who have a legitimate need to\nknow and who have signed identical nondisclosure restrictions;\n-  Not use the information for any purpose other than the evaluation of a potential business relationship;\n-  Return or destroy all materials containing Confidential Information upon written request of the",
+      "metadata": {
+        "page": 2,
+        "section": "3",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Disclosing Party.",
+      "metadata": {
+        "page": 2,
+        "section": "disclosing_party",
+        "section_title": "Disclosing Party",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 4 - Term\nThis Agreement shall remain in effect for a period of three (3) years from the date of signing. The\nobligations of confidentiality shall survive termination.",
+      "metadata": {
+        "page": 2,
+        "section": "4",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information must be confirmed in writing by the Disclosing Party\nwithin ten (10) business days of the disclosure. The Receiving Party further covenants that it will instruct\nall personnel who receive oral disclosures to treat such information with the highest degree of care and to\nrefrain from discussing it in any public or semi-public setting.\nSample confidentiality agreement (fictional - for demo use only)\n2",
+      "metadata": {
+        "page": 2,
+        "section": "5",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Agreement would cause irreparable harm to\nthe Disclosing Party's market position and intellectual property rights. Any attempt by the Receiving\nParty to assert a shorter duration or to argue that certain information has lost its confidential character\nmust be supported by clear and convincing evidence. The Disclosing Party is entitled to seek injunctive\nrelief in addition to any other remedies available at law or equity.",
+      "metadata": {
+        "page": 3,
+        "section": "6",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain. Any dispute arising hereunder shall be resolved\nexclusively in the courts of Madrid.",
+      "metadata": {
+        "page": 3,
+        "section": "7",
+        "section_title": "",
+        "start_index": 0
+      }
+    },
+    {
+      "page_content": "Section 8 - Entire Agreement\nThis Agreement constitutes the entire understanding between the parties with respect to its subject matter\nand supersedes all prior negotiations, representations, and agreements.\nSigned on behalf of Acme Corp: ___________________    Date: __________\nSigned on behalf of Beta Labs Ltd: ___________________    Date: __________\nSample confidentiality agreement (fictional - for demo use only)\n3",
+      "metadata": {
+        "page": 3,
+        "section": "8",
+        "section_title": "",
+        "start_index": 0
+      }
+    }
+  ]
+}

@@ -9,13 +9,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from langchain_core.documents import Document
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.retrieve import (  # noqa: E402
     RetrievalConfig,
     SearchIndexes,
@@ -29,11 +28,11 @@ from ai_doc.rag.retrieve import (  # noqa: E402
 )
 
 
-def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Document:
+def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Chunk:
     metadata: dict = {"page": page, "start_index": start_index}
     if section is not None:
         metadata["section"] = section
-    return Document(page_content=text, metadata=metadata)
+    return Chunk(page_content=text, metadata=metadata)
 
 
 def _config(**overrides: object) -> RetrievalConfig:
@@ -60,7 +59,7 @@ def _config(**overrides: object) -> RetrievalConfig:
 class FakeVectorStore:
     """Returns a fixed dense ranking for every query."""
 
-    def __init__(self, ranked: list[tuple[Document, float]]) -> None:
+    def __init__(self, ranked: list[tuple[Chunk, float]]) -> None:
         self._ranked = list(ranked)
         self.search_calls = 0
 
@@ -79,11 +78,11 @@ class FakeBM25:
         return list(self._scores)
 
 
-def _contents(ranked: list[tuple[Document, float]]) -> list[str]:
+def _contents(ranked: list[tuple[Chunk, float]]) -> list[str]:
     return [doc.page_content for doc, _score in ranked]
 
 
-def _scores(ranked: list[tuple[Document, float]]) -> list[float]:
+def _scores(ranked: list[tuple[Chunk, float]]) -> list[float]:
     return [score for _doc, score in ranked]
 
 

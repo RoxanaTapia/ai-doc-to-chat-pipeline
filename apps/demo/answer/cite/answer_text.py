@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import re
 
-from langchain_core.documents import Document
-
+from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.citations import build_sources_payload as rag_build_sources_payload
 
 _HEADING_RE = re.compile(r"^#{1,6}\s+")
@@ -70,7 +69,7 @@ def headline_number_in_quote(headline: str, quote: str) -> bool:
 
 
 def build_sources_payload(
-    retrieved_docs: list[Document],
+    retrieved_docs: list[Chunk],
     *,
     query: str | None = None,
     answer: str | None = None,

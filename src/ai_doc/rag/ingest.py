@@ -7,7 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pymupdf
-from langchain_core.documents import Document
+
+from ai_doc.rag.chunk_type import Chunk
 
 
 def is_likely_scanned_page(text: str) -> bool:
@@ -57,7 +58,7 @@ def page_text_counts(page_docs) -> tuple[int, int]:
 
 @dataclass(frozen=True)
 class ExtractedPdf:
-    page_docs: list[Document]
+    page_docs: list[Chunk]
     preview_text: str
     scanned_pages_detected: int
     ocr_pages_attempted: int
@@ -66,9 +67,9 @@ class ExtractedPdf:
 
 
 def extract_pdf(path: Path, *, enable_ocr: bool) -> ExtractedPdf:
-    """Read a PDF into one Document per page. Page numbers stay on metadata."""
+    """Read a PDF into one Chunk per page. Page numbers stay on metadata."""
     doc = pymupdf.open(str(path))
-    page_docs: list[Document] = []
+    page_docs: list[Chunk] = []
     preview_parts: list[str] = []
     scanned_pages_detected = 0
     ocr_pages_attempted = 0
@@ -89,7 +90,7 @@ def extract_pdf(path: Path, *, enable_ocr: bool) -> ExtractedPdf:
                     final_page_text = ocr_text
                     ocr_pages_used += 1
             preview_parts.append(f"\n--- Page {page_num} ---\n{final_page_text}\n")
-            page_docs.append(Document(page_content=final_page_text, metadata={"page": page_num}))
+            page_docs.append(Chunk(page_content=final_page_text, metadata={"page": page_num}))
     finally:
         doc.close()
 

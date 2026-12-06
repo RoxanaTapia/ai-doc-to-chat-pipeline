@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from langchain_core.documents import Document
-
+from ai_doc.rag.chunk_type import Chunk
 from ai_doc.rag.config import RetrievalConfig
 from ai_doc.rag.index import tokenize_for_bm25
 from ai_doc.rag.question import prefer_clause_chunks
@@ -19,17 +18,17 @@ def meaning_search(
     *,
     vector_store,
     fetch_k: int,
-) -> list[tuple[Document, float]]:
+) -> list[tuple[Chunk, float]]:
     """Meaning search: ask the embedding index for the top dense hits."""
     return vector_store.similarity_search_with_score(query, k=fetch_k)
 
 
 def select_early_or_global(
-    dense_results: list[tuple[Document, float]],
+    dense_results: list[tuple[Chunk, float]],
     *,
     config: RetrievalConfig,
     limit: int,
-) -> tuple[list[tuple[Document, float]], str, dict[str, int]]:
+) -> tuple[list[tuple[Chunk, float]], str, dict[str, int]]:
     """Prefer early pages; fall back to the full dense list when none qualify.
 
     Story: early pages are usually the contract body. When none match, keep the
@@ -38,7 +37,7 @@ def select_early_or_global(
     a UI similarity score.
     Downstream: hybrid fallbacks reuse this so dense is searched once.
     """
-    early_page_results: list[tuple[Document, float]] = []
+    early_page_results: list[tuple[Chunk, float]] = []
     for doc, score in dense_results:
         page = doc.metadata.get("page")
         if isinstance(page, int) and page <= config.early_page_max:
@@ -79,10 +78,10 @@ def semantic_search(
 def word_search(
     question: str,
     *,
-    chunks: list[Document],
+    chunks: list[Chunk],
     bm25_index,
     fetch_k: int,
-) -> list[Document]:
+) -> list[Chunk]:
     """Word search: rank chunks by BM25 and return the top sparse hits."""
     query_tokens = tokenize_for_bm25(question)
     return sparse_candidates(
@@ -96,10 +95,10 @@ def word_search(
 def sparse_candidates(
     query_tokens: list[str],
     *,
-    chunks: list[Document],
+    chunks: list[Chunk],
     bm25_index,
     fetch_k: int,
-) -> list[Document]:
+) -> list[Chunk]:
     """Rank chunks by BM25 from already-tokenized query words."""
     bm25_scores = bm25_index.get_scores(query_tokens)
     top_sparse_indices = [
@@ -114,15 +113,15 @@ def sparse_candidates(
 
 
 def merge_with_rrf(
-    dense_results: list[tuple[Document, float]],
-    sparse_docs: list[Document],
+    dense_results: list[tuple[Chunk, float]],
+    sparse_docs: list[Chunk],
     *,
     config: RetrievalConfig,
     limit: int,
-) -> tuple[list[tuple[Document, float]], dict[str, int]]:
+) -> tuple[list[tuple[Chunk, float]], dict[str, int]]:
     """Merge meaning and word ranks with Reciprocal Rank Fusion."""
     fused_scores: dict[tuple[str | int, str | int, str], float] = defaultdict(float)
-    doc_map: dict[tuple[str | int, str | int, str], Document] = {}
+    doc_map: dict[tuple[str | int, str | int, str], Chunk] = {}
 
     for rank, (doc, _distance) in enumerate(dense_results, start=1):
         key = doc_key(doc)
@@ -157,7 +156,7 @@ def can_word_search(*, bm25_index, query_tokens: list[str]) -> bool:
 
 
 def meaning_only(
-    dense_results: list[tuple[Document, float]],
+    dense_results: list[tuple[Chunk, float]],
     *,
     config: RetrievalConfig,
     limit: int,
@@ -173,7 +172,7 @@ def meaning_only(
 
 
 def _semantic_fallback_from_dense(
-    dense_results: list[tuple[Document, float]],
+    dense_results: list[tuple[Chunk, float]],
     *,
     config: RetrievalConfig,
     limit: int,
@@ -199,7 +198,7 @@ def hybrid_search(
     question: str,
     *,
     vector_store,
-    chunks: list[Document],
+    chunks: list[Chunk],
     bm25_index,
     config: RetrievalConfig,
     limit: int | None = None,

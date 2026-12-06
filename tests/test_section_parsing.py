@@ -1,8 +1,6 @@
 import sys
 from pathlib import Path
 
-from langchain_core.documents import Document
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
@@ -17,6 +15,7 @@ from ai_doc.rag.chunk import (  # noqa: E402
     section_at_offset,
     split_documents_by_legal_headers,
 )
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.question import (  # noqa: E402
     apply_hard_section_context_filter,
     apply_section_aware_retrieval,
@@ -133,11 +132,11 @@ def test_section_at_offset_follows_nearest_header() -> None:
 
 def test_annotate_chunk_sections_tags_sections() -> None:
     chunks = [
-        Document(
+        Chunk(
             page_content="Confidential Information means any information with commercial value.",
             metadata={"page": 1, "start_index": 80},
         ),
-        Document(
+        Chunk(
             page_content="3. Obligations of the Receiving Party\nHold in strict confidence.",
             metadata={"page": 2, "start_index": 0},
         ),
@@ -153,7 +152,7 @@ def test_dominant_section_tags_boundary_chunk_as_section_three() -> None:
     assert "Obligations" in (title or "")
 
     chunks = [
-        Document(
+        Chunk(
             page_content=BOUNDARY_CHUNK,
             metadata={"page": 2, "start_index": 120},
         ),
@@ -175,11 +174,11 @@ def test_extract_section_text_trims_at_next_header() -> None:
 
 def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
     candidates = [
-        (Document(page_content="2. Exclusions", metadata={"section": "2"}), 0.9),
-        (Document(page_content="3. Obligations", metadata={"section": "3"}), 0.7),
-        (Document(page_content="WHEREAS preamble", metadata={}), 0.85),
-        (Document(page_content="4. Duration", metadata={"section": "4"}), 0.6),
-        (Document(page_content="more sec 3", metadata={"section": "3"}), 0.55),
+        (Chunk(page_content="2. Exclusions", metadata={"section": "2"}), 0.9),
+        (Chunk(page_content="3. Obligations", metadata={"section": "3"}), 0.7),
+        (Chunk(page_content="WHEREAS preamble", metadata={}), 0.85),
+        (Chunk(page_content="4. Duration", metadata={"section": "4"}), 0.6),
+        (Chunk(page_content="more sec 3", metadata={"section": "3"}), 0.55),
     ]
     results, warning = apply_section_aware_retrieval(
         "What does Section 3 impose?",
@@ -195,8 +194,8 @@ def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
 
 def test_apply_section_aware_retrieval_unchanged_without_section_in_query() -> None:
     candidates = [
-        (Document(page_content="a", metadata={"section": "1"}), 0.5),
-        (Document(page_content="b", metadata={"section": "2"}), 0.9),
+        (Chunk(page_content="a", metadata={"section": "1"}), 0.5),
+        (Chunk(page_content="b", metadata={"section": "2"}), 0.9),
     ]
     results, warning = apply_section_aware_retrieval(
         "liquidated damages?",
@@ -209,13 +208,13 @@ def test_apply_section_aware_retrieval_unchanged_without_section_in_query() -> N
 
 def test_hard_context_filter_keeps_only_target_section() -> None:
     ranked = [
-        (Document(page_content="2. Exclusions", metadata={"section": "2"}), 1.0),
-        (Document(page_content="3. Obligations", metadata={"section": "3"}), 0.8),
-        (Document(page_content="WHEREAS preamble", metadata={}), 0.7),
+        (Chunk(page_content="2. Exclusions", metadata={"section": "2"}), 1.0),
+        (Chunk(page_content="3. Obligations", metadata={"section": "3"}), 0.8),
+        (Chunk(page_content="WHEREAS preamble", metadata={}), 0.7),
     ]
     corpus = ranked[1:] + [
         (
-            Document(
+            Chunk(
                 page_content="3. Obligations\nAdditional duty text from corpus.",
                 metadata={"section": "3"},
             ),
@@ -238,7 +237,7 @@ def test_hard_context_filter_keeps_only_target_section() -> None:
 
 
 def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
-    mis_tagged = Document(
+    mis_tagged = Chunk(
         page_content=(
             "continuing obligations from prior text.\n"
             "4. Duration of Confidentiality\n"
@@ -246,7 +245,7 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
         ),
         metadata={"section": "3"},
     )
-    valid = Document(
+    valid = Chunk(
         page_content="3. Obligations of the Receiving Party\nHold in strict confidence.",
         metadata={"section": "3"},
     )
@@ -265,7 +264,7 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
 
 
 def test_hard_context_filter_trims_multi_section_chunks() -> None:
-    ranked = [(Document(page_content=BOUNDARY_CHUNK, metadata={"section": "3"}), 1.0)]
+    ranked = [(Chunk(page_content=BOUNDARY_CHUNK, metadata={"section": "3"}), 1.0)]
     filtered, warning = apply_hard_section_context_filter(
         "What does Section 3 require?",
         ranked,
@@ -282,7 +281,7 @@ def test_hard_context_filter_trims_multi_section_chunks() -> None:
 
 def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
     ranked = [
-        (Document(page_content="damages", metadata={"section": "6"}), 1.0),
+        (Chunk(page_content="damages", metadata={"section": "6"}), 1.0),
     ]
     filtered, warning = apply_hard_section_context_filter(
         "liquidated damages?",
@@ -295,24 +294,24 @@ def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
 
 
 def test_chunk_on_section_uses_content_not_metadata_alone() -> None:
-    mis_tagged = Document(
+    mis_tagged = Chunk(
         page_content="4. Duration of Confidentiality\nFive years.",
         metadata={"section": "3"},
     )
     assert chunk_on_section(mis_tagged, "3") is False
     assert chunk_on_section(
-        Document(page_content="3. Obligations\nDuty text.", metadata={}),
+        Chunk(page_content="3. Obligations\nDuty text.", metadata={}),
         "3",
     )
 
 
 def test_limit_chunks_per_page_caps_same_page_results() -> None:
     candidates = [
-        (Document(page_content="a", metadata={"page": 1}), 1.0),
-        (Document(page_content="b", metadata={"page": 1}), 0.9),
-        (Document(page_content="c", metadata={"page": 2}), 0.8),
-        (Document(page_content="d", metadata={"page": 1}), 0.7),
-        (Document(page_content="e", metadata={"page": 3}), 0.6),
+        (Chunk(page_content="a", metadata={"page": 1}), 1.0),
+        (Chunk(page_content="b", metadata={"page": 1}), 0.9),
+        (Chunk(page_content="c", metadata={"page": 2}), 0.8),
+        (Chunk(page_content="d", metadata={"page": 1}), 0.7),
+        (Chunk(page_content="e", metadata={"page": 3}), 0.6),
     ]
     limited = limit_chunks_per_page(candidates, top_k=5, max_per_page=2)
     pages = [doc.metadata["page"] for doc, _ in limited]
@@ -321,7 +320,7 @@ def test_limit_chunks_per_page_caps_same_page_results() -> None:
 
 
 def test_trim_document_to_section_returns_copy() -> None:
-    doc = Document(page_content=BOUNDARY_CHUNK, metadata={"page": 2, "section": "3"})
+    doc = Chunk(page_content=BOUNDARY_CHUNK, metadata={"page": 2, "section": "3"})
     trimmed = trim_document_to_section(doc, "3")
     assert trimmed is not None
     assert trimmed.page_content != doc.page_content
@@ -337,7 +336,7 @@ def test_find_legal_headers_on_title_style_clauses() -> None:
 
 
 def test_split_documents_by_legal_headers_isolates_confidentiality() -> None:
-    page_docs = [Document(page_content=HERE_PAGE_1, metadata={"page": 1})]
+    page_docs = [Chunk(page_content=HERE_PAGE_1, metadata={"page": 1})]
     sections = split_documents_by_legal_headers(page_docs)
     confidentiality = [
         doc for doc in sections if doc.metadata.get("section_title") == "Confidentiality"
@@ -351,7 +350,7 @@ def test_split_documents_by_legal_headers_isolates_confidentiality() -> None:
 
 
 def test_chunk_contains_section_matches_title_slug() -> None:
-    doc = Document(
+    doc = Chunk(
         page_content="Confidentiality.\nI agree not to disclose information.",
         metadata={"section": "confidentiality", "section_title": "Confidentiality"},
     )
@@ -371,7 +370,7 @@ def test_find_legal_headers_skips_toc_and_faq_lines() -> None:
 
 def test_split_documents_keeps_toc_out_of_section_bodies() -> None:
     sections = split_documents_by_legal_headers(
-        [Document(page_content=TOC_BLEED_PAGE, metadata={"page": 1})]
+        [Chunk(page_content=TOC_BLEED_PAGE, metadata={"page": 1})]
     )
     by_section = {
         doc.metadata.get("section"): doc for doc in sections if doc.metadata.get("section")
@@ -410,7 +409,7 @@ Parties agree as follows.
 1. Definition of Confidential Information
 Confidential Information means trade secrets.
 """
-    sections = split_documents_by_legal_headers([Document(page_content=page, metadata={"page": 1})])
+    sections = split_documents_by_legal_headers([Chunk(page_content=page, metadata={"page": 1})])
     assert sections[0].metadata.get("section_title") == "preamble"
     assert "Parties agree" in sections[0].page_content
     assert sections[1].metadata.get("section") == "1"

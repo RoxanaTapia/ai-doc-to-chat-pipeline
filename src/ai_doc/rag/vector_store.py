@@ -13,7 +13,8 @@ from typing import Protocol
 
 import faiss
 import numpy as np
-from langchain_core.documents import Document
+
+from ai_doc.rag.chunk_type import Chunk
 
 
 class Embeddings(Protocol):
@@ -35,7 +36,7 @@ class Embeddings(Protocol):
 
 @dataclass(frozen=True)
 class FaissVectorStore:
-    """FAISS index over Document chunks with L2 distance search.
+    """FAISS index over Chunk documents with L2 distance search.
 
     Story: build from chunks and an embeddings model; search returns docs with scores.
     Fields: index holds the FAISS IndexFlatL2, chunks holds original docs, embeddings for query.
@@ -43,10 +44,10 @@ class FaissVectorStore:
     """
 
     index: faiss.IndexFlatL2
-    chunks: list[Document]
+    chunks: list[Chunk]
     embeddings: Embeddings
 
-    def similarity_search_with_score(self, query: str, k: int) -> list[tuple[Document, float]]:
+    def similarity_search_with_score(self, query: str, k: int) -> list[tuple[Chunk, float]]:
         """Search for the top k nearest chunks by L2 distance.
 
         Story: embed the query, search the index, return docs with their L2 distances.
@@ -61,14 +62,14 @@ class FaissVectorStore:
         distances, indices = self.index.search(query_vector, k)
 
         # Step 3: pair each chunk with its L2 distance score.
-        results: list[tuple[Document, float]] = []
+        results: list[tuple[Chunk, float]] = []
         for distance, idx in zip(distances[0], indices[0]):
             if idx < 0 or idx >= len(self.chunks):
                 continue
             results.append((self.chunks[idx], float(distance)))
         return results
 
-    def similarity_search(self, query: str, k: int = 4) -> list[Document]:
+    def similarity_search(self, query: str, k: int = 4) -> list[Chunk]:
         """Search for the top k nearest chunks, returning only documents.
 
         Story: convenience wrapper for tests and callers that only need docs.
@@ -79,7 +80,7 @@ class FaissVectorStore:
         return [doc for doc, _score in results_with_scores]
 
 
-def build(chunks: list[Document], *, embeddings: Embeddings) -> FaissVectorStore:
+def build(chunks: list[Chunk], *, embeddings: Embeddings) -> FaissVectorStore:
     """Build a FAISS IndexFlatL2 from chunks using the given embeddings model.
 
     Story: embed all chunks, create a flat L2 index, return a frozen store.

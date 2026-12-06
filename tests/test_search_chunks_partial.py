@@ -13,7 +13,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from langchain_core.documents import Document
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
@@ -22,6 +21,7 @@ for folder in (SRC_DIR, DEMO_DIR):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
 
+from ai_doc.rag.chunk_type import Chunk  # noqa: E402
 from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes  # noqa: E402
 from ai_doc.rag.retrieve import pipeline as engine_pipeline  # noqa: E402
 from answer.retrieve import pipeline as demo_pipeline  # noqa: E402
@@ -34,13 +34,13 @@ from shared.models import (  # noqa: E402
 from shared.runtime import AskTimeoutError  # noqa: E402
 
 
-def _doc(text: str, *, page: int = 1) -> Document:
-    return Document(page_content=text, metadata={"page": page, "start_index": 0})
+def _doc(text: str, *, page: int = 1) -> Chunk:
+    return Chunk(page_content=text, metadata={"page": page, "start_index": 0})
 
 
 def _knobs(
     *,
-    chunks: list[Document] | None = None,
+    chunks: list[Chunk] | None = None,
     enable_reranker: bool = False,
 ) -> RetrievalKnobs:
     docs = chunks or [_doc("alpha")]
