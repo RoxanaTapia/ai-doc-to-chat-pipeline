@@ -1,0 +1,253 @@
+{
+  "langchain_community_version": "0.4.1",
+  "embeddings_model": "all-MiniLM-L6-v2",
+  "chunk_count": 10,
+  "questions": [
+    {
+      "query": "What is Confidential Information?",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "8b1c6146a93d7631",
+          "score": 0.3148687183856964,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 1 - Definition of Confidential Information\n\"Confidential Information\" me"
+        },
+        {
+          "fingerprint": "10c0bdaa1cd914b9",
+          "score": 0.9659289121627808,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information mus"
+        },
+        {
+          "fingerprint": "ff355636b0110914",
+          "score": 1.0578908920288086,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hol"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 1.0652912855148315,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "ad6e3c3222ea5c6d",
+          "score": 1.0829081535339355,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "CONFIDENTIALITY AND NON-DISCLOSURE AGREEMENT\nSample confidentiality agreement (f"
+        }
+      ]
+    },
+    {
+      "query": "What are the obligations of the Receiving Party?",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "ff355636b0110914",
+          "score": 0.8375951051712036,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hol"
+        },
+        {
+          "fingerprint": "6de0ee67d6e915cc",
+          "score": 1.0299029350280762,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Disclosing Party."
+        },
+        {
+          "fingerprint": "79b27a52efbb958d",
+          "score": 1.148798942565918,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Ag"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 1.2099541425704956,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "10c0bdaa1cd914b9",
+          "score": 1.3855952024459839,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information mus"
+        }
+      ]
+    },
+    {
+      "query": "What law governs this agreement?",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "d1515f46f14148b6",
+          "score": 0.769392728805542,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain."
+        },
+        {
+          "fingerprint": "beadb15ed02e537e",
+          "score": 0.9068406820297241,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 8 - Entire Agreement\nThis Agreement constitutes the entire understanding"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 0.915815532207489,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "c55869fef0489ea8",
+          "score": 0.9266854524612427,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 4 - Term\nThis Agreement shall remain in effect for a period of three (3)"
+        },
+        {
+          "fingerprint": "ff355636b0110914",
+          "score": 0.944240391254425,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hol"
+        }
+      ]
+    },
+    {
+      "query": "How long does this agreement last?",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "c55869fef0489ea8",
+          "score": 0.6310278177261353,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 4 - Term\nThis Agreement shall remain in effect for a period of three (3)"
+        },
+        {
+          "fingerprint": "beadb15ed02e537e",
+          "score": 0.9978573322296143,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 8 - Entire Agreement\nThis Agreement constitutes the entire understanding"
+        },
+        {
+          "fingerprint": "10c0bdaa1cd914b9",
+          "score": 1.1301857233047485,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information mus"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 1.1832501888275146,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "d1515f46f14148b6",
+          "score": 1.1861300468444824,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 7 - Governing Law\nThis Agreement shall be governed by the laws of Spain."
+        }
+      ]
+    },
+    {
+      "query": "What happens if confidentiality is breached?",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "10c0bdaa1cd914b9",
+          "score": 0.9687014818191528,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information mus"
+        },
+        {
+          "fingerprint": "ff355636b0110914",
+          "score": 1.032315731048584,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hol"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 1.0622663497924805,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "8b1c6146a93d7631",
+          "score": 1.0632680654525757,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 1 - Definition of Confidential Information\n\"Confidential Information\" me"
+        },
+        {
+          "fingerprint": "79b27a52efbb958d",
+          "score": 1.0807507038116455,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Ag"
+        }
+      ]
+    },
+    {
+      "query": "Define the term Disclosing Party",
+      "k": 5,
+      "results": [
+        {
+          "fingerprint": "6de0ee67d6e915cc",
+          "score": 0.27731356024742126,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Disclosing Party."
+        },
+        {
+          "fingerprint": "79b27a52efbb958d",
+          "score": 1.178240180015564,
+          "page": 3,
+          "start_index": 0,
+          "text_prefix": "Section 6 - Remedies\nThe Receiving Party acknowledges that any breach of this Ag"
+        },
+        {
+          "fingerprint": "013487eca486e33a",
+          "score": 1.1932333707809448,
+          "page": 1,
+          "start_index": 0,
+          "text_prefix": "Section 2 - Exclusions\nThe obligations of this Agreement do not apply to informa"
+        },
+        {
+          "fingerprint": "10c0bdaa1cd914b9",
+          "score": 1.2873265743255615,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 5 - Oral Disclosures\nAny oral disclosure of Confidential Information mus"
+        },
+        {
+          "fingerprint": "ff355636b0110914",
+          "score": 1.3065019845962524,
+          "page": 2,
+          "start_index": 0,
+          "text_prefix": "Section 3 - Obligations of the Receiving Party\nThe Receiving Party shall:\n-  Hol"
+        }
+      ]
+    }
+  ]
+}

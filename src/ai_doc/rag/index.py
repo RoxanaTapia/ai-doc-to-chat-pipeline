@@ -9,12 +9,12 @@ import re
 from pathlib import Path
 
 import yaml
-from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 
 from ai_doc.rag.chunk import chunk_pages
 from ai_doc.rag.config import APP_ROOT
 from ai_doc.rag.ingest import extract_pdf, page_text_counts
+from ai_doc.rag.vector_store import build as build_vector_store
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +104,7 @@ def embeddings_for(model_name: str):
 
 def build_faiss_index(chunks: list[Document], model_name: str):
     """Build a FAISS index over these chunks with the named embedding model."""
-    return FAISS.from_documents(chunks, embeddings_for(model_name))
+    return build_vector_store(chunks, embeddings=embeddings_for(model_name))
 
 
 def _build_sample_index(
