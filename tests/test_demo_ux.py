@@ -165,7 +165,11 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
 
 
 def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
-    """The live banner used to quote the API body. Log it, don't show it."""
+    """The live banner used to quote the API body. Log it, don't show it.
+
+    OpenAI and xAI still send temperature, and every hosted provider shares
+    this mapper, so a temperature 400 still becomes this sentence.
+    """
     exc = RuntimeError(
         "Anthropic generation unavailable: Error code: 400 - "
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "

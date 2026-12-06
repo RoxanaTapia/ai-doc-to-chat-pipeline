@@ -26,6 +26,7 @@ dependencies = [
     "torch>=2.10.0",
     "pyyaml>=6.0.3",
     "python-dotenv>=1.2.1",
+    # Claude uses the SDK API version and does not send temperature.
     "anthropic>=2.0.0,<3.0.0",
     "openai>=3.65.0,<4.0.0",
 ]

@@ -4,7 +4,9 @@ Story
 -----
 The official `anthropic` and `openai` SDKs send each answer. xAI stays on
 the OpenAI SDK with `XAI_BASE_URL`. A plain string prompt is one user
-message. Temperature, max tokens, timeout, and retries stay on that call.
+message. OpenAI and xAI send temperature. Anthropic does not. Those
+answers stay grounded through the prompt, the citations, and the
+not-in-document check.
 
 Steps
 -----
@@ -43,12 +45,6 @@ from ai_doc.rag.config import (
 )
 
 logger = logging.getLogger(__name__)
-
-# anthropic 2.x defaults to API version 2026-10-21, which rejects temperature,
-# top_p, and top_k on every model (400: "Extra inputs are not permitted").
-# The SDK still sends a pinned anthropic-version header and merges extra_body
-# into the JSON, so temperature 0 still goes out on 2023-06-01.
-_ANTHROPIC_SAMPLING_API_VERSION = "2023-06-01"
 
 # ChatAnthropic set max_retries=2. ChatOpenAI left it unset, and the OpenAI
 # SDK default is also 2. Pass 2 so a later SDK default cannot drift.
@@ -186,30 +182,29 @@ def _openai_messages(prompt: str) -> list[ChatCompletionMessageParam]:
 
 
 def _anthropic_client(*, api_key: str, timeout_seconds: float) -> anthropic.Anthropic:
-    """Open an Anthropic client with the sampling API version pinned.
+    """Open an Anthropic client on the SDK's default API version.
 
     Story
     -----
-    Haiku 4.5 accepts temperature on API version 2023-06-01 and rejects it on
-    2026-10-21. The header is set here so a newer SDK default cannot 400 the
-    request. Send temperature only, never top_p. Haiku 4.5 rejects both together.
+    Anthropic answers stay grounded through the prompt, the citations, and
+    the not-in-document check. Temperature is not part of that call, so the
+    client leaves the API version to the SDK.
 
     Steps
     -----
     1. Pass the key, the generation timeout, and two retries
-    2. Pin `anthropic-version` in the SDK default headers
+    2. Leave `anthropic-version` unset so the SDK default is the one sent
 
     Downstream
     ----------
     `_generate_with_anthropic` and `_stream_with_anthropic`.
     """
     # Step 1: Timeout is the generation timeout in seconds.
-    # Step 2: Custom headers override the SDK's anthropic-version constant.
+    # Step 2: No custom anthropic-version header.
     return anthropic.Anthropic(
         api_key=api_key,
         timeout=timeout_seconds,
         max_retries=_HOSTED_MAX_RETRIES,
-        default_headers={"anthropic-version": _ANTHROPIC_SAMPLING_API_VERSION},
     )
 
 
@@ -271,16 +266,26 @@ def _openai_delta_text(chunk: ChatCompletionChunk) -> str:
 def _complete_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> str:
     """Send one Anthropic completion and return stripped text.
 
-    anthropic 2.x has no temperature argument. extra_body is merged into the
-    JSON body, and the client pins API version 2023-06-01, which still
-    accepts that field.
+    Story
+    -----
+    The request carries the model, the token cap, and one user message.
+    It does not carry temperature. Grounding comes from the prompt, the
+    citations, and the not-in-document check.
+
+    Steps
+    -----
+    1. Send one user message
+    2. Join text blocks
+
+    Downstream
+    ----------
+    `_generate_with_anthropic`.
     """
-    # Step 1: One user message. Temperature rides in extra_body.
+    # Step 1: One user message. No temperature and no extra_body.
     message = client.messages.create(
         model=call.model,
         max_tokens=call.max_tokens,
         messages=_user_messages(prompt),
-        extra_body={"temperature": call.temperature},
     )
     # Step 2: Join text blocks.
     return _anthropic_answer_text(message)
@@ -289,14 +294,26 @@ def _complete_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: st
 def _stream_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> Iterator[str]:
     """Yield non-empty Anthropic text deltas. Empty deltas are skipped.
 
-    Temperature rides in extra_body, the same way the completion sends it.
+    Story
+    -----
+    The stream uses the same request as the completion: no temperature.
+
+    Steps
+    -----
+    1. Open the stream with one user message
+    2. Yield each non-empty text delta
+
+    Downstream
+    ----------
+    `_stream_with_anthropic`.
     """
+    # Step 1: One user message. No temperature and no extra_body.
     with client.messages.stream(
         model=call.model,
         max_tokens=call.max_tokens,
         messages=_user_messages(prompt),
-        extra_body={"temperature": call.temperature},
     ) as stream:
+        # Step 2: Skip empty deltas.
         for text in stream.text_stream:
             if text:
                 yield text
@@ -348,8 +365,9 @@ def _generate_with_anthropic(
 
     Story
     -----
-    Same call ChatAnthropic made: one user message, temperature only, the
-    pinned API version on the client.
+    One user message on the SDK's default API version. Temperature stays
+    off. Grounding comes from the prompt, the citations, and the
+    not-in-document check.
 
     Steps
     -----

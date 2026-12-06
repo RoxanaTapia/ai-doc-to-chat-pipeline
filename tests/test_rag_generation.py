@@ -275,111 +275,134 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
     assert created["client"]["api_key"] == "test-key-not-real"
     assert created["client"]["timeout"] == 30.0
     assert created["client"]["max_retries"] == 2
-    assert created["client"]["default_headers"]["anthropic-version"] == "2023-06-01"
+    assert "default_headers" not in created["client"]
     assert request["model"] == "claude-haiku-4-5-20251001"
     assert request["max_tokens"] == 128
-    # Haiku 4.5 rejects temperature + top_p together; we send temperature only.
     assert "top_p" not in request
     assert "temperature" not in request
-    assert request["extra_body"] == {"temperature": 0.0}
+    assert "extra_body" not in request
     assert request["messages"] == [
         {"role": "user", "content": "CTX=Context text\nQ=Question text\nA="}
     ]
 
 
-def _sampling_temperature(payload: dict) -> float | None:
-    """Temperature as sent: named arg on older SDKs, extra_body on anthropic>=1."""
-    if "temperature" in payload:
-        return payload["temperature"]
-    extra = payload.get("extra_body") or {}
-    return extra.get("temperature")
+def test_anthropic_wire_omits_temperature_openai_and_xai_keep_it(monkeypatch) -> None:
+    """The Anthropic HTTP request has no temperature and uses the SDK API version.
 
-
-def _sampling_keys(payload: dict) -> set[str]:
-    extra = payload.get("extra_body") or {}
-    return {key for key in ("temperature", "top_p", "top_k") if key in payload or key in extra}
-
-
-def test_haiku_temperature_stays_on_sampling_api_version(monkeypatch) -> None:
-    """Reproduce the live 400 and require the request that Haiku 4.5 accepts.
-
-    anthropic>=1 drops temperature as a named argument, so the call puts it in
-    extra_body and the SDK merges that into the JSON body. anthropic 2.x then
-    sends API version 2026-10-21, and that version returns
-    ``temperature: Extra inputs are not permitted`` for every model, including
-    claude-haiku-4-5-20251001. The client pins 2023-06-01, which still honors
-    temperature 0.
+    OpenAI and xAI still send the configured temperature on their own requests.
     """
+    import json
+
     import anthropic
     import httpx2
+    import openai
 
-    # The 2.x default is 2026-10-21. Keep that name pinned here so the test
-    # fails if the client stops overriding the header.
-    monkeypatch.setattr(anthropic._client, "ANTHROPIC_API_VERSION", "2026-10-21")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
-    monkeypatch.setattr(
-        rag.providers,
-        "load_rag_prompt",
-        lambda: "Q={question}",
+    sampling = {**_SAMPLE_SETTINGS, "do_sample": True, "temperature": 0.55}
+    anthropic_requests: list[httpx2.Request] = []
+    chat_requests: list[httpx2.Request] = []
+    anthropic_init: dict = {}
+
+    message = {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-haiku-4-5-20251001",
+        "content": [{"type": "text", "text": "cited"}],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+    completion = {
+        "id": "chatcmpl-1",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "gpt-4.1-mini",
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": "cited"},
+                "finish_reason": "stop",
+            }
+        ],
+    }
+    stream_body = (
+        "event: message_start\n"
+        'data: {"type":"message_start","message":{"id":"msg_1","type":"message",'
+        '"role":"assistant","model":"claude-haiku-4-5-20251001","content":[],'
+        '"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":1,"output_tokens":1}}}\n\n'
+        "event: content_block_start\n"
+        'data: {"type":"content_block_start","index":0,'
+        '"content_block":{"type":"text","text":""}}\n\n'
+        "event: content_block_delta\n"
+        'data: {"type":"content_block_delta","index":0,'
+        '"delta":{"type":"text_delta","text":"cited"}}\n\n'
+        "event: message_delta\n"
+        'data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},'
+        '"usage":{"output_tokens":1}}\n\n'
+        "event: message_stop\n"
+        'data: {"type":"message_stop"}\n\n'
     )
 
-    captured: dict = {}
-    real_client = anthropic.Anthropic
-
-    def factory(**kwargs):
-        client = real_client(**kwargs)
-        captured["init"] = kwargs
-        captured["version"] = client.default_headers.get("anthropic-version")
-
-        def create(**create_kwargs):
-            captured["kwargs"] = create_kwargs
-            temperature = _sampling_temperature(create_kwargs)
-            version = client.default_headers.get("anthropic-version")
-            if version != "2023-06-01" and temperature is not None:
-                request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-                body = {
-                    "type": "error",
-                    "error": {
-                        "type": "invalid_request_error",
-                        "message": "temperature: Extra inputs are not permitted",
-                    },
-                }
-                response = httpx2.Response(400, request=request, json=body)
-                raise anthropic.BadRequestError(
-                    "temperature: Extra inputs are not permitted",
-                    response=response,
-                    body=body,
+    class _AnthropicCapture(httpx2.BaseTransport):
+        def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+            anthropic_requests.append(request)
+            payload = json.loads(request.content)
+            if payload.get("stream"):
+                return httpx2.Response(
+                    200,
+                    headers={"content-type": "text/event-stream"},
+                    content=stream_body.encode(),
+                    request=request,
                 )
-            return _anthropic_message("cited")
+            return httpx2.Response(200, json=message, request=request)
 
-        client.messages.create = create
-        return client
+    class _ChatCapture(httpx2.BaseTransport):
+        def handle_request(self, request: httpx2.Request) -> httpx2.Response:
+            chat_requests.append(request)
+            return httpx2.Response(200, json=completion, request=request)
 
-    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", factory)
+    real_anthropic = anthropic.Anthropic
+    real_openai = openai.OpenAI
 
-    settings = {
-        "temperature": 0.55,
-        "top_p": 0.9,
-        "max_new_tokens": 128,
-        "do_sample": False,
-        "timeout_seconds": 30,
-    }
-    answer = rag._generate_with_anthropic("Context text", "What is the notice period?", settings)
+    def anthropic_factory(**kwargs):
+        anthropic_init.update(kwargs)
+        kwargs["http_client"] = httpx2.Client(transport=_AnthropicCapture())
+        return real_anthropic(**kwargs)
 
-    assert rag.DEFAULT_ANTHROPIC_MODEL == "claude-haiku-4-5-20251001"
-    assert answer == "cited"
-    assert captured["version"] == "2023-06-01"
-    assert captured["init"]["timeout"] == 30.0
-    assert captured["init"]["max_retries"] == 2
-    assert captured["init"]["default_headers"]["anthropic-version"] == "2023-06-01"
-    assert captured["kwargs"]["model"] == "claude-haiku-4-5-20251001"
-    assert captured["kwargs"]["max_tokens"] == 128
-    assert captured["kwargs"]["messages"] == [
-        {"role": "user", "content": "Q=What is the notice period?"}
-    ]
-    # do_sample false stays deterministic; top_p is not sent with temperature.
-    assert _sampling_temperature(captured["kwargs"]) == 0.0
-    assert _sampling_keys(captured["kwargs"]) == {"temperature"}
+    def openai_factory(**kwargs):
+        kwargs["http_client"] = httpx2.Client(transport=_ChatCapture())
+        return real_openai(**kwargs)
+
+    monkeypatch.setattr(rag.providers.anthropic, "Anthropic", anthropic_factory)
+    monkeypatch.setattr(rag.providers.openai, "OpenAI", openai_factory)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
+    monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
+    monkeypatch.setattr(rag.providers, "load_rag_prompt", lambda: "Q={question}")
+
+    stock = real_anthropic(
+        api_key="test-key-not-real",
+        http_client=httpx2.Client(transport=_AnthropicCapture()),
+    )
+    sdk_version = stock.default_headers["anthropic-version"]
+
+    assert rag._generate_with_anthropic("Context", "Question", sampling) == "cited"
+    assert list(rag._stream_with_anthropic("Context", "Question", sampling)) == ["cited"]
+    assert rag._generate_with_openai("Context", "Question", sampling) == "cited"
+    assert rag._generate_with_xai("Context", "Question", sampling) == "cited"
+
+    assert "default_headers" not in anthropic_init
+    for request in anthropic_requests:
+        body = json.loads(request.content)
+        assert "temperature" not in body
+        assert "top_p" not in body
+        assert "top_k" not in body
+        assert request.headers["anthropic-version"] == sdk_version
+
+    openai_body = json.loads(chat_requests[0].content)
+    xai_body = json.loads(chat_requests[1].content)
+    assert openai_body["temperature"] == 0.55
+    assert xai_body["temperature"] == 0.55
 
 
 def test_generate_with_anthropic_missing_api_key_raises(monkeypatch) -> None:
@@ -616,10 +639,11 @@ def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
     request = created["messages"]._created["request"]
     assert chunks == ["Cited ", "answer."]
     assert created["client"]["api_key"] == "test-key-not-real"
-    assert created["client"]["default_headers"]["anthropic-version"] == "2023-06-01"
+    assert "default_headers" not in created["client"]
     assert request["model"] == "claude-haiku-4-5-20251001"
     assert request["max_tokens"] == 64
-    assert request["extra_body"] == {"temperature": 0.0}
+    assert "temperature" not in request
+    assert "extra_body" not in request
     assert request["messages"] == [
         {"role": "user", "content": "CTX=Context text\nQ=Question text\nA="}
     ]
@@ -661,7 +685,7 @@ def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
 
 
 def test_do_sample_sends_configured_temperature(monkeypatch) -> None:
-    """When sampling is on, the configured temperature is the one on the wire."""
+    """When sampling is on, OpenAI and xAI send that temperature. Anthropic omits it."""
     sampling = {**_SAMPLE_SETTINGS, "do_sample": True, "temperature": 0.55}
     anthropic_seen: dict = {}
     openai_seen: list[_FakeOpenAI] = []
@@ -686,7 +710,9 @@ def test_do_sample_sends_configured_temperature(monkeypatch) -> None:
     rag._generate_with_openai("ctx", "q", settings=sampling)
     rag._generate_with_xai("ctx", "q", settings=sampling)
 
-    assert anthropic_seen["messages"]._created["request"]["extra_body"] == {"temperature": 0.55}
+    request = anthropic_seen["messages"]._created["request"]
+    assert "temperature" not in request
+    assert "extra_body" not in request
     assert openai_seen[0].requests[0]["temperature"] == 0.55
     assert openai_seen[1].requests[0]["temperature"] == 0.55
     assert openai_seen[1].init_kwargs["base_url"] == rag.XAI_BASE_URL

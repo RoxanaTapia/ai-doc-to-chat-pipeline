@@ -40,8 +40,8 @@ pyyaml>=6.0.3                              # YAML config loading
 python-dotenv>=1.2.1                       # .env support for API keys
 
 # Answer models: Claude, OpenAI, and Grok (xAI's OpenAI-compatible API).
-# Claude. The 2.x SDK defaults to API version 2026-10-21, which rejects temperature.
-# The client pins 2023-06-01 and sends temperature through extra_body.
+# Claude. The SDK picks the API version. This client does not send temperature.
+# Grounding is the prompt, the citations, and the not-in-document check.
 anthropic>=2.0.0,<3.0.0
 # OpenAI SDK for OpenAI and for xAI. 3.65.0 is the openai release this tree resolved.
 openai>=3.65.0,<4.0.0
