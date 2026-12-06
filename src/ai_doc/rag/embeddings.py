@@ -1,20 +1,22 @@
-"""Text embeddings from sentence-transformers.
+"""Text embeddings without LangChain dependencies.
 
 Story
 -----
-SentenceTransformerEmbeddings wraps the local model and satisfies the
-embeddings Protocol the FAISS store uses. The vectors match the recorded
-fixture, so an existing index does not need a rebuild.
+Issue #294 step 1: embed text with sentence-transformers directly, no LangChain.
+The frozen dataclass wraps `SentenceTransformer` and satisfies the embeddings
+Protocol FAISS uses. Match LangChain exactly so vectors stay identical and no
+index rebuild is needed.
 
 Steps
 -----
-1. `SentenceTransformerEmbeddings`: the real model named in config
-2. `DeterministicFakeEmbeddings`: test stub, same dimension
-3. Both have `embed_documents(texts)` and `embed_query(text)`
+1. `SentenceTransformerEmbeddings`: real model, same settings as HuggingFaceEmbeddings
+2. `DeterministicFakeEmbeddings`: test stub, same dimension and behavior
+3. Both have `embed_documents(texts)` and `embed_query(text)`, satisfying the Protocol
 
 Downstream
 ----------
-Called by `index.py:embeddings_for()`.
+Called by `index.py:embeddings_for()` instead of langchain-huggingface. The text
+splitter stays LangChain until the next step.
 """
 
 from __future__ import annotations
@@ -33,10 +35,11 @@ class SentenceTransformerEmbeddings:
 
     Story
     -----
-    Wraps `SentenceTransformer` for the model named in config
-    (all-MiniLM-L6-v2 by default). The model's Normalize module already
-    normalizes, so encode is called with normalize_embeddings left off.
-    Arrays come back as numpy, then as plain lists of floats.
+    Wraps `SentenceTransformer` with the exact settings LangChain used:
+    - model_name: all-MiniLM-L6-v2 (config default)
+    - normalize_embeddings: ignored (the model's Normalize module always normalizes)
+    - encode_kwargs: {} (defaults)
+    - convert_to_numpy: True, then .tolist() for a plain Python list
 
     Steps
     -----
@@ -66,9 +69,10 @@ class SentenceTransformerEmbeddings:
 
         Story
         -----
-        Encode the texts as numpy arrays. The model already normalizes, so
-        normalize_embeddings stays off. Each row becomes a list of floats
-        for JSON and for FAISS.
+        Match LangChain's `HuggingFaceEmbeddings.embed_documents()` exactly:
+        - encode as numpy arrays
+        - normalize_embeddings is ignored (the model already normalizes)
+        - convert to Python lists for JSON / FAISS compatibility
 
         Steps
         -----
@@ -95,7 +99,8 @@ class SentenceTransformerEmbeddings:
 
         Story
         -----
-        Encode one text the same way as embed_documents([text])[0].
+        Match LangChain's `HuggingFaceEmbeddings.embed_query()`: same as
+        embed_documents([text])[0].
 
         Steps
         -----
@@ -124,8 +129,8 @@ class DeterministicFakeEmbeddings:
 
     Story
     -----
-    A stub with the same dimension as all-MiniLM-L6-v2 (size=384).
-    Deterministic so tests stay reproducible.
+    Replace LangChain's FakeEmbeddings (size=32) with a stub that matches
+    all-MiniLM-L6-v2 (size=384). Deterministic so tests stay reproducible.
 
     Steps
     -----
