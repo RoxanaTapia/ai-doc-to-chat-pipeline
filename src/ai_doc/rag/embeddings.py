@@ -16,7 +16,7 @@ Steps
 Downstream
 ----------
 Called by `index.py:embeddings_for()` instead of langchain-huggingface. The text
-splitter and chat providers stay LangChain until later steps.
+splitter stays LangChain until the next step.
 """
 
 from __future__ import annotations
