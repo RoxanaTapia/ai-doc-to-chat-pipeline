@@ -14,11 +14,11 @@ dependencies = [
     "fastapi>=0.115.0,<1.0.0",
     "uvicorn[standard]>=0.32.0,<1.0.0",
     "httpx>=0.27.0,<1.0.0",
-    "pymupdf>=1.27.1",
+    "pymupdf>=2.2,<3",
     "pytesseract>=0.3.13",
-    "pillow>=10.4.0",
+    "pillow>=13,<14",
     "pydantic>=2.12.5,<3.0.0",
-    "faiss-cpu>=1.13.2,<1.14.0",
+    "faiss-cpu>=1.13.2,<1.17.0",
     "numpy>=2.4.2,<3.0.0",
     "sentence-transformers>=5.2.3,<7.0.0",
     "rank-bm25>=0.2.2",
@@ -26,13 +26,13 @@ dependencies = [
     "torch>=2.10.0",
     "pyyaml>=6.0.3",
     "python-dotenv>=1.2.1",
-    "anthropic>=1.17.0,<2.0.0",
+    "anthropic>=2.0.0,<3.0.0",
     "openai>=3.65.0,<4.0.0",
 ]
 
 [project.optional-dependencies]
 demo = [
-    "streamlit>=1.54.0,<1.55.0",
+    "streamlit>=1.68.0,<1.69.0",
 ]
 
 [tool.setuptools]

@@ -44,9 +44,10 @@ from ai_doc.rag.config import (
 
 logger = logging.getLogger(__name__)
 
-# `anthropic` 2.x defaults to API version 2026-10-21, which rejects `temperature`,
-# `top_p`, and `top_k` on every model (400: "Extra inputs are not permitted").
-# Haiku 4.5 still honors temperature on 2023-06-01, including 0 for do_sample=false.
+# anthropic 2.x defaults to API version 2026-10-21, which rejects temperature,
+# top_p, and top_k on every model (400: "Extra inputs are not permitted").
+# The SDK still sends a pinned anthropic-version header and merges extra_body
+# into the JSON, so temperature 0 still goes out on 2023-06-01.
 _ANTHROPIC_SAMPLING_API_VERSION = "2023-06-01"
 
 # ChatAnthropic set max_retries=2. ChatOpenAI left it unset, and the OpenAI
@@ -270,8 +271,9 @@ def _openai_delta_text(chunk: ChatCompletionChunk) -> str:
 def _complete_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> str:
     """Send one Anthropic completion and return stripped text.
 
-    `anthropic>=1` dropped `temperature` as a named argument. `extra_body` is
-    merged into the JSON body, so the wire request still carries temperature.
+    anthropic 2.x has no temperature argument. extra_body is merged into the
+    JSON body, and the client pins API version 2023-06-01, which still
+    accepts that field.
     """
     # Step 1: One user message. Temperature rides in extra_body.
     message = client.messages.create(
@@ -285,7 +287,10 @@ def _complete_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: st
 
 
 def _stream_anthropic(client: anthropic.Anthropic, call: _ChatCall, prompt: str) -> Iterator[str]:
-    """Yield non-empty Anthropic text deltas. Empty deltas are skipped."""
+    """Yield non-empty Anthropic text deltas. Empty deltas are skipped.
+
+    Temperature rides in extra_body, the same way the completion sends it.
+    """
     with client.messages.stream(
         model=call.model,
         max_tokens=call.max_tokens,

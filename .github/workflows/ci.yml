@@ -10,14 +10,14 @@ jobs:
     name: Code style is clean
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install "ruff==0.17.2"
+          pip install "ruff==0.17.6"
       - name: Check Python style
         id: style
         run: |
@@ -50,12 +50,12 @@ jobs:
     name: Automatic tests pass
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the vendored demo kit
         run: |
           sh vendor/demo-kit/check-hash.sh
           test "$(cat vendor/demo-kit/VERSION)" = "2"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install dependencies

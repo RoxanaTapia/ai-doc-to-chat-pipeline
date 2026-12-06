@@ -84,7 +84,13 @@ def _production_boot_patch() -> Iterator[None]:
     assert (hooked / "demo-kit" / "theme-init.js").is_file()
     import streamlit
 
-    routes = Path(streamlit.__file__).resolve().parent / "web" / "server" / "routes.py"
+    routes = (
+        Path(streamlit.__file__).resolve().parent
+        / "web"
+        / "server"
+        / "starlette"
+        / "starlette_static_routes.py"
+    )
     ops_copy = routes.parent / "ai_doc_ops.py"
     original_routes = routes.read_text(encoding="utf-8")
     had_ops = ops_copy.exists()

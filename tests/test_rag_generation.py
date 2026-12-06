@@ -313,8 +313,8 @@ def test_haiku_temperature_stays_on_sampling_api_version(monkeypatch) -> None:
     import anthropic
     import httpx2
 
-    # Installed 1.x still reads this constant. Force the 2.x default so the
-    # test fails if the client stops pinning the header.
+    # The 2.x default is 2026-10-21. Keep that name pinned here so the test
+    # fails if the client stops overriding the header.
     monkeypatch.setattr(anthropic._client, "ANTHROPIC_API_VERSION", "2026-10-21")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setattr(
