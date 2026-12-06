@@ -54,12 +54,14 @@ def search_chunks(
             question,
             indexes=knobs.indexes,
             config=settings.retrieval_config,
-            strategy=knobs.strategy,
-            limit=knobs.candidate_limit,
             reranker=reranker,
-            hard_section_filter=settings.section_hard_context_filter,
-            section_min_chunks=settings.section_context_min_chunks,
-            use_page_separators=knobs.use_page_separators,
+            options=engine.RetrieveOptions(
+                strategy=knobs.strategy,
+                limit=knobs.candidate_limit,
+                hard_section_filter=settings.section_hard_context_filter,
+                section_min_chunks=settings.section_context_min_chunks,
+                use_page_separators=knobs.use_page_separators,
+            ),
         )
 
     try:

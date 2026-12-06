@@ -97,9 +97,14 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
             config=_settings().retrieval_config,
         )
 
-    assert raised.value.partial == Retrieved(diag=dict(candidates.diag))
-    assert raised.value.partial.mode is None
-    assert raised.value.partial.raw_results == []
+    partial = raised.value.partial
+    assert partial == Retrieved(diag=dict(candidates.diag))
+    assert partial.mode is None
+    assert partial.warning is None
+    assert partial.raw_results == []
+    assert partial.context == ""
+    assert partial.retrieval_ms == 0.0
+    assert partial.rerank_ms == 0.0
 
 
 def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
@@ -128,9 +133,14 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
             config=_settings().retrieval_config,
         )
 
-    assert raised.value.partial == Retrieved(diag=dict(candidates.diag))
-    assert raised.value.partial.mode is None
-    assert raised.value.partial.raw_results == []
+    partial = raised.value.partial
+    assert partial == Retrieved(diag=dict(candidates.diag))
+    assert partial.mode is None
+    assert partial.warning is None
+    assert partial.raw_results == []
+    assert partial.context == ""
+    assert partial.retrieval_ms == 0.0
+    assert partial.rerank_ms == 0.0
 
 
 def test_section_filter_failure_partial_keeps_ranking_fields(

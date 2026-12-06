@@ -8,7 +8,7 @@ from __future__ import annotations
 from ai_doc.rag.config import RetrievalConfig
 
 from .indexes import FinalizeResult, FirstStageResult, RerankResult, SearchIndexes
-from .pipeline import Retrieval, RetrievalFailed, retrieve
+from .pipeline import Retrieval, RetrievalFailed, RetrieveOptions, retrieve
 from .rerank import apply_reranker, rerank
 from .scores import distance_to_ui_similarity, doc_key, normalize_scores
 from .search import (
@@ -32,6 +32,7 @@ __all__ = [
     "Retrieval",
     "RetrievalConfig",
     "RetrievalFailed",
+    "RetrieveOptions",
     "SearchIndexes",
     "apply_reranker",
     "can_word_search",
