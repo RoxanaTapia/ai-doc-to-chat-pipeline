@@ -11,7 +11,7 @@ Usage:
     python -m venv /tmp/fixture-venv
     source /tmp/fixture-venv/bin/activate
     pip install langchain-community==0.4.1 langchain-huggingface sentence-transformers
-    cd /agent/repos/ai-doc-to-chat-pipeline
+    cd ai-doc-to-chat-pipeline
     PYTHONPATH=src python tests/fixtures/make_faiss_parity_fixture.py
     deactivate
 """
