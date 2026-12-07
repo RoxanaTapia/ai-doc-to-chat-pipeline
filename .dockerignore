@@ -1,5 +1,7 @@
 # Build context is the repo root. The image copies requirements.txt,
-# configs/, src/, apps/demo/, .streamlit/config.toml, and docs/product/sample-nda.pdf.
+# vendor/demo-kit/, deploy/, configs/, src/, apps/demo/,
+# .streamlit/config.toml, and docs/product/sample-nda.pdf.
+# typings/ and scripts/ stay out. The image does not use them.
 
 # VCS / editor
 .git
@@ -36,8 +38,10 @@ uploaded/
 .huggingface/
 .cache/
 
-# Tests are not needed at runtime
+# Tests, local type stubs, and helper scripts are not needed at runtime
 tests/
+typings/
+scripts/
 
 # Client PDFs stay out; the walkthrough sample is copied into the image
 *.pdf
