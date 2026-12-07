@@ -4,10 +4,6 @@ from __future__ import annotations
 
 import html
 
-import streamlit as st
-
-from setup.session_keys import LAST_RESPONSE_TIMING
-
 
 def live_timing_html(question: str, text: str = "") -> str:
     """Timing line the browser fills with the time from the tap to the card.
@@ -72,9 +68,3 @@ def format_elapsed_ms(elapsed_ms: float) -> str:
         minutes += 1
         rem = 0
     return f"{minutes}m {rem}s" if rem else f"{minutes}m"
-
-
-def remember_response_timing(timing: dict[str, float] | None) -> None:
-    """Store the last timing so the caption can show it after a rerun."""
-    if timing and timing.get("total_ms", 0) > 0:
-        st.session_state[LAST_RESPONSE_TIMING] = timing

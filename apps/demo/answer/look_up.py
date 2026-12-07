@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-import streamlit as st
-
 from answer.generate import generate_answer
 from answer.retrieve import publish_retrieval, retrieve_chunks
-from setup.session_keys import LAST_ANSWER
 from setup.settings import DemoSettings
 from shared.models import (
     LOOKUP_ERRORS,
@@ -68,5 +65,4 @@ def look_up_failed(
         context="",
     )
     publish_retrieval(question, failed)
-    st.session_state[LAST_ANSWER] = None
     return LookUp(retrieved=failed, generated=Generated(), retrieval_error=error)

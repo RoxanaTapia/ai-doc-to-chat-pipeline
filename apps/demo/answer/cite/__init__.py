@@ -26,7 +26,6 @@ from .timing import (
     answer_timing_line,
     format_elapsed_ms,
     live_timing_html,
-    remember_response_timing,
     response_timing_caption,
 )
 
@@ -43,7 +42,6 @@ __all__ = [
     "paired_turns",
     "paint_idle_answers",
     "question_preview",
-    "remember_response_timing",
     "render_answer_card",
     "render_generation_error_banner",
     "response_timing_caption",

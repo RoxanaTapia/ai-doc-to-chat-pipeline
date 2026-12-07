@@ -48,16 +48,10 @@ ASK_SHELL_EMITTED = "_ask_shell_emitted"
 ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
 
-# The last look-up, kept for developer panels and the status line.
-LAST_QUERY = "last_query"
-LAST_RETRIEVED_DOCS = "last_retrieved_docs"
+# The last look-up, kept for developer panels and the error banner.
 LAST_RETRIEVAL_MODE = "last_retrieval_mode"
-LAST_RAW_RESULTS = "last_raw_results"
-LAST_CONTEXT = "last_context"
-LAST_ANSWER = "last_answer"
 LAST_RETRIEVAL_METRICS = "last_retrieval_metrics"
 LAST_GENERATION_ERROR = "last_generation_error"
-LAST_RESPONSE_TIMING = "last_response_timing"
 
 __all__ = [
     "ANSWER_HISTORY_CLEARED",
@@ -78,18 +72,12 @@ __all__ = [
     "ENABLE_OCR",
     "ENABLE_RERANKER",
     "INDEXED_DOC_STATS",
-    "LAST_ANSWER",
-    "LAST_CONTEXT",
     "LAST_GENERATION_ERROR",
     "LAST_PROCESSED_HASH",
     "LAST_PROCESSED_NAME",
-    "LAST_QUERY",
     "LAST_QUEUED_QUESTION",
-    "LAST_RAW_RESULTS",
-    "LAST_RESPONSE_TIMING",
     "LAST_RETRIEVAL_METRICS",
     "LAST_RETRIEVAL_MODE",
-    "LAST_RETRIEVED_DOCS",
     "MESSAGES",
     "OPEN_PAGE_PREVIEW",
     "OWN_PDF_MODE",
