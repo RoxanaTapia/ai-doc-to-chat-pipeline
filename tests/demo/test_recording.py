@@ -9,7 +9,6 @@ from answer.cite.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
     drop_cited_sentences,
-    headline_needs_two_lines,
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
 from document.preview import highlight_rects
@@ -93,21 +92,34 @@ def test_cut_quote_highlights_the_whole_confidential_sentence() -> None:
     assert sum(rect.area() for rect in cut) > opening_area * 1.4
 
 
-def test_long_or_list_headline_fits_two_desktop_lines() -> None:
-    long_line = 'Any information with commercial value labeled "Confidential" or reasonably...'
-    assert headline_needs_two_lines(long_line)
-    assert headline_needs_two_lines("- Hold all Confidential Information in strict confidence")
-    assert not headline_needs_two_lines("3 years")
-    fit_at = _THEME_CSS.find(".app-answer-headline--fit")
-    big_at = _THEME_CSS.find("font-size: 2rem !important")
-    assert fit_at > big_at > 0
-    block = _THEME_CSS[fit_at:].split("}", 1)[0]
-    assert "-webkit-line-clamp: 2" in block
-    assert "line-clamp: 2" in block
-    assert "line-height: 1.45 !important" in block
-    assert "padding: 0 0 0.12em 0 !important" in block
-    assert "max-height: calc(1.45em * 2) !important" in block
-    assert "box-sizing: content-box !important" in block
+def test_long_first_sentence_stays_in_the_body() -> None:
+    """A long first sentence is body text. A short fact is still the headline."""
+    long_line = (
+        "Confidential information is any information with commercial value labeled "
+        '"Confidential", or understood by a reasonable person to be so.'
+    )
+    assert len(long_line) > 60
+    headline, body = display_answer_parts(long_line + "\n\nThe list follows.")
+    assert headline == ""
+    assert long_line in body
+    assert "The list follows." in body
+    assert "..." not in body
+    assert "…" not in body
+    assert "-webkit-line-clamp" not in _THEME_CSS
+    assert "line-clamp:" not in _THEME_CSS
+    assert (
+        ".app-answer-headline"
+        not in (
+            (DEMO_DIR / "answer" / "cite" / "sources_panel.py")
+            .read_text(encoding="utf-8")
+            .split("def _paint_answer_body", 1)[1]
+            .split("def _render_inline_sources", 1)[0]
+        )
+    )
+    short, rest = display_answer_parts("3 years\n\nThe term runs from the signing date.")
+    assert short == ""
+    assert rest.startswith("3 years")
+    assert "signing date" in rest
 
 
 def test_live_timing_matches_caption_and_page_badge_case() -> None:
@@ -143,8 +155,9 @@ def test_cited_sentence_shows_once() -> None:
         "from the date of signing."
     )
     headline, body = display_answer_parts(answer, quote)
-    assert headline == "3 years"
-    assert body == ""
+    assert headline == ""
+    assert body == "3 years"
+    assert "three (3) years" not in body
     assert drop_cited_sentences(CONFIDENTIAL, CUT_AT_LISTS) == ""
     kept = drop_cited_sentences(
         "The parties signed in January. " + CONFIDENTIAL,
@@ -152,7 +165,8 @@ def test_cited_sentence_shows_once() -> None:
     )
     assert kept == "The parties signed in January."
     short, rest = display_answer_parts("3 years\n\nThe term runs from the signing date.", quote)
-    assert short == "3 years"
+    assert short == ""
+    assert rest.startswith("3 years")
     assert "signing date" in rest
 
 
@@ -173,12 +187,15 @@ def test_last_bullet_does_not_swallow_the_next_sentence() -> None:
         "Information is deemed confidential if marked as such "
         "or understood by a reasonable person to be so."
     )
-    headline, body = display_answer_parts(
-        'Any information with commercial value labeled "Confidential" or reasonably...\n\n' + glued
+    long_line = (
+        "Confidential information is any information with commercial value labeled "
+        '"Confidential", or understood by a reasonable person to be so.'
     )
+    headline, body = display_answer_parts(long_line + "\n\n" + glued)
+    assert headline == ""
+    assert long_line in body
     assert "marketing materials Information is deemed" not in body
     assert "\n\nInformation is deemed confidential" in body
-    assert headline.startswith("Any information with commercial value")
 
 
 DEEMED = (

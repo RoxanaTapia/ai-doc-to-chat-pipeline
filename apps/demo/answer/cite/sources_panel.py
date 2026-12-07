@@ -12,7 +12,7 @@ from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
-from .answer_text import display_answer_parts, headline_needs_two_lines
+from .answer_text import display_answer_parts
 from .timing import answer_timing_line, live_timing_html, mark_timing_units
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
@@ -33,7 +33,7 @@ def render_answer_card(
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
 ) -> None:
-    """Muted question, one-line headline, page badge, or a calm refusal.
+    """Muted question, the answer in body text, page badge, or a calm refusal.
 
     Story: one finished turn becomes one card the visitor can check.
     Steps: the question, then a refusal or the answer with its source chips.
@@ -94,18 +94,12 @@ def _paint_answer_body(
     pdf_bytes: bytes | None,
     card_key: str,
 ) -> None:
-    """Headline, escaped body with its timing line, then the source chips."""
+    """Escaped body with its timing line, then the source chips."""
     quote = (sources[0].get("preview") if sources else "") or ""
-    headline, body = display_answer_parts(answer, quote)
+    _, body = display_answer_parts(answer, quote)
     # Escape body + timing in one markdown call so the timing line cannot
     # paint a frame after the body. Markup from the model/PDF cannot inject.
     timing_line = answer_timing_line(timing, developer_mode=developer_mode)
-    if headline:
-        fit = " app-answer-headline--fit" if headline_needs_two_lines(headline) else ""
-        st.markdown(
-            f'<p class="app-answer-headline{fit}">{html.escape(headline)}</p>',
-            unsafe_allow_html=True,
-        )
     body_parts: list[str] = []
     if body:
         body_parts.append(html.escape(body))

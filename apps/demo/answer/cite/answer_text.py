@@ -7,11 +7,8 @@ import re
 from ai_doc.rag.answer.sources import build_sources_payload as rag_build_sources_payload
 from ai_doc.rag.chunking.chunk import Chunk
 
-_HEADING_RE = re.compile(r"^#{1,6}\s+")
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
-_SKIP_HEADINGS = frozenset({"summary", "details"})
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
-_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
 _BULLET_RE = re.compile(r"^(\s*(?:[-*•]|\d+\.)\s+)(.*)$")
 _GLUED_SENTENCE_RE = re.compile(r"^(?P<item>.+?) (?P<sentence>[A-Z][^.!?]{12,}[.!?])$")
 
@@ -19,45 +16,18 @@ EVAL_CHECKLIST_PREVIEW_CHARS = 80
 
 
 def display_answer_parts(answer: str, quote: str = "") -> tuple[str, str]:
-    """Headline plus body, with markup stripped and a quote-number safety net.
+    """The answer as body text. There is no headline.
 
-    The source quote already shows the cited sentence, so that sentence is
-    left out of the answer.
+    Story: every answer is normal text, in full. A short fact is the first
+    sentence. The source quote already shows the cited sentence, so that
+    sentence is left out of the answer.
+    Steps: unstick a sentence glued onto the last bullet, strip emphasis,
+    then drop sentences the quote already shows.
     """
-    answer = detach_sentence_after_list(answer)
-    headline, body = split_answer_headline(answer)
-    headline = strip_headline_markup(headline)
-    if quote and headline and not headline_number_in_quote(headline, quote):
-        return "", strip_headline_markup(answer)
+    text = strip_headline_markup(detach_sentence_after_list(answer))
     if quote:
-        if repeats_cited_sentence(headline, quote):
-            headline = ""
-        body = drop_cited_sentences(body, quote)
-    return headline, body
-
-
-def split_answer_headline(answer: str) -> tuple[str, str]:
-    """First short line in large type; the rest stays as supporting text."""
-    text = (answer or "").strip()
-    if not text:
-        return "", ""
-    raw = [_HEADING_RE.sub("", line).strip() for line in text.splitlines()]
-    filled = [index for index, line in enumerate(raw) if line]
-    if not filled:
-        return text, ""
-    start = filled[0]
-    if raw[start].lower() in _SKIP_HEADINGS and len(filled) > 1:
-        start = filled[1]
-    headline = raw[start]
-    remainder = "\n".join(raw[start + 1 :]).strip()
-    remainder_lines = [line for line in remainder.splitlines() if line]
-    if remainder_lines and remainder_lines[0].lower() in _SKIP_HEADINGS:
-        remainder = "\n".join(remainder_lines[1:]).strip()
-    if len(headline) > 80 and not remainder:
-        parts = _SENTENCE_RE.split(text, maxsplit=1)
-        if len(parts) == 2 and len(parts[0]) <= 120:
-            return parts[0].strip(), parts[1].strip()
-    return headline, remainder
+        text = drop_cited_sentences(text, quote)
+    return "", text
 
 
 def strip_headline_markup(text: str) -> str:
@@ -103,18 +73,6 @@ def detach_sentence_after_list(text: str) -> str:
     return "\n".join([*lines[: last + 1], "", sentence, *lines[last + 1 :]])
 
 
-def headline_needs_two_lines(headline: str) -> bool:
-    """True when the one-liner is long or a list, so desktop type can stay short."""
-    text = (headline or "").strip()
-    if not text:
-        return False
-    if text[0] in "-*•":
-        return True
-    if len(text) >= 64:
-        return True
-    return text.count(",") >= 3
-
-
 def _words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9']+", (text or "").lower())
 
@@ -142,25 +100,20 @@ def repeats_cited_sentence(text: str, quote: str) -> bool:
 
 
 def drop_cited_sentences(body: str, quote: str) -> str:
-    """Drop body sentences that repeat the source quote."""
+    """Drop sentences that repeat the source quote. The rest stays in full."""
     text = (body or "").strip()
     if not text or not (quote or "").strip():
         return text
-    kept = [
-        part.strip()
-        for part in _SENTENCE_RE.split(text)
-        if part.strip() and not repeats_cited_sentence(part, quote)
-    ]
-    return " ".join(kept)
-
-
-def headline_number_in_quote(headline: str, quote: str) -> bool:
-    """False when the one-liner names a number the quote does not contain."""
-    numbers = _NUMBER_RE.findall(headline or "")
-    if not numbers:
-        return True
-    haystack = quote or ""
-    return all(number in haystack for number in numbers)
+    paragraphs: list[str] = []
+    for paragraph in re.split(r"\n\s*\n", text):
+        kept = [
+            part.strip()
+            for part in _SENTENCE_RE.split(paragraph)
+            if part.strip() and not repeats_cited_sentence(part, quote)
+        ]
+        if kept:
+            paragraphs.append(" ".join(kept))
+    return "\n\n".join(paragraphs)
 
 
 def build_sources_payload(

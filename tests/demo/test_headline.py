@@ -5,12 +5,10 @@ from __future__ import annotations
 from demo_text import demo_text
 from paths import repo_root
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.ingest.pages import page_text_counts
 from answer.cite.answer_text import (
     display_answer_parts,
-    split_answer_headline,
     strip_headline_markup,
 )
 from answer.cite.timing import format_elapsed_ms, response_timing_caption
@@ -44,18 +42,18 @@ def test_timing_caption_formats_sub_second() -> None:
     assert "0.0s" not in response_timing_caption(total_ms=90.0)
 
 
-def test_split_answer_headline_prefers_short_first_line() -> None:
-    headline, body = split_answer_headline("3 years\n\nThe term runs from the signing date.")
-    assert headline == "3 years"
+def test_answer_text_is_all_body() -> None:
+    """A short fact and a long sentence both stay in the body. No headline."""
+    headline, body = display_answer_parts("3 years\n\nThe term runs from the signing date.")
+    assert headline == ""
+    assert body.startswith("3 years")
     assert "signing date" in body
+    assert "..." not in body
 
-    heading, rest = split_answer_headline("### Summary\nSpain / Madrid\nGoverning law is Spain.")
-    assert heading == "Spain / Madrid"
+    heading, rest = display_answer_parts("Spain / Madrid\n\nGoverning law is Spain.")
+    assert heading == ""
+    assert "Spain / Madrid" in rest
     assert "Governing law" in rest
-
-    only, empty = split_answer_headline(INSUFFICIENT_CONTEXT_ANSWER)
-    assert only == INSUFFICIENT_CONTEXT_ANSWER
-    assert empty == ""
 
 
 def test_page_text_counts_ignore_blank_pages() -> None:
@@ -72,7 +70,8 @@ def test_page_text_counts_ignore_blank_pages() -> None:
 def test_headline_strips_markdown_emphasis() -> None:
     assert strip_headline_markup("**3 years**") == "3 years"
     headline, body = display_answer_parts("**3 years**\n\nThe term runs from signing.")
-    assert headline == "3 years"
+    assert headline == ""
+    assert body.startswith("3 years")
     assert "signing" in body
     fallback, plain = display_answer_parts("**12 months**", "three (3) years from the date")
     assert fallback == ""

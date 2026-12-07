@@ -495,43 +495,6 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   color: var(--app-muted);
 }
 
-.app-answer-headline {
-  margin: 0 0 0.35rem 0;
-  font-size: 2rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--app-ink);
-}
-
-[class*="st-key-answer_card_"] .app-answer-headline,
-[class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
-  font-size: 2rem !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--app-ink) !important;
-}
-
-/* Long headlines: two whole lines, then an ellipsis. Comes after the 2rem rule. */
-[class*="st-key-answer_card_"] .app-answer-headline--fit,
-[class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline--fit {
-  box-sizing: content-box !important;
-  display: -webkit-box !important;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font-size: 1.35rem !important;
-  line-height: 1.45 !important;
-  letter-spacing: -0.02em;
-  /* Two line boxes, plus a little padding so the second line is not sliced. */
-  max-height: calc(1.45em * 2) !important;
-  height: auto !important;
-  padding: 0 0 0.12em 0 !important;
-  margin: 0 0 0.75rem 0 !important;
-}
-
 .app-answer-body {
   margin: 0 0 0.65rem 0;
   font-size: 1rem;
@@ -542,7 +505,9 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
 
 [class*="st-key-refusal_card_"] .app-answer-headline,
 [class*="st-key-refusal_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
+  margin: 0 0 0.35rem 0;
   font-size: 1.2rem !important;
+  line-height: 1.35;
   letter-spacing: -0.02em;
   font-weight: 600 !important;
   color: var(--app-warn) !important;

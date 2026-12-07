@@ -42,9 +42,9 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert 'div[data-testid="stVerticalBlock"]:has(.app-answer-card--refusal)' not in _THEME_CSS
     assert '[class*="st-key-answer_card_"]' in _THEME_CSS
     assert '[class*="st-key-refusal_card_"]' in _THEME_CSS
-    assert '[class*="st-key-answer_card_"] .app-answer-headline' in _THEME_CSS
+    assert '[class*="st-key-answer_card_"] .app-answer-headline' not in _THEME_CSS
     assert '[class*="st-key-refusal_card_"] .app-answer-headline' in _THEME_CSS
-    assert "font-size: 2rem !important" in _THEME_CSS
+    assert "font-size: 2rem !important" not in _THEME_CSS
     assert "font-size: 1.2rem !important" in _THEME_CSS
     assert '[class*="st-key-ask_submit"] button' in _THEME_CSS
     assert '[class*="st-key-chip_"] button' in _THEME_CSS
