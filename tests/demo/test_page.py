@@ -142,14 +142,15 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "private" not in heading
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [
-        "## ✨ What it does",
-        "## ▶️ Try it",
-        "## ⚙️ How it works",
-        "## 🤝 How I work with AI",
-        "## 💻 Run it locally",
-        "## 📚 More",
+        "## 🧩 The problem",
+        "## 🗂️ Repo structure",
+        "## 🛠️ How I work",
+        "## ▶️ Run it yourself",
     ]
-    assert [line for line in text.splitlines() if line.startswith("### ")] == []
+    assert [line for line in text.splitlines() if line.startswith("### ")] == [
+        "### 🌱 My principles",
+    ]
+    assert "Coding assistants help me write and test." in text
     assert "ollama" not in text.lower()
     assert "local model" not in text.lower()
     assert "claude" not in text.lower()
@@ -165,13 +166,16 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "offline" not in script.lower()
     assert "page citation" not in script.lower()
     assert "Message me on Upwork" in script
-    story = text.split("## 🤝 How I work with AI", 1)[0].lower()
+    story = text.split("## 🗂️ Repo structure", 1)[0].lower()
     assert "citation" not in story
     assert "sources" not in story
-    client = story
+    client = text.split("## 🛠️ How I work", 1)[0].lower()
     assert "private" not in client
+    assert "local" not in client
     assert "deleted" not in client
     assert "offline" not in client
+    assert "docs/operators/running.md" not in text
+    assert "docs/product/demo-script.md" in text
     assert "docs/screenshots/readme-pilot.png" in text
     assert "PyMuPDF" not in text
     assert "caddy" not in text.lower()
