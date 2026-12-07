@@ -243,16 +243,91 @@ def _line_rects(layout: PageChars, matches: list[WordBox]) -> list[HighlightRect
     return _rects_covering(layout, boxes)
 
 
+def _open_quote(quote: str) -> str | None:
+    """The excerpt when an ellipsis cuts it before the sentence ends.
+
+    A trailing ellipsis is how a cut source quote is stored. A quote that
+    already ends on a period, question mark, or exclamation stays as it is.
+    """
+    cleaned = " ".join((quote or "").split())
+    body = ""
+    for mark in ("…", "..."):
+        if cleaned.endswith(mark):
+            body = cleaned[: -len(mark)].rstrip()
+            break
+    if not body or body[-1] in ".!?":
+        return None
+    return body
+
+
+def _extend_to_sentence(text: str, end: int) -> int:
+    """Move ``end`` forward to the end of the current sentence."""
+    limit = min(len(text), end + 600)
+    for index in range(end, limit):
+        if text[index] in ".!?":
+            return index + 1
+    return end
+
+
+def _heading_line(line: str) -> bool:
+    """A blank line or a section title, not a wrapped sentence."""
+    cleaned = line.strip()
+    if not cleaned:
+        return True
+    return cleaned.lower().startswith("section ")
+
+
+def _sentence_start(text: str, start: int) -> int:
+    """Walk back to the start of the sentence, stopping at a heading line."""
+    cursor = start
+    while cursor > 0:
+        prev = text[cursor - 1]
+        if prev in ".!?":
+            break
+        if prev == "\n":
+            line_start = text.rfind("\n", 0, cursor - 1) + 1
+            if _heading_line(text[line_start : cursor - 1]):
+                break
+        cursor -= 1
+    while cursor < start and text[cursor].isspace():
+        cursor += 1
+    return cursor
+
+
+def _sentence_rects(layout: PageChars, prefix: str) -> list[HighlightRect]:
+    """Rectangles for the whole sentence that contains ``prefix``."""
+    span = _literal_span(layout.text, prefix)
+    if span is None:
+        return []
+    start, end = span
+    start = _sentence_start(layout.text, start)
+    end = _extend_to_sentence(layout.text, end)
+    boxes: list[tuple[float, float, float, float, int]] = []
+    for box in layout.chars[start:end]:
+        if box is None:
+            continue
+        boxes.append((box.x0, box.y0, box.x1, box.y1, box.line))
+    return _rects_covering(layout, boxes)
+
+
 def _highlight_rects(layout: PageChars, quote: str) -> list[HighlightRect]:
     """Find quote rectangles on a loaded page.
 
-    A full-string hit wins. When the excerpt does not match as one string
-    (a heading glued on, or a dash the page does not use), the word run
-    still highlights every line of the passage instead of the first few words.
+    A full-string hit wins. A quote cut mid-sentence (for example at
+    "customer lists,") still covers the whole sentence. When the excerpt
+    does not match as one string (a heading glued on, or a dash the page
+    does not use), the word run still highlights every line of the passage
+    instead of the first few words.
     """
     cleaned = " ".join((quote or "").split())
     if not cleaned:
         return []
+    # Step 1: a cut quote grows to the sentence end before any shorter hit.
+    prefix = _open_quote(cleaned)
+    if prefix:
+        extended = _sentence_rects(layout, prefix)
+        if extended:
+            return extended
     full = _literal_rects(layout, cleaned)
     if full:
         return full

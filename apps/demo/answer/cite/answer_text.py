@@ -17,11 +17,19 @@ EVAL_CHECKLIST_PREVIEW_CHARS = 80
 
 
 def display_answer_parts(answer: str, quote: str = "") -> tuple[str, str]:
-    """Headline plus body, with markup stripped and a quote-number safety net."""
+    """Headline plus body, with markup stripped and a quote-number safety net.
+
+    The source quote already shows the cited sentence, so that sentence is
+    left out of the answer.
+    """
     headline, body = split_answer_headline(answer)
     headline = strip_headline_markup(headline)
     if quote and headline and not headline_number_in_quote(headline, quote):
         return "", strip_headline_markup(answer)
+    if quote:
+        if repeats_cited_sentence(headline, quote):
+            headline = ""
+        body = drop_cited_sentences(body, quote)
     return headline, body
 
 
@@ -57,6 +65,57 @@ def strip_headline_markup(text: str) -> str:
         previous = cleaned
         cleaned = _EMPHASIS_RE.sub(lambda match: match.group(2) or match.group(4) or "", cleaned)
     return cleaned.strip()
+
+
+def headline_needs_two_lines(headline: str) -> bool:
+    """True when the one-liner is long or a list, so desktop type can stay short."""
+    text = (headline or "").strip()
+    if not text:
+        return False
+    if text[0] in "-*•":
+        return True
+    if len(text) >= 64:
+        return True
+    return text.count(",") >= 3
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[a-z0-9']+", (text or "").lower())
+
+
+def _has_word_run(haystack: list[str], needle: list[str]) -> bool:
+    """True when ``needle`` appears in order inside ``haystack``."""
+    width = len(needle)
+    if width < 6:
+        return False
+    last = len(haystack) - width
+    return any(haystack[index : index + width] == needle for index in range(last + 1))
+
+
+def repeats_cited_sentence(text: str, quote: str) -> bool:
+    """True when ``text`` is the same sentence the source quote already shows.
+
+    A cut quote still counts: the first words of the sentence are enough.
+    A short fact such as "3 years" does not.
+    """
+    spoken = _words(text)
+    cited = _words(quote)
+    if _has_word_run(cited, spoken[:8]):
+        return True
+    return _has_word_run(spoken, cited[:8])
+
+
+def drop_cited_sentences(body: str, quote: str) -> str:
+    """Drop body sentences that repeat the source quote."""
+    text = (body or "").strip()
+    if not text or not (quote or "").strip():
+        return text
+    kept = [
+        part.strip()
+        for part in _SENTENCE_RE.split(text)
+        if part.strip() and not repeats_cited_sentence(part, quote)
+    ]
+    return " ".join(kept)
 
 
 def headline_number_in_quote(headline: str, quote: str) -> bool:

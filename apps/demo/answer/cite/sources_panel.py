@@ -12,7 +12,7 @@ from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
-from .answer_text import display_answer_parts
+from .answer_text import display_answer_parts, headline_needs_two_lines
 from .timing import answer_timing_line, live_timing_html
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
@@ -101,8 +101,9 @@ def _paint_answer_body(
     # paint a frame after the body. Markup from the model/PDF cannot inject.
     timing_line = answer_timing_line(timing, developer_mode=developer_mode)
     if headline:
+        fit = " app-answer-headline--fit" if headline_needs_two_lines(headline) else ""
         st.markdown(
-            f'<p class="app-answer-headline">{html.escape(headline)}</p>',
+            f'<p class="app-answer-headline{fit}">{html.escape(headline)}</p>',
             unsafe_allow_html=True,
         )
     body_parts: list[str] = []
