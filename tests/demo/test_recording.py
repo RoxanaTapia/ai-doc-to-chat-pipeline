@@ -9,6 +9,7 @@ from answer.cite.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
     drop_cited_sentences,
+    sources_the_answer_uses,
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
 from document.preview import highlight_rects
@@ -168,6 +169,59 @@ def test_cited_sentence_shows_once() -> None:
     assert short == ""
     assert rest.startswith("3 years")
     assert "signing date" in rest
+
+
+def test_short_opening_fact_stays_in_the_body() -> None:
+    """A short first sentence stays, even when the quote repeats its words."""
+    quote = (
+        "Section 4 - Term This Agreement shall remain in effect for a period of "
+        "three (3) years from the date of signing."
+    )
+    raw = (
+        "3 years.\n\n"
+        "The Agreement remains in effect for this period, and the obligations "
+        "of confidentiality survive termination."
+    )
+    headline, body = display_answer_parts(raw, quote)
+    assert headline == ""
+    assert body.startswith("3 years.")
+    assert "survive termination" in body
+    longer = (
+        "Three (3) years from the date of signing.\n\n"
+        "The Agreement remains in effect for this period, and the obligations "
+        "of confidentiality survive termination."
+    )
+    _, kept = display_answer_parts(longer, quote)
+    assert kept.startswith("Three (3) years from the date of signing.")
+    assert "this period" in kept
+
+
+def test_card_hides_a_source_the_answer_does_not_use() -> None:
+    """Section 4 stays. Section 8, which the answer never uses, goes."""
+    answer = (
+        "3 years. The Agreement remains in effect for three years from signing, "
+        "and confidentiality survives termination."
+    )
+    term = {
+        "page": 2,
+        "section": "4",
+        "preview": (
+            "Section 4 - Term This Agreement shall remain in effect for a period "
+            "of three (3) years from the date of signing. The obligations of "
+            "confidentiality shall survive termination."
+        ),
+    }
+    entire = {
+        "page": 3,
+        "section": "8",
+        "preview": (
+            "Section 8 - Entire Agreement This Agreement constitutes the entire "
+            "understanding between the parties and supersedes all prior agreements."
+        ),
+    }
+    shown = sources_the_answer_uses([term, entire], answer)
+    assert shown == [term]
+    assert sources_the_answer_uses([entire], "The signing date is 1 January.") == [entire]
 
 
 def test_last_bullet_does_not_swallow_the_next_sentence() -> None:

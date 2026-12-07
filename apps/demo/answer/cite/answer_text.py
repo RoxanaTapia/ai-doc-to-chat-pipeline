@@ -9,6 +9,35 @@ from ai_doc.rag.chunking.chunk import Chunk
 
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
+_SHORT_FACT_WORDS = 12
+_CONTENT_WORD_RE = re.compile(r"[a-z0-9']+")
+_OVERLAP_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "in",
+        "is",
+        "it",
+        "its",
+        "of",
+        "on",
+        "or",
+        "shall",
+        "that",
+        "the",
+        "this",
+        "to",
+        "with",
+    }
+)
 _BULLET_RE = re.compile(r"^(\s*(?:[-*•]|\d+\.)\s+)(.*)$")
 _GLUED_SENTENCE_RE = re.compile(r"^(?P<item>.+?) (?P<sentence>[A-Z][^.!?]{12,}[.!?])$")
 
@@ -99,21 +128,81 @@ def repeats_cited_sentence(text: str, quote: str) -> bool:
     return _has_word_run(spoken, cited[:8])
 
 
+def _is_short_fact(sentence: str) -> bool:
+    """A leading fact such as "3 years." or "Spain.", not a full clause."""
+    words = _words(sentence)
+    return 0 < len(words) <= _SHORT_FACT_WORDS and len(sentence) <= 80
+
+
 def drop_cited_sentences(body: str, quote: str) -> str:
-    """Drop sentences that repeat the source quote. The rest stays in full."""
+    """Drop sentences that repeat the source quote. The rest stays in full.
+
+    The opening short fact stays even when it shares words with the quote.
+    """
     text = (body or "").strip()
     if not text or not (quote or "").strip():
         return text
+    opening = _SENTENCE_RE.split(text, maxsplit=1)[0].strip()
+    keep_opening = _is_short_fact(opening)
     paragraphs: list[str] = []
     for paragraph in re.split(r"\n\s*\n", text):
-        kept = [
-            part.strip()
-            for part in _SENTENCE_RE.split(paragraph)
-            if part.strip() and not repeats_cited_sentence(part, quote)
-        ]
+        kept: list[str] = []
+        for part in _SENTENCE_RE.split(paragraph):
+            sentence = part.strip()
+            if not sentence:
+                continue
+            if keep_opening and sentence == opening:
+                kept.append(sentence)
+                continue
+            if repeats_cited_sentence(sentence, quote):
+                continue
+            kept.append(sentence)
         if kept:
             paragraphs.append(" ".join(kept))
     return "\n\n".join(paragraphs)
+
+
+def _content_words(text: str) -> set[str]:
+    return {
+        word
+        for word in _CONTENT_WORD_RE.findall((text or "").lower())
+        if word not in _OVERLAP_STOPWORDS
+    }
+
+
+def _source_supports_answer(source: dict[str, object], answer: str) -> bool:
+    """True when the answer cites this source or its quote overlaps the answer."""
+    section = str(source.get("section") or "").strip()
+    if section and re.search(rf"\bsection\s+{re.escape(section)}\b", answer, re.IGNORECASE):
+        return True
+    page = source.get("page")
+    if page not in (None, "", "N/A") and re.search(rf"\bpage\s+{page}\b", answer, re.IGNORECASE):
+        return True
+    quote = str(source.get("preview") or "")
+    shared = _content_words(quote) & _content_words(answer)
+    if not shared:
+        return False
+    if len(_content_words(answer)) <= 6:
+        return True
+    if any(word.isdigit() for word in shared):
+        return True
+    return len(shared) >= 3
+
+
+def sources_the_answer_uses(
+    sources: list[dict[str, object]], answer: str
+) -> list[dict[str, object]]:
+    """Sources the answer cites or whose quote overlaps it.
+
+    Story: a second page can be retrieved and still have nothing to do with
+    the answer. The card should show the pages the answer uses.
+    Steps: keep overlapping or cited sources. If that would leave none, keep
+    the first source.
+    """
+    if not sources:
+        return []
+    kept = [source for source in sources if _source_supports_answer(source, answer)]
+    return kept or sources[:1]
 
 
 def build_sources_payload(

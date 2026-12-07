@@ -12,7 +12,7 @@ from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
-from .answer_text import display_answer_parts
+from .answer_text import display_answer_parts, sources_the_answer_uses
 from .timing import answer_timing_line, live_timing_html, mark_timing_units
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
@@ -95,7 +95,8 @@ def _paint_answer_body(
     card_key: str,
 ) -> None:
     """Escaped body with its timing line, then the source chips."""
-    quote = (sources[0].get("preview") if sources else "") or ""
+    shown = sources_the_answer_uses(sources or [], answer)
+    quote = (shown[0].get("preview") if shown else "") or ""
     _, body = display_answer_parts(answer, quote)
     # Escape body + timing in one markdown call so the timing line cannot
     # paint a frame after the body. Markup from the model/PDF cannot inject.
@@ -111,9 +112,9 @@ def _paint_answer_body(
         body_parts.append(live_timing_html(question))
     if body_parts:
         st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
-    if sources:
+    if shown:
         _render_inline_sources(
-            sources,
+            shown,
             expanded=expanded,
             pdf_bytes=pdf_bytes,
             card_key=card_key,
