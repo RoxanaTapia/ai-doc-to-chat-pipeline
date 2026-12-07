@@ -1,6 +1,6 @@
 # configs/config.yaml
 chunking:
-  chunk_size: 1000          # characters per chunk – tune for your documents
+  chunk_size: 1000          # characters per chunk. Tune for your documents.
   chunk_overlap: 200        # smaller overlap to reduce cross-section bleed
   # Header split ignores TOC/FAQ false headers. Re-index after changing this.
   split_on_legal_headers: true  # split at numbered or title-style clause headers
@@ -13,7 +13,7 @@ rag:
   fetch_k: 75                # candidate pool size before the cross-encoder reranker
   early_page_max: 20         # prefer chunks from pages <= this value
   ui:
-    # Cap Sources panel length. Sensible range: 2–3 (keeps UI scannable; can be <= top_k).
+    # Cap Sources panel length. Sensible range: 2 to 3 (keeps UI scannable; can be <= top_k).
     sources_display_max: 3
     source_preview_chars: 280
   retrieval:

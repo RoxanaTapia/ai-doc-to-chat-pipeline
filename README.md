@@ -73,6 +73,8 @@ configs/
 tests/                     Automated tests
 ```
 
+What those files do, and how to adapt the prompt, is in [configs/README.md](configs/README.md).
+
 Under the hood: embeddings use the model named in `configs/config.yaml`. The pilot leaves the reranker off. The demo calls the engine in-process.
 
 ## 🛠️ How I work
