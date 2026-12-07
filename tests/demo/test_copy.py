@@ -274,7 +274,7 @@ def test_sample_preload_error_offers_retry() -> None:
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     """Visitors have no upload header unless the demo allows it. Operators do."""
-    from answer.generate import upload_controls_open
+    from setup.uploads import upload_controls_open
 
     assert request_is_operator({}) is False
     assert request_is_operator({"Host": "local"}) is False

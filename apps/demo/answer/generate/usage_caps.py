@@ -1,7 +1,8 @@
-"""Phase D, generate: sample-only uploads and model-call caps for the public demo.
+"""Phase D, generate: model-call caps for the public demo.
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
+Upload size limits live in setup.uploads.
 """
 
 from __future__ import annotations
@@ -14,13 +15,12 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-ALLOW_UPLOAD_ENV = "DEMO_ALLOW_UPLOAD"
-UPLOAD_MAX_MB_ENV = "DEMO_UPLOAD_MAX_MB"
+from setup.settings import env_int
+
 VISITOR_HOURLY_CAP_ENV = "DEMO_VISITOR_HOURLY_CAP"
 DAILY_CAP_ENV = "DEMO_DAILY_CAP"
 USAGE_STORE_ENV = "DEMO_USAGE_STORE"
 
-DEFAULT_UPLOAD_MAX_MB = 10
 DEFAULT_VISITOR_HOURLY_CAP = 20
 DEFAULT_DAILY_CAP = 200
 _HOUR_SECONDS = 3600
@@ -37,59 +37,12 @@ class ModelCallPermit:
     blocked_reason: str | None = None
 
 
-def _env_bool(name: str, default: bool) -> bool:
-    raw = os.getenv(name)
-    if raw is None or not raw.strip():
-        return default
-    return raw.strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _env_int(name: str, default: int) -> int:
-    raw = os.getenv(name)
-    if raw is None or not raw.strip():
-        return default
-    try:
-        value = int(raw.strip())
-    except ValueError:
-        return default
-    if value < 0:
-        return default
-    return value
-
-
-def visitor_uploads_enabled() -> bool:
-    """True only when DEMO_ALLOW_UPLOAD is turned on. Empty stays off."""
-    return _env_bool(ALLOW_UPLOAD_ENV, False)
-
-
-def upload_controls_open(*, operator: bool) -> bool:
-    """Visitors upload only when the flag is on. A signed-in operator always can."""
-    return bool(operator) or visitor_uploads_enabled()
-
-
-def upload_max_mb() -> int:
-    return _env_int(UPLOAD_MAX_MB_ENV, DEFAULT_UPLOAD_MAX_MB)
-
-
-def upload_max_bytes() -> int:
-    return upload_max_mb() * 1024 * 1024
-
-
-def upload_limit_label() -> str:
-    """Short size for the page, such as ``10 MB``."""
-    return f"{upload_max_mb()} MB"
-
-
-def upload_exceeds_cap(size_bytes: int) -> bool:
-    return int(size_bytes) > upload_max_bytes()
-
-
 def visitor_hourly_cap() -> int:
-    return _env_int(VISITOR_HOURLY_CAP_ENV, DEFAULT_VISITOR_HOURLY_CAP)
+    return env_int(VISITOR_HOURLY_CAP_ENV, DEFAULT_VISITOR_HOURLY_CAP)
 
 
 def daily_cap() -> int:
-    return _env_int(DAILY_CAP_ENV, DEFAULT_DAILY_CAP)
+    return env_int(DAILY_CAP_ENV, DEFAULT_DAILY_CAP)
 
 
 def usage_store_path() -> Path:

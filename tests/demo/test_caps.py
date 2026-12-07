@@ -11,21 +11,23 @@ from paths import repo_root
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from answer.generate import (
     DEFAULT_DAILY_CAP,
-    DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
     begin_model_call,
     daily_cap,
     reset_usage_store,
+    usage_store,
+    visitor_address,
+    visitor_hourly_cap,
+    visitor_key,
+)
+from setup.uploads import (
+    DEFAULT_UPLOAD_MAX_MB,
     upload_controls_open,
     upload_exceeds_cap,
     upload_limit_label,
     upload_max_bytes,
     upload_max_mb,
-    usage_store,
-    visitor_address,
-    visitor_hourly_cap,
-    visitor_key,
     visitor_uploads_enabled,
 )
 from shared.page_copy import CLIENT_COPY
