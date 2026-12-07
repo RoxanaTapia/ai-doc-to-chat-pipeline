@@ -17,9 +17,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ai_doc.rag.chunk import chunk_pages
-from ai_doc.rag.index import index_settings, sample_nda_path
-from ai_doc.rag.ingest import extract_pdf
+from ai_doc.rag.chunking.sections import chunk_pages
+from ai_doc.rag.index.sample import index_settings, sample_nda_path
+from ai_doc.rag.ingest.pages import extract_pdf
 
 PROJECT_ROOT = next(
     parent for parent in Path(__file__).resolve().parents if (parent / "pyproject.toml").is_file()

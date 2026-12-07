@@ -44,13 +44,28 @@ They ask in plain language and see the matching page beside the answer.
 
 ```text
 src/ai_doc/rag/
-├── ingest.py              Open the PDF, text per page, OCR when a page is almost empty
-├── chunk.py               Split at section headers
-├── index.py               Build and load the FAISS and BM25 index
-├── question.py            Read the question for a section or a clause
-├── retrieve.py            Find the best pages. Rerank when it is on
-├── generate.py            Hosted AI writes the answer
-└── citations.py           Matching page and quote, or the refusal
+├── ingest/                PDF to page text
+│   ├── pdfium.py
+│   └── pages.py
+├── chunking/              Page text to chunks
+│   ├── chunk.py
+│   ├── sections.py
+│   └── windows.py
+├── index/                 Chunks to searchable indexes
+│   ├── embeddings.py
+│   ├── faiss_store.py
+│   ├── bm25.py
+│   └── sample.py
+├── retrieve/              Question to ranked chunks and context
+│   ├── search.py          Meaning search, BM25, and RRF
+│   ├── sections.py        Section filters
+│   ├── clauses.py         Clause and parties preference
+│   └── context.py         Context string and dedupe
+└── answer/                Context to a checked, cited answer
+    ├── generate.py
+    ├── checks.py          Refusal and sufficiency
+    ├── sources.py         Source cards
+    └── providers/         One file per hosted model
 apps/demo/app.py           Streamlit pilot. It calls these steps
 configs/
 ├── config.yaml            Embedding model and retrieval settings

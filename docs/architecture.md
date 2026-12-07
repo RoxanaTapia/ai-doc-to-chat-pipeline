@@ -14,13 +14,13 @@ Open these in order. Each file starts with the step it is.
 
 | Order | File | What you see |
 |-------|------|----------------|
-| 1 | [`src/ai_doc/rag/ingest.py`](../src/ai_doc/rag/ingest.py) | Open the PDF. One block of text per page. OCR when a page has almost no text. |
-| 2 | [`src/ai_doc/rag/chunk.py`](../src/ai_doc/rag/chunk.py) | Split each page at its section headers, then into overlapping windows. |
-| 3 | [`src/ai_doc/rag/index.py`](../src/ai_doc/rag/index.py) | Build and load the FAISS index and the BM25 index, including the sample PDF warmed before the first question. |
-| 4 | [`src/ai_doc/rag/question.py`](../src/ai_doc/rag/question.py) | Read the question for a named section or a clause the search should prefer. |
-| 5 | [`src/ai_doc/rag/retrieve/`](../src/ai_doc/rag/retrieve/) | One-call `retrieve()`: FAISS meaning search, BM25 word search, RRF merge, rerank, keep top k, section filter, context. Package files: `__init__.py`, `pipeline.py`, `indexes.py`, `scores.py`, `search.py`, `rerank.py`, `top_k.py`. |
-| 6 | [`src/ai_doc/rag/generate.py`](../src/ai_doc/rag/generate.py) | Write the answer from the retrieved pages. Hosted AI does this step. |
-| 7 | [`src/ai_doc/rag/citations.py`](../src/ai_doc/rag/citations.py) | Answer check: the matching page and a short quote, or the refusal. |
+| 1 | [`src/ai_doc/rag/ingest/pages.py`](../src/ai_doc/rag/ingest/pages.py) | Open the PDF. One block of text per page. OCR when a page has almost no text. |
+| 2 | [`src/ai_doc/rag/chunking/sections.py`](../src/ai_doc/rag/chunking/sections.py) | Split each page at its section headers, then into overlapping windows. |
+| 3 | [`src/ai_doc/rag/index/`](../src/ai_doc/rag/index/) | Build and load the FAISS index and the BM25 index, including the sample PDF warmed before the first question. `bm25.py` is the word index. `sample.py` is the sample NDA index. |
+| 4 | [`src/ai_doc/rag/retrieve/sections.py`](../src/ai_doc/rag/retrieve/sections.py) | Read the question for a named section. `clauses.py` prefers a duration, law, or parties clause. |
+| 5 | [`src/ai_doc/rag/retrieve/`](../src/ai_doc/rag/retrieve/) | One-call `retrieve()`: FAISS meaning search, BM25 word search, RRF merge, rerank, keep top k, section filter, context. Package files: `__init__.py`, `pipeline.py`, `indexes.py`, `scores.py`, `search.py`, `rerank.py`, `top_k.py`, `sections.py`, `clauses.py`, `context.py`. |
+| 6 | [`src/ai_doc/rag/answer/generate.py`](../src/ai_doc/rag/answer/generate.py) | Write the answer from the retrieved pages. Hosted AI does this step. |
+| 7 | [`src/ai_doc/rag/answer/checks.py`](../src/ai_doc/rag/answer/checks.py) | Answer check: enough context, or the refusal. `sources.py` is the matching page and a short quote. |
 
 The refusal line is: "This isn't in the document, so I won't guess. Ask about something it covers."
 
@@ -50,7 +50,7 @@ In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of con
 
 Settings and the prompt stay in [`configs/config.yaml`](../configs/config.yaml) and [`configs/prompts.yaml`](../configs/prompts.yaml).
 
-Two files in `src/ai_doc/rag/` are support, not steps: `config.py` loads the settings, and `providers.py` calls hosted AI for the generate step.
+Two places in `src/ai_doc/rag/` are support, not steps: `config.py` loads the settings, and `answer/providers/` calls hosted AI for the generate step.
 
 ---
 

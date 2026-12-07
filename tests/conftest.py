@@ -39,7 +39,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 @pytest.fixture(scope="session")
 def sample_nda_index() -> dict:
     """FAISS index and chunks for the sample NDA, built once for the session."""
-    from ai_doc.rag.index import index_settings, sample_index_for
+    from ai_doc.rag.index.sample import index_settings, sample_index_for
 
     model_name, chunk_size, chunk_overlap, header_split = index_settings()
     return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)

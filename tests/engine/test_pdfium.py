@@ -2,7 +2,7 @@
 
 Story: PDFium is not thread-safe, and Streamlit runs sessions in threads.
 Steps: check the lock, then check that runtime code does not import PyMuPDF.
-Downstream: ingest and the page preview share src/ai_doc/rag/pdfium.py.
+Downstream: ingest and the page preview share src/ai_doc/rag/ingest/pdfium.py.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import threading
 
 from paths import repo_root
 
-from ai_doc.rag.pdfium import read_page_chars, read_page_texts, run_pdfium
+from ai_doc.rag.ingest.pdfium import read_page_chars, read_page_texts, run_pdfium
 
 PROJECT_ROOT = repo_root()
 
@@ -68,7 +68,7 @@ def test_only_the_helper_imports_pypdfium2() -> None:
             text = path.read_text(encoding="utf-8")
             if "import pypdfium2" in text or "from pypdfium2" in text:
                 found.append(path.relative_to(PROJECT_ROOT).as_posix())
-    assert found == ["src/ai_doc/rag/pdfium.py"]
+    assert found == ["src/ai_doc/rag/ingest/pdfium.py"]
 
 
 def test_runtime_does_not_import_pymupdf() -> None:

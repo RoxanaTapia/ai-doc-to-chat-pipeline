@@ -12,7 +12,7 @@ import sys
 import types
 import unittest.mock as mock
 
-from ai_doc.rag.ingest import is_likely_scanned_page, ocr_page_text
+from ai_doc.rag.ingest.pages import is_likely_scanned_page, ocr_page_text
 
 # ---------------------------------------------------------------------------
 # Helpers

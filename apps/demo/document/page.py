@@ -13,7 +13,7 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.rag import resolve_llm_provider_name
-from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_index_for
+from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for
 from answer.generate import upload_controls_open, upload_exceeds_cap, upload_limit_label
 from document.index_steps import read_and_index
 from document.status import document_is_indexed, render_document_status

@@ -16,9 +16,9 @@ import json
 import pytest
 from paths import repo_root
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.index import embeddings_for, index_settings, sample_index_for
-from ai_doc.rag.vector_store import build as build_vector_store
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.index.faiss_store import build as build_vector_store
+from ai_doc.rag.index.sample import embeddings_for, index_settings, sample_index_for
 
 PROJECT_ROOT = repo_root()
 

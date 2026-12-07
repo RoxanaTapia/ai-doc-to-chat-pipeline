@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.text_splitter import split_text
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.windows import split_text
 
 NUMBERED_CLAUSE_RE = re.compile(r"(?m)^\s*(\d+)\.\s+(.+)$")
 TITLE_LINE_HEADER_RE = re.compile(r"(?m)^\s*([A-Z][A-Za-z][A-Za-z0-9 /&'-]{0,48})\.\s*(?:\n|$)")
@@ -32,7 +32,7 @@ _NOTE_FOR_RE = re.compile(r"(?i)^note for\b")
 _NUMBERED_LINE_RE = re.compile(r"^\s*\d+\.\s+")
 
 
-def _slugify_title(title: str) -> str:
+def slugify_title(title: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")
     return slug or "section"
 
@@ -159,7 +159,7 @@ def find_legal_headers(text: str) -> list[tuple[int, str, str]]:
         if pos in seen_at:
             continue
         seen_at.add(pos)
-        headers.append((pos, _slugify_title(title), title))
+        headers.append((pos, slugify_title(title), title))
 
     headers.sort(key=lambda item: item[0])
     return headers
@@ -270,7 +270,7 @@ def section_spans_in_chunk(text: str) -> list[tuple[str, int, int, str | None]]:
         if pos in seen_at:
             continue
         seen_at.add(pos)
-        headers.append((pos, _slugify_title(title), title))
+        headers.append((pos, slugify_title(title), title))
 
     if not headers:
         return []

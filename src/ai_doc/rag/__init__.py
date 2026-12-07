@@ -1,20 +1,12 @@
-"""Private PDF Q&A pipeline: ingest, chunk, retrieve, cite, generate."""
+"""Private PDF Q&A pipeline.
 
-from ai_doc.rag.config import (
-    APP_ROOT,
-    CONFIG_PATH,
-    DEFAULT_ANTHROPIC_MODEL,
-    DEFAULT_LLM_PROVIDER,
-    DEFAULT_OPENAI_MODEL,
-    DEFAULT_PROMPT_TEMPLATE,
-    DEFAULT_XAI_MODEL,
-    PROMPTS_PATH,
-    XAI_BASE_URL,
-    load_generation_config,
-    load_rag_prompt,
-)
-from ai_doc.rag.generate import generate_answer, generate_answer_stream
-from ai_doc.rag.providers import (
+Stages, in the order a question runs: ingest reads the PDF, chunking
+cuts pages into chunks, index builds FAISS and BM25, retrieve ranks
+chunks and builds context, and answer writes a checked, cited reply.
+"""
+
+from ai_doc.rag.answer.generate import generate_answer, generate_answer_stream
+from ai_doc.rag.answer.providers import (
     DUMMY_UI_RESPONSE,
     SUPPORTED_LLM_PROVIDERS,
     AnthropicLLMProvider,
@@ -30,6 +22,19 @@ from ai_doc.rag.providers import (
     _stream_with_xai,
     get_llm_provider,
     resolve_llm_provider_name,
+)
+from ai_doc.rag.config import (
+    APP_ROOT,
+    CONFIG_PATH,
+    DEFAULT_ANTHROPIC_MODEL,
+    DEFAULT_LLM_PROVIDER,
+    DEFAULT_OPENAI_MODEL,
+    DEFAULT_PROMPT_TEMPLATE,
+    DEFAULT_XAI_MODEL,
+    PROMPTS_PATH,
+    XAI_BASE_URL,
+    load_generation_config,
+    load_rag_prompt,
 )
 
 __all__ = [

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
 from document.upload import set_dev_index_logs
 from setup.session_keys import DEVELOPER_MODE
 from setup.settings import DemoSettings

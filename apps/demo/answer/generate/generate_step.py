@@ -10,7 +10,7 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 import ai_doc.rag as rag
 from ai_doc.rag import resolve_llm_provider_name
-from ai_doc.rag.citations import (
+from ai_doc.rag.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
 )

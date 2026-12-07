@@ -11,7 +11,7 @@ from session_page import (
     TERM_QUESTION,
 )
 
-from ai_doc.rag.citations import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 
 
 def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
@@ -69,7 +69,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generate as generation
+    import ai_doc.rag.answer.generate as generation
     from answer.cite import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -213,7 +213,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    import ai_doc.rag.generate as generation
+    import ai_doc.rag.answer.generate as generation
     from answer.cite import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

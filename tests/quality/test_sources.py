@@ -1,18 +1,22 @@
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.citations import (
-    DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
+from ai_doc.rag.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
-    build_sources_payload,
     context_has_money_amount,
     context_has_obligation_markers,
     context_sufficient_for_query,
-    dedupe_similar_chunks,
-    filter_docs_overlapping_answer,
     is_insufficient_answer,
     query_expects_amount,
     query_expects_obligations,
+)
+from ai_doc.rag.answer.sources import (
+    DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
+    build_sources_payload,
+    filter_docs_overlapping_answer,
     sort_source_docs,
     token_overlap_score,
+)
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.retrieve.context import (
+    dedupe_similar_chunks,
 )
 
 

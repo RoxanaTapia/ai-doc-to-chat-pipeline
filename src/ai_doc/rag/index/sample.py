@@ -1,46 +1,25 @@
-"""Index step: build and load the FAISS index and the BM25 index."""
+"""Build and reuse the sample NDA index for one process."""
 
 from __future__ import annotations
 
 import hashlib
 import logging
 import os
-import re
 from pathlib import Path
 
 import yaml
 
-from ai_doc.rag.chunk import chunk_pages
-from ai_doc.rag.chunk_type import Chunk
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.chunking.sections import chunk_pages
 from ai_doc.rag.config import APP_ROOT
-from ai_doc.rag.ingest import extract_pdf, page_text_counts
-from ai_doc.rag.vector_store import build as build_vector_store
+from ai_doc.rag.index.faiss_store import build as build_vector_store
+from ai_doc.rag.ingest.pages import extract_pdf, page_text_counts
 
 logger = logging.getLogger(__name__)
 
 SAMPLE_NDA_NAME = "sample-nda.pdf"
-TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 _EMBEDDINGS: dict[tuple, object] = {}
 _INDEXES: dict[tuple, dict] = {}
-
-
-def tokenize_for_bm25(text: str) -> list[str]:
-    return TOKEN_RE.findall((text or "").lower())
-
-
-def build_bm25_index(chunks: list[Chunk]) -> tuple[object | None, str | None]:
-    """Build a BM25 index for the current chunk set."""
-    if not chunks:
-        return None, "No chunks available for BM25 indexing."
-    try:
-        from rank_bm25 import BM25Okapi
-    except ImportError:
-        return None, (
-            "Hybrid retrieval requires `rank-bm25`. "
-            "Install it with `pip install -r requirements.txt`."
-        )
-    tokenized_corpus = [tokenize_for_bm25(doc.page_content) for doc in chunks]
-    return BM25Okapi(tokenized_corpus), None
 
 
 def sample_nda_path() -> Path:
@@ -91,11 +70,11 @@ def embeddings_for(model_name: str):
     if cached is not None:
         return cached
     if _use_stub_embeddings():
-        from ai_doc.rag.embeddings import DeterministicFakeEmbeddings
+        from ai_doc.rag.index.embeddings import DeterministicFakeEmbeddings
 
         model = DeterministicFakeEmbeddings(size=384)
     else:
-        from ai_doc.rag.embeddings import SentenceTransformerEmbeddings
+        from ai_doc.rag.index.embeddings import SentenceTransformerEmbeddings
 
         model = SentenceTransformerEmbeddings(model_name=model_name)
     _EMBEDDINGS[key] = model

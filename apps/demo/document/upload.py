@@ -7,7 +7,7 @@ import os
 
 import streamlit as st
 
-from ai_doc.rag.index import SAMPLE_NDA_NAME, sample_nda_path
+from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_nda_path
 from document.status import document_is_indexed, set_doc_status
 from setup.session_keys import (
     APP_BOOT_ID,

@@ -6,8 +6,8 @@ import io
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_doc.rag.chunk_type import Chunk
-from ai_doc.rag.pdfium import read_page_texts, render_page_png
+from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.rag.ingest.pdfium import read_page_texts, render_page_png
 
 # 300 dpi. A PDF point is 1/72 inch, which is the scale the renderer uses.
 _OCR_SCALE = 300 / 72
