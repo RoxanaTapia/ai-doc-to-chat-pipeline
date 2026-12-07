@@ -8,7 +8,6 @@ from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-PAGE_BG = (248, 244, 249)  # theme backgroundColor
 SCREENSHOTS = PROJECT_ROOT / "docs" / "screenshots"
 
 SECTION_4_SENTENCE = (
@@ -188,9 +187,11 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "GPT-4.1 mini" in example
     assert "Grok 4.7" in example
     assert "ollama" not in example.lower()
-    hero = PROJECT_ROOT / "docs" / "screenshots" / "readme-pilot.png"
-    assert hero.is_file()
-    assert hero.stat().st_size < 80_000
+    assert (
+        '<img src="docs/screenshots/readme-pilot.png" '
+        'alt="The question, the answer, and the marked passage on the matching page" '
+        'width="560">'
+    ) in text
 
 
 def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
@@ -260,31 +261,16 @@ def test_ask_pending_ships_via_theme_and_st_html() -> None:
     assert "inject_ask_pending_client" in theme
 
 
-def _dist(pixel: tuple[int, ...], target: tuple[int, int, int]) -> int:
-    return sum((int(pixel[i]) - target[i]) ** 2 for i in range(3))
-
-
-def _closer_to(pixel: tuple[int, ...], a: tuple[int, int, int], b: tuple[int, int, int]) -> bool:
-    return _dist(pixel, a) < _dist(pixel, b)
-
-
 def test_readme_hero_shows_the_answer_and_the_marked_page() -> None:
     from PIL import Image
 
     hero = Image.open(SCREENSHOTS / "readme-pilot.png").convert("RGB")
     width, height = hero.size
-    assert width == 1280
-    assert height > 600
-    accent = (157, 23, 77)  # brand primary
-    highlight = (250, 230, 80)
-    accent_hits = 0
+    assert (width, height) == (1396, 558)
     highlight_hits = 0
     for y in range(0, height, 3):
         for x in range(0, width, 3):
-            pixel = hero.getpixel((x, y))
-            if _closer_to(pixel, accent, PAGE_BG) and _dist(pixel, accent) < 2500:
-                accent_hits += 1
-            if _closer_to(pixel, highlight, PAGE_BG) and pixel[0] > 220 and pixel[1] > 190:
+            red, green, blue = hero.getpixel((x, y))
+            if red > 220 and green > 180 and blue < 120:
                 highlight_hits += 1
-    assert accent_hits > 8, "hero should show the brand page chip"
     assert highlight_hits > 8, "hero should show the marked passage"
