@@ -7,8 +7,8 @@ alwaysApply: false
 # Documentation
 
 - Plain words. No em dashes. Short sections, and relative links to files that exist.
-- The README is written to "you" and calls the live version the pilot. Operator commands stay in `docs/operators/running.md`.
-- Product pages live in `docs/product/`. Operator pages live in `docs/operators/`. Start at `docs/README.md`.
+- The README is the only front page. It is written to a client visitor: what it does, how to try it, and why it can be trusted. Local run commands stay in that page.
+- The try-it walkthrough and the sample PDFs live in `docs/product/`.
 - Issues and pull requests use the short forms in `.github/`.
 - Public writing leaves out prices, the hosting provider, server size, and private-repo links. The pilot address already in the README can stay.
 - Do not invent a number. A limit you state is the one in the code, the config, or `.env.example`.
