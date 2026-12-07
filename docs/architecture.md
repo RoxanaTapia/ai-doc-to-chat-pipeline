@@ -41,12 +41,10 @@ Each phase has its own folder. Every file starts with its phase and its one job.
 | [`apps/demo/answer/look_up.py`](../apps/demo/answer/look_up.py) | Phase D, look-up: retrieve then generate |
 | [`apps/demo/answer/generate/`](../apps/demo/answer/generate/) | Phase D, generate: answer from context, usage caps, failure copy |
 | [`apps/demo/answer/cite/`](../apps/demo/answer/cite/) | Phase D, cite: save the reply and repaint, cards, sources panel, answer text, timing |
-| [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome, API client |
+| [`apps/demo/shared/`](../apps/demo/shared/) | Ask types and runtime, page copy and chrome |
 | [`apps/demo/shared/theme/`](../apps/demo/shared/theme/) | Theme CSS and the ask-pending script |
 
-In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of contents for one question. [`attempt.py`](../apps/demo/answer/attempt.py) starts or resumes the ask (`start_or_resume_attempt`). [`look_up.py`](../apps/demo/answer/look_up.py) runs retrieve then generate. Then [`retrieve/`](../apps/demo/answer/retrieve/), [`generate/`](../apps/demo/answer/generate/), and [`cite/`](../apps/demo/answer/cite/) each have their own front door.
-
-[`src/ai_doc/api/app.py`](../src/ai_doc/api/app.py) is `POST /chat` and `GET /health`. Chat writes from context you pass. It does not search the PDF.
+In `answer/`, [`flow.py`](../apps/demo/answer/flow.py) is the short table of contents for one question. [`attempt.py`](../apps/demo/answer/attempt.py) starts or resumes the ask (`start_or_resume_attempt`). [`look_up.py`](../apps/demo/answer/look_up.py) runs retrieve then generate. Then [`retrieve/`](../apps/demo/answer/retrieve/), [`generate/`](../apps/demo/answer/generate/), and [`cite/`](../apps/demo/answer/cite/) each have their own front door. Generate calls the engine in-process.
 
 Settings and the prompt stay in [`configs/config.yaml`](../configs/config.yaml) and [`configs/prompts.yaml`](../configs/prompts.yaml).
 
@@ -56,4 +54,4 @@ Two places in `src/ai_doc/rag/` are support, not steps: `config.py` loads the se
 
 ## What this page leaves as it is
 
-The demo layout, the answers, and the API. This page is only the map.
+The demo layout and the answers. This page is only the map.

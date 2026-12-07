@@ -6,7 +6,6 @@ The folders follow the code.
 | --- | --- |
 | `tests/engine` | The retrieval core in `src/ai_doc`: PDF reading, chunks, the index, search, and the answer |
 | `tests/demo` | The Streamlit pilot in `apps/demo` |
-| `tests/api` | `GET /health` and `POST /chat` |
 | `tests/browser` | The pilot in a browser. Marked `e2e` |
 | `tests/quality` | Answers and sources on the sample NDA. Marked `quality` |
 | `tests/fixtures` | Recorded JSON for the parity checks. These scripts are not tests |

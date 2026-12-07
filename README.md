@@ -70,11 +70,10 @@ apps/demo/app.py           Streamlit pilot. It calls these steps
 configs/
 ├── config.yaml            Embedding model and retrieval settings
 └── prompts.yaml           Prompt the hosted AI follows
-src/ai_doc/api/app.py      POST /chat from context you pass. GET /health
 tests/                     Automated tests
 ```
 
-Under the hood: embeddings use the model named in `configs/config.yaml`. The pilot leaves the reranker off. `POST /chat` does not search the PDF.
+Under the hood: embeddings use the model named in `configs/config.yaml`. The pilot leaves the reranker off. The demo calls the engine in-process.
 
 ## 🛠️ How I work
 

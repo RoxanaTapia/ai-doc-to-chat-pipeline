@@ -21,7 +21,6 @@ from setup.session_keys import (
     LAST_RETRIEVAL_MODE,
 )
 from setup.settings import DemoSettings
-from shared.api_client import api_base_url, chat_via_api
 from shared.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
 from shared.page_copy import CLIENT_COPY
 from shared.runtime import (
@@ -230,9 +229,7 @@ def _collect_generated_answer(
     """
     provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
     stages = _HOSTED_TIMEOUT_STAGES.get(provider)
-    if api_base_url():
-        text = chat_via_api(context=context, query=query, dummy_mode=dummy_mode)
-    elif stages:
+    if stages:
         start_stage, end_stage, timeout_stage = stages
         text = call_with_stage_timeout(
             lambda: "".join(

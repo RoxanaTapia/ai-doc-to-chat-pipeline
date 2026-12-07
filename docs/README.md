@@ -37,7 +37,6 @@ This page is the map of the repository. The [root README](../README.md) is the p
 | [`src/ai_doc/rag/answer/generate.py`](../src/ai_doc/rag/answer/generate.py) | Hosted AI writes the answer |
 | [`src/ai_doc/rag/answer/checks.py`](../src/ai_doc/rag/answer/checks.py) | Matching page and quote, or the refusal |
 | [`docs/architecture.md`](architecture.md) | Code map and reading order |
-| [`src/ai_doc/api/`](../src/ai_doc/api/) | Thin FastAPI `/health` and `/chat` |
 | [`configs/config.yaml`](../configs/config.yaml) | Chunk size, hybrid weights, reranker |
 | [`configs/prompts.yaml`](../configs/prompts.yaml) | Grounded-answer prompt |
 | [`deploy/`](../deploy/) | App and model Compose. Public HTTPS sits behind an existing reverse proxy |
@@ -61,7 +60,7 @@ Each step keeps the answer inside the PDF you uploaded.
 | **Rerank** | Cross-encoder (`bge-reranker`) | First-stage ranking is approximate. Re-score the question and the passage together before the model sees them. |
 | **Match or refuse** | Best-matching page and excerpt, or a note that the document doesn't cover the question | If the pages don't cover the question, you get that note. No evidence means no invented clause. |
 
-Stack: pypdfium2 · FAISS · BM25 · bge-reranker · sentence-transformers · Streamlit · FastAPI · Claude (default), OpenAI, or Grok.
+Stack: pypdfium2 · FAISS · BM25 · bge-reranker · sentence-transformers · Streamlit · Claude (default), OpenAI, or Grok.
 
 Two layers follow: the running services, then the Python modules that do the retrieval work.
 
@@ -134,7 +133,7 @@ flowchart TB
 | Generate | `ai_doc/rag/answer/generate.py` | Write the answer from the shortlist only. |
 | Show | `apps/demo/app.py` | Best-matching page and excerpt under the reply. |
 
-The FastAPI app in `src/ai_doc/api/` exposes the same generation path as `/chat`. It does not replace the Streamlit retrieval loop.
+The demo calls the engine in-process. It does not send the question to a separate service.
 
 ---
 
