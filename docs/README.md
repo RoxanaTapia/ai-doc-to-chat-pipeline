@@ -14,11 +14,11 @@ This page is the map of the repository. The [root README](../README.md) is the p
 .
 ├── README.md          Client overview and live pilot
 ├── AGENTS.md          Tests, layout, and review
-├── src/               Retrieval core (`ai_doc`) and the API
+├── src/               Retrieval core (`ai_doc`)
 ├── apps/demo/         Streamlit demo
 ├── configs/           Chunking, retrieval, and prompt tunables
 ├── tests/             pytest suite
-├── deploy/            App image + Compose (optional API)
+├── deploy/            App image and Compose
 ├── .cursor/           Coding conventions
 └── docs/              You are here
       product/         Architecture, walkthrough, sample NDA
@@ -57,10 +57,10 @@ Each step keeps the answer inside the PDF you uploaded.
 | **Chunk** | Split at section headers | A sliding window glues neighboring clauses. Headers are the document's own boundaries. |
 | **Embed** | sentence-transformers, with the app | Search by meaning without sending the file to an outside embedding API. |
 | **Retrieve** | Hybrid search: FAISS + BM25, fused with RRF | Embeddings miss exact terms. Keyword search misses paraphrases. Fusion keeps both. |
-| **Rerank** | Cross-encoder (`bge-reranker`) | First-stage ranking is approximate. Re-score the question and the passage together before the model sees them. |
+| **Rerank** | Cross-encoder (`bge-reranker`), off on the public pilot | The public pilot leaves rerank off unless developer mode is on (`apps/demo/setup/session_defaults.py`). When it is on, the question and the passage are scored together before the model sees them. |
 | **Match or refuse** | Best-matching page and excerpt, or a note that the document doesn't cover the question | If the pages don't cover the question, you get that note. No evidence means no invented clause. |
 
-Stack: pypdfium2 · FAISS · BM25 · bge-reranker · sentence-transformers · Streamlit · Claude (default), OpenAI, or Grok.
+Stack: pypdfium2 · FAISS · BM25 · bge-reranker (developer mode only) · sentence-transformers · Streamlit · Claude (default), OpenAI, or Grok.
 
 Two layers follow: the running services, then the Python modules that do the retrieval work.
 
@@ -68,30 +68,7 @@ Two layers follow: the running services, then the Python modules that do the ret
 
 The browser never talks to the index or the model directly. A reverse proxy in front terminates HTTPS. The app holds the session (PDF, chunks, FAISS) in memory. The answer model is Claude by default. OpenAI and Grok are the other choices. The setting and keys are listed once in [running the stack](operators/running.md).
 
-```mermaid
-flowchart LR
-  Browser --> Proxy[Reverse proxy]
-  Proxy --> App
-  App --> FAISS
-  App --> Model
-```
-
-```mermaid
-sequenceDiagram
-  participant U as Browser
-  participant S as App
-  participant I as In-memory index
-  participant M as Model
-
-  U->>S: Upload PDF
-  S->>S: Extract, OCR if needed, chunk
-  S->>I: Build FAISS + BM25
-  U->>S: Ask a question
-  S->>I: Hybrid search, then rerank
-  S->>M: Prompt with passages
-  M-->>S: Answer
-  S-->>U: Answer + page excerpts
-```
+The request diagrams are in [Architecture](product/architecture.md). On the public pilot, the rerank step in that sequence runs only when developer mode is on.
 
 ### Code
 
@@ -127,9 +104,9 @@ flowchart TB
 | Ingest | `ai_doc/rag/ingest/pages.py` | Open the PDF. Keep page numbers. OCR when a page is almost empty. |
 | Chunk | `ai_doc/rag/chunking/sections.py` | Split on section headers so clauses do not bleed. |
 | Index | `ai_doc/rag/index/sample.py` | Embed locally. Build FAISS and BM25 for this session. |
-| Question | `ai_doc/rag/retrieve/question.py` | Read the question for a section or a clause. |
+| Question | `ai_doc/rag/retrieve/sections.py` | Read the question for a named section. `clauses.py` prefers a duration, law, or parties clause. |
 | Retrieve | `ai_doc/rag/retrieve/` | Hybrid search (FAISS + BM25, RRF), then rerank when it is on. |
-| Check | `ai_doc/rag/answer/citations.py` | Matching page and quote, or the refusal. |
+| Check | `ai_doc/rag/answer/checks.py` | Enough context, or the refusal. `sources.py` is the matching page and a short quote. |
 | Generate | `ai_doc/rag/answer/generate.py` | Write the answer from the shortlist only. |
 | Show | `apps/demo/app.py` | Best-matching page and excerpt under the reply. |
 

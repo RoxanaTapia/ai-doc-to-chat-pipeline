@@ -1,8 +1,10 @@
 # Demo kit
 
-Shared look for the portfolio demos. Copy this folder into a demo repo. Do not load any file from another origin, so the demo needs no CSP change.
+Shared look for this demo. The files live at `vendor/demo-kit/`. Do not load any file from another origin, so the demo needs no CSP change.
 
-`VERSION` is the pin. It is `2` until the contract of this folder changes. `SHA256SUMS` is the byte check, the same idea as `scripts/sync-shared.sh` plus `cmp` in CI: the demo fails if a copied file was edited or left out.
+`VERSION` is the contract pin. CI requires it to read `2`. Bump it only when the contract of this folder changes (new required markup, a renamed hook, a different cookie).
+
+`SHA256SUMS` is the byte pin. CI runs `sh vendor/demo-kit/check-hash.sh`, which fails if a file in this folder changed and the sums were not refreshed.
 
 ## Files
 
@@ -120,37 +122,29 @@ All of this is off under `prefers-reduced-motion: reduce`.
 - `[data-count-up="12480"]` counts up with `Intl.NumberFormat` for the page language.
 - Choosing a theme uses a short view transition when the browser has one.
 
-## Vendor
+## Update
 
-Copy `sites/shared/demo-kit/` into the demo repo. Keep the folder together. Record the git SHA you copied and the `VERSION` string.
+This folder is the copy the demo uses. When a newer kit is published upstream, replace the files here and keep the folder name `vendor/demo-kit/`. Then regenerate `SHA256SUMS` and commit it with the files. Leave `VERSION` at `2` unless the contract changed.
 
-In the demo CI, from the copied folder:
-
-```bash
-sha256sum --quiet -c SHA256SUMS
-test "$(cat VERSION)" = "2"
-```
-
-`check-hash.sh` runs the sum check. That is the demo-side match for `scripts/sync-shared.sh`: this repo owns the canonical files, the demo proves its copy still matches.
-
-After you change the kit in this repo, refresh the sums from the repo root, then commit `SHA256SUMS` with the change. Bump `VERSION` when the contract changes (new required markup, a renamed hook, a different cookie).
+From `vendor/demo-kit/`:
 
 ```bash
-cd sites/shared/demo-kit
 find . -type f ! -name SHA256SUMS -print | LC_ALL=C sort | sed 's|^\./||' > /tmp/demo-kit-files.txt
 : > /tmp/demo-kit-sums.txt
 while IFS= read -r file; do
   sha256sum "$file" >> /tmp/demo-kit-sums.txt
 done < /tmp/demo-kit-files.txt
 mv /tmp/demo-kit-sums.txt SHA256SUMS
+sh check-hash.sh
+test "$(cat VERSION)" = "2"
 ```
 
 ## Preview
 
-From the repo root:
+From `vendor/demo-kit/`:
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Open `http://127.0.0.1:8765/sites/shared/demo-kit/preview.html`. Use the theme menu for light and dark.
+Open `http://127.0.0.1:8765/preview.html`. Use the theme menu for light and dark.

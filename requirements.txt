@@ -1,9 +1,7 @@
 # =============================================
 # AI Doc-to-Chat Pipeline - Production Dependencies
 # =============================================
-# Tested on Python 3.12+ (VPS, Docker, and local).
-# Perfect for modern hardware: Apple Silicon (M-series), Linux, and Windows.
-# Uses latest stable packages as of February 2026.
+# Pinned for Docker and CI; pyproject.toml holds the package extras.
 
 # Core framework & UI
 streamlit>=1.68.0,<1.69.0                  # File uploader and fragments. Allows Pillow 13.

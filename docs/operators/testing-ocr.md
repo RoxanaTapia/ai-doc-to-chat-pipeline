@@ -26,13 +26,19 @@ Expected: **13 passed**.
 
 | Test | What it checks |
 |------|----------------|
-| `test_empty_string_is_scanned` | Empty text → scanned-page detection returns `True` |
-| `test_text_at_boundary_is_not_scanned` | 50+ chars → not treated as scanned |
-| `test_returns_stripped_text_and_no_error_on_success` | Happy path returns `(text, None)` |
-| `test_returns_error_message_when_pytesseract_import_fails` | Missing dep → friendly error |
-| `test_returns_error_message_on_runtime_error` | Missing Tesseract binary → friendly error |
-| `test_returns_error_message_on_os_error` | Corrupt pixmap → graceful error |
-| `test_returns_error_message_on_value_error` | Unsupported image mode → graceful error |
+| `test_empty_string_is_scanned` | Empty text is a scanned page |
+| `test_whitespace_only_is_scanned` | Whitespace only is a scanned page |
+| `test_none_treated_as_empty` | `None` is treated as empty text |
+| `test_text_below_threshold_is_scanned` | Fewer than 50 characters is a scanned page |
+| `test_text_at_boundary_is_not_scanned` | 50 characters is not a scanned page |
+| `test_normal_paragraph_is_not_scanned` | A normal paragraph is not a scanned page |
+| `test_leading_trailing_whitespace_ignored` | Spaces around short text stay under the threshold |
+| `test_returns_stripped_text_and_no_error_on_success` | A good read returns stripped text and no error |
+| `test_returns_empty_string_and_no_error_on_blank_page` | A blank OCR result returns empty text and no error |
+| `test_returns_error_message_when_pytesseract_import_fails` | A missing pytesseract import returns a friendly error |
+| `test_returns_error_message_on_runtime_error` | A missing Tesseract binary returns a friendly error |
+| `test_returns_error_message_on_os_error` | An OS error while reading the image returns a friendly error |
+| `test_returns_error_message_on_value_error` | An unsupported image mode returns a friendly error |
 
 ---
 

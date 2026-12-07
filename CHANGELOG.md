@@ -4,7 +4,7 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 
 ## [Unreleased]
 
-- Removed the `ai_doc.app` export and the thin API. A future HTTP API is #309.
+- Removed `from ai_doc import app` and the FastAPI app. A future HTTP API is #309.
 - Each pipeline step has its own file under `src/ai_doc/rag`, and the README lists those files in that order.
 - The public pilot stays on the sample NDA, warms that index before the first question, and pauses when it has answered enough for the hour or the day.
 - Visitors stay on the sample unless upload is turned on. A signed-in operator can upload either way.

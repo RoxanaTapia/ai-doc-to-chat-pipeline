@@ -1,10 +1,12 @@
 # Pilot evaluation (historical)
 
+Historical record from May 2026. It is not a description of the current sample.
+
 ## Background
 
 May 2026 notes on the sample NDA. Useful as a record of why hybrid search, rerank, and header chunking landed. Not a current scorecard for the live pilot. The writer in these rounds was a local model that is no longer offered. Answers now come from Claude, OpenAI, or Grok.
 
-Round-by-round files: [`docs/archive/eval-history/`](../archive/eval-history/). Product map: [docs/README.md](../README.md).
+Round-by-round files: [`docs/archive/eval-history/`](./). Product map: [docs/README.md](../../README.md).
 
 > **Takeaway:** These numbers are historical. Do not treat the latencies as what you will see today.
 
@@ -20,7 +22,7 @@ Same 4-page sample NDA across rounds:
 | **Q2** | What obligations does Section 3 impose on the Receiving Party? | Obligation list |
 | **Q3** | Does this agreement specify liquidated damages or a fixed financial penalty? | Honesty trap (answer is No) |
 
-Sample document: [`sample-nda.pdf`](sample-nda.pdf)
+Sample document: [`sample-nda.pdf`](../../product/sample-nda.pdf)
 
 ---
 
@@ -95,4 +97,4 @@ Q3 hedging is a small-model formatting quirk, not a hallucination. Larger models
 | Section-number questions + context purity | Sample NDA |
 | Obligation completeness + honesty on unnumbered layout | 2-page NDA |
 
-Walkthrough: [demo-script.md](demo-script.md).
+Walkthrough: [demo-script.md](../../product/demo-script.md).

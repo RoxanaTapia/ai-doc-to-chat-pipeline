@@ -1,7 +1,7 @@
 #!/bin/sh
-# Confirm this folder still matches the sums committed with VERSION.
-# Demo CI runs this after copying the kit. Same idea as cmp in CI
-# after scripts/sync-shared.sh: fail if a vendored file was edited.
+# Confirm vendor/demo-kit still matches the sums committed with VERSION.
+# CI runs this from the repo root. It fails if a file in this folder
+# changed and SHA256SUMS was not refreshed.
 set -eu
 cd "$(dirname "$0")"
 sha256sum --quiet -c SHA256SUMS

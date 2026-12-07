@@ -6,4 +6,4 @@ Not a current scorecard for the live pilot. Start at the [root README](../../REA
 
 | Path | What it is |
 |------|------------|
-| [`eval-history/`](eval-history/) | Rounds 1–5 on the sample NDA (May 2026) |
+| [`eval-history/`](eval-history/) | Rounds 1–5 on the sample NDA (May 2026), plus the [summary](eval-history/pilot-evaluation.md) |
