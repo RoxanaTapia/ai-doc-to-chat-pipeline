@@ -16,7 +16,7 @@ The version in `pyproject.toml` and `ai_doc.__version__` is the core version. Pi
 
 Open an issue:
 
-<https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/issues/new/choose>
+<https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline/issues/new>
 
 Include the core version (the `vX.Y.Z` tag, or `ai_doc.__version__`), what you expected, what happened, and the steps. Use a sample or non-confidential PDF. Leave secrets out of the issue.
 

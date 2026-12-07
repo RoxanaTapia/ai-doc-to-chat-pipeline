@@ -10,7 +10,7 @@
 #
 # Stable alias for the reverse proxy: app:8501
 # Forward traffic to that alias. If Streamlit uses a baseUrlPath, keep that prefix.
-# Operator notes: docs/operators/running.md
+# How to run it: README.md
 
 services:
   app:

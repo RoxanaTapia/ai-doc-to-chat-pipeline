@@ -86,6 +86,7 @@ Each change is its own issue and pull request that I review and merge, with auto
 - One issue, one pull request, automated tests on every change, and I review and merge.
 - Client data stays private, and hosted AI is used only with the client's OK.
 - You get code you can run yourself, with docs for your team and your developers.
+- Coding assistants help me write and test. I review every change before it is merged, and I am the one who deploys.
 
 ## ▶️ Run it yourself
 
@@ -95,7 +96,7 @@ cd ai-doc-to-chat-pipeline
 cp .env.example .env
 ```
 
-Set the provider and its key in `.env`. Claude is the default. OpenAI and Grok are the other choices. `USE_DUMMY_GENERATOR=true` answers with a placeholder and needs no key.
+Set hosted AI in `.env`. The comments in `.env.example` list the choices. `USE_DUMMY_GENERATOR=true` answers with a placeholder and needs no key.
 
 ```bash
 docker compose --env-file .env -f deploy/docker-compose.yml up --build -d
@@ -112,4 +113,4 @@ PYTHONPATH=src streamlit run apps/demo/app.py
 
 On the shared pilot, a signed-in operator can upload a PDF, up to the size shown on the page. When it has answered enough questions for the hour or the day, it asks you to try again later.
 
-[Running the stack](docs/operators/running.md) · [Versions and help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md) · [License](LICENSE)
+[Try it](docs/product/demo-script.md) · [Versions and help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md) · [License](LICENSE)

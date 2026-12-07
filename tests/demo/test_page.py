@@ -8,10 +8,6 @@ from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-PAGE_BG = (247, 247, 245)  # --app-bg / --app-paper
-BEIGE_BG = (251, 246, 238)  # --app-warn-bg
-INK = (26, 31, 36)  # --app-ink
-BROWN = (107, 83, 48)  # --app-warn
 SCREENSHOTS = PROJECT_ROOT / "docs" / "screenshots"
 
 SECTION_4_SENTENCE = (
@@ -153,8 +149,14 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert [line for line in text.splitlines() if line.startswith("### ")] == [
         "### 🌱 My principles",
     ]
+    assert "Coding assistants help me write and test." in text
     assert "ollama" not in text.lower()
     assert "local model" not in text.lower()
+    assert "claude" not in text.lower()
+    assert "openai" not in text.lower()
+    assert "grok" not in text.lower()
+    assert "ocr" not in text.lower()
+    assert "\u2014" not in text
     script = (PROJECT_ROOT / "docs" / "product" / "demo-script.md").read_text(encoding="utf-8")
     assert "deleted right after processing" not in script
     assert "tap a starter question" in script
@@ -162,6 +164,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "stay on the server" not in script.lower()
     assert "offline" not in script.lower()
     assert "page citation" not in script.lower()
+    assert "Message me on Upwork" in script
     story = text.split("## 🗂️ Repo structure", 1)[0].lower()
     assert "citation" not in story
     assert "sources" not in story
@@ -170,23 +173,25 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "local" not in client
     assert "deleted" not in client
     assert "offline" not in client
-    produced = (PROJECT_ROOT / "docs" / "README.md").read_text(encoding="utf-8")
-    assert "assets/aidoc_architecture.png" in produced
-    assert "pypdfium2" in produced
-    assert "PyMuPDF" not in produced
-    assert "RRF" in produced
-    assert "bge-reranker" in produced
-    assert "caddy" not in produced.lower()
-    running = (PROJECT_ROOT / "docs" / "operators" / "running.md").read_text(encoding="utf-8")
-    assert "LLM_PROVIDER" in running
-    assert "`anthropic`" in running
-    assert "`openai`" in running
-    assert "`xai`" in running
-    assert "Claude Haiku 4.5" in running
-    assert "GPT-4.1 mini" in running
-    assert "Grok 4.7" in running
-    assert "ollama" not in running.lower()
-    assert (PROJECT_ROOT / "docs" / "assets" / "aidoc_architecture.png").is_file()
+    assert "docs/operators/running.md" not in text
+    assert "docs/product/demo-script.md" in text
+    assert "docs/screenshots/readme-pilot.png" in text
+    assert "PyMuPDF" not in text
+    assert "caddy" not in text.lower()
+    example = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "LLM_PROVIDER" in example
+    assert "anthropic" in example
+    assert "openai" in example
+    assert "xai" in example
+    assert "Claude Haiku 4.5" in example
+    assert "GPT-4.1 mini" in example
+    assert "Grok 4.7" in example
+    assert "ollama" not in example.lower()
+    assert (
+        '<img src="docs/screenshots/readme-pilot.png" '
+        'alt="The question, the answer, and the marked passage on the matching page" '
+        'width="560">'
+    ) in text
 
 
 def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
@@ -256,67 +261,16 @@ def test_ask_pending_ships_via_theme_and_st_html() -> None:
     assert "inject_ask_pending_client" in theme
 
 
-def _dist(pixel: tuple[int, ...], target: tuple[int, int, int]) -> int:
-    return sum((int(pixel[i]) - target[i]) ** 2 for i in range(3))
-
-
-def _closer_to(pixel: tuple[int, ...], a: tuple[int, int, int], b: tuple[int, int, int]) -> bool:
-    return _dist(pixel, a) < _dist(pixel, b)
-
-
-def test_storyboard_stills_keep_page_grey_and_ink_headlines() -> None:
+def test_readme_hero_shows_the_answer_and_the_marked_page() -> None:
     from PIL import Image
 
-    page = Image.open(SCREENSHOTS / "05-page-and-privacy.png").convert("RGB")
-    # Title sits on the page, not inside a refusal panel. Sample the band
-    # behind "Ask your document" (upper third, content column).
-    width, height = page.size
-    samples = []
-    for y in range(int(height * 0.06), int(height * 0.16), 4):
-        for x in range(int(width * 0.08), int(width * 0.22), 6):
-            pixel = page.getpixel((x, y))
-            if pixel[0] + pixel[1] + pixel[2] > 680:
-                samples.append(pixel)
-    assert samples, "expected light page pixels behind the title"
-    beige_hits = sum(1 for pixel in samples if _closer_to(pixel, BEIGE_BG, PAGE_BG))
-    assert beige_hits * 4 < len(samples), "still 05 page background leaked beige"
-
-    term = Image.open(SCREENSHOTS / "02-term-answer.png").convert("RGB")
-    tw, th = term.size
-    dark = []
-    for y in range(int(th * 0.16), int(th * 0.38), 2):
-        for x in range(int(tw * 0.06), int(tw * 0.28), 2):
-            pixel = term.getpixel((x, y))
-            if pixel[0] + pixel[1] + pixel[2] < 180:
-                dark.append(pixel)
-    assert dark, "expected headline pixels in still 02"
-    brown_hits = sum(1 for pixel in dark if _closer_to(pixel, BROWN, INK))
-    assert brown_hits * 4 < len(dark), "still 02 answer headline rendered brown"
-
-    answer_h = _headline_ink_height(term, top_frac=0.12, bottom_frac=0.48)
-    refusal = Image.open(SCREENSHOTS / "03-not-in-document.png").convert("RGB")
-    refusal_h = _headline_ink_height(refusal, top_frac=0.18, bottom_frac=0.72)
-    assert answer_h > refusal_h, (
-        f"answer headline should be larger than refusal ({answer_h}px vs {refusal_h}px)"
-    )
-
-
-def _headline_ink_height(
-    image,
-    *,
-    top_frac: float,
-    bottom_frac: float,
-    luma_max: int = 200,
-) -> int:
-    """Tallest dark-ink run in the headline band of a card still."""
-    width, height = image.size
-    ys: list[int] = []
-    for y in range(int(height * top_frac), int(height * bottom_frac)):
-        for x in range(int(width * 0.05), int(width * 0.72)):
-            pixel = image.getpixel((x, y))
-            if pixel[0] + pixel[1] + pixel[2] < luma_max:
-                ys.append(y)
-                break
-    if not ys:
-        return 0
-    return max(ys) - min(ys) + 1
+    hero = Image.open(SCREENSHOTS / "readme-pilot.png").convert("RGB")
+    width, height = hero.size
+    assert (width, height) == (1396, 558)
+    highlight_hits = 0
+    for y in range(0, height, 3):
+        for x in range(0, width, 3):
+            red, green, blue = hero.getpixel((x, y))
+            if red > 220 and green > 180 and blue < 120:
+                highlight_hits += 1
+    assert highlight_hits > 8, "hero should show the marked passage"

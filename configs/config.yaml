@@ -37,7 +37,7 @@ rag:
       hard_context_filter: true   # R4-E: LLM context + Sources use section-matching chunks only
       context_min_chunks: 2
   generation:
-    # Hosted answer models. The operator list is docs/operators/running.md.
+    # Hosted answer models. The choices are commented in .env.example.
     # Runtime selection:
     #   1. Non-empty env LLM_PROVIDER wins (anthropic|openai|xai|dummy)
     #   2. Else dummy_mode / USE_DUMMY_GENERATOR → dummy vs anthropic

@@ -256,7 +256,6 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
 
 def test_limits_are_documented_without_internal_words() -> None:
     example = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8")
-    running = (PROJECT_ROOT / "docs" / "operators" / "running.md").read_text(encoding="utf-8")
     readme = (PROJECT_ROOT / "README.md").read_text(encoding="utf-8")
     for name in (
         "DEMO_ALLOW_UPLOAD",
@@ -266,14 +265,14 @@ def test_limits_are_documented_without_internal_words() -> None:
         "DEMO_USAGE_STORE",
     ):
         assert f"{name}=" in example
-        assert name in running
+        assert name not in readme
     assert "DEMO_ALLOW_UPLOAD=\n" in example
     assert "PDFs up to the size shown on the page" in readme or "size shown on the page" in readme
     assert "enough questions for the hour or the day" in readme
-    blob = "\n".join((example, running, readme)).lower()
+    blob = "\n".join((example, readme)).lower()
     assert "ttl" not in blob
     assert "simulation" not in blob
-    assert "\u2014" not in running.split("## Demo limits", 1)[1].split("## ", 1)[0]
+    assert "\u2014" not in readme
 
 
 def _visible_text(at) -> str:

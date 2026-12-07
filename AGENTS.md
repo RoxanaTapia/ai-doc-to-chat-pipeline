@@ -2,7 +2,7 @@
 
 ## What we're building
 
-This repository answers a question from a PDF and shows the best-matching page. The Streamlit demo in `apps/demo` is the pilot. The core in `src/ai_doc` reads the file, searches it, and writes the answer. Product and operator pages start at [docs/README.md](docs/README.md). How to run the app is in [docs/operators/running.md](docs/operators/running.md).
+This repository answers a question from a PDF and shows the best-matching page. The Streamlit demo in `apps/demo` is the pilot. The core in `src/ai_doc` reads the file, searches it, and writes the answer. The visitor page is [README.md](README.md). A short try-it walkthrough is [docs/product/demo-script.md](docs/product/demo-script.md).
 
 ## How a change happens
 
@@ -23,7 +23,7 @@ One issue, one branch, one pull request.
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |
 | [deploy/](deploy/) | App image and Compose |
-| [docs/](docs/README.md) | Product and operator pages |
+| [docs/product/](docs/product/demo-script.md) | Try-it walkthrough and the sample PDFs |
 | [vendor/demo-kit/](vendor/demo-kit/) | Shared header, theme, icons, and fonts |
 | [.env.example](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |
 | [AGENTS.md](AGENTS.md) | This guide |

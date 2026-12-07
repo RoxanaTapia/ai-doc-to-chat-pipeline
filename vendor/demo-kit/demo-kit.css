@@ -1,9 +1,9 @@
-/* Shared look for portfolio demos. Vendored with the rest of this folder.
+/* Shared look for portfolio demos. This copy lives at vendor/demo-kit/.
    Do not load it from another origin.
 
-   Light tokens match sites/apex/styles.css. Dark tokens match that file
-   and sites/shared/tokens.css. Spacing, radius, focus, and buttons follow
-   the shared sheet.
+   Light and dark tokens, spacing, radius, focus, and buttons are this
+   vendored sheet. VERSION and SHA256SUMS pin the folder. CI runs
+   check-hash.sh.
 
    Plus Jakarta Sans is SIL OFL 1.1 (Tokotype). UI text.
    Bricolage Grotesque is SIL OFL 1.1 (Atelier Triay). Wordmark only, weight 600.
