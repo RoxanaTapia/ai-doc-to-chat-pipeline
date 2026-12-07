@@ -15,7 +15,7 @@ dependencies = [
     "pytesseract>=0.3.13",
     "pillow>=13,<14",
     "pydantic>=2.12.5,<3.0.0",
-    "faiss-cpu>=1.13.2,<1.17.0",
+    "faiss-cpu>=1.14.2,<1.17.0",
     "numpy>=2.4.2,<3.0.0",
     "sentence-transformers>=5.2.3,<7.0.0",
     "rank-bm25>=0.2.2",
@@ -75,7 +75,6 @@ exclude = [
 
 [tool.basedpyright]
 extraPaths = ["src", "apps/demo"]
-stubPath = "typings"
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "apps/demo", "tests/support"]

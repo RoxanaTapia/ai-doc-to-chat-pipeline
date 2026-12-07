@@ -16,8 +16,8 @@ pillow>=13,<14                             # Image processing for OCR page rende
 pydantic>=2.12.5,<3.0.0                    # Data models. The hosted SDKs use it too.
 
 # Local vector store (CPU-only, safe default)
-faiss-cpu>=1.13.2,<1.17.0                 # 1.16.1 matched the recorded parity scores
-numpy>=2.4.2,<3.0.0                        # Compatible with faiss-cpu 1.13 through 1.16
+faiss-cpu>=1.14.2,<1.17.0                 # Official stubs ship from 1.14.2. 1.16.1 matched the recorded parity scores
+numpy>=2.4.2,<3.0.0                        # Compatible with faiss-cpu 1.14 through 1.16
 
 # Local embeddings (free, offline, no API keys)
 sentence-transformers>=5.2.3,<7.0.0        # Default: all-MiniLM-L6-v2 (fast & effective)
