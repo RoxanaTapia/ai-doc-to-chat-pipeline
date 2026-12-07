@@ -175,7 +175,7 @@ def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
         target_section=assistant_msg.get("target_section"),
         title=dev_panel_title(
             "Source checklist (eval)",
-            assistant_msg.get("for_question"),
+            preview=assistant_msg.get("for_question"),
             fallback=turn_label,
         ),
     )
@@ -186,7 +186,7 @@ def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
             chunk_count=assistant_msg.get("eval_chunk_count"),
             title=dev_panel_title(
                 "Exact context fed to LLM",
-                assistant_msg.get("for_question"),
+                preview=assistant_msg.get("for_question"),
                 fallback=turn_label,
             ),
             top_k=load_demo_settings().retrieval_config.top_k,

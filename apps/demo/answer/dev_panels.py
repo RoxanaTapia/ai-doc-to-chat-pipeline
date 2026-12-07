@@ -57,7 +57,7 @@ def _retrieval_metrics(look_up: LookUp, *, total_ms: float) -> dict[str, Any]:
 
 def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
     with st.expander(
-        dev_panel_title("Retrieval metrics (last run)", query_preview, fallback="live"),
+        dev_panel_title("Retrieval metrics (last run)", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         metrics = st.session_state[LAST_RETRIEVAL_METRICS]
@@ -86,7 +86,7 @@ def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
 
 def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: int) -> None:
     with st.expander(
-        dev_panel_title("Exact context fed to LLM", query_preview, fallback="live"),
+        dev_panel_title("Exact context fed to LLM", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         st.code(retrieved.context, language="text")
@@ -96,7 +96,7 @@ def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: in
 
 def _render_raw_chunks_panel(query_preview: str, *, retrieved: Retrieved) -> None:
     with st.expander(
-        dev_panel_title("Retrieved raw chunks + scores", query_preview, fallback="live"),
+        dev_panel_title("Retrieved raw chunks + scores", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         for i, (doc, _raw_score) in enumerate(retrieved.raw_results, start=1):

@@ -109,11 +109,18 @@ def question_preview(text: str, max_len: int = 52) -> str:
     return one_line[: max_len - 1].rstrip() + "…"
 
 
-def dev_panel_title(base: str, question_preview: str | None, *, fallback: str) -> str:
-    """Give each developer expander its own label, since Streamlit has no expander key."""
-    preview = (question_preview or "").strip()
-    if preview:
-        return f"{base}: {question_preview(preview, 40)}"
+def dev_panel_title(base: str, *, preview: str | None, fallback: str) -> str:
+    """Give each developer expander its own label, since Streamlit has no expander key.
+
+    Story: two expanders on one page need different titles.
+    Steps: shorten the question, or use the fallback when it is blank.
+    Downstream: the developer panels pass this string as the expander label.
+    """
+    text = (preview or "").strip()
+    # Step 1: a real question is shortened so the title still fits.
+    if text:
+        return f"{base}: {question_preview(text, max_len=40)}"
+    # Step 2: a missing question keeps the panel identifiable.
     return f"{base}: {fallback}"
 
 
