@@ -214,7 +214,7 @@ def _mark_no_text(
     paint_status(
         status_slot,
         "error",
-        "No extractable text in this PDF. Try a file with selectable text.",
+        CLIENT_COPY["no_extractable_text"],
     )
 
 

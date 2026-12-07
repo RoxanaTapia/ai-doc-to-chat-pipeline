@@ -15,7 +15,7 @@ from ai_doc.rag.retrieve.sections import extract_target_section
 from answer.generate import generation_failure_reason
 from document.status import paint_status
 from question.form import finish_ask
-from setup.session_keys import DEVELOPER_MODE, LAST_ANSWER, LAST_GENERATION_ERROR
+from setup.session_keys import DEVELOPER_MODE, LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from shared.models import LookUp, PageSlots
 from shared.page_copy import CLIENT_COPY
@@ -23,14 +23,9 @@ from shared.runtime import AskTimeoutError
 
 from .answer_text import build_sources_payload
 from .cards import append_chat_message
-from .timing import remember_response_timing
 
 if TYPE_CHECKING:
     from answer.busy_screen import TypingLine
-
-RETRIEVAL_FAILED_REPLY = "I couldn't retrieve relevant document chunks right now. Please try again."
-NO_ANSWER_FALLBACK = "I could not generate an answer at this time. Please try again."
-GENERATION_FAILED_PREFIX = "I couldn't generate an answer right now."
 
 
 @dataclass(frozen=True)
@@ -63,8 +58,8 @@ def save_answer_and_repaint(
     if retrieval_error is not None:
         _store_failure(
             question,
-            message=RETRIEVAL_FAILED_REPLY,
-            status_text=RETRIEVAL_FAILED_REPLY,
+            message=CLIENT_COPY["retrieval_failed"],
+            status_text=CLIENT_COPY["retrieval_failed"],
             timing=timing,
             typing=typing,
             slots=slots,
@@ -73,7 +68,7 @@ def save_answer_and_repaint(
         reason = _record_generation_error(generation_error)
         _store_failure(
             question,
-            message=f"{GENERATION_FAILED_PREFIX} {reason}",
+            message=f"{CLIENT_COPY['generation_failed']} {reason}",
             status_text=reason,
             timing=timing,
             typing=typing,
@@ -103,7 +98,6 @@ def _store_failure(
     slots: PageSlots,
 ) -> None:
     """Store a failed look-up as an assistant turn, show the error line, and rerun."""
-    remember_response_timing(timing)
     append_chat_message(
         "assistant",
         message,
@@ -119,7 +113,6 @@ def _store_failure(
 
 def _record_generation_error(exc: BaseException) -> str:
     """Keep the short reason for the banner; the raw text stays in ``detail``."""
-    st.session_state[LAST_ANSWER] = None
     if isinstance(exc, AskTimeoutError):
         reason = CLIENT_COPY["doc_timeout"]
     else:
@@ -143,7 +136,6 @@ def _store_answer(
     usage_blocked = look_up.generated.usage_blocked
     raw_results = look_up.retrieved.raw_results
     reply = _reply_for(look_up, question=question, timing=timing, settings=settings)
-    remember_response_timing(reply.timing)
     append_chat_message(
         "assistant",
         reply.message,
@@ -177,7 +169,7 @@ def _reply_for(
             target_section=None,
             eval_context=None,
         )
-    message = visitor_refusal_answer(look_up.generated.answer or NO_ANSWER_FALLBACK, question)
+    message = visitor_refusal_answer(look_up.generated.answer or CLIENT_COPY["no_answer"], question)
     target_section = extract_target_section(question)
     sources = build_sources_payload(
         look_up.retrieved.retrieved_docs,

@@ -21,8 +21,7 @@ from answer.look_up import look_up
 from document.status import chat_blocked_user_message, paint_status
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-
-EMPTY_QUESTION_REPLY = "Please enter a non-empty question."
+from shared.page_copy import CLIENT_COPY
 
 
 def answer_question(
@@ -41,7 +40,7 @@ def answer_question(
         paint_status(slots.status, "empty", chat_blocked_user_message(uploaded_file))
         return
     if query is not None:
-        paint_status(slots.status, "error", EMPTY_QUESTION_REPLY)
+        paint_status(slots.status, "error", CLIENT_COPY["empty_question"])
 
 
 def run_ask(

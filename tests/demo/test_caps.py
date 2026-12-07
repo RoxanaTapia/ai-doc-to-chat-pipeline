@@ -11,21 +11,23 @@ from paths import repo_root
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from answer.generate import (
     DEFAULT_DAILY_CAP,
-    DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
     begin_model_call,
     daily_cap,
     reset_usage_store,
+    usage_store,
+    visitor_address,
+    visitor_hourly_cap,
+    visitor_key,
+)
+from setup.uploads import (
+    DEFAULT_UPLOAD_MAX_MB,
     upload_controls_open,
     upload_exceeds_cap,
     upload_limit_label,
     upload_max_bytes,
     upload_max_mb,
-    usage_store,
-    visitor_address,
-    visitor_hourly_cap,
-    visitor_key,
     visitor_uploads_enabled,
 )
 from shared.page_copy import CLIENT_COPY
@@ -224,14 +226,8 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         own_pdf_mode=True,
         show_own_pdf=True,
         messages=[{"role": "user", "content": "hi"}],
-        last_query="hi",
-        last_retrieved_docs=[],
         last_retrieval_mode=None,
-        last_raw_results=[],
-        last_context="",
-        last_answer=None,
         last_retrieval_metrics=None,
-        last_response_timing=None,
         doc_status="ready",
         doc_status_detail="Contract",
         dev_index_logs=None,

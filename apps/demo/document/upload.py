@@ -17,17 +17,11 @@ from setup.session_keys import (
     DEV_INDEX_LOGS,
     DOC_STATUS_DETAIL,
     INDEXED_DOC_STATS,
-    LAST_ANSWER,
-    LAST_CONTEXT,
     LAST_GENERATION_ERROR,
     LAST_PROCESSED_HASH,
     LAST_PROCESSED_NAME,
-    LAST_QUERY,
-    LAST_RAW_RESULTS,
-    LAST_RESPONSE_TIMING,
     LAST_RETRIEVAL_METRICS,
     LAST_RETRIEVAL_MODE,
-    LAST_RETRIEVED_DOCS,
     MESSAGES,
     OWN_PDF_MODE,
     SAMPLE_PRELOAD_FAILED,
@@ -241,15 +235,9 @@ def reset_document_state(*, bump_uploader_key: bool = False) -> None:
 
 def _reset_chat_state() -> None:
     """Clear question history while keeping the indexed document."""
-    st.session_state[LAST_QUERY] = None
-    st.session_state[LAST_RETRIEVED_DOCS] = []
     st.session_state[LAST_RETRIEVAL_MODE] = None
-    st.session_state[LAST_RAW_RESULTS] = []
-    st.session_state[LAST_CONTEXT] = ""
-    st.session_state[LAST_ANSWER] = None
     st.session_state[LAST_RETRIEVAL_METRICS] = None
     st.session_state[LAST_GENERATION_ERROR] = None
-    st.session_state[LAST_RESPONSE_TIMING] = None
     st.session_state[MESSAGES] = []
 
 

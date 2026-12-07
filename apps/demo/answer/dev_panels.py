@@ -57,7 +57,7 @@ def _retrieval_metrics(look_up: LookUp, *, total_ms: float) -> dict[str, Any]:
 
 def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
     with st.expander(
-        dev_panel_title("Retrieval metrics (last run)", query_preview, fallback="live"),
+        dev_panel_title("Retrieval metrics (last run)", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         metrics = st.session_state[LAST_RETRIEVAL_METRICS]
@@ -86,7 +86,7 @@ def _render_metrics_panel(query_preview: str, *, warning: str | None) -> None:
 
 def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: int) -> None:
     with st.expander(
-        dev_panel_title("Exact context fed to LLM", query_preview, fallback="live"),
+        dev_panel_title("Exact context fed to LLM", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         st.code(retrieved.context, language="text")
@@ -96,7 +96,7 @@ def _render_context_panel(query_preview: str, *, retrieved: Retrieved, top_k: in
 
 def _render_raw_chunks_panel(query_preview: str, *, retrieved: Retrieved) -> None:
     with st.expander(
-        dev_panel_title("Retrieved raw chunks + scores", query_preview, fallback="live"),
+        dev_panel_title("Retrieved raw chunks + scores", preview=query_preview, fallback="live"),
         expanded=False,
     ):
         for i, (doc, _raw_score) in enumerate(retrieved.raw_results, start=1):
@@ -137,7 +137,7 @@ def render_source_checklist(
             on_count = sum(1 for source in sources if source.get("on_section") is True)
             st.caption(
                 f"Auto on-section count: **{on_count}/{len(sources)}** "
-                "(Round 4 bar: ≥3/5 on-section for Q1 and Q2)."
+                "(At least 3 of 5 on-section for Q1 and Q2)."
             )
 
 
@@ -165,7 +165,7 @@ def render_eval_context_panel(
         st.caption(f"• {len(eval_context)} chars{chunk_note} · top-k={top_k}")
         if target_section == "3":
             st.info(
-                "Round 4 Q2 diagnostic: if return/destroy or termination language "
+                "Q2 diagnostic: if return/destroy or termination language "
                 "appears **in this context**, retrieval is likely at fault; "
                 "if Section 3 duties are here but missing from the answer, "
                 "generation is likely at fault."

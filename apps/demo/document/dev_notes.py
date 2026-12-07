@@ -45,6 +45,12 @@ def render_ocr_status(
 
 
 def log_chunking(chunks: list[Chunk], *, settings: DemoSettings) -> None:
+    """Remember how many chunks the new PDF became.
+
+    Story: developers can see the chunk count after a file is split.
+    Steps: skip the note unless developer mode is on, then store one line.
+    Downstream: the ready line shows this note under the document status.
+    """
     if not st.session_state[DEVELOPER_MODE]:
         return
     split_note = " · header split ON" if settings.split_on_legal_headers else ""
@@ -57,6 +63,12 @@ def log_chunking(chunks: list[Chunk], *, settings: DemoSettings) -> None:
 
 
 def show_first_chunks(chunks: list[Chunk]) -> None:
+    """Show the first few chunks so a developer can check the split.
+
+    Story: the start of the index is visible before embedding finishes.
+    Steps: open a collapsed panel and print each preview.
+    Downstream: only the developer indexing path calls this.
+    """
     with st.expander("First 3 chunks (debug view)", expanded=False):
         for i, chunk in enumerate(chunks[:CHUNK_PREVIEW_COUNT], 1):
             preview = (
@@ -73,6 +85,12 @@ def show_first_chunks(chunks: list[Chunk]) -> None:
 
 
 def log_faiss(vector_store, *, rebuilt: bool, took: float) -> None:
+    """Remember how long the FAISS index took.
+
+    Story: developers can see whether the index was rebuilt and how large it is.
+    Steps: skip the note unless developer mode is on, then store one line.
+    Downstream: the ready line shows this note under the document status.
+    """
     if not st.session_state[DEVELOPER_MODE]:
         return
     set_dev_index_logs(

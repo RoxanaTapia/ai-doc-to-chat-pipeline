@@ -73,38 +73,6 @@ def run_with_timeout(fn: Callable[[], Any], timeout_seconds: float) -> Any:
         pool.shutdown(wait=False, cancel_futures=True)
 
 
-def run_question_stages(
-    *,
-    question: str,
-    retrieve_fn: Callable[[], Any],
-    generate_fn: Callable[[], Any] | None,
-    timeout_seconds: float,
-) -> tuple[Any, Any, float, float]:
-    """Retrieve, then generate, under one budget. Log each stage with elapsed ms."""
-    started = time.perf_counter()
-    log_ask_stage("start", question=question)
-    try:
-        retrieved = run_with_timeout(retrieve_fn, remaining_timeout(started, timeout_seconds))
-        retrieval_ms = (time.perf_counter() - started) * 1000.0
-        log_ask_stage("retrieval_done", question=question, elapsed_ms=retrieval_ms)
-        if generate_fn is None:
-            return retrieved, None, retrieval_ms, 0.0
-        log_ask_stage("model_call_start", question=question, elapsed_ms=retrieval_ms)
-        gen_started = time.perf_counter()
-        answer = run_with_timeout(generate_fn, remaining_timeout(started, timeout_seconds))
-        generation_ms = (time.perf_counter() - gen_started) * 1000.0
-        log_ask_stage("model_call_end", question=question, elapsed_ms=generation_ms)
-        return retrieved, answer, retrieval_ms, generation_ms
-    except Exception as exc:
-        log_ask_stage(
-            "error",
-            question=question,
-            elapsed_ms=(time.perf_counter() - started) * 1000.0,
-            reason=type(exc).__name__,
-        )
-        raise
-
-
 # One in-flight model call per (session, question). A Streamlit rerun can stop
 # the script after the worker has the answer; the next pass reads it here
 # instead of calling the model again.

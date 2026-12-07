@@ -15,7 +15,6 @@ from typing import Any
 from setup.session_keys import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
 REPEAT_ASK_WINDOW_S = 2.0
-_RECENT_KEY = LAST_QUEUED_QUESTION
 
 
 def queue_question(
@@ -38,7 +37,7 @@ def queue_question(
         state[CLEAR_ASK_BOX] = True
         return False
     state[QUEUED_QUESTION] = question
-    state[_RECENT_KEY] = (question, moment)
+    state[LAST_QUEUED_QUESTION] = (question, moment)
     state[CLEAR_ASK_BOX] = True
     return True
 
@@ -57,7 +56,7 @@ def duplicate_question(state: MutableMapping[str, Any], question: str, *, now: f
 
 
 def _recent(state: MutableMapping[str, Any]) -> tuple[str, float] | None:
-    raw = state.get(_RECENT_KEY)
+    raw = state.get(LAST_QUEUED_QUESTION)
     if not isinstance(raw, tuple) or len(raw) != 2:
         return None
     text, at = raw
@@ -124,4 +123,4 @@ def finish_question(
     if not text:
         return
     moment = time.monotonic() if now is None else now
-    state[_RECENT_KEY] = (text, moment)
+    state[LAST_QUEUED_QUESTION] = (text, moment)

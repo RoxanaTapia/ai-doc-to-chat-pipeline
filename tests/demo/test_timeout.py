@@ -18,7 +18,6 @@ from shared.runtime import (
     open_generation,
     remaining_timeout,
     reset_call_state,
-    run_question_stages,
     run_with_timeout,
 )
 
@@ -68,47 +67,6 @@ def test_log_ask_stage_writes_structured_fields() -> None:
     assert "stage=retrieval_done" in joined
     assert "elapsed_ms=12" in joined
     assert "question=" in joined
-
-
-def test_run_question_stages_logs_each_step() -> None:
-    lines = _capture_ask_logs()
-    retrieved, answer, retrieval_ms, generation_ms = run_question_stages(
-        question="How long does this agreement last?",
-        retrieve_fn=lambda: ["chunk"],
-        generate_fn=lambda: "3 years",
-        timeout_seconds=1.0,
-    )
-    assert retrieved == ["chunk"]
-    assert answer == "3 years"
-    assert retrieval_ms >= 0.0
-    assert generation_ms >= 0.0
-    joined = " ".join(lines)
-    assert "stage=start" in joined
-    assert "stage=retrieval_done" in joined
-    assert "stage=model_call_start" in joined
-    assert "stage=model_call_end" in joined
-
-
-def test_run_question_stages_logs_error_on_timeout() -> None:
-    lines = _capture_ask_logs()
-
-    def hang() -> str:
-        threading.Event().wait(2)
-        return "late"
-
-    started = time.perf_counter()
-    with pytest.raises(AskTimeoutError):
-        run_question_stages(
-            question="How long does this agreement last?",
-            retrieve_fn=hang,
-            generate_fn=lambda: "unused",
-            timeout_seconds=0.05,
-        )
-    assert time.perf_counter() - started < 1.0
-    joined = " ".join(lines)
-    assert "stage=start" in joined
-    assert "stage=error" in joined
-    assert "reason=AskTimeoutError" in joined
 
 
 def test_anthropic_timeout_is_logged_without_an_end_line() -> None:

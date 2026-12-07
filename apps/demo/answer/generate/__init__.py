@@ -11,28 +11,20 @@ from .generate_step import (
 )
 from .usage_caps import (
     DEFAULT_DAILY_CAP,
-    DEFAULT_UPLOAD_MAX_MB,
     DEFAULT_VISITOR_HOURLY_CAP,
     ModelCallPermit,
     UsageStore,
     begin_model_call,
     daily_cap,
     reset_usage_store,
-    upload_controls_open,
-    upload_exceeds_cap,
-    upload_limit_label,
-    upload_max_bytes,
-    upload_max_mb,
     usage_store,
     visitor_address,
     visitor_hourly_cap,
     visitor_key,
-    visitor_uploads_enabled,
 )
 
 __all__ = [
     "DEFAULT_DAILY_CAP",
-    "DEFAULT_UPLOAD_MAX_MB",
     "DEFAULT_VISITOR_HOURLY_CAP",
     "ModelCallPermit",
     "UsageStore",
@@ -44,14 +36,8 @@ __all__ = [
     "generation_failure_reason",
     "hosted_user_reason",
     "reset_usage_store",
-    "upload_controls_open",
-    "upload_exceeds_cap",
-    "upload_limit_label",
-    "upload_max_bytes",
-    "upload_max_mb",
     "usage_store",
     "visitor_address",
     "visitor_hourly_cap",
     "visitor_key",
-    "visitor_uploads_enabled",
 ]

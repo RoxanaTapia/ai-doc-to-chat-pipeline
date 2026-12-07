@@ -76,7 +76,7 @@ def build_sources_payload(
     display_max: int,
     preview_chars: int,
 ) -> list[dict]:
-    """Pack page excerpts so the Sources expander can show them later."""
+    """Pack page excerpts so the source chips can show them later."""
     return rag_build_sources_payload(
         retrieved_docs,
         query=query,
@@ -109,17 +109,16 @@ def question_preview(text: str, max_len: int = 52) -> str:
     return one_line[: max_len - 1].rstrip() + "…"
 
 
-def dev_panel_title(base: str, question_preview: str | None, *, fallback: str) -> str:
-    """Give each developer expander its own label, since Streamlit has no expander key."""
-    preview = (question_preview or "").strip()
-    if preview:
-        return f"{base}: {question_preview(preview, 40)}"
+def dev_panel_title(base: str, *, preview: str | None, fallback: str) -> str:
+    """Give each developer expander its own label, since Streamlit has no expander key.
+
+    Story: two expanders on one page need different titles.
+    Steps: shorten the question, or use the fallback when it is blank.
+    Downstream: the developer panels pass this string as the expander label.
+    """
+    text = (preview or "").strip()
+    # Step 1: a real question is shortened so the title still fits.
+    if text:
+        return f"{base}: {question_preview(text, max_len=40)}"
+    # Step 2: a missing question keeps the panel identifiable.
     return f"{base}: {fallback}"
-
-
-def sources_panel_title(message: dict) -> str:
-    """Name the Sources expander after the question it answers."""
-    preview = message.get("for_question")
-    if preview:
-        return f"Sources: {preview}"
-    return "Sources: this answer"

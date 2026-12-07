@@ -12,12 +12,23 @@ from ai_doc.rag.ingest.pdfium import PageChars, read_page_chars, render_page_png
 
 _WORD_RE = re.compile(r"[A-Za-z0-9']+")
 
-# Loose glyph boxes sit inside the line the old highlight covered.
-# Two points above the glyphs, and one point on the other edges, land on that line.
+# Glyph boxes sit inside the line. Two points above, and one point on the other edges.
 _HIGHLIGHT_PAD_TOP = 2.0
 _HIGHLIGHT_PAD = 1.0
-# The old highlight stroke was (1.0, 0.92, 0.45). Multiply keeps the text readable.
+# Yellow marker. Multiply keeps the text readable.
 _HIGHLIGHT_RGB = (255, 234, 114)
+
+
+@dataclass(frozen=True)
+class WordBox:
+    """One word on the page, in PDF points, with the origin at the top left."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    word: str
+    line: int
 
 
 @dataclass(frozen=True)
@@ -42,6 +53,23 @@ class HighlightRect:
         if x1 <= x0 or y1 <= y0:
             return 0.0
         return (x1 - x0) * (y1 - y0)
+
+
+@dataclass(frozen=True)
+class PaintedPage:
+    """The page image and how far down the highlight starts."""
+
+    png: bytes
+    top_ratio: float | None
+
+
+@dataclass(frozen=True)
+class PageQuote:
+    """One loaded page and the quote rectangles found on it."""
+
+    index: int
+    layout: PageChars
+    rects: list[HighlightRect]
 
 
 def page_index(page_number: object) -> int | None:
@@ -83,9 +111,9 @@ def _quote_words(quote: str) -> list[str]:
     return [word.lower() for word in _WORD_RE.findall(quote or "")]
 
 
-def _page_words(layout: PageChars) -> list[tuple[float, float, float, float, str, int]]:
-    """Word boxes as (x0, y0, x1, y1, word, line)."""
-    rows: list[tuple[float, float, float, float, str, int]] = []
+def _page_words(layout: PageChars) -> list[WordBox]:
+    """Word boxes for one loaded page."""
+    rows: list[WordBox] = []
     characters: list[str] = []
     boxes: list[tuple[float, float, float, float, int]] = []
 
@@ -94,13 +122,13 @@ def _page_words(layout: PageChars) -> list[tuple[float, float, float, float, str
         tokens = _WORD_RE.findall(raw)
         if tokens and boxes:
             rows.append(
-                (
-                    min(box[0] for box in boxes),
-                    min(box[1] for box in boxes),
-                    max(box[2] for box in boxes),
-                    max(box[3] for box in boxes),
-                    tokens[0].lower(),
-                    boxes[0][4],
+                WordBox(
+                    x0=min(box[0] for box in boxes),
+                    y0=min(box[1] for box in boxes),
+                    x1=max(box[2] for box in boxes),
+                    y1=max(box[3] for box in boxes),
+                    word=tokens[0].lower(),
+                    line=boxes[0][4],
                 )
             )
         characters.clear()
@@ -116,20 +144,17 @@ def _page_words(layout: PageChars) -> list[tuple[float, float, float, float, str
     return rows
 
 
-def _matching_word_run(
-    page_words: list[tuple[float, float, float, float, str, int]],
-    quote_words: list[str],
-) -> list[tuple[float, float, float, float, str, int]]:
+def _matching_word_run(page_words: list[WordBox], quote_words: list[str]) -> list[WordBox]:
     """Earliest page run that contains the quote words in order."""
     if len(quote_words) < 4 or not page_words:
         return []
     limit = len(page_words)
     for start, row in enumerate(page_words):
-        if row[4] != quote_words[0]:
+        if row.word != quote_words[0]:
             continue
         if start + len(quote_words) > limit:
             break
-        if all(page_words[start + offset][4] == word for offset, word in enumerate(quote_words)):
+        if all(page_words[start + offset].word == word for offset, word in enumerate(quote_words)):
             return page_words[start : start + len(quote_words)]
     return []
 
@@ -212,12 +237,9 @@ def _literal_rects(layout: PageChars, needle: str) -> list[HighlightRect]:
     return _rects_covering(layout, boxes)
 
 
-def _line_rects(
-    layout: PageChars,
-    matches: list[tuple[float, float, float, float, str, int]],
-) -> list[HighlightRect]:
+def _line_rects(layout: PageChars, matches: list[WordBox]) -> list[HighlightRect]:
     """One rectangle per line so the highlight covers the whole passage."""
-    boxes = [(x0, y0, x1, y1, line) for x0, y0, x1, y1, _word, line in matches]
+    boxes = [(box.x0, box.y0, box.x1, box.y1, box.line) for box in matches]
     return _rects_covering(layout, boxes)
 
 
@@ -245,6 +267,26 @@ def _highlight_rects(layout: PageChars, quote: str) -> list[HighlightRect]:
     return []
 
 
+def _search_page(*, pdf_bytes: bytes, page_number: object, quote: str) -> PageQuote | None:
+    """Load one page and search the quote on that load.
+
+    Story: the chip, the scroll ratio, and the painter share one page read.
+    Steps: open the page, then match the quote on that layout.
+    Downstream: the public preview helpers paint or measure these rectangles.
+    """
+    if not pdf_bytes:
+        return None
+    # Step 1: one load of the page characters.
+    index = page_index(page_number)
+    if index is None:
+        return None
+    layout = read_page_chars(pdf_bytes, index)
+    if layout is None:
+        return None
+    # Step 2: search that layout once.
+    return PageQuote(index=index, layout=layout, rects=_highlight_rects(layout, quote))
+
+
 def highlight_rects(pdf_bytes: bytes, page_number: object, quote: str) -> list[HighlightRect]:
     """Find quote rectangles on a page. Empty when the page or the passage is missing.
 
@@ -252,33 +294,18 @@ def highlight_rects(pdf_bytes: bytes, page_number: object, quote: str) -> list[H
     Steps: load the page, match the quote, pad each line.
     Downstream: the PNG painter and the scroll ratio use these rectangles.
     """
-    if not pdf_bytes:
+    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    if found is None:
         return []
-    index = page_index(page_number)
-    if index is None:
-        return []
-    layout = read_page_chars(pdf_bytes, index)
-    if layout is None:
-        return []
-    return _highlight_rects(layout, quote)
+    return found.rects
 
 
 def highlight_top_ratio(pdf_bytes: bytes, page_number: object, quote: str) -> float | None:
     """Fraction down the page where the highlight starts, for scrolling it into view."""
-    if not pdf_bytes:
+    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    if found is None:
         return None
-    index = page_index(page_number)
-    if index is None:
-        return None
-    layout = read_page_chars(pdf_bytes, index)
-    if layout is None:
-        return None
-    rects = _highlight_rects(layout, quote)
-    if not rects:
-        return None
-    height = layout.height or 1.0
-    top = min(rect.y0 for rect in rects)
-    return max(0.0, min(0.95, top / height))
+    return _top_ratio(found)
 
 
 def _paint_highlights(png: bytes, rects: list[HighlightRect], *, scale: float) -> bytes:
@@ -302,6 +329,48 @@ def _paint_highlights(png: bytes, rects: list[HighlightRect], *, scale: float) -
     return buffer.getvalue()
 
 
+def _top_ratio(found: PageQuote) -> float | None:
+    """Fraction down the page where the highlight starts."""
+    if not found.rects:
+        return None
+    height = found.layout.height or 1.0
+    top = min(rect.y0 for rect in found.rects)
+    return max(0.0, min(0.95, top / height))
+
+
+def painted_page(
+    pdf_bytes: bytes,
+    page_number: object,
+    quote: str,
+    *,
+    scale: float = 1.6,
+) -> PaintedPage | None:
+    """PNG of the page with the quote marked, plus the scroll ratio.
+
+    Story: the source chip opens the page with the passage marked.
+    Steps: render the page, search the quote once, multiply a yellow marker on top.
+    Downstream: the sources panel shows the PNG and scrolls to the marker.
+    """
+    if not pdf_bytes:
+        return None
+    index = page_index(page_number)
+    if index is None:
+        return None
+    # Step 1: the page image. A missing page stops here.
+    png = render_page_png(pdf_bytes, index, scale=scale)
+    if png is None:
+        return None
+    # Step 2: one load of the characters, then one search for the quote.
+    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    if found is None or not found.rects:
+        return PaintedPage(png=png, top_ratio=None)
+    # Step 3: paint the marker without covering the glyphs.
+    return PaintedPage(
+        png=_paint_highlights(png, found.rects, scale=scale),
+        top_ratio=_top_ratio(found),
+    )
+
+
 def render_highlighted_page(
     pdf_bytes: bytes,
     page_number: object,
@@ -315,21 +384,7 @@ def render_highlighted_page(
     Steps: render the page, find the quote, multiply a yellow marker on top.
     Downstream: the sources panel shows the PNG and scrolls to the marker.
     """
-    if not pdf_bytes:
+    painted = painted_page(pdf_bytes, page_number, quote, scale=scale)
+    if painted is None:
         return None
-    index = page_index(page_number)
-    if index is None:
-        return None
-    # Step 1: the page image. A missing page stops here.
-    png = render_page_png(pdf_bytes, index, scale=scale)
-    if png is None:
-        return None
-    # Step 2: the quote, padded so the marker covers the line.
-    layout = read_page_chars(pdf_bytes, index)
-    if layout is None:
-        return png
-    rects = _highlight_rects(layout, quote)
-    if not rects:
-        return png
-    # Step 3: paint the marker without covering the glyphs.
-    return _paint_highlights(png, rects, scale=scale)
+    return painted.png

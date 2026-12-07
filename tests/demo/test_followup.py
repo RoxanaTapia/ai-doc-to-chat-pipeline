@@ -226,7 +226,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     loading_snapshots: list[dict[str, object]] = []
     card_paints_while_cleared = 0
     real_stream = generation.generate_answer_stream
-    real_card = sources_panel._render_answer_card
+    real_card = sources_panel.render_answer_card
     real_inline = sources_panel._render_inline_sources
     source_paints = 0
 
@@ -255,7 +255,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
         yield from real_stream(*args, **kwargs)
 
     monkeypatch.setattr(sources_panel, "_render_inline_sources", _count_inline)
-    monkeypatch.setattr(sources_panel, "_render_answer_card", _guard_card)
+    monkeypatch.setattr(sources_panel, "render_answer_card", _guard_card)
     monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
     monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
 

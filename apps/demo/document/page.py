@@ -14,7 +14,6 @@ from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.rag import resolve_llm_provider_name
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for
-from answer.generate import upload_controls_open, upload_exceeds_cap, upload_limit_label
 from document.index_steps import read_and_index
 from document.status import document_is_indexed, render_document_status
 from document.upload import (
@@ -44,6 +43,7 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
+from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
 from shared.page_chrome import render_client_hero, render_privacy_badge, request_is_operator
 from shared.page_copy import CLIENT_COPY
 

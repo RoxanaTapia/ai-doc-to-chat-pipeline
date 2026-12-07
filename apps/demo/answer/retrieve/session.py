@@ -6,13 +6,7 @@ from typing import Any
 
 import streamlit as st
 
-from setup.session_keys import (
-    LAST_CONTEXT,
-    LAST_QUERY,
-    LAST_RAW_RESULTS,
-    LAST_RETRIEVAL_MODE,
-    LAST_RETRIEVED_DOCS,
-)
+from setup.session_keys import LAST_RETRIEVAL_MODE
 from shared.models import AskStart, Retrieved
 from shared.runtime import log_ask_stage, peek_retrieval, remember_retrieval
 
@@ -50,12 +44,15 @@ def save_search(attempt: AskStart, retrieved: Retrieved) -> None:
 
 
 def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
-    """Write the look-up's mode, chunks, and context into session for the page."""
+    """Write the look-up mode into session for the developer metrics panel.
+
+    Story: the panels name the mode this search used.
+    Steps: store the mode, then hand the result back.
+    Downstream: ``show_developer_panels`` reads ``last_retrieval_mode``.
+    """
+    # Step 1: the mode the metrics panel shows. This write is the yield point
+    # after search and before generate.
     st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
-    st.session_state[LAST_RAW_RESULTS] = retrieved.raw_results
-    st.session_state[LAST_QUERY] = question
-    st.session_state[LAST_RETRIEVED_DOCS] = retrieved.retrieved_docs
-    st.session_state[LAST_CONTEXT] = retrieved.context
     return retrieved
 
 

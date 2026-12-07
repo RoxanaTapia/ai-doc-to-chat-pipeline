@@ -4,10 +4,6 @@ from __future__ import annotations
 
 import html
 
-import streamlit as st
-
-from setup.session_keys import LAST_RESPONSE_TIMING
-
 
 def live_timing_html(question: str, text: str = "") -> str:
     """Timing line the browser fills with the time from the tap to the card.
@@ -72,27 +68,3 @@ def format_elapsed_ms(elapsed_ms: float) -> str:
         minutes += 1
         rem = 0
     return f"{minutes}m {rem}s" if rem else f"{minutes}m"
-
-
-def remember_response_timing(timing: dict[str, float] | None) -> None:
-    """Store the last timing so the caption can show it after a rerun."""
-    if timing and timing.get("total_ms", 0) > 0:
-        st.session_state[LAST_RESPONSE_TIMING] = timing
-
-
-def _answer_timing_html(timing: dict[str, float] | None, *, developer_mode: bool) -> str:
-    """HTML for the timing caption, or empty when there is nothing to show."""
-    caption = answer_timing_line(timing, developer_mode=developer_mode)
-    if not caption:
-        return ""
-    return f'<p class="app-timing">{html.escape(caption)}</p>'
-
-
-def _render_answer_timing(timing: dict[str, float] | None, *, developer_mode: bool) -> None:
-    """Put the timing caption under the answer, not inside it."""
-    caption = answer_timing_line(timing, developer_mode=developer_mode)
-    if caption:
-        st.markdown(
-            f'<p class="app-timing">{html.escape(caption)}</p>',
-            unsafe_allow_html=True,
-        )

@@ -1,4 +1,4 @@
-"""Browser checks for the ask-pending busy line."""
+"""Empty Enter and Ask do not mark a question pending."""
 
 from __future__ import annotations
 

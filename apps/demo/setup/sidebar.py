@@ -187,15 +187,21 @@ def active_generator_label(dummy_mode: bool) -> str:
     model_key = PROVIDER_MODEL_KEY.get(provider)
     if caption and model_key:
         model_id = str(settings.get(model_key) or "")
-        return f"{caption} · {_human_model_label(provider, model_id)}"
+        return f"{caption} · {_human_model_label(provider=provider, model=model_id)}"
     return provider
 
 
-def _human_model_label(provider: str, model: str) -> str:
-    """Buyer-facing model name; keep API ids out of the sidebar caption."""
+def _human_model_label(*, provider: str, model: str) -> str:
+    """Buyer-facing model name; keep API ids out of the sidebar caption.
+
+    Story: the sidebar says which model is answering, in plain words.
+    Steps: match the provider, then a known model id.
+    Downstream: ``active_generator_label`` puts this next to the vendor name.
+    """
     raw = (model or "").strip()
+    lower = raw.lower()
+    # Step 1: Claude names.
     if provider == "anthropic":
-        lower = raw.lower()
         if "haiku-4-5" in lower or lower.startswith("claude-haiku-4-5"):
             return "Claude Haiku 4.5"
         if "haiku" in lower:
@@ -205,10 +211,12 @@ def _human_model_label(provider: str, model: str) -> str:
         if "opus" in lower:
             return "Claude Opus"
         return "Claude"
+    # Step 2: OpenAI names.
     if provider == "openai":
         if "4.1-mini" in lower or lower.startswith("gpt-4.1-mini"):
             return "GPT-4.1 mini"
         return raw or "OpenAI"
+    # Step 3: Grok names.
     if provider == "xai":
         if "grok-4.7" in lower:
             return "Grok 4.7"

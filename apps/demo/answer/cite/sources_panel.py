@@ -8,7 +8,7 @@ import re
 import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from document.preview import highlight_top_ratio, render_highlighted_page
+from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
@@ -19,7 +19,7 @@ _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
 
 
-def _render_answer_card(
+def render_answer_card(
     *,
     question: str,
     answer: str,
@@ -33,7 +33,12 @@ def _render_answer_card(
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
 ) -> None:
-    """Muted question, one-line headline, page badge, or a calm refusal."""
+    """Muted question, one-line headline, page badge, or a calm refusal.
+
+    Story: one finished turn becomes one card the visitor can check.
+    Steps: the question, then a refusal or the answer with its source chips.
+    Downstream: the transcript paints these newest first.
+    """
     is_refusal = bool(refusal) or is_insufficient_answer(answer, question)
     marker = "app-answer-card--refusal" if is_refusal else "app-answer-card"
     card_kind = "refusal_card" if is_refusal else "answer_card"
@@ -164,14 +169,10 @@ def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> 
     if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
         return
     quote = source.get("preview") or ""
-    png = render_highlighted_page(
-        pdf_bytes or b"",
-        source.get("page"),
-        quote,
-    )
-    if png:
-        st.image(png, use_container_width=True)
-        ratio = highlight_top_ratio(pdf_bytes or b"", source.get("page"), quote)
+    painted = painted_page(pdf_bytes or b"", source.get("page"), quote)
+    if painted is not None:
+        st.image(painted.png, use_container_width=True)
+        ratio = painted.top_ratio
         if ratio is not None:
             st.markdown(
                 f'<div class="app-page-anchor" data-highlight-top="{ratio:.4f}" hidden></div>',
@@ -200,34 +201,3 @@ def _toggle_page_preview(preview_id: str) -> None:
     """Open or close this page. on_click runs before any ask rerun can skip the button."""
     current = st.session_state.get(OPEN_PAGE_PREVIEW)
     st.session_state[OPEN_PAGE_PREVIEW] = None if current == preview_id else preview_id
-
-
-def _render_sources_panel(
-    sources: list[dict],
-    *,
-    developer_mode: bool,
-    title: str = "Sources",
-    expanded: bool = False,
-) -> None:
-    """Show the page and excerpt so the visitor can check the answer."""
-    if not sources:
-        return
-    with st.expander(title, expanded=expanded):
-        st.caption("Page and short excerpt from the document. Check it against the answer.")
-        blocks: list[str] = []
-        for source in sources:
-            page = source.get("page", "N/A")
-            preview = html.escape(source.get("preview") or "")
-            meta = ""
-            if developer_mode and source.get("score") != "N/A":
-                meta = (
-                    f' <span class="app-source-meta">· relevance '
-                    f"{html.escape(str(source['score']))}</span>"
-                )
-            blocks.append(
-                '<div class="app-source-item">'
-                f'<div class="app-source-page">Page {html.escape(str(page))}{meta}</div>'
-                f'<blockquote class="app-source-quote">{preview}</blockquote>'
-                "</div>"
-            )
-        st.markdown("".join(blocks), unsafe_allow_html=True)

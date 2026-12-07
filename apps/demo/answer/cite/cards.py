@@ -14,6 +14,7 @@ from setup.session_keys import (
     ASK_PAINT_ID,
     CURRENT_FILE,
     DEVELOPER_MODE,
+    DOC_STATUS,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     MESSAGES,
@@ -23,8 +24,8 @@ from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
 from shared.page_chrome import render_booking_cta, render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
-from . import sources_panel
 from .answer_text import dev_panel_title, paired_turns, question_preview
+from .sources_panel import render_answer_card
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -83,7 +84,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
         _fill_answer_cards()
 
     # Cards are on screen; only now drop the busy line back to the document ready line.
-    if st.session_state.get("doc_status") == "answering" and not (query and str(query).strip()):
+    if st.session_state.get(DOC_STATUS) == "answering" and not (query and str(query).strip()):
         paint_status(
             status_slot,
             "ready",
@@ -142,7 +143,7 @@ def _paint_turn(
     show_booking: bool,
 ) -> None:
     question = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
-    sources_panel._render_answer_card(
+    render_answer_card(
         question=question,
         answer=assistant_msg.get("content") or "",
         sources=assistant_msg.get("sources") or [],
@@ -175,7 +176,7 @@ def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
         target_section=assistant_msg.get("target_section"),
         title=dev_panel_title(
             "Source checklist (eval)",
-            assistant_msg.get("for_question"),
+            preview=assistant_msg.get("for_question"),
             fallback=turn_label,
         ),
     )
@@ -186,7 +187,7 @@ def _paint_eval_panels(assistant_msg: dict, *, turn_label: str) -> None:
             chunk_count=assistant_msg.get("eval_chunk_count"),
             title=dev_panel_title(
                 "Exact context fed to LLM",
-                assistant_msg.get("for_question"),
+                preview=assistant_msg.get("for_question"),
                 fallback=turn_label,
             ),
             top_k=load_demo_settings().retrieval_config.top_k,

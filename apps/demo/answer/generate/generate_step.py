@@ -16,7 +16,6 @@ from ai_doc.rag.answer.checks import (
 )
 from setup.session_keys import (
     DUMMY_GENERATOR_ONLY,
-    LAST_ANSWER,
     LAST_GENERATION_ERROR,
     LAST_RETRIEVAL_MODE,
 )
@@ -63,7 +62,7 @@ def generate_answer(
     Story: a thin context is refused without a model call, a spent cap gets the
     cap text, and everything else goes to the model once.
     Steps: guard, cap, model.
-    Downstream: ``Generated.answer`` is also in ``last_answer`` for the reply.
+    Downstream: ``Generated.answer`` is what the reply stores.
     """
     dummy_mode = bool(st.session_state[DUMMY_GENERATOR_ONLY])
     # Step 1: the context guard. The model is not called and no cap slot is used.
@@ -93,7 +92,6 @@ def _skip_for_context_guard(start: AskStart) -> Generated:
         already_started=False,
     )
     remember_answer(start.ask_key, start.generation, INSUFFICIENT_CONTEXT_ANSWER)
-    st.session_state[LAST_ANSWER] = INSUFFICIENT_CONTEXT_ANSWER
     st.session_state[LAST_GENERATION_ERROR] = None
     st.session_state[LAST_RETRIEVAL_MODE] = f"{st.session_state[LAST_RETRIEVAL_MODE]}_context_guard"
     return Generated(answer=INSUFFICIENT_CONTEXT_ANSWER)
@@ -133,7 +131,6 @@ def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
 def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
     cap_text = CLIENT_COPY["usage_cap"]
     remember_answer(start.ask_key, start.generation, cap_text)
-    st.session_state[LAST_ANSWER] = cap_text
     st.session_state[LAST_GENERATION_ERROR] = None
     log_ask_stage(
         "usage_cap",
@@ -168,12 +165,10 @@ def _generate(
         # The write is a yield point: a pending Ask rerun raises
         # here and does not store the value.
         st.session_state[LAST_GENERATION_ERROR] = None
-        st.session_state[LAST_ANSWER] = streamed
         answer = streamed
     except Exception as exc:
         generation_error = exc
         invalidate_answer(start.ask_key)
-        st.session_state[LAST_ANSWER] = None
     generation_ms = elapsed_ms(generation_start)
     if generation_error is not None:
         log_ask_stage(
