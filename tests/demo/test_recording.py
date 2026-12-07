@@ -8,7 +8,6 @@ from ai_doc.rag.ingest.pdfium import read_page_texts
 from answer.cite.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
-    drop_cited_sentences,
     sources_the_answer_uses,
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
@@ -145,30 +144,36 @@ def test_live_timing_matches_caption_and_page_badge_case() -> None:
     assert "letter-spacing: 0.04em" in timing
 
 
-def test_cited_sentence_shows_once() -> None:
-    quote = "Section 4 - Term " + (
+def test_explanation_stays_when_it_matches_the_quote() -> None:
+    """A short fact plus a sentence identical to the quote both stay in the body."""
+    sentence = (
         "This Agreement shall remain in effect for a period of three (3) years "
         "from the date of signing."
     )
-    answer = (
-        "3 years\n\n"
-        "This Agreement shall remain in effect for a period of three (3) years "
-        "from the date of signing."
-    )
-    headline, body = display_answer_parts(answer, quote)
+    quote = "Section 4 - Term " + sentence
+    headline, body = display_answer_parts(f"3 years.\n\n{sentence}", quote)
     assert headline == ""
-    assert body == "3 years"
-    assert "three (3) years" not in body
-    assert drop_cited_sentences(CONFIDENTIAL, CUT_AT_LISTS) == ""
-    kept = drop_cited_sentences(
-        "The parties signed in January. " + CONFIDENTIAL,
-        CUT_AT_LISTS,
+    assert body.startswith("3 years.")
+    assert sentence in body
+    assert "app-answer-headline" not in body
+    fuller = f"3 years\n\nThe term runs from the signing date.\n\n{sentence}"
+    _, plain = display_answer_parts(fuller, quote)
+    assert plain.startswith("3 years")
+    assert "signing date" in plain
+    assert sentence in plain
+    _, definition = display_answer_parts(CONFIDENTIAL, CUT_AT_LISTS)
+    assert definition == CONFIDENTIAL
+
+
+def test_short_fact_plus_identical_quote_renders_both() -> None:
+    """The answer never shrinks to the short fact when the next sentence is the quote."""
+    sentence = (
+        "This Agreement shall remain in effect for a period of three (3) years "
+        "from the date of signing."
     )
-    assert kept == "The parties signed in January."
-    short, rest = display_answer_parts("3 years\n\nThe term runs from the signing date.", quote)
-    assert short == ""
-    assert rest.startswith("3 years")
-    assert "signing date" in rest
+    headline, body = display_answer_parts(f"3 years. {sentence}", sentence)
+    assert headline == ""
+    assert body == f"3 years. {sentence}"
 
 
 def test_short_opening_fact_stays_in_the_body() -> None:

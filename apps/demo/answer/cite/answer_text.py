@@ -7,9 +7,7 @@ import re
 from ai_doc.rag.answer.sources import build_sources_payload as rag_build_sources_payload
 from ai_doc.rag.chunking.chunk import Chunk
 
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
-_SHORT_FACT_WORDS = 12
 _CONTENT_WORD_RE = re.compile(r"[a-z0-9']+")
 _OVERLAP_STOPWORDS = frozenset(
     {
@@ -48,15 +46,12 @@ def display_answer_parts(answer: str, quote: str = "") -> tuple[str, str]:
     """The answer as body text. There is no headline.
 
     Story: every answer is normal text, in full. A short fact is the first
-    sentence. The source quote already shows the cited sentence, so that
-    sentence is left out of the answer.
-    Steps: unstick a sentence glued onto the last bullet, strip emphasis,
-    then drop sentences the quote already shows.
+    sentence, and the explanation stays even when the quote says the same thing.
+    Steps: unstick a sentence glued onto the last bullet, then strip emphasis.
+    The quote stays on the card. It does not remove text from the answer.
     """
-    text = strip_headline_markup(detach_sentence_after_list(answer))
-    if quote:
-        text = drop_cited_sentences(text, quote)
-    return "", text
+    _ = quote
+    return "", strip_headline_markup(detach_sentence_after_list(answer))
 
 
 def strip_headline_markup(text: str) -> str:
@@ -100,66 +95,6 @@ def detach_sentence_after_list(text: str) -> str:
     # Step 2: the item stays in the list. The sentence follows as a paragraph.
     lines[last] = f"{bullet.group(1)}{item}"
     return "\n".join([*lines[: last + 1], "", sentence, *lines[last + 1 :]])
-
-
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9']+", (text or "").lower())
-
-
-def _has_word_run(haystack: list[str], needle: list[str]) -> bool:
-    """True when ``needle`` appears in order inside ``haystack``."""
-    width = len(needle)
-    if width < 6:
-        return False
-    last = len(haystack) - width
-    return any(haystack[index : index + width] == needle for index in range(last + 1))
-
-
-def repeats_cited_sentence(text: str, quote: str) -> bool:
-    """True when ``text`` is the same sentence the source quote already shows.
-
-    A cut quote still counts: the first words of the sentence are enough.
-    A short fact such as "3 years" does not.
-    """
-    spoken = _words(text)
-    cited = _words(quote)
-    if _has_word_run(cited, spoken[:8]):
-        return True
-    return _has_word_run(spoken, cited[:8])
-
-
-def _is_short_fact(sentence: str) -> bool:
-    """A leading fact such as "3 years." or "Spain.", not a full clause."""
-    words = _words(sentence)
-    return 0 < len(words) <= _SHORT_FACT_WORDS and len(sentence) <= 80
-
-
-def drop_cited_sentences(body: str, quote: str) -> str:
-    """Drop sentences that repeat the source quote. The rest stays in full.
-
-    The opening short fact stays even when it shares words with the quote.
-    """
-    text = (body or "").strip()
-    if not text or not (quote or "").strip():
-        return text
-    opening = _SENTENCE_RE.split(text, maxsplit=1)[0].strip()
-    keep_opening = _is_short_fact(opening)
-    paragraphs: list[str] = []
-    for paragraph in re.split(r"\n\s*\n", text):
-        kept: list[str] = []
-        for part in _SENTENCE_RE.split(paragraph):
-            sentence = part.strip()
-            if not sentence:
-                continue
-            if keep_opening and sentence == opening:
-                kept.append(sentence)
-                continue
-            if repeats_cited_sentence(sentence, quote):
-                continue
-            kept.append(sentence)
-        if kept:
-            paragraphs.append(" ".join(kept))
-    return "\n\n".join(paragraphs)
 
 
 def _content_words(text: str) -> set[str]:
