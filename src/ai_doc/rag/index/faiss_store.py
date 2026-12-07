@@ -59,7 +59,8 @@ class FaissVectorStore:
         query_vector = np.array([query_embedding], dtype=np.float32)
 
         # Step 2: search the FAISS index for top k nearest neighbors.
-        distances, indices = self.index.search(query_vector, k)
+        # FAISS's Python wrapper accepts this short form; generated stubs show the C++ signature.
+        distances, indices = self.index.search(query_vector, k)  # pyright: ignore[reportCallIssue]
 
         # Step 3: pair each chunk with its L2 distance score.
         results: list[tuple[Chunk, float]] = []
@@ -100,7 +101,8 @@ def build(chunks: list[Chunk], *, embeddings: Embeddings) -> FaissVectorStore:
 
     # Step 3: build a flat L2 index (same as LangChain FAISS default).
     index = faiss.IndexFlatL2(dimension)
-    index.add(embedding_matrix)
+    # FAISS's Python wrapper accepts this short form; generated stubs show the C++ signature.
+    index.add(embedding_matrix)  # pyright: ignore[reportCallIssue]
 
     # Step 4: freeze the store with the index, chunks, and embeddings.
     return FaissVectorStore(index=index, chunks=list(chunks), embeddings=embeddings)
