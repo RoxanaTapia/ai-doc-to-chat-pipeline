@@ -7,10 +7,8 @@ from .answer_text import (
     build_sources_payload,
     dev_panel_title,
     display_answer_parts,
-    headline_number_in_quote,
     paired_turns,
     question_preview,
-    split_answer_headline,
     strip_headline_markup,
 )
 from .cards import (
@@ -36,7 +34,6 @@ __all__ = [
     "dev_panel_title",
     "display_answer_parts",
     "format_elapsed_ms",
-    "headline_number_in_quote",
     "keep_earlier_answers",
     "live_timing_html",
     "paired_turns",
@@ -47,7 +44,6 @@ __all__ = [
     "response_timing_caption",
     "seed_capture_storyboard",
     "source_chip_label",
-    "split_answer_headline",
     "save_answer_and_repaint",
     "strip_headline_markup",
 ]

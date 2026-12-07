@@ -34,6 +34,7 @@ from shared.runtime import (
 )
 
 from .errors import hosted_user_reason
+from .placeholder import shape_placeholder_answer
 from .usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)
@@ -240,7 +241,7 @@ def _collect_generated_answer(
         text = "".join(
             rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
         )
-    answer = text if isinstance(text, str) else ""
+    answer = shape_placeholder_answer(text if isinstance(text, str) else "")
     remember_answer(stash_key, generation, answer)
     return answer
 

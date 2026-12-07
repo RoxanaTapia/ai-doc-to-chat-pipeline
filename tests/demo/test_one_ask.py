@@ -114,7 +114,7 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     assistants = [message for message in messages if message.get("role") == "assistant"]
     assert [message.get("content") for message in users] == [TERM_QUESTION, LAW_QUESTION]
     assert len(assistants) == 2
-    assert "3 years" in (assistants[0].get("content") or "")
+    assert "Three years." in (assistants[0].get("content") or "")
     assert "Spain" in (assistants[1].get("content") or "")
 
     questions = page.card_questions(at)
@@ -153,7 +153,7 @@ def test_client_first_ask_skips_cross_encoder(stub_env) -> None:
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert len(assistants) == 1
-    assert "3 years" in (assistants[0].get("content") or "")
+    assert "Three years." in (assistants[0].get("content") or "")
     metrics = page.session_get(at, "last_retrieval_metrics") or {}
     assert metrics.get("reranker_enabled") is False
     assert float(metrics.get("retrieval_ms") or 0) < 2000.0

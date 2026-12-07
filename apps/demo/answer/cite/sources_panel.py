@@ -7,13 +7,13 @@ import re
 
 import streamlit as st
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.rag.answer.checks import is_insufficient_answer
 from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
-from shared.page_copy import checked_all_pages_note
+from shared.page_copy import checked_all_pages_note, visitor_not_found
 
-from .answer_text import display_answer_parts
-from .timing import answer_timing_line, live_timing_html
+from .answer_text import display_answer_parts, sources_the_answer_uses
+from .timing import answer_timing_line, live_timing_html, mark_timing_units
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
@@ -33,7 +33,7 @@ def render_answer_card(
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
 ) -> None:
-    """Muted question, one-line headline, page badge, or a calm refusal.
+    """Muted question, the answer in body text, page badge, or a calm refusal.
 
     Story: one finished turn becomes one card the visitor can check.
     Steps: the question, then a refusal or the answer with its source chips.
@@ -67,9 +67,10 @@ def render_answer_card(
 
 
 def _paint_refusal_body(*, question: str, page_count: int, any_blank_pages: bool) -> None:
-    """The calm refusal, the pages it searched, and the live timing line."""
+    """The calm not-found line, the pages it searched, and the live timing line."""
+    message = visitor_not_found("", question, refusal=True) or ""
     st.markdown(
-        f'<p class="app-answer-headline">{html.escape(INSUFFICIENT_CONTEXT_ANSWER)}</p>',
+        f'<p class="app-not-found">{html.escape(message)}</p>',
         unsafe_allow_html=True,
     )
     note = checked_all_pages_note(page_count, any_blank=any_blank_pages)
@@ -94,34 +95,31 @@ def _paint_answer_body(
     pdf_bytes: bytes | None,
     card_key: str,
 ) -> None:
-    """Headline, escaped body with its timing line, then the source chips."""
-    quote = (sources[0].get("preview") if sources else "") or ""
-    headline, body = display_answer_parts(answer, quote)
+    """Escaped body with its timing line, then the source chips."""
+    shown = sources_the_answer_uses(sources or [], answer)
+    quote = (shown[0].get("preview") if shown else "") or ""
+    _, body = display_answer_parts(answer, quote)
     # Escape body + timing in one markdown call so the timing line cannot
     # paint a frame after the body. Markup from the model/PDF cannot inject.
     timing_line = answer_timing_line(timing, developer_mode=developer_mode)
-    if headline:
-        st.markdown(
-            f'<p class="app-answer-headline">{html.escape(headline)}</p>',
-            unsafe_allow_html=True,
-        )
     body_parts: list[str] = []
     if body:
         body_parts.append(html.escape(body))
     if timing_line and developer_mode:
-        body_parts.append(f'<p class="app-timing">{html.escape(timing_line)}</p>')
+        body_parts.append(f'<p class="app-timing">{mark_timing_units(timing_line)}</p>')
     elif timing_line:
         body_parts.append(live_timing_html(question, timing_line))
     else:
         body_parts.append(live_timing_html(question))
     if body_parts:
         st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
-    if sources:
+    if shown:
         _render_inline_sources(
-            sources,
+            shown,
             expanded=expanded,
             pdf_bytes=pdf_bytes,
             card_key=card_key,
+            answer=answer,
         )
 
 
@@ -131,6 +129,7 @@ def _render_inline_sources(
     expanded: bool,
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
+    answer: str = "",
 ) -> None:
     """Source chip and quote. The chip opens the highlighted page."""
     if not sources:
@@ -138,7 +137,7 @@ def _render_inline_sources(
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
         preview = html.escape(source.get("preview") or "")
-        _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}")
+        _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer)
         st.markdown(
             f'<blockquote class="app-inline-quote">{preview}</blockquote>',
             unsafe_allow_html=True,
@@ -148,14 +147,18 @@ def _render_inline_sources(
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
                 preview = html.escape(source.get("preview") or "")
-                _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}")
+                _render_page_preview(
+                    pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer
+                )
                 st.markdown(
                     f'<blockquote class="app-inline-quote">{preview}</blockquote>',
                     unsafe_allow_html=True,
                 )
 
 
-def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> None:
+def _render_page_preview(
+    pdf_bytes: bytes | None, source: dict, *, key: str, answer: str = ""
+) -> None:
     """Open the page from the source chip, with the passage highlighted and in view."""
     preview_id = f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
     if st.button(
@@ -169,7 +172,7 @@ def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> 
     if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
         return
     quote = source.get("preview") or ""
-    painted = painted_page(pdf_bytes or b"", source.get("page"), quote)
+    painted = painted_page(pdf_bytes or b"", source.get("page"), quote, answer=answer)
     if painted is not None:
         st.image(painted.png, use_container_width=True)
         ratio = painted.top_ratio

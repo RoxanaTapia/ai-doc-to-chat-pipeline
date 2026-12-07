@@ -15,7 +15,7 @@ from streamlit.delta_generator import DeltaGenerator
 from ai_doc.rag import resolve_llm_provider_name
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for
 from document.index_steps import read_and_index
-from document.status import document_is_indexed, render_document_status
+from document.status import document_is_indexed, render_document_status, render_open_sample_page
 from document.upload import (
     cache_upload,
     enforce_sample_only,
@@ -63,7 +63,8 @@ def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentVi
 
     Story: visitors get the sample NDA on first paint; operators may upload.
     Steps: gate uploads, preload the sample, paint the hero and header row,
-    take an upload, then index whatever document this session holds.
+    open page 1 when the sample chip asks, take an upload, then index
+    whatever document this session holds.
     Downstream: ``chat_ready`` turns on the ask box; ``status_slot`` is the
     line the ask phase paints "answering" into.
     """
@@ -81,13 +82,14 @@ def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentVi
     uploaded_file = _render_uploader(upload_open=upload_open)
     _show_upload_limit_message()
     _reset_when_file_removed(uploaded_file)
-    # Step 5: status line, then index the document when it is new.
+    # Step 5: status line, page 1 when the sample chip is open, then index.
     resolved_upload = resolve_upload(uploaded_file)
     render_document_status(
         uploaded_file=uploaded_file,
         resolved_upload=resolved_upload,
         slot=status_slot,
     )
+    render_open_sample_page()
     render_sample_preload_error()
     if resolved_upload is not None:
         _index_document(resolved_upload, status_slot=status_slot, settings=settings)

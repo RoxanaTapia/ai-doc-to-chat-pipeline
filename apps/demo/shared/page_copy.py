@@ -140,6 +140,28 @@ def booking_cta(url: str | None = None) -> dict[str, str | None]:
     }
 
 
+# Shown when the engine says the document does not cover the question.
+# The engine sentence stays in retrieval. This is the line the visitor reads.
+VISITOR_NOT_FOUND = (
+    "This document doesn't cover that. I only answer from what's on its pages, "
+    "so you'll never get a guess."
+)
+
+
+def visitor_not_found(answer: str, question: str = "", *, refusal: bool = False) -> str | None:
+    """The visitor not-found line, or None when this is a normal answer.
+
+    Story: the engine has its own refusal sentence. The demo shows a calmer one.
+    Steps: trust the refusal flag, or the engine's own check. Leave every other
+    answer untouched.
+    """
+    from ai_doc.rag.answer.checks import is_insufficient_answer
+
+    if refusal or is_insufficient_answer(answer, question or None):
+        return VISITOR_NOT_FOUND
+    return None
+
+
 def should_show_booking(url: str | None = None) -> bool:
     """Hide the booking line when DEMO_BOOKING_URL is blank."""
     return bool(booking_url(url))

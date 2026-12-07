@@ -495,24 +495,6 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   color: var(--app-muted);
 }
 
-.app-answer-headline {
-  margin: 0 0 0.35rem 0;
-  font-size: 2rem;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--app-ink);
-}
-
-[class*="st-key-answer_card_"] .app-answer-headline,
-[class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
-  font-size: 2rem !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--app-ink) !important;
-}
-
 .app-answer-body {
   margin: 0 0 0.65rem 0;
   font-size: 1rem;
@@ -521,12 +503,12 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   color: var(--app-slate);
 }
 
-[class*="st-key-refusal_card_"] .app-answer-headline,
-[class*="st-key-refusal_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
-  font-size: 1.2rem !important;
-  letter-spacing: -0.02em;
-  font-weight: 600 !important;
-  color: var(--app-warn) !important;
+.app-not-found {
+  margin: 0 0 0.35rem 0;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--app-warn);
 }
 
 .app-page-badge,
@@ -559,6 +541,54 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
 
 .app-doc-card {
   font-weight: 650;
+}
+
+/* The words live on the button. This node stays for the busy line. */
+.app-doc-card--control {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  clip: rect(0 0 0 0) !important;
+}
+
+body.app-ask-pending .app-doc-card--control {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  clip: auto !important;
+}
+
+body.app-ask-pending [class*="st-key-sample_doc_chip"] {
+  display: none !important;
+}
+
+[class*="st-key-sample_doc_chip"] button,
+[class*="st-key-sample_doc_chip"] [data-testid^="stBaseButton"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--app-muted) !important;
+  font-weight: 650 !important;
+  font-size: 0.9rem !important;
+  line-height: 1.4 !important;
+  text-align: left !important;
+  padding: 0.15rem 0 !important;
+  min-height: var(--app-status-line) !important;
+  height: auto !important;
+  width: auto !important;
+  white-space: normal !important;
+  justify-content: flex-start !important;
+}
+
+[class*="st-key-sample_doc_chip"] button:hover,
+[class*="st-key-sample_doc_chip"] [data-testid^="stBaseButton"]:hover {
+  color: var(--app-accent) !important;
+  background: transparent !important;
 }
 
 .app-end {
@@ -640,6 +670,14 @@ p.app-timing {
   line-height: 1.3 !important;
   font-weight: 400 !important;
   color: var(--app-muted) !important;
+  /* Same letter case as the PAGE badge (text-transform on .app-page-badge). */
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.app-timing__unit {
+  text-transform: lowercase;
+  letter-spacing: 0;
 }
 
 .app-booking {

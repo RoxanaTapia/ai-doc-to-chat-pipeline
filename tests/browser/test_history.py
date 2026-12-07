@@ -104,14 +104,14 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   );
                   return cards.length >= 1 && (document.body.innerText || '').includes(expectText);
                 }""",
-                arg="3 years",
+                arg="Three years.",
                 timeout=60000,
             )
             assert drive.finished_cards(page) == 1
 
             drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=2)
             assert drive.finished_cards(page) == 2
-            assert "3 years" in page.locator("body").inner_text()
+            assert "Three years." in page.locator("body").inner_text()
 
             box = page.get_by_placeholder(READY_HINT)
             before = drive.ask_done_id(page)
@@ -129,14 +129,14 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   );
                   return cards.length >= 3 && (document.body.innerText || '').includes(expectText);
                 }""",
-                arg=[before, "isn't in the document"],
+                arg=[before, "doesn't cover that"],
                 timeout=60000,
             )
             body = page.locator("body").inner_text()
             assert drive.finished_cards(page) == 3
-            assert "3 years" in body
+            assert "Three years." in body
             assert "Spain" in body
-            assert "isn't in the document" in body
+            assert "doesn't cover that" in body
             assert not drive.pending(page)
             browser.close()
     drive.ensure_streamlit_unpatched()

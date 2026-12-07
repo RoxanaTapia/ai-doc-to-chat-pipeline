@@ -7,44 +7,51 @@ import re
 from ai_doc.rag.answer.sources import build_sources_payload as rag_build_sources_payload
 from ai_doc.rag.chunking.chunk import Chunk
 
-_HEADING_RE = re.compile(r"^#{1,6}\s+")
-_SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
-_SKIP_HEADINGS = frozenset({"summary", "details"})
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
-_NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
+_CONTENT_WORD_RE = re.compile(r"[a-z0-9']+")
+_OVERLAP_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "in",
+        "is",
+        "it",
+        "its",
+        "of",
+        "on",
+        "or",
+        "shall",
+        "that",
+        "the",
+        "this",
+        "to",
+        "with",
+    }
+)
+_BULLET_RE = re.compile(r"^(\s*(?:[-*•]|\d+\.)\s+)(.*)$")
+_GLUED_SENTENCE_RE = re.compile(r"^(?P<item>.+?) (?P<sentence>[A-Z][^.!?]{12,}[.!?])$")
 
 EVAL_CHECKLIST_PREVIEW_CHARS = 80
 
 
 def display_answer_parts(answer: str, quote: str = "") -> tuple[str, str]:
-    """Headline plus body, with markup stripped and a quote-number safety net."""
-    headline, body = split_answer_headline(answer)
-    headline = strip_headline_markup(headline)
-    if quote and headline and not headline_number_in_quote(headline, quote):
-        return "", strip_headline_markup(answer)
-    return headline, body
+    """The answer as body text. There is no headline.
 
-
-def split_answer_headline(answer: str) -> tuple[str, str]:
-    """First short line in large type; the rest stays as supporting text."""
-    text = (answer or "").strip()
-    if not text:
-        return "", ""
-    lines = [_HEADING_RE.sub("", line).strip() for line in text.splitlines()]
-    lines = [line for line in lines if line]
-    if not lines:
-        return text, ""
-    if lines[0].lower() in _SKIP_HEADINGS and len(lines) > 1:
-        lines = lines[1:]
-    headline, remainder_lines = lines[0], lines[1:]
-    remainder = "\n".join(remainder_lines).strip()
-    if remainder_lines and remainder_lines[0].lower() in _SKIP_HEADINGS:
-        remainder = "\n".join(remainder_lines[1:]).strip()
-    if len(headline) > 80 and not remainder:
-        parts = _SENTENCE_RE.split(text, maxsplit=1)
-        if len(parts) == 2 and len(parts[0]) <= 120:
-            return parts[0].strip(), parts[1].strip()
-    return headline, remainder
+    Story: every answer is normal text, in full. A short fact is the first
+    sentence, and the explanation stays even when the quote says the same thing.
+    Steps: unstick a sentence glued onto the last bullet, then strip emphasis.
+    The quote stays on the card. It does not remove text from the answer.
+    """
+    _ = quote
+    return "", strip_headline_markup(detach_sentence_after_list(answer))
 
 
 def strip_headline_markup(text: str) -> str:
@@ -59,13 +66,78 @@ def strip_headline_markup(text: str) -> str:
     return cleaned.strip()
 
 
-def headline_number_in_quote(headline: str, quote: str) -> bool:
-    """False when the one-liner names a number the quote does not contain."""
-    numbers = _NUMBER_RE.findall(headline or "")
-    if not numbers:
+def detach_sentence_after_list(text: str) -> str:
+    """Pull a sentence that was glued onto the last bullet into its own paragraph.
+
+    Story: a list item can swallow the next sentence, so the last bullet reads
+    as two thoughts. The sentence belongs under the list.
+    Steps: find the last bullet, and when a capitalised sentence is stuck on
+    the end, move that sentence below a blank line.
+    """
+    lines = (text or "").splitlines()
+    last = -1
+    for index, line in enumerate(lines):
+        if _BULLET_RE.match(line):
+            last = index
+    if last < 0:
+        return text or ""
+    bullet = _BULLET_RE.match(lines[last])
+    if bullet is None:
+        return text or ""
+    # Step 1: a short item, then a sentence that starts with a capital.
+    glued = _GLUED_SENTENCE_RE.match(bullet.group(2).strip())
+    if glued is None:
+        return text or ""
+    item = glued.group("item").strip()
+    sentence = glued.group("sentence").strip()
+    if item.endswith((".", "!", "?")) or len(item.split()) > 6:
+        return text or ""
+    # Step 2: the item stays in the list. The sentence follows as a paragraph.
+    lines[last] = f"{bullet.group(1)}{item}"
+    return "\n".join([*lines[: last + 1], "", sentence, *lines[last + 1 :]])
+
+
+def _content_words(text: str) -> set[str]:
+    return {
+        word
+        for word in _CONTENT_WORD_RE.findall((text or "").lower())
+        if word not in _OVERLAP_STOPWORDS
+    }
+
+
+def _source_supports_answer(source: dict[str, object], answer: str) -> bool:
+    """True when the answer cites this source or its quote overlaps the answer."""
+    section = str(source.get("section") or "").strip()
+    if section and re.search(rf"\bsection\s+{re.escape(section)}\b", answer, re.IGNORECASE):
         return True
-    haystack = quote or ""
-    return all(number in haystack for number in numbers)
+    page = source.get("page")
+    if page not in (None, "", "N/A") and re.search(rf"\bpage\s+{page}\b", answer, re.IGNORECASE):
+        return True
+    quote = str(source.get("preview") or "")
+    shared = _content_words(quote) & _content_words(answer)
+    if not shared:
+        return False
+    if len(_content_words(answer)) <= 6:
+        return True
+    if any(word.isdigit() for word in shared):
+        return True
+    return len(shared) >= 3
+
+
+def sources_the_answer_uses(
+    sources: list[dict[str, object]], answer: str
+) -> list[dict[str, object]]:
+    """Sources the answer cites or whose quote overlaps it.
+
+    Story: a second page can be retrieved and still have nothing to do with
+    the answer. The card should show the pages the answer uses.
+    Steps: keep overlapping or cited sources. If that would leave none, keep
+    the first source.
+    """
+    if not sources:
+        return []
+    kept = [source for source in sources if _source_supports_answer(source, answer)]
+    return kept or sources[:1]
 
 
 def build_sources_payload(

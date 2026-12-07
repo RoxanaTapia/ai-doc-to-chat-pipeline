@@ -97,7 +97,28 @@
   const formatAskSeconds = (ms) => {
     const seconds = Math.max(0, ms) / 1000;
     const shown = seconds >= 0.1 ? seconds.toFixed(1) : seconds.toFixed(2);
-    return "answered in " + shown + " s";
+    // Same wording, capitals, and spacing as response_timing_caption.
+    return "Answered in " + shown + "s";
+  };
+
+  // The seconds unit sits in its own node so uppercase CSS does not change it.
+  const writeTiming = (el, label) => {
+    const match = /^(.*\d(?:\.\d+)?)s$/.exec(label);
+    while (el.firstChild) el.removeChild(el.firstChild);
+    if (!match) {
+      el.textContent = label;
+      return;
+    }
+    el.appendChild(document.createTextNode(match[1]));
+    const unit = document.createElement("span");
+    unit.className = "app-timing__unit";
+    unit.textContent = "s";
+    el.appendChild(unit);
+  };
+
+  const timingNeedsPaint = (el, label) => {
+    if ((el.textContent || "") !== label) return true;
+    return !el.querySelector(".app-timing__unit");
   };
 
   const paintBrowserTimes = () => {
@@ -106,7 +127,7 @@
       const question = el.getAttribute("data-ask-question") || "";
       if (askShown.has(question)) {
         const saved = askShown.get(question);
-        if (el.textContent !== saved) el.textContent = saved;
+        if (timingNeedsPaint(el, saved)) writeTiming(el, saved);
         return;
       }
       const started = askStarted.get(question);
@@ -118,7 +139,7 @@
       const label = formatAskSeconds(performance.now() - started);
       askShown.set(question, label);
       askStarted.delete(question);
-      if (el.textContent !== label) el.textContent = label;
+      if (timingNeedsPaint(el, label)) writeTiming(el, label);
     });
   };
 

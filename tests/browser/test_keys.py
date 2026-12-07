@@ -18,7 +18,7 @@ def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
             cards_before = drive.finished_cards(page)
 
             box = page.get_by_placeholder(READY_HINT)
@@ -44,7 +44,7 @@ def test_right_click_ask_does_not_mark_pending() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
 
             box = page.get_by_placeholder(READY_HINT)
             box.fill(LAW_QUESTION)

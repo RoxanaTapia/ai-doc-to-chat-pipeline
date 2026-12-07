@@ -44,7 +44,7 @@ def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
     assert LAW_QUESTION in questions
 
     contents = [msg.get("content") or "" for msg in assistants]
-    assert any("3 years" in text for text in contents)
+    assert any("Three years." in text for text in contents)
     assert any("Spain" in text for text in contents)
     assert any(
         INSUFFICIENT_CONTEXT_ANSWER in text or bool(msg.get("refusal"))
