@@ -17,7 +17,7 @@ build/
 venv/
 ENV/
 
-# Legacy HTTPS leftovers (edge TLS files do not belong in this repo)
+# old local HTTPS files
 deploy/caddy-basicauth.conf
 deploy/certs/
 
