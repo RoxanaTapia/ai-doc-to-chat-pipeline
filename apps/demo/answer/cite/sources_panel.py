@@ -8,7 +8,7 @@ import re
 import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from document.preview import highlight_top_ratio, render_highlighted_page
+from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
@@ -169,14 +169,10 @@ def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> 
     if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
         return
     quote = source.get("preview") or ""
-    png = render_highlighted_page(
-        pdf_bytes or b"",
-        source.get("page"),
-        quote,
-    )
-    if png:
-        st.image(png, use_container_width=True)
-        ratio = highlight_top_ratio(pdf_bytes or b"", source.get("page"), quote)
+    painted = painted_page(pdf_bytes or b"", source.get("page"), quote)
+    if painted is not None:
+        st.image(painted.png, use_container_width=True)
+        ratio = painted.top_ratio
         if ratio is not None:
             st.markdown(
                 f'<div class="app-page-anchor" data-highlight-top="{ratio:.4f}" hidden></div>',
