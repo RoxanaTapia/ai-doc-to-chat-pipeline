@@ -119,7 +119,7 @@ def test_answer_then_refusal_clears_pending() -> None:
                 page,
                 expect,
                 FEE_QUESTION,
-                expect_text="isn't in the document",
+                expect_text="doesn't cover that",
                 min_cards=2,
             )
             assert not drive.pending(page)
@@ -139,7 +139,7 @@ def test_refusal_then_answer_clears_pending() -> None:
                 page,
                 expect,
                 FEE_QUESTION,
-                expect_text="isn't in the document",
+                expect_text="doesn't cover that",
                 min_cards=1,
             )
             drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=2)
@@ -272,7 +272,7 @@ def test_typed_enter_on_first_refusal_shows_busy_line() -> None:
                 """() => {
                   if (document.body.classList.contains('app-ask-pending')) return false;
                   const text = document.body.innerText || '';
-                  return text.includes("isn't in the document");
+                  return text.includes("doesn't cover that");
                 }""",
                 timeout=60000,
             )

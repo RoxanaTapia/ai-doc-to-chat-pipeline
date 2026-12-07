@@ -129,14 +129,14 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   );
                   return cards.length >= 3 && (document.body.innerText || '').includes(expectText);
                 }""",
-                arg=[before, "isn't in the document"],
+                arg=[before, "doesn't cover that"],
                 timeout=60000,
             )
             body = page.locator("body").inner_text()
             assert drive.finished_cards(page) == 3
             assert "Three years." in body
             assert "Spain" in body
-            assert "isn't in the document" in body
+            assert "doesn't cover that" in body
             assert not drive.pending(page)
             browser.close()
     drive.ensure_streamlit_unpatched()

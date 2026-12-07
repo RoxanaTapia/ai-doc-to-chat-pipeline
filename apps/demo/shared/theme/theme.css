@@ -503,14 +503,12 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   color: var(--app-slate);
 }
 
-[class*="st-key-refusal_card_"] .app-answer-headline,
-[class*="st-key-refusal_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
+.app-not-found {
   margin: 0 0 0.35rem 0;
-  font-size: 1.2rem !important;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
-  font-weight: 600 !important;
-  color: var(--app-warn) !important;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--app-warn);
 }
 
 .app-page-badge,

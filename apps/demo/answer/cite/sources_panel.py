@@ -7,10 +7,10 @@ import re
 
 import streamlit as st
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.rag.answer.checks import is_insufficient_answer
 from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
-from shared.page_copy import checked_all_pages_note
+from shared.page_copy import checked_all_pages_note, visitor_not_found
 
 from .answer_text import display_answer_parts, sources_the_answer_uses
 from .timing import answer_timing_line, live_timing_html, mark_timing_units
@@ -67,9 +67,10 @@ def render_answer_card(
 
 
 def _paint_refusal_body(*, question: str, page_count: int, any_blank_pages: bool) -> None:
-    """The calm refusal, the pages it searched, and the live timing line."""
+    """The calm not-found line, the pages it searched, and the live timing line."""
+    message = visitor_not_found("", question, refusal=True) or ""
     st.markdown(
-        f'<p class="app-answer-headline">{html.escape(INSUFFICIENT_CONTEXT_ANSWER)}</p>',
+        f'<p class="app-not-found">{html.escape(message)}</p>',
         unsafe_allow_html=True,
     )
     note = checked_all_pages_note(page_count, any_blank=any_blank_pages)
