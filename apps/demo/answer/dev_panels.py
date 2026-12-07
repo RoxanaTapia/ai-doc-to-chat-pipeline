@@ -137,7 +137,7 @@ def render_source_checklist(
             on_count = sum(1 for source in sources if source.get("on_section") is True)
             st.caption(
                 f"Auto on-section count: **{on_count}/{len(sources)}** "
-                "(Round 4 bar: ≥3/5 on-section for Q1 and Q2)."
+                "(At least 3 of 5 on-section for Q1 and Q2)."
             )
 
 
@@ -165,7 +165,7 @@ def render_eval_context_panel(
         st.caption(f"• {len(eval_context)} chars{chunk_note} · top-k={top_k}")
         if target_section == "3":
             st.info(
-                "Round 4 Q2 diagnostic: if return/destroy or termination language "
+                "Q2 diagnostic: if return/destroy or termination language "
                 "appears **in this context**, retrieval is likely at fault; "
                 "if Section 3 duties are here but missing from the answer, "
                 "generation is likely at fault."

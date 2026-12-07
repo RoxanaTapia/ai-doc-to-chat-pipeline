@@ -1,4 +1,4 @@
-"""Browser checks for the ask-pending busy line."""
+"""The ask-pending script keeps the busy line until the card is ready."""
 
 from __future__ import annotations
 

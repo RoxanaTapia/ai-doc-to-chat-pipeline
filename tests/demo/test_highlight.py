@@ -1,4 +1,4 @@
-"""Answer-first demo helpers: copy, preload, headline, highlight, booking."""
+"""Highlighted page rectangles for a cited sentence."""
 
 from __future__ import annotations
 

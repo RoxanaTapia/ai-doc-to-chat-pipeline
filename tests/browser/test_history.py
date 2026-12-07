@@ -1,4 +1,4 @@
-"""Browser checks for the ask-pending busy line."""
+"""The history cap still clears the busy line."""
 
 from __future__ import annotations
 

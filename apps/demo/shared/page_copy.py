@@ -15,7 +15,6 @@ CLIENT_COPY = {
         "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
         "Tap a question. Each answer shows the page it came from, and how long it took."
     ),
-    "hero_kicker": "",
     "chat_ready": "Ask about this document…",
     "chat_indexing": "Reading the document…",
     "chat_waiting": "The sample NDA is loading…",
@@ -26,10 +25,6 @@ CLIENT_COPY = {
     "doc_answering": "Looking through the document",
     "doc_timeout": "That took too long, so I stopped. Please ask again.",
     "sample_button": "Use sample NDA",
-    "sample_help": (
-        "Loads the fictional walkthrough NDA in one click. "
-        "Do not upload real company files on the shared pilot."
-    ),
     "sample_missing": "The sample NDA is not available in this build.",
     "own_pdf_link": "Try your own PDF",
     "own_pdf_help": (
@@ -37,6 +32,13 @@ CLIENT_COPY = {
         "Do not upload real company files on the shared pilot."
     ),
     "ask_button": "Ask",
+    "empty_question": "Please enter a non-empty question.",
+    "no_extractable_text": "No extractable text in this PDF. Try a file with selectable text.",
+    "retrieval_failed": (
+        "I couldn't retrieve relevant document chunks right now. Please try again."
+    ),
+    "no_answer": "I could not generate an answer at this time. Please try again.",
+    "generation_failed": "I couldn't generate an answer right now.",
     "no_sources": "Searched the document",
     "checked_pages": "Searched all {n} pages",
     "checked_one_page": "Searched the whole page",
@@ -55,7 +57,6 @@ CLIENT_COPY = {
     "progress_chunk": "preparing the index",
     "progress_embed": "building the search index",
     "progress_index": "indexing",
-    "progress_done": "ready",
     "chat_blocked_indexing": ("Still reading the document. Wait until you can type, then ask."),
     "chat_blocked_empty": "The sample NDA is still loading. Try again in a moment.",
     "privacy_badge_hosted": "How your data is handled",
@@ -199,6 +200,7 @@ def walkthrough_tally(messages: list[dict] | None) -> dict[str, int] | None:
 
 
 def _walkthrough_pairs(messages: list[dict] | None) -> list[tuple[dict | None, dict]]:
+    """Group the transcript into question and answer pairs for the end card."""
     pairs: list[tuple[dict | None, dict]] = []
     pending: dict | None = None
     for message in messages or []:

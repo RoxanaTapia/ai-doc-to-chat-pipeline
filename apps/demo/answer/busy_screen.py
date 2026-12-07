@@ -25,7 +25,7 @@ from streamlit.runtime.scriptrunner import (
 from answer.cite import append_chat_message, keep_earlier_answers
 from document.status import paint_status
 from question.queue import user_turn_open
-from setup.session_keys import MESSAGES
+from setup.session_keys import DEVELOPER_MODE, MESSAGES
 from shared.models import LookUp, PageSlots, elapsed_ms
 from shared.page_copy import CLIENT_COPY
 
@@ -109,7 +109,7 @@ def run_busy(typing: TypingLine, work: Callable[[], LookUp]) -> LookUp:
 def _start_working_timer(typing: TypingLine) -> threading.Thread | None:
     """Developers get a live seconds counter; visitors only see the typing line."""
     script_ctx = typing.script_ctx
-    if script_ctx is not None and st.session_state.developer_mode:
+    if script_ctx is not None and st.session_state[DEVELOPER_MODE]:
         timer_thread = threading.Thread(
             target=_working_timer_loop,
             args=(typing,),

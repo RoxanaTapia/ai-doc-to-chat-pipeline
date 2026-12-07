@@ -1,4 +1,4 @@
-"""Answer-first demo helpers: copy, preload, headline, highlight, booking."""
+"""The demo page shell, footer, and theme."""
 
 from __future__ import annotations
 

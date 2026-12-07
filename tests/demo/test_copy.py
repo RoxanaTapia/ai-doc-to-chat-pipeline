@@ -1,4 +1,4 @@
-"""Answer-first demo helpers: copy, preload, headline, highlight, booking."""
+"""Visitor copy, the footer, and the privacy line."""
 
 from __future__ import annotations
 
@@ -55,7 +55,6 @@ def test_hero_is_one_subtitle() -> None:
     assert "\u2014" not in CLIENT_COPY["hero_lead"]
     assert "TTL" not in CLIENT_COPY["hero_lead"]
     assert "simulation" not in CLIENT_COPY["hero_lead"].lower()
-    assert not CLIENT_COPY["hero_kicker"]
 
 
 def _footer_anchor(markup: str, label: str) -> str:

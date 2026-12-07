@@ -1,4 +1,4 @@
-"""Answer-first demo helpers: copy, preload, headline, highlight, booking."""
+"""The one-line answer headline."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def test_page_index_is_one_based() -> None:
 def test_working_timer_stays_in_developer_mode() -> None:
     text = demo_text("answer/busy_screen.py")
     assert "Working…" in text
-    assert "script_ctx is not None and st.session_state.developer_mode" in text
+    assert "script_ctx is not None and st.session_state[DEVELOPER_MODE]" in text
 
 
 def test_sample_nda_copy_matches_pdf() -> None:

@@ -14,6 +14,7 @@ from setup.session_keys import (
     ASK_PAINT_ID,
     CURRENT_FILE,
     DEVELOPER_MODE,
+    DOC_STATUS,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     MESSAGES,
@@ -83,7 +84,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
         _fill_answer_cards()
 
     # Cards are on screen; only now drop the busy line back to the document ready line.
-    if st.session_state.get("doc_status") == "answering" and not (query and str(query).strip()):
+    if st.session_state.get(DOC_STATUS) == "answering" and not (query and str(query).strip()):
         paint_status(
             status_slot,
             "ready",

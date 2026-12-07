@@ -1,8 +1,4 @@
-"""Pin Phase D flow seams before flow.py is thinned further.
-
-Locks ask timeout, early-return copy, and busy-line call order so a later
-cleanup of answer/flow.py cannot change them by accident.
-"""
+"""Ask timeout, the empty-question line, and busy-line order."""
 
 from __future__ import annotations
 
@@ -54,7 +50,10 @@ def test_demo_settings_carries_ask_timeout() -> None:
 def test_answer_question_early_return_messages() -> None:
     """The three early outcomes stay the same copy and the same branch order."""
     text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
-    assert 'EMPTY_QUESTION_REPLY = "Please enter a non-empty question."' in text
+    assert 'CLIENT_COPY["empty_question"]' in text
+    assert "Please enter a non-empty question." in (DEMO_DIR / "shared" / "page_copy.py").read_text(
+        encoding="utf-8"
+    )
     assert "chat_blocked_user_message(uploaded_file)" in text
     run_at = text.find("if query and query.strip() and chat_ready:")
     blocked_at = text.find("if query is not None and not chat_ready:")

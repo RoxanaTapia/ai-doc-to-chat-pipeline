@@ -14,8 +14,6 @@ from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAG
 from shared.page_copy import CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
 from shared.runtime import drop_answer
 
-_ASK_SHELL_EMITTED_KEY = ASK_SHELL_EMITTED
-
 
 def finish_ask(question: str) -> None:
     """The reply is stored. A late second Enter or Ask of this text stays quiet."""
@@ -207,8 +205,8 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
 
 def _note_shell_emitted() -> bool:
     """True when an earlier run already painted the hero and the question input."""
-    shell_was_ready = bool(st.session_state.get(_ASK_SHELL_EMITTED_KEY))
-    st.session_state[_ASK_SHELL_EMITTED_KEY] = True
+    shell_was_ready = bool(st.session_state.get(ASK_SHELL_EMITTED))
+    st.session_state[ASK_SHELL_EMITTED] = True
     return shell_was_ready
 
 

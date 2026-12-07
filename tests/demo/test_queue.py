@@ -1,4 +1,4 @@
-"""Answer-first demo helpers: copy, preload, headline, highlight, booking."""
+"""One queued question, so Enter and Ask do not start two look-ups."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
     assert ready_before_rerun == -1 or ready_before_rerun > rerun_at
     # Idle run releases answering only after answer cards are painted.
     cards_at = text.find("with answers_slot.container()")
-    release_at = text.find('doc_status") == "answering"')
+    release_at = text.find('DOC_STATUS) == "answering"')
     assert cards_at != -1 and release_at != -1 and cards_at < release_at
 
 
@@ -89,7 +89,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     assert "def _render_starter_chips" in text
     assert "shell_ready: bool" in text
     assert 'class="app-chips-reserve"' in text
-    assert "_ASK_SHELL_EMITTED_KEY" in text
+    assert "ASK_SHELL_EMITTED" in text
     assert "slot = st.empty()" in text
     assert "with slot.container()" in text
     assert "should_show_starter_chips(" in text

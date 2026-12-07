@@ -1,9 +1,4 @@
-"""Pin the ask decision tree before app.py is split into modules.
-
-These tests walk retrieve → context guard → usage cap → refusal → generate →
-error using the same building blocks the demo ask path uses. A later
-move of apps/demo/answer/flow.py must keep these outcomes.
-"""
+"""The ask path from retrieve through the usage cap to the stored answer."""
 
 from __future__ import annotations
 
