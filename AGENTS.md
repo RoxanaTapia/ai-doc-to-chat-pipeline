@@ -6,10 +6,11 @@ This repository answers a question from a PDF and shows the best-matching page. 
 
 ## How a change happens
 
-1. **One issue.** The issue is the request. Use [.github/ISSUE_TEMPLATE.md](.github/ISSUE_TEMPLATE.md). The title starts with one emoji code, such as 🛠️ for code and tooling or 📄 for a document, then a short sentence.
-2. **One branch.** The branch name is plain words, such as `agent-docs`. This work stays on that branch.
-3. **One pull request.** The title is a plain sentence. The body follows [.github/pull_request_template.md](.github/pull_request_template.md). Roxana reviews and merges.
-4. **Automated tests on every change.** GitHub Actions runs the commands in [Tests](#tests) on every pull request. Run them before the pull request is ready.
+1. **One issue.** The issue is the request. Use the card in [.github/ISSUE_TEMPLATE/card.md](.github/ISSUE_TEMPLATE/card.md). The title starts with one emoji code, then a plain outcome. There is no ticket id in the title. The six codes are ✨ feature, 🐛 fix, 🧹 cleanup, 📄 docs, 🛠️ infra or ops, and 🎯 for a Goal issue only. The body starts with `🎯 Goal: #` and the goal number, or `🎯 Goal: No parent`. Then Why, What (say what is out of scope; one issue is one pull request), Done when (checkboxes, and the last one says the work ships in one pull request and merge waits for Roxana), Links, and a collapsed Notes block.
+2. **Labels.** When the work happens is Now, Next, or Later. Order inside that is 🔥 p1, ⬆️ p2, or ➖ p3. There is no Stage field, and there is no p4. A Goal that groups cards uses the Epic label. The list lives in [.github/labels.yml](.github/labels.yml).
+3. **One branch.** The branch name is plain words, such as `agent-docs`. This work stays on that branch.
+4. **One pull request.** The title is a plain sentence, with no emoji and no `type(scope)` prefix. The body follows [.github/pull_request_template.md](.github/pull_request_template.md). It starts with `Closes #N · Part of #goal`, or `Refs #N` when the pull request does not finish the issue, then a one-sentence summary, Why, What changed, Checks, Deploy notes, and a collapsed Notes block. Roxana reviews and merges.
+5. **Automated tests on every change.** GitHub Actions runs the commands in [Tests](#tests) on every pull request. Run them before the pull request is ready.
 
 One issue, one branch, one pull request.
 
@@ -29,7 +30,7 @@ One issue, one branch, one pull request.
 | [AGENTS.md](AGENTS.md) | This guide |
 | [.cursor/rules/](.cursor/rules/) | How agents are allowed to work |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Style check and automated tests |
-| [.github/ISSUE_TEMPLATE.md](.github/ISSUE_TEMPLATE.md) | Short form for a new issue |
+| [.github/ISSUE_TEMPLATE/card.md](.github/ISSUE_TEMPLATE/card.md) | Card form for a new issue |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Short form for a pull request |
 
 ## Tests
