@@ -504,20 +504,6 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   color: var(--app-ink);
 }
 
-/* A long or list headline stays about two lines on a desktop. */
-@media (min-width: 40.01rem) {
-  [class*="st-key-answer_card_"] .app-answer-headline--fit,
-  [class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline--fit {
-    font-size: 1.25rem !important;
-    line-height: 1.3;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    max-height: calc(1.25rem * 1.3 * 2);
-  }
-}
-
 [class*="st-key-answer_card_"] .app-answer-headline,
 [class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline {
   font-size: 2rem !important;
@@ -525,6 +511,25 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: var(--app-ink) !important;
+}
+
+/* Long headlines: two whole lines, then an ellipsis. Comes after the 2rem rule. */
+[class*="st-key-answer_card_"] .app-answer-headline--fit,
+[class*="st-key-answer_card_"] [data-testid="stMarkdownContainer"] .app-answer-headline--fit {
+  box-sizing: content-box !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 1.35rem !important;
+  line-height: 1.45 !important;
+  letter-spacing: -0.02em;
+  /* Two line boxes, plus a little padding so the second line is not sliced. */
+  max-height: calc(1.45em * 2) !important;
+  height: auto !important;
+  padding: 0 0 0.12em 0 !important;
+  margin: 0 0 0.75rem 0 !important;
 }
 
 .app-answer-body {
@@ -705,6 +710,11 @@ p.app-timing {
   /* Same letter case as the PAGE badge (text-transform on .app-page-badge). */
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.app-timing__unit {
+  text-transform: lowercase;
+  letter-spacing: 0;
 }
 
 .app-booking {

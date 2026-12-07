@@ -6,11 +6,12 @@ from paths import repo_root
 
 from ai_doc.rag.ingest.pdfium import read_page_texts
 from answer.cite.answer_text import (
+    detach_sentence_after_list,
     display_answer_parts,
     drop_cited_sentences,
     headline_needs_two_lines,
 )
-from answer.cite.timing import response_timing_caption
+from answer.cite.timing import live_timing_html, response_timing_caption
 from document.preview import highlight_rects
 from document.status import SAMPLE_PAGE_PREVIEW, _toggle_sample_page
 from shared.page_copy import CLIENT_COPY, sample_document_line
@@ -93,19 +94,20 @@ def test_cut_quote_highlights_the_whole_confidential_sentence() -> None:
 
 
 def test_long_or_list_headline_fits_two_desktop_lines() -> None:
-    long_line = (
-        "business plans, technical data, customer lists, financial projections, "
-        "product roadmaps, pricing strategies, and marketing materials"
-    )
+    long_line = 'Any information with commercial value labeled "Confidential" or reasonably...'
     assert headline_needs_two_lines(long_line)
     assert headline_needs_two_lines("- Hold all Confidential Information in strict confidence")
     assert not headline_needs_two_lines("3 years")
-    rule = _THEME_CSS.split("@media (min-width: 40.01rem)", 1)[1].split("}", 2)
-    block = rule[0] + rule[1]
-    assert "app-answer-headline--fit" in block
+    fit_at = _THEME_CSS.find(".app-answer-headline--fit")
+    big_at = _THEME_CSS.find("font-size: 2rem !important")
+    assert fit_at > big_at > 0
+    block = _THEME_CSS[fit_at:].split("}", 1)[0]
     assert "-webkit-line-clamp: 2" in block
-    assert "max-height: calc(1.25rem * 1.3 * 2)" in block
-    assert "@media (max-width: 40rem)" not in block
+    assert "line-clamp: 2" in block
+    assert "line-height: 1.45 !important" in block
+    assert "padding: 0 0 0.12em 0 !important" in block
+    assert "max-height: calc(1.45em * 2) !important" in block
+    assert "box-sizing: content-box !important" in block
 
 
 def test_live_timing_matches_caption_and_page_badge_case() -> None:
@@ -113,12 +115,19 @@ def test_live_timing_matches_caption_and_page_badge_case() -> None:
     js = ASK_JS.read_text(encoding="utf-8")
     assert 'return "Answered in " + shown + "s";' in js
     assert "answered in " not in js
+    assert 'unit.className = "app-timing__unit"' in js
+    assert "<" not in js
     assert response_timing_caption(total_ms=1500) == "Answered in 1.5s"
     assert "  s" not in response_timing_caption(total_ms=1500)
+    marked = live_timing_html("How long?", "Answered in 22.4s")
+    assert "Answered in 22.4" in marked
+    assert '<span class="app-timing__unit">s</span>' in marked
     badge = _THEME_CSS.split(".app-page-badge,", 1)[1].split("}", 1)[0]
     timing = _THEME_CSS.split("p.app-timing {", 1)[1].split("}", 1)[0]
+    unit = _THEME_CSS.split(".app-timing__unit {", 1)[1].split("}", 1)[0]
     assert "text-transform: uppercase" in badge
     assert "text-transform: uppercase" in timing
+    assert "text-transform: lowercase" in unit
     assert "letter-spacing: 0.04em" in badge
     assert "letter-spacing: 0.04em" in timing
 
@@ -145,3 +154,53 @@ def test_cited_sentence_shows_once() -> None:
     short, rest = display_answer_parts("3 years\n\nThe term runs from the signing date.", quote)
     assert short == "3 years"
     assert "signing date" in rest
+
+
+def test_last_bullet_does_not_swallow_the_next_sentence() -> None:
+    glued = (
+        "- business plans\n"
+        "- technical data\n"
+        "- customer lists\n"
+        "- financial projections\n"
+        "- product roadmaps\n"
+        "- pricing strategies\n"
+        "- marketing materials Information is deemed confidential if marked as such "
+        "or understood by a reasonable person to be so."
+    )
+    split = detach_sentence_after_list(glued)
+    assert split.endswith(
+        "- marketing materials\n\n"
+        "Information is deemed confidential if marked as such "
+        "or understood by a reasonable person to be so."
+    )
+    headline, body = display_answer_parts(
+        'Any information with commercial value labeled "Confidential" or reasonably...\n\n' + glued
+    )
+    assert "marketing materials Information is deemed" not in body
+    assert "\n\nInformation is deemed confidential" in body
+    assert headline.startswith("Any information with commercial value")
+
+
+DEEMED = (
+    "Information is deemed confidential if marked as such "
+    "or understood by a reasonable person to be so."
+)
+
+
+def test_highlight_covers_every_sentence_the_answer_uses() -> None:
+    """The definition and the next sentence the answer uses are both marked."""
+    pdf_bytes = SAMPLE_NDA.read_bytes()
+    answer = (
+        'Any information with commercial value labeled "Confidential" or reasonably...\n\n'
+        "- marketing materials\n\n" + DEEMED
+    )
+    both = highlight_rects(pdf_bytes, 1, CUT_AT_LISTS, answer)
+    definition = highlight_rects(pdf_bytes, 1, CONFIDENTIAL)
+    follow = highlight_rects(pdf_bytes, 1, DEEMED)
+    title = highlight_rects(pdf_bytes, 1, "Section 1 - Definition of Confidential Information")
+    assert definition and follow and both
+    assert _covered(definition, both) + 1e-6 >= sum(rect.area() for rect in definition) * 0.9
+    assert _covered(follow, both) + 1e-6 >= sum(rect.area() for rect in follow) * 0.9
+    if title:
+        title_area = sum(rect.area() for rect in title) or 1.0
+        assert _covered(title, both) < title_area * 0.35

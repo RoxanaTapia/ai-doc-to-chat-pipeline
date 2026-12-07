@@ -12,6 +12,8 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 _SKIP_HEADINGS = frozenset({"summary", "details"})
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
 _NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
+_BULLET_RE = re.compile(r"^(\s*(?:[-*•]|\d+\.)\s+)(.*)$")
+_GLUED_SENTENCE_RE = re.compile(r"^(?P<item>.+?) (?P<sentence>[A-Z][^.!?]{12,}[.!?])$")
 
 EVAL_CHECKLIST_PREVIEW_CHARS = 80
 
@@ -22,6 +24,7 @@ def display_answer_parts(answer: str, quote: str = "") -> tuple[str, str]:
     The source quote already shows the cited sentence, so that sentence is
     left out of the answer.
     """
+    answer = detach_sentence_after_list(answer)
     headline, body = split_answer_headline(answer)
     headline = strip_headline_markup(headline)
     if quote and headline and not headline_number_in_quote(headline, quote):
@@ -38,14 +41,16 @@ def split_answer_headline(answer: str) -> tuple[str, str]:
     text = (answer or "").strip()
     if not text:
         return "", ""
-    lines = [_HEADING_RE.sub("", line).strip() for line in text.splitlines()]
-    lines = [line for line in lines if line]
-    if not lines:
+    raw = [_HEADING_RE.sub("", line).strip() for line in text.splitlines()]
+    filled = [index for index, line in enumerate(raw) if line]
+    if not filled:
         return text, ""
-    if lines[0].lower() in _SKIP_HEADINGS and len(lines) > 1:
-        lines = lines[1:]
-    headline, remainder_lines = lines[0], lines[1:]
-    remainder = "\n".join(remainder_lines).strip()
+    start = filled[0]
+    if raw[start].lower() in _SKIP_HEADINGS and len(filled) > 1:
+        start = filled[1]
+    headline = raw[start]
+    remainder = "\n".join(raw[start + 1 :]).strip()
+    remainder_lines = [line for line in remainder.splitlines() if line]
     if remainder_lines and remainder_lines[0].lower() in _SKIP_HEADINGS:
         remainder = "\n".join(remainder_lines[1:]).strip()
     if len(headline) > 80 and not remainder:
@@ -65,6 +70,37 @@ def strip_headline_markup(text: str) -> str:
         previous = cleaned
         cleaned = _EMPHASIS_RE.sub(lambda match: match.group(2) or match.group(4) or "", cleaned)
     return cleaned.strip()
+
+
+def detach_sentence_after_list(text: str) -> str:
+    """Pull a sentence that was glued onto the last bullet into its own paragraph.
+
+    Story: a list item can swallow the next sentence, so the last bullet reads
+    as two thoughts. The sentence belongs under the list.
+    Steps: find the last bullet, and when a capitalised sentence is stuck on
+    the end, move that sentence below a blank line.
+    """
+    lines = (text or "").splitlines()
+    last = -1
+    for index, line in enumerate(lines):
+        if _BULLET_RE.match(line):
+            last = index
+    if last < 0:
+        return text or ""
+    bullet = _BULLET_RE.match(lines[last])
+    if bullet is None:
+        return text or ""
+    # Step 1: a short item, then a sentence that starts with a capital.
+    glued = _GLUED_SENTENCE_RE.match(bullet.group(2).strip())
+    if glued is None:
+        return text or ""
+    item = glued.group("item").strip()
+    sentence = glued.group("sentence").strip()
+    if item.endswith((".", "!", "?")) or len(item.split()) > 6:
+        return text or ""
+    # Step 2: the item stays in the list. The sentence follows as a paragraph.
+    lines[last] = f"{bullet.group(1)}{item}"
+    return "\n".join([*lines[: last + 1], "", sentence, *lines[last + 1 :]])
 
 
 def headline_needs_two_lines(headline: str) -> bool:

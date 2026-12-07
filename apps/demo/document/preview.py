@@ -310,15 +310,8 @@ def _sentence_rects(layout: PageChars, prefix: str) -> list[HighlightRect]:
     return _rects_covering(layout, boxes)
 
 
-def _highlight_rects(layout: PageChars, quote: str) -> list[HighlightRect]:
-    """Find quote rectangles on a loaded page.
-
-    A full-string hit wins. A quote cut mid-sentence (for example at
-    "customer lists,") still covers the whole sentence. When the excerpt
-    does not match as one string (a heading glued on, or a dash the page
-    does not use), the word run still highlights every line of the passage
-    instead of the first few words.
-    """
+def _quote_mark(layout: PageChars, quote: str) -> list[HighlightRect]:
+    """Rectangles for the source quote, extended when the quote is cut."""
     cleaned = " ".join((quote or "").split())
     if not cleaned:
         return []
@@ -342,7 +335,39 @@ def _highlight_rects(layout: PageChars, quote: str) -> list[HighlightRect]:
     return []
 
 
-def _search_page(*, pdf_bytes: bytes, page_number: object, quote: str) -> PageQuote | None:
+def _drawn_sentence_rects(layout: PageChars, answer: str) -> list[HighlightRect]:
+    """Rectangles for sentences the answer uses that are printed on the page.
+
+    A section title is left as the quote highlighter already painted it.
+    """
+    rects: list[HighlightRect] = []
+    for line in (answer or "").splitlines():
+        for piece in re.split(r"(?<=[.!?])\s+", line):
+            cleaned = " ".join(piece.split()).strip(" -*•")
+            if len(cleaned) < 24 or cleaned.lower().startswith("section "):
+                continue
+            rects.extend(_literal_rects(layout, cleaned))
+    return rects
+
+
+def _highlight_rects(layout: PageChars, quote: str, answer: str = "") -> list[HighlightRect]:
+    """Find quote rectangles on a loaded page.
+
+    A full-string hit wins. A quote cut mid-sentence (for example at
+    "customer lists,") still covers the whole sentence. Sentences the
+    answer also draws on are marked too. When the excerpt does not match
+    as one string (a heading glued on, or a dash the page does not use),
+    the word run still highlights every line of the passage instead of
+    the first few words.
+    """
+    rects = _quote_mark(layout, quote)
+    rects.extend(_drawn_sentence_rects(layout, answer))
+    return rects
+
+
+def _search_page(
+    *, pdf_bytes: bytes, page_number: object, quote: str, answer: str = ""
+) -> PageQuote | None:
     """Load one page and search the quote on that load.
 
     Story: the chip, the scroll ratio, and the painter share one page read.
@@ -359,17 +384,19 @@ def _search_page(*, pdf_bytes: bytes, page_number: object, quote: str) -> PageQu
     if layout is None:
         return None
     # Step 2: search that layout once.
-    return PageQuote(index=index, layout=layout, rects=_highlight_rects(layout, quote))
+    return PageQuote(index=index, layout=layout, rects=_highlight_rects(layout, quote, answer))
 
 
-def highlight_rects(pdf_bytes: bytes, page_number: object, quote: str) -> list[HighlightRect]:
+def highlight_rects(
+    pdf_bytes: bytes, page_number: object, quote: str, answer: str = ""
+) -> list[HighlightRect]:
     """Find quote rectangles on a page. Empty when the page or the passage is missing.
 
     Story: the preview marks the cited sentence, including when a heading is glued on.
     Steps: load the page, match the quote, pad each line.
     Downstream: the PNG painter and the scroll ratio use these rectangles.
     """
-    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote, answer=answer)
     if found is None:
         return []
     return found.rects
@@ -418,6 +445,7 @@ def painted_page(
     page_number: object,
     quote: str,
     *,
+    answer: str = "",
     scale: float = 1.6,
 ) -> PaintedPage | None:
     """PNG of the page with the quote marked, plus the scroll ratio.
@@ -436,7 +464,7 @@ def painted_page(
     if png is None:
         return None
     # Step 2: one load of the characters, then one search for the quote.
-    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    found = _search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote, answer=answer)
     if found is None or not found.rects:
         return PaintedPage(png=png, top_ratio=None)
     # Step 3: paint the marker without covering the glyphs.

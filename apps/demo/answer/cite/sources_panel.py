@@ -13,7 +13,7 @@ from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note
 
 from .answer_text import display_answer_parts, headline_needs_two_lines
-from .timing import answer_timing_line, live_timing_html
+from .timing import answer_timing_line, live_timing_html, mark_timing_units
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
@@ -110,7 +110,7 @@ def _paint_answer_body(
     if body:
         body_parts.append(html.escape(body))
     if timing_line and developer_mode:
-        body_parts.append(f'<p class="app-timing">{html.escape(timing_line)}</p>')
+        body_parts.append(f'<p class="app-timing">{mark_timing_units(timing_line)}</p>')
     elif timing_line:
         body_parts.append(live_timing_html(question, timing_line))
     else:
@@ -123,6 +123,7 @@ def _paint_answer_body(
             expanded=expanded,
             pdf_bytes=pdf_bytes,
             card_key=card_key,
+            answer=answer,
         )
 
 
@@ -132,6 +133,7 @@ def _render_inline_sources(
     expanded: bool,
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
+    answer: str = "",
 ) -> None:
     """Source chip and quote. The chip opens the highlighted page."""
     if not sources:
@@ -139,7 +141,7 @@ def _render_inline_sources(
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
         preview = html.escape(source.get("preview") or "")
-        _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}")
+        _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer)
         st.markdown(
             f'<blockquote class="app-inline-quote">{preview}</blockquote>',
             unsafe_allow_html=True,
@@ -149,14 +151,18 @@ def _render_inline_sources(
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
                 preview = html.escape(source.get("preview") or "")
-                _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}")
+                _render_page_preview(
+                    pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer
+                )
                 st.markdown(
                     f'<blockquote class="app-inline-quote">{preview}</blockquote>',
                     unsafe_allow_html=True,
                 )
 
 
-def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> None:
+def _render_page_preview(
+    pdf_bytes: bytes | None, source: dict, *, key: str, answer: str = ""
+) -> None:
     """Open the page from the source chip, with the passage highlighted and in view."""
     preview_id = f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
     if st.button(
@@ -170,7 +176,7 @@ def _render_page_preview(pdf_bytes: bytes | None, source: dict, *, key: str) -> 
     if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
         return
     quote = source.get("preview") or ""
-    painted = painted_page(pdf_bytes or b"", source.get("page"), quote)
+    painted = painted_page(pdf_bytes or b"", source.get("page"), quote, answer=answer)
     if painted is not None:
         st.image(painted.png, use_container_width=True)
         ratio = painted.top_ratio

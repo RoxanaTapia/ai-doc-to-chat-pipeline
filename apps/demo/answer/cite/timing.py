@@ -3,6 +3,25 @@
 from __future__ import annotations
 
 import html
+import re
+
+_UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)s\b")
+
+
+def mark_timing_units(text: str) -> str:
+    """Escape a timing caption and keep each seconds unit out of uppercase CSS.
+
+    The line uses the PAGE badge's uppercase style. The ``s`` stays lowercase.
+    """
+    parts: list[str] = []
+    last = 0
+    for match in _UNIT_RE.finditer(text or ""):
+        parts.append(html.escape(text[last : match.start()]))
+        parts.append(html.escape(match.group(1)))
+        parts.append('<span class="app-timing__unit">s</span>')
+        last = match.end()
+    parts.append(html.escape((text or "")[last:]))
+    return "".join(parts)
 
 
 def live_timing_html(question: str, text: str = "") -> str:
@@ -13,7 +32,7 @@ def live_timing_html(question: str, text: str = "") -> str:
     time it measured.
     """
     safe_q = html.escape(question or "", quote=True)
-    body = html.escape(text) if text else ""
+    body = mark_timing_units(text) if text else ""
     return f'<p class="app-timing" data-ask-timing="1" data-ask-question="{safe_q}">{body}</p>'
 
 
