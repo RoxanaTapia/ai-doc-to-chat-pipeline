@@ -1,4 +1,4 @@
-# App (+ optional api profile). Public HTTPS is not this file.
+# App. Public HTTPS is not this file.
 # Run behind an existing reverse proxy when the app should face the internet.
 # Local: docker compose -f deploy/docker-compose.yml up --build -d
 # Overlay (no published app port): docker-compose.shared-edge.yml
@@ -32,32 +32,6 @@ services:
     volumes:
       - demo-usage:/app/data
     restart: unless-stopped
-
-  # Thin API (optional). Same image as app; OpenAPI at http://localhost:8000/docs
-  api:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    env_file:
-      - path: ../.env
-        required: false
-    ports:
-      - "${API_PORT:-8000}:8000"
-    environment:
-      PYTHONPATH: /app/src
-      USE_DUMMY_GENERATOR: ${USE_DUMMY_GENERATOR:-false}
-    command:
-      [
-        "uvicorn",
-        "ai_doc.api.app:app",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8000",
-      ]
-    restart: unless-stopped
-    profiles:
-      - api
 
 volumes:
   demo-usage:

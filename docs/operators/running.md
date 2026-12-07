@@ -36,12 +36,6 @@ Stop the stack:
 docker compose --env-file .env -f deploy/docker-compose.yml down
 ```
 
-Optional thin API (OpenAPI at `/docs`):
-
-```bash
-docker compose --env-file .env -f deploy/docker-compose.yml --profile api up --build -d api
-```
-
 ### With Python
 
 ```bash

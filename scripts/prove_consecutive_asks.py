@@ -104,7 +104,6 @@ def _server_env(delay_ms: int) -> dict[str, str]:
     env.update(STUB_ENV)
     env["DEMO_STUB_STREAM_DELAY_MS"] = str(delay_ms)
     env.pop("LLM_PROVIDER", None)
-    env.pop("API_BASE_URL", None)
     env.pop("ANTHROPIC_API_KEY", None)
     env["PYTHONPATH"] = (
         f"{SRC_DIR}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(SRC_DIR)
