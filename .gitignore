@@ -29,8 +29,6 @@ deploy/certs/
 *.index
 index.faiss
 index.pkl
-chroma/
-*.chroma
 
 # Client documents (keep the walkthrough sample)
 data/
