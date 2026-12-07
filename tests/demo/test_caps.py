@@ -344,7 +344,7 @@ def test_hourly_cap_blocks_the_next_model_call_and_ignores_guard(
     _ask(at, TERM_QUESTION)
     assert not at.exception
     assert usage_store().daily_count() == 1
-    assert "3 years" in at.session_state["messages"][-1]["content"]
+    assert "Three years." in at.session_state["messages"][-1]["content"]
 
     _ask(at, LAW_QUESTION)
     assert not at.exception

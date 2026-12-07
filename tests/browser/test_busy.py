@@ -24,7 +24,7 @@ def test_busy_line_appears_on_ask_when_streamlit_is_unpatched() -> None:
             drive.wait_ready(page, expect)
             # Client boot arrived via st.html, not /ai-doc-boot.js.
             assert page.evaluate("() => !!window.__appAskBootBound") is True
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
 
             box = page.get_by_placeholder(READY_HINT)
             ask = page.get_by_role("button", name="Ask", exact=True)
@@ -54,7 +54,7 @@ def test_busy_line_visible_in_status_row_within_100ms() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
 
             box = page.get_by_placeholder(READY_HINT)
             ask = page.get_by_role("button", name="Ask", exact=True)
@@ -111,7 +111,7 @@ def test_answer_then_refusal_clears_pending() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 1400})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
             assert not drive.pending(page)
             assert drive.finished_cards(page) >= 1
 
@@ -172,7 +172,7 @@ def test_chip_click_marks_pending_and_answers() -> None:
             page.wait_for_function(
                 """() => {
                   if (document.body.classList.contains('app-ask-pending')) return false;
-                  return (document.body.innerText || '').includes('3 years');
+                  return (document.body.innerText || '').includes('Three years.');
                 }""",
                 timeout=60000,
             )
@@ -194,7 +194,7 @@ def test_failsafe_timer_restores_page_via_real_submit() -> None:
             )
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="3 years", min_cards=1)
+            drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
             cards_before = drive.finished_cards(page)
 
             box = page.get_by_placeholder(READY_HINT)

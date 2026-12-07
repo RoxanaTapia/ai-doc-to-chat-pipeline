@@ -92,7 +92,7 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     users = [m for m in messages if m.get("role") == "user"]
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert users and users[0]["content"] == TERM_QUESTION
-    assert assistants and "3 years" in (assistants[0].get("content") or "")
+    assert assistants and "Three years." in (assistants[0].get("content") or "")
     assert TERM_CHIP_KEY not in page.chip_button_keys(at)
     assert len(page.chip_button_keys(at)) == 2
     assert page.chip_label_visible(at)
@@ -115,7 +115,7 @@ def test_starter_chip_submits_and_answers(stub_env) -> None:
     users = [m for m in messages if m.get("role") == "user"]
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert users and users[0]["content"] == TERM_QUESTION
-    assert assistants and "3 years" in (assistants[0].get("content") or "")
+    assert assistants and "Three years." in (assistants[0].get("content") or "")
     ask_box = page.session_get(at, "ask_box", "")
     assert ask_box in {"", None}
     assert TERM_CHIP_KEY not in page.chip_button_keys(at)

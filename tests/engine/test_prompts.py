@@ -74,8 +74,12 @@ def test_rag_prompt_includes_reliability_rules() -> None:
     assert near_miss in template
     assert "Use the exact sentinel sentence instead" in template
     assert "I could not find enough information in the document to answer." not in template
-    assert 'for example "3 years."' in template
+    assert 'Examples: "Three years." and "Spain."' in template
+    assert "Never quote the document" in template
+    assert 'Never write "Section 4 states:"' in template
     assert "this period" in template
+    assert "Worked example:" in template
+    assert "confidentiality survive termination" in template
     assert "Do not use ### Summary or ### Details headings." in template
 
 

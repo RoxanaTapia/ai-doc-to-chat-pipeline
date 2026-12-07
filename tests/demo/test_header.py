@@ -44,7 +44,7 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     assert len(page.chip_button_keys(at)) == 2
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
-    assert assistants and "3 years" in (assistants[0].get("content") or "")
+    assert assistants and "Three years." in (assistants[0].get("content") or "")
     assert TERM_QUESTION in page.card_questions(at)
     assert "Missing Submit Button" not in " ".join(
         str(getattr(err, "value", err)) for err in at.error
