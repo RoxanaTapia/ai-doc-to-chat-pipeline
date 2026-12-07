@@ -76,7 +76,7 @@ def build_sources_payload(
     display_max: int,
     preview_chars: int,
 ) -> list[dict]:
-    """Pack page excerpts so the Sources expander can show them later."""
+    """Pack page excerpts so the source chips can show them later."""
     return rag_build_sources_payload(
         retrieved_docs,
         query=query,
@@ -122,11 +122,3 @@ def dev_panel_title(base: str, *, preview: str | None, fallback: str) -> str:
         return f"{base}: {question_preview(text, max_len=40)}"
     # Step 2: a missing question keeps the panel identifiable.
     return f"{base}: {fallback}"
-
-
-def sources_panel_title(message: dict) -> str:
-    """Name the Sources expander after the question it answers."""
-    preview = message.get("for_question")
-    if preview:
-        return f"Sources: {preview}"
-    return "Sources: this answer"

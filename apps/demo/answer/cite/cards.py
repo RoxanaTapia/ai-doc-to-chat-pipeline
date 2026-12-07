@@ -23,8 +23,8 @@ from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
 from shared.page_chrome import render_booking_cta, render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
-from . import sources_panel
 from .answer_text import dev_panel_title, paired_turns, question_preview
+from .sources_panel import render_answer_card
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -142,7 +142,7 @@ def _paint_turn(
     show_booking: bool,
 ) -> None:
     question = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
-    sources_panel._render_answer_card(
+    render_answer_card(
         question=question,
         answer=assistant_msg.get("content") or "",
         sources=assistant_msg.get("sources") or [],

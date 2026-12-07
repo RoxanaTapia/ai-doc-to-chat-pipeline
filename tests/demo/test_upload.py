@@ -112,7 +112,7 @@ def test_refusal_timing_is_skipped() -> None:
     """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
     from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
     from answer.cite import sources_panel
-    from answer.cite.sources_panel import _render_answer_card
+    from answer.cite.sources_panel import render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 
@@ -132,7 +132,7 @@ def test_refusal_timing_is_skipped() -> None:
     previous_st = sources_panel.st
     sources_panel.st = _FakeSt()
     try:
-        _render_answer_card(
+        render_answer_card(
             question="What is the penalty fee?",
             answer=INSUFFICIENT_CONTEXT_ANSWER,
             sources=[],
@@ -144,7 +144,7 @@ def test_refusal_timing_is_skipped() -> None:
         )
         assert not any("Answered in" in block for block, _ in markdowns)
         markdowns.clear()
-        _render_answer_card(
+        render_answer_card(
             question="How long?",
             answer="3 years",
             sources=None,
@@ -168,7 +168,7 @@ def test_refusal_timing_is_skipped() -> None:
 def test_answer_body_html_is_escaped() -> None:
     """Model/PDF HTML in the body must not be rendered as markup."""
     from answer.cite import sources_panel
-    from answer.cite.sources_panel import _render_answer_card
+    from answer.cite.sources_panel import render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 
@@ -188,7 +188,7 @@ def test_answer_body_html_is_escaped() -> None:
     previous_st = sources_panel.st
     sources_panel.st = _FakeSt()
     try:
-        _render_answer_card(
+        render_answer_card(
             question="which law?",
             answer="<script>alert(1)</script>\n\n<span>Spain</span>",
             sources=None,
