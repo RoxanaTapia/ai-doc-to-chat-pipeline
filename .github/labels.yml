@@ -7,27 +7,23 @@
 
 - name: Next
   color: "FBCA04"
-  description: "Next stage: comes after the Now work."
+  description: "Comes after the Now work."
 
 - name: Later
   color: "C5DEF5"
-  description: "Later stage: parked until Now and Next are done."
+  description: "Parked until Now and Next are done."
 
 - name: "🔥 p1"
   color: "B60205"
-  description: "Do first in this stage."
+  description: "Do first."
 
 - name: "⬆️ p2"
   color: "E4A427"
-  description: "Do after p1 in this stage."
+  description: "Do after p1."
 
 - name: "➖ p3"
   color: "0E8A16"
-  description: "Do last in this stage."
-
-- name: "⬇️ p4"
-  color: "C2E0C6"
-  description: "Do after p3 in this stage."
+  description: "Do last."
 
 - name: Epic
   color: "5319E7"

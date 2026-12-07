@@ -7,8 +7,8 @@ alwaysApply: true
 
 - Read [AGENTS.md](../../AGENTS.md) before you edit.
 - Follow [How a change happens](../../AGENTS.md#how-a-change-happens). One issue, one branch, one pull request.
-- Issue titles start with one emoji code, such as 🛠️ or 📄. Pull request titles are a plain sentence.
-- Use the forms in `.github/ISSUE_TEMPLATE.md` and `.github/pull_request_template.md`.
+- Issue titles start with one emoji code (✨, 🐛, 🧹, 📄, 🛠️, or 🎯 for a Goal only), then a plain outcome. Pull request titles are a plain sentence, with no emoji.
+- Use the card in `.github/ISSUE_TEMPLATE/card.md` and the form in `.github/pull_request_template.md`.
 - Stay inside the current issue. Do not change what the app does unless the issue asks for that.
 - Roxana reviews and merges. Do not merge, force-push, or rebase a shared branch.
 - Never commit a filled `.env` or an API key.
