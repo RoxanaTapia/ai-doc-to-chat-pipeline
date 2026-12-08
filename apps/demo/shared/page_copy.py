@@ -78,7 +78,19 @@ CLIENT_COPY = {
     "model_available": "available for your project",
     "tour_invite": "Type your own question below.",
     "open_pdf": "Open PDF",
+    "empty_ask_hint": "Type a question or pick one above.",
+    "side_card_prompt": "Want this for your documents?",
+    "side_card_action": "Book a call",
+    "model_note": "for your project",
 }
+
+# Always on screen. The marks move. The labels do not.
+PROGRESS_STEPS = (
+    "The story",
+    "Ask a question",
+    "Check the page",
+    "Try one it can't answer",
+)
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
 SAMPLE_FILE_NAME = "sample-nda.pdf"
@@ -313,17 +325,46 @@ def should_show_starter_chips(
     *,
     chat_ready: bool = True,
 ) -> bool:
-    """Starter chips wait until the index is ready, then drop each one as it is used.
+    """The three sample questions stay once the index is ready.
 
-    They stay off while the document is still loading, and again while a
-    question is in flight, so Streamlit cannot leave greyed chip buttons
-    under "Looking through the document…".
+    They stay off while the document is still loading. A tap does not remove
+    a chip. ``messages`` and ``query`` are unused so callers can keep passing them.
     """
+    del messages
     if not chat_ready:
         return False
+    # A question in flight hides the chips so they cannot linger grey.
     if (query or "").strip():
         return False
-    return bool(remaining_starter_chips(messages))
+    return True
+
+
+def progress_marks(
+    messages: list[dict] | None,
+    *,
+    page_checked: bool,
+) -> list[str]:
+    """One mark per step: done, current, or waiting.
+
+    Story: the labels never change. Only the highlight and the checks move.
+    Steps: a question checks the ask step, a cited page checks the page step,
+    and the uncovered question checks the last step.
+    """
+    # Step 1: what this session has already done.
+    asked = answered_questions(messages)
+    fee = STARTER_CHIPS[2]["question"]
+    done = [bool(asked), bool(asked), bool(page_checked), fee in asked]
+    # Step 2: the first unfinished step is the one in progress.
+    current = next((index for index, ready in enumerate(done) if not ready), None)
+    marks: list[str] = []
+    for index, ready in enumerate(done):
+        if ready:
+            marks.append("done")
+        elif index == current:
+            marks.append("current")
+        else:
+            marks.append("waiting")
+    return marks
 
 
 def should_preload_sample(*, own_pdf_mode: bool, has_upload: bool, is_indexed: bool) -> bool:

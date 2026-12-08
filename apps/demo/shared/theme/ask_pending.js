@@ -195,10 +195,13 @@
     }
     pendingBaseline = readDoneId();
     document.body.classList.add(PENDING);
-    // The status row can sit above the newest answer. Bring the busy line back into view.
+    // The busy line lives in the status row. Bring that row back if the chat has moved on.
     const status = document.querySelector(".app-status");
-    if (status && status.scrollIntoView) {
-      status.scrollIntoView({ block: "center", inline: "nearest" });
+    if (status && status.getBoundingClientRect && status.scrollIntoView) {
+      const box = status.getBoundingClientRect();
+      if (48 > box.top || box.bottom > window.innerHeight) {
+        status.scrollIntoView({ block: "center", inline: "nearest" });
+      }
     }
     clearFailsafe();
     failsafeTimer = window.setTimeout(() => {
@@ -250,15 +253,26 @@
       clearRequest = 0;
       if (!answerReady()) return;
       clearPending();
-      scrollNewestAnswer();
+      scrollCitedPage();
     });
   };
 
-  const scrollNewestAnswer = () => {
-    const cards = document.querySelectorAll(CARD_SEL);
-    const card = cards.length ? cards[cards.length - 1] : null;
-    if (!card || !card.scrollIntoView) return;
-    card.scrollIntoView({ block: "center", inline: "nearest" });
+  // Move the PDF pane only. scrollIntoView would jump the chat and leave a gap.
+  const scrollCitedPage = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const marked = document.querySelector(".app-viewer__page.is-cited, [data-pdf-page].is-cited");
+    if (!scroller || !marked) return;
+    const top = marked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += top - 8;
+  };
+
+  const zoomViewer = (direction) => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return;
+    const current = Number(scroller.dataset.zoom || "1");
+    const next = direction === "in" ? Math.min(2.2, current + 0.2) : Math.max(0.6, current - 0.2);
+    scroller.dataset.zoom = String(next);
+    scroller.style.setProperty("--viewer-zoom", String(next));
   };
 
   const isChipButton = (el) => {
@@ -309,6 +323,12 @@
     markPending();
   };
 
+  document.addEventListener("click", (event) => {
+    const zoom = event.target && event.target.closest && event.target.closest("[data-viewer-zoom]");
+    if (!zoom) return;
+    event.preventDefault();
+    zoomViewer(zoom.getAttribute("data-viewer-zoom"));
+  }, true);
   document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", closeSheetOnEsc, true);
@@ -319,6 +339,7 @@
   const syncPending = () => {
     paintBrowserTimes();
     scrollHighlightedPassage();
+    scrollCitedPage();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.
     scheduleClear();

@@ -31,7 +31,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "IBM Plex" not in _THEME_CSS
     assert "fonts.googleapis.com" not in _THEME_CSS
     assert "app-typing-dots" in _THEME_CSS
-    assert "max-width: 720px" in _THEME_CSS
+    assert "max-width: 1120px" in _THEME_CSS
     assert "0.72rem" not in _THEME_CSS
     assert "0.78rem" not in _THEME_CSS
     assert "0.82rem" not in _THEME_CSS

@@ -8,14 +8,17 @@ from collections.abc import Mapping
 
 import streamlit as st
 
+from setup.session_keys import MESSAGES, PAGE_CHECKED
 from shared.page_copy import (
     BOOKING_PAGE_URL,
     CASE_URL,
     CLIENT_COPY,
     PORTFOLIO_URL,
+    PROGRESS_STEPS,
     booking_cta,
     hosted_model_menu,
     privacy_line_for_provider,
+    progress_marks,
     should_show_booking,
     walkthrough_score,
 )
@@ -23,22 +26,65 @@ from shared.theme import inject_theme
 
 
 def render_client_hero(*, hide_sidebar: bool = True) -> None:
-    """A short scene, then the question the page will answer.
+    """The stepper, then a calm scene with one small page drawing.
 
-    Story: a first visit should picture the NDA before any control.
-    Steps: inject styles, paint the scene, the title, then the sample line.
-    Downstream: the document card sits under this block.
+    Story: the visitor sees the four steps and the Friday NDA before any control.
+    Steps: inject styles, paint the stepper, then the scene beside the drawing.
+    Downstream: the viewer and the chat sit under this block.
     """
     _inject_demo_styles(hide_sidebar=hide_sidebar)
+    render_progress()
+    picture, words = st.columns([1, 2.4], gap="medium")
+    with picture:
+        st.markdown(_STORY_PICTURE, unsafe_allow_html=True)
+    with words:
+        st.markdown(
+            f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
+            unsafe_allow_html=True,
+        )
+        # st.title is the h1 the boot stylesheet waits for before it shows the chips.
+        st.title(CLIENT_COPY["hero_title"])
+        st.markdown(
+            f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
+            unsafe_allow_html=True,
+        )
+
+
+def render_progress() -> None:
+    """Four labels that stay put. Checks and the highlight move.
+
+    Story: the visitor can see the whole path without the page swapping.
+    Steps: read what this session has done, then paint one list.
+    Downstream: opening a cited page and asking the uncovered question update it.
+    """
+    # Step 1: marks from the transcript and the page the visitor opened.
+    marks = progress_marks(
+        st.session_state.get(MESSAGES),
+        page_checked=bool(st.session_state.get(PAGE_CHECKED)),
+    )
+    items = []
+    for label, mark in zip(PROGRESS_STEPS, marks, strict=True):
+        items.append(f'<li class="app-step is-{mark}">{html.escape(label, quote=False)}</li>')
     st.markdown(
-        f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
+        f'<ol class="app-progress" aria-label="Progress">{"".join(items)}</ol>',
         unsafe_allow_html=True,
     )
-    st.title(CLIENT_COPY["hero_title"])
-    st.markdown(
-        f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
-        unsafe_allow_html=True,
-    )
+
+
+_STORY_PICTURE = """
+<div class="app-story-pic" aria-hidden="true">
+  <svg viewBox="0 0 120 150" width="120" height="150">
+    <rect x="8" y="6" width="104" height="138" rx="6" fill="#ffffff" stroke="#e4dbe8"/>
+    <rect x="20" y="22" width="64" height="6" rx="2" fill="#d9cfe0"/>
+    <rect x="20" y="36" width="80" height="4" rx="2" fill="#efe8f2"/>
+    <rect x="20" y="46" width="72" height="4" rx="2" fill="#efe8f2"/>
+    <rect x="18" y="60" width="84" height="22" rx="3" fill="#ffe9a8"/>
+    <rect x="20" y="92" width="76" height="4" rx="2" fill="#efe8f2"/>
+    <rect x="20" y="102" width="60" height="4" rx="2" fill="#efe8f2"/>
+    <rect x="20" y="118" width="28" height="8" rx="2" fill="#f3e8f6"/>
+  </svg>
+</div>
+"""
 
 
 def _inject_demo_styles(*, hide_sidebar: bool) -> None:
@@ -180,15 +226,32 @@ def render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
 def paint_client_footer() -> None:
     """Kit footer when the sidebar is hidden.
 
-    Once the sample walkthrough is on screen, those links live in that block.
-    The model name stays on the question pill, not here.
+    Story: the site footer stays, and Privacy lives in that row.
+    Steps: paint the links. The privacy control is painted beside them.
+    Downstream: opening Privacy uses a dialog, so the page does not grow.
     """
-    from setup.session_keys import MESSAGES
-    from shared.page_copy import walkthrough_tally
-
-    if walkthrough_tally(st.session_state.get(MESSAGES)):
-        return
     st.markdown(client_footer_html(), unsafe_allow_html=True)
+
+
+def render_side_card() -> None:
+    """A quiet card with one outline link to the existing booking page.
+
+    Story: after the chat, one next step for the visitor's own documents.
+    Steps: paint the sentence, then the link that the footer already uses.
+    Downstream: Ask stays the only filled button.
+    """
+    # Step 1: the calendar link already used by the site footer.
+    href = html.escape(BOOKING_PAGE_URL, quote=True)
+    prompt = html.escape(CLIENT_COPY["side_card_prompt"])
+    action = html.escape(CLIENT_COPY["side_card_action"])
+    st.markdown(
+        '<aside class="app-side-card">'
+        f"<p>{prompt}</p>"
+        f'<a class="app-side-card__link" href="{href}" target="_blank" '
+        f'rel="noopener noreferrer">{action}</a>'
+        "</aside>",
+        unsafe_allow_html=True,
+    )
 
 
 def client_footer_html() -> str:
@@ -204,26 +267,32 @@ def client_footer_html() -> str:
     <a href="{case}">How it's built</a>
     <span aria-hidden="true">·</span>
     <a href="{booking}" target="_blank" rel="noopener noreferrer">Book a call</a>
+    <span aria-hidden="true">·</span>
+    <a href="{portfolio}">Back to portfolio</a>
   </div>
 </footer>
 """
 
 
-def model_line_html(provider: str) -> str:
-    """Grey text for the hosted AI. Not a button and not a link.
+def model_menu_html(provider: str) -> str:
+    """A dropdown beside Ask. Only Claude can be chosen.
 
-    Story: the visitor can see which hosted AI answers, without a control.
-    Steps: read the menu, then paint one line.
-    Downstream: the ask box places this above the question field.
+    Story: the visitor sees the model the way a composer shows it.
+    Steps: select Claude, and grey the other names with the project note.
+    Downstream: this select does not change the provider.
     """
-    # Step 1: names only. This line does not switch the provider.
+    # Step 1: names only. Disabled options cannot switch the model.
     menu = hosted_model_menu(provider)
     current = html.escape(str(menu["current"]))
-    others = " and ".join(str(name) for name in menu["others"])
-    more = html.escape(f"{others} {menu['heading']}")
+    note = html.escape(CLIENT_COPY["model_note"])
+    others = "".join(
+        f"<option disabled>{html.escape(str(name))} · {note}</option>" for name in menu["others"]
+    )
     return (
-        f'<p class="app-model-line">Answers by hosted AI: {current}'
-        f'<span class="app-model-line__more"> · {more}</span></p>'
+        '<label class="app-model">'
+        '<select class="app-model__select" aria-label="Model">'
+        f"<option selected>{current}</option>"
+        f"{others}</select></label>"
     )
 
 

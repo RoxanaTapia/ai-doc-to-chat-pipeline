@@ -22,8 +22,8 @@ from setup.session_keys import (
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
-from shared.page_chrome import render_booking_cta, render_case_end
-from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
+from shared.page_chrome import render_booking_cta
+from shared.page_copy import STARTER_CHIPS, booking_url
 
 from .answer_text import dev_panel_title, paired_turns, question_preview
 from .sources_panel import collapsed_turn_label, render_answer_card
@@ -96,11 +96,10 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
 
 
 def _fill_answer_cards() -> None:
-    """Paint finished cards, newest first, plus the sample end card when it is earned.
+    """Paint finished cards, oldest first.
 
-    Story: the transcript becomes one card per question, newest on top.
-    Steps: read the page facts, paint each turn, add the end card, then the
-    done marker the browser script waits for.
+    Story: the transcript stays in order, newest at the bottom.
+    Steps: read the page facts, paint each turn, then the done marker.
     Downstream: ``ask_pending.js`` clears the busy line once it sees
     ``app-ask-done`` with the new ask id.
     """
@@ -108,7 +107,6 @@ def _fill_answer_cards() -> None:
     turns = paired_turns(messages)
     page = _card_page()
     assistant_count = sum(1 for message in messages if message.get("role") == "assistant")
-    end_card = walkthrough_tally(messages) is not None
     st.session_state[ANSWER_HISTORY_CLEARED] = False
     ask_paint_id = int(st.session_state.get(ASK_PAINT_ID) or 0)
     # Step 1: one card per turn, oldest first. The last one stays open.
@@ -120,11 +118,9 @@ def _fill_answer_cards() -> None:
             newest=turn_idx == last,
             turn_number=turn_idx + 1,
             page=page,
-            show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS and not end_card,
+            show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS,
         )
-    # Step 2: the walkthrough end card, then the done marker.
-    if end_card:
-        render_case_end(messages)
+    # Step 2: the done marker the browser script waits for.
     _paint_done_marker(ask_paint_id)
 
 

@@ -40,8 +40,8 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     at.run(timeout=30)
     assert not at.exception
     page.assert_header_intact(at)
-    assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 1
+    assert TERM_CHIP_KEY in page.chip_button_keys(at)
+    assert len(page.chip_button_keys(at)) == 3
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert assistants and "Three years." in (assistants[0].get("content") or "")

@@ -48,9 +48,6 @@ def paint_status(slot, kind: str, message: str) -> None:
         f'<div class="{classes}" role="status">{safe}</div>',
         unsafe_allow_html=True,
     )
-    # Step 2: a flat card. Only the Open PDF link is an action.
-    if card:
-        holder.markdown(_sample_card_html(), unsafe_allow_html=True)
 
 
 def render_document_status(

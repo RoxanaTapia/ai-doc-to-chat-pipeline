@@ -8,7 +8,7 @@ from session_page import DEMO_DIR, TERM_CHIP_KEY
 
 from answer.cite.proof_panel import full_pdf_link
 from answer.cite.sources_panel import highlighted_quote_html
-from shared.page_chrome import merged_walkthrough_html
+from shared.page_chrome import client_footer_html
 from shared.page_copy import visitor_dash
 from shared.theme import _THEME_CSS
 
@@ -59,12 +59,12 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     desktop, _, mobile = _THEME_CSS.partition("a bottom sheet")
     assert "right: 0.8rem;" in desktop
     assert "height: 72vh;" in mobile
-    merged = merged_walkthrough_html("3 questions · 3 sources · 1 honest no")
+    merged = client_footer_html()
     assert "Dummy" not in merged
     assert "app-how__line" not in merged
     assert merged.count("Book a call") == 1
     assert merged.count("Back to portfolio") == 1
-    assert "Sample walkthrough" in merged
+    assert "Sample walkthrough" not in merged
     assert "Built by Roxana Tapia" in merged
     js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
     assert "closeSheetOnEsc" in js

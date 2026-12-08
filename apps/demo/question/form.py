@@ -16,14 +16,15 @@ from setup.session_keys import (
     ASK_SHELL_EMITTED,
     CLEAR_ASK_BOX,
     DUMMY_GENERATOR_ONLY,
+    EMPTY_ASK_HINT,
     MESSAGES,
     QUEUED_QUESTION,
 )
-from shared.page_chrome import model_line_html
+from shared.page_chrome import model_menu_html
 from shared.page_copy import (
     CLIENT_COPY,
-    next_tour_step,
-    remaining_starter_chips,
+    STARTER_CHIPS,
+    answered_questions,
     should_show_starter_chips,
 )
 from shared.runtime import drop_answer
@@ -69,10 +70,15 @@ def _on_ask_box_commit() -> None:
 
 
 def _on_ask_click() -> None:
-    """Queue on the Ask button. A commit that just queued this text is left alone."""
+    """Queue on the Ask button. An empty box shows a hint and does not jump."""
     if not document_is_indexed():
         return
-    _queue_question(st.session_state.get(ASK_BOX) or "")
+    text = (st.session_state.get(ASK_BOX) or "").strip()
+    if not text:
+        st.session_state[EMPTY_ASK_HINT] = True
+        return
+    st.session_state[EMPTY_ASK_HINT] = False
+    _queue_question(text)
 
 
 def _continue_queued_ask(already_taken: str | None) -> None:
@@ -104,36 +110,43 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
 
 
 def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None:
-    """Question field in the column, with a text line for the hosted AI.
+    """The question, the model menu, and Ask on one line.
 
-    Story: typing stays available. The tour button is the filled one until it ends.
-    Steps: the model line, the field, then Ask as primary only when the tour is done.
+    Story: typing is the filled action. The menu shows Claude and does not switch.
+    Steps: the field, the menu, Ask, then the empty-box hint when it is needed.
     """
     st.markdown('<p class="app-ask-mark">Ask</p>', unsafe_allow_html=True)
-    # Step 1: which hosted AI is configured. This line is not a control.
+    # Step 1: one row. The menu is HTML, so choosing a grey name does nothing.
     provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
-    st.markdown(model_line_html(provider), unsafe_allow_html=True)
-    tour_open = next_tour_step(st.session_state[MESSAGES]) is not None
-    # No st.form: Streamlit 1.54 flashes "Missing Submit Button" while the form
-    # hydrates on first load (form delta arrives before the lazy submit button).
-    st.text_input(
-        "Question",
-        key=ASK_BOX,
-        placeholder=chat_input_placeholder(
-            uploaded_file=uploaded_file,
-            resolved_upload=resolved_upload,
-        ),
-        label_visibility="collapsed",
-        disabled=not chat_ready,
-        on_change=_on_ask_box_commit if chat_ready else None,
-    )
-    st.button(
-        CLIENT_COPY["ask_button"],
-        key="ask_submit",
-        type="secondary" if tour_open and chat_ready else "primary",
-        disabled=not chat_ready,
-        on_click=_on_ask_click if chat_ready else None,
-    )
+    field_col, model_col, ask_col = st.columns([5, 2.1, 1.2], gap="small")
+    with field_col:
+        st.text_input(
+            "Question",
+            key=ASK_BOX,
+            placeholder=chat_input_placeholder(
+                uploaded_file=uploaded_file,
+                resolved_upload=resolved_upload,
+            ),
+            label_visibility="collapsed",
+            disabled=not chat_ready,
+            on_change=_on_ask_box_commit if chat_ready else None,
+        )
+    with model_col:
+        st.markdown(model_menu_html(provider), unsafe_allow_html=True)
+    with ask_col:
+        st.button(
+            CLIENT_COPY["ask_button"],
+            key="ask_submit",
+            type="primary",
+            disabled=not chat_ready,
+            on_click=_on_ask_click if chat_ready else None,
+        )
+    # Step 2: a plain hint. It does not open a dialog.
+    if st.session_state.get(EMPTY_ASK_HINT):
+        st.markdown(
+            f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
+            unsafe_allow_html=True,
+        )
 
 
 def _render_starter_chips(
@@ -158,38 +171,34 @@ def _render_starter_chips(
     slot = st.empty()
     if not should_show_starter_chips(st.session_state[MESSAGES], query, chat_ready=chat_ready):
         return slot
-    if not shell_ready:
-        with slot.container():
-            st.markdown(
-                '<div class="app-chips-reserve" aria-hidden="true"></div>',
-                unsafe_allow_html=True,
-            )
-        return slot
+    # Chips paint with the ask box. A second pass used to move them after the header.
+    del shell_ready
     with slot.container():
         _paint_chip_buttons()
     return slot
 
 
 def _paint_chip_buttons() -> None:
-    """One filled step, then a hint. Later steps wait until this one is answered.
+    """All three sample questions. A check appears after each one is asked.
 
-    Story: the visitor always has a single next question.
-    Steps: take the first remaining step, paint its button, then the hint.
+    Story: the chips stay put, including the one the document cannot answer.
+    Steps: mark the row, then paint each chip.
     """
-    step = remaining_starter_chips(st.session_state[MESSAGES])[0]
-    # Step 1: the only filled button on the page while the tour is open.
-    st.button(
-        step["prompt"],
-        key=f"chip_{step['label']}",
-        type="primary",
-        on_click=_on_chip_click,
-        args=(step["question"],),
-    )
-    # Step 2: what that press will show.
     st.markdown(
-        f'<p class="app-tour-hint app-chips-label app-chip-mark">{step["hint"]}</p>',
+        '<div class="app-chips-reserve" hidden></div><div class="app-chip-mark" hidden></div>',
         unsafe_allow_html=True,
     )
+    asked = answered_questions(st.session_state[MESSAGES])
+    # Step 1: every chip, every time. None of them is the filled Ask button.
+    for step in STARTER_CHIPS:
+        mark = "✓ " if step["question"] in asked else ""
+        st.button(
+            f"{mark}{step['label']}",
+            key=f"chip_{step['label']}",
+            type="secondary",
+            on_click=_on_chip_click,
+            args=(step["question"],),
+        )
 
 
 def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskForm:
@@ -231,7 +240,7 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
             uploaded_file=uploaded_file,
             resolved_upload=resolved_upload,
         )
-    _rerun_for_first_chips(chat_ready=chat_ready, shell_was_ready=shell_was_ready, query=query)
+    del shell_was_ready
     return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)
 
 

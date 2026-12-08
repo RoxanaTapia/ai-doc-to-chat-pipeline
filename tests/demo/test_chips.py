@@ -40,15 +40,14 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert any(label.startswith("Page 2 · Section") for label in labels)
     assert any(label.startswith("Page 3 · Section") for label in labels)
     assert "Searched all 3 pages" in blob
-    assert "Sample walkthrough" in blob
-    assert "3 questions · 3 sources · 1 honest no" in blob
+    assert "Sample walkthrough" not in blob
+    assert "The story" in blob
+    assert "Try one it can't answer" in blob
     assert "Book a call" in blob
     assert "Back to portfolio" in blob
     assert "https://roxanatapia.dev/" in blob
-    assert blob.count("Book a call") == 1
-    assert blob.count("Back to portfolio") == 1
     assert blob.count("<footer") == 1
-    end = blob.split('<section class="app-end">', 1)[1].split("</section>", 1)[0]
+    end = blob.split("<footer", 1)[1].split("</footer>", 1)[0]
     book = page.anchor_open(end, "Book a call")
     back = page.anchor_open(end, "Back to portfolio")
     assert f'href="{BOOKING_PAGE_URL}"' in book
@@ -56,7 +55,7 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "roxanatapia.dev" not in book
     assert 'href="https://roxanatapia.dev/"' in back
     assert "target=" not in back
-    assert "Built by Roxana Tapia" in end
+    assert "Built by Roxana Tapia" in blob
     assert "How it's built" in end
     assert "Exit demo" not in blob
     assert "/invite/exit" not in blob
@@ -82,7 +81,7 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 1
+    assert len(page.chip_button_keys(at)) == 3
     assert page.chip_label_visible(at)
     assert not at.button(ASK_KEY).disabled
 
@@ -94,8 +93,8 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert users and users[0]["content"] == TERM_QUESTION
     assert assistants and "Three years." in (assistants[0].get("content") or "")
-    assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 1
+    assert TERM_CHIP_KEY in page.chip_button_keys(at)
+    assert len(page.chip_button_keys(at)) == 3
     assert page.chip_label_visible(at)
 
 
@@ -119,8 +118,8 @@ def test_starter_chip_submits_and_answers(stub_env) -> None:
     assert assistants and "Three years." in (assistants[0].get("content") or "")
     ask_box = page.session_get(at, "ask_box", "")
     assert ask_box in {"", None}
-    assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 1
+    assert TERM_CHIP_KEY in page.chip_button_keys(at)
+    assert len(page.chip_button_keys(at)) == 3
     leaked = "\n".join(page.plain_markdown_values(at))
     assert LAW_QUESTION not in leaked
     assert FEE_QUESTION not in leaked

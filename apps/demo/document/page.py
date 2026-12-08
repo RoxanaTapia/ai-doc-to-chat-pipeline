@@ -42,7 +42,7 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
-from shared.page_chrome import render_client_hero, request_is_operator
+from shared.page_chrome import request_is_operator
 from shared.page_copy import CLIENT_COPY
 
 
@@ -56,25 +56,36 @@ class DocumentView:
     chat_ready: bool
 
 
-def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentView:
-    """Load the sample or the visitor's PDF and make it searchable.
+def prepare_document(*, settings: DemoSettings) -> None:
+    """Load the sample index before either pane paints.
 
-    Story: visitors get the sample NDA on first paint; operators may upload.
-    Steps: gate uploads, preload the sample, paint the hero and header row,
-    take an upload, then index
-    whatever document this session holds.
-    Downstream: ``chat_ready`` turns on the ask box; ``status_slot`` is the
-    line the ask phase paints "answering" into.
+    Story: the viewer needs the PDF bytes, and the chat needs the index.
+    Steps: gate uploads, then preload the sample.
+    Downstream: ``render_document`` paints the status in the chat column.
     """
     # Step 1: only operators (or an open demo) get the uploader.
     operator = request_is_operator()
     upload_open = upload_controls_open(operator=operator)
     enforce_sample_only(upload_open=upload_open)
-    # Step 2: the walkthrough NDA, from the warm index.
+    # Step 2: the sample NDA, from the warm index.
     if preload_sample_nda():
         _load_sample_index(settings=settings)
-    # Step 3: hero, then the privacy / status / own-PDF row.
-    render_client_hero(hide_sidebar=not show_sidebar)
+
+
+def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentView:
+    """Load the sample or the visitor's PDF and make it searchable.
+
+    Story: visitors get the sample NDA on first paint; operators may upload.
+    Steps: gate uploads, preload the sample, paint the header row,
+    take an upload, then index
+    whatever document this session holds.
+    Downstream: ``chat_ready`` turns on the ask box; ``status_slot`` is the
+    line the ask phase paints "answering" into.
+    """
+    # Step 1: preload already ran. This column only paints status and the uploader.
+    operator = request_is_operator()
+    upload_open = upload_controls_open(operator=operator)
+    # Step 2: the status line. The story and the viewer are painted around this phase.
     status_slot = _render_toolbar(upload_open=upload_open)
     # Step 4: the uploader, its size cap, and a removed file.
     uploaded_file = _render_uploader(upload_open=upload_open)

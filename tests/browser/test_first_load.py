@@ -30,7 +30,7 @@ DEPLOY_DIR = PROJECT_ROOT / "deploy"
 APP_PATH = DEMO_DIR / "app.py"
 
 READY_HINT = "Ask about this document"
-TERM_CHIP = "Ask first: How long does this last?"
+TERM_CHIP = "How long does this last?"
 
 STUB_ENV = {
     "USE_STUB_EMBEDDINGS": "1",
@@ -390,12 +390,9 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(page.get_by_role("link", name="Log out")).to_have_count(0)
             expect(page.locator("footer.dk-footer")).to_be_visible()
             expect(page.get_by_role("link", name="Built by Roxana Tapia")).to_be_visible()
-            expect(page.get_by_role("link", name="Book a call")).to_have_attribute(
-                "href", BOOKING_PAGE_URL
-            )
-            expect(page.get_by_role("link", name="Book a call")).to_have_attribute(
-                "target", "_blank"
-            )
+            footer_book = page.locator("footer.dk-footer").get_by_role("link", name="Book a call")
+            expect(footer_book).to_have_attribute("href", BOOKING_PAGE_URL)
+            expect(footer_book).to_have_attribute("target", "_blank")
             expect(page.get_by_role("button", name="Try your own PDF")).to_have_count(0)
             expect(page.locator('[data-testid="stFileUploader"]')).to_have_count(0)
             expect(

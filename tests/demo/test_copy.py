@@ -143,22 +143,25 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
     assert privacy_badge_for_provider("xai") == label
 
 
-def test_model_line_is_text_not_a_control() -> None:
-    """The line names the configured model. The other names are not links."""
-    from shared.page_chrome import model_line_html
-    from shared.page_copy import hosted_model_menu, next_tour_step
+def test_model_menu_keeps_claude_and_greys_the_others() -> None:
+    """Claude is selected. OpenAI and Grok are disabled and do not switch models."""
+    from shared.page_chrome import model_menu_html
+    from shared.page_copy import hosted_model_menu, progress_marks
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
     assert menu["others"] == ["OpenAI", "Grok"]
-    html = model_line_html("anthropic")
-    assert "Answers by hosted AI: Claude" in html
-    assert "OpenAI and Grok available for your project" in html
+    html = model_menu_html("anthropic")
+    assert "<option selected>Claude</option>" in html
+    assert "<option disabled>OpenAI · for your project</option>" in html
+    assert "<option disabled>Grok · for your project</option>" in html
     assert "<a " not in html
-    assert "<button" not in html
-    assert "<summary" not in html
-    assert next_tour_step(None)["prompt"].startswith("Ask first:")
-    assert "exact page" in next_tour_step(None)["hint"]
+    assert progress_marks(None, page_checked=False)[0] == "current"
+    asked = [
+        {"role": "user", "content": "How long does this last?"},
+        {"role": "assistant", "content": "Three years."},
+    ]
+    assert progress_marks(asked, page_checked=False)[1] == "done"
 
 
 def test_earlier_turn_label_is_question_and_page() -> None:
@@ -274,7 +277,7 @@ def test_starter_chips_hide_after_each_is_answered() -> None:
     for chip in STARTER_CHIPS:
         done.append({"role": "user", "content": chip["question"]})
         done.append({"role": "assistant", "content": "ok"})
-    assert not should_show_starter_chips(done)
+    assert should_show_starter_chips(done)
     assert not should_show_starter_chips([], query="How long does this agreement last?")
     assert not should_show_starter_chips(
         [{"role": "user", "content": "How long?"}],

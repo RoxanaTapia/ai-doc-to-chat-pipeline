@@ -47,6 +47,8 @@ LAST_QUEUED_QUESTION = "_last_queued_question"
 ASK_SHELL_EMITTED = "_ask_shell_emitted"
 ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
+PAGE_CHECKED = "page_checked"
+EMPTY_ASK_HINT = "empty_ask_hint"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
@@ -82,6 +84,8 @@ __all__ = [
     "LAST_RETRIEVAL_MODE",
     "MESSAGES",
     "OPEN_PAGE_PREVIEW",
+    "PAGE_CHECKED",
+    "EMPTY_ASK_HINT",
     "OWN_PDF_MODE",
     "QUEUED_QUESTION",
     "RETRIEVAL_STRATEGY",

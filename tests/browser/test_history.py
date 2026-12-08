@@ -143,7 +143,7 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
             assert "doesn't cover that" in body
             assert "How long does this last?" in body
             assert "Which law applies?" in body
-            page.get_by_text("How long does this last?", exact=False).first.click()
+            page.get_by_text("How long does this last? · Page", exact=False).click()
             expect(page.get_by_text("Three years.", exact=False).first).to_be_visible()
             assert not drive.pending(page)
             browser.close()
