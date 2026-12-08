@@ -31,7 +31,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "IBM Plex" not in _THEME_CSS
     assert "fonts.googleapis.com" not in _THEME_CSS
     assert "app-typing-dots" in _THEME_CSS
-    assert "max-width: 860px" in _THEME_CSS
+    assert "max-width: 720px" in _THEME_CSS
     assert "0.72rem" not in _THEME_CSS
     assert "0.78rem" not in _THEME_CSS
     assert "0.82rem" not in _THEME_CSS
@@ -48,7 +48,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "font-weight: 400" in _THEME_CSS.split(".app-not-found", 1)[1].split("}", 1)[0]
     assert "font-size: 2rem !important" not in _THEME_CSS
     assert "font-size: 1.2rem !important" not in _THEME_CSS
-    assert '[class*="st-key-ask_submit"] button' in _THEME_CSS
+    assert '[class*="st-key-ask_submit"] [data-testid="stBaseButton-primary"]' in _THEME_CSS
     assert '[class*="st-key-chip_"] button' in _THEME_CSS
     assert ".app-chips-reserve" in _THEME_CSS
     assert 'div[data-testid="stVerticalBlock"]:has(.app-chip-mark)' in _THEME_CSS

@@ -75,8 +75,8 @@ def header_parts_present(at) -> dict[str, bool]:
     own_keys = {str(getattr(btn, "key", "") or "") for btn in at.button}
     return {
         "toolbar": "app-toolbar-mark" in blob,
-        "lock": 'class="app-lock"' in blob or "app-lock" in blob,
-        "lock_line": "app-lock__line" in blob,
+        "privacy": "privacy_open" in own_keys,
+        "doc_card": "app-doc-flat" in blob,
         "status": "app-status" in blob,
         "ask": ASK_KEY in own_keys,
         "no_own_pdf": "own_pdf_toggle" not in own_keys,

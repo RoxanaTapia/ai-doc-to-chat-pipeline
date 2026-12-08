@@ -60,7 +60,7 @@ html, body, [class*="css"], .stApp, button, input, textarea {
 section.main .block-container {
   padding-top: 7rem;
   padding-bottom: 5rem;
-  max-width: 860px;
+  max-width: 720px;
 }
 
 html[data-theme="dark"] .stApp,
@@ -285,6 +285,10 @@ section.main .block-container > div[data-testid="stVerticalBlock"] {
 }
 
 @media (max-width: 40rem) {
+  section.main .block-container {
+    max-width: 100%;
+  }
+
   [data-testid="stHorizontalBlock"]:has(.app-lock) {
     flex-wrap: wrap !important;
   }
@@ -359,70 +363,52 @@ section.main .block-container > div[data-testid="stVerticalBlock"] {
   clip: rect(0 0 0 0);
 }
 
-[class*="st-key-ask_dock"] {
-  position: fixed;
-  z-index: 40;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--app-bg);
-  border-top: 1px solid var(--app-line);
-  padding: 0.45rem 1rem 0.65rem;
-}
-
-[class*="st-key-ask_dock"] [data-testid="stVerticalBlock"] {
-  max-width: 46rem;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-section.main .block-container {
-  padding-bottom: 9rem !important;
-}
-
-.app-model {
-  display: inline-block;
+.app-model-line {
   margin: 0 0 0.35rem 0;
-}
-
-.app-model summary {
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  padding: 0.18rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--app-line);
-  background: var(--app-panel);
-  color: var(--app-ink);
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-
-.app-model summary::-webkit-details-marker {
-  display: none;
-}
-
-.app-model__menu {
-  margin-top: 0.35rem;
-  padding: 0.55rem 0.7rem;
-  border-radius: 12px;
-  border: 1px solid var(--app-line);
-  background: var(--app-panel);
-  max-width: 16rem;
-}
-
-.app-model__heading,
-.app-model__option {
-  margin: 0;
   font-size: 0.9rem;
   line-height: 1.4;
+  color: var(--app-muted);
+  cursor: default;
+}
+
+.app-model-line__more {
   color: var(--app-slate);
 }
 
-.app-model__option {
-  pointer-events: none;
-  padding-top: 0.15rem;
+.app-doc-flat,
+.app-doc-flat__title,
+.app-doc-flat__meta {
+  cursor: default;
+}
+
+.app-doc-flat__title {
+  margin: 0;
+  font-weight: 650;
+  color: var(--app-ink);
+}
+
+.app-doc-flat__meta {
+  margin: 0.15rem 0 0.2rem 0;
+  color: var(--app-slate);
+  font-size: 0.9rem;
+}
+
+.app-pdf-open {
+  color: var(--app-accent);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+[class*="st-key-privacy_open"] button,
+[class*="st-key-privacy_open"] [data-testid^="stBaseButton"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: var(--app-muted) !important;
+  font-weight: 500 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
 }
 
 [class*="st-key-answer_card_"],
@@ -442,8 +428,9 @@ div[data-testid="stVerticalBlock"]:has(.app-ask-mark) [data-testid="InputInstruc
   display: none !important;
 }
 
-[class*="st-key-ask_submit"] button,
-[class*="st-key-ask_submit"] [data-testid^="stBaseButton"] {
+[class*="st-key-ask_submit"] [data-testid="stBaseButton-primary"],
+[class*="st-key-chip_"] button,
+[class*="st-key-chip_"] [data-testid^="stBaseButton"] {
   background: var(--app-accent) !important;
   background-color: var(--app-accent) !important;
   color: var(--app-accent-ink) !important;
@@ -453,10 +440,23 @@ div[data-testid="stVerticalBlock"]:has(.app-ask-mark) [data-testid="InputInstruc
   font-weight: 650 !important;
   padding: 0.55rem 1.25rem !important;
   min-height: 2.6rem !important;
+  width: auto !important;
+  cursor: pointer;
 }
 
-[class*="st-key-ask_submit"] button:hover,
-[class*="st-key-ask_submit"] [data-testid^="stBaseButton"]:hover {
+[class*="st-key-ask_submit"] [data-testid="stBaseButton-secondary"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--app-ink) !important;
+  border: 1px solid var(--app-line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-weight: 650 !important;
+}
+
+[class*="st-key-ask_submit"] [data-testid="stBaseButton-primary"]:hover,
+[class*="st-key-chip_"] button:hover,
+[class*="st-key-chip_"] [data-testid^="stBaseButton"]:hover {
   background: var(--app-accent-hover) !important;
   background-color: var(--app-accent-hover) !important;
   color: var(--app-accent-ink) !important;
@@ -524,26 +524,11 @@ body.app-ask-pending .stElementContainer:has(.app-status) {
   transition: none !important;
 }
 
-[class*="st-key-chip_"] button,
-[class*="st-key-chip_"] [data-testid^="stBaseButton"] {
-  border: 1px solid var(--app-line) !important;
-  background: var(--app-panel) !important;
-  background-color: var(--app-panel) !important;
-  color: var(--app-ink) !important;
-  border-radius: 999px !important;
-  font-weight: 550 !important;
-  box-shadow: none !important;
-  padding: 0.4rem 0.95rem !important;
-  min-height: 2.25rem !important;
-  width: auto !important;
-}
-
-[class*="st-key-chip_"] button:hover,
-[class*="st-key-chip_"] [data-testid^="stBaseButton"]:hover {
-  border-color: var(--app-accent) !important;
-  color: var(--app-accent) !important;
-  background: var(--app-accent-soft) !important;
-  background-color: var(--app-accent-soft) !important;
+.app-tour-hint {
+  margin: 0.4rem 0 1rem 0;
+  color: var(--app-slate);
+  font-size: 0.95rem;
+  cursor: default;
 }
 
 @media (max-width: 40rem) {
@@ -952,7 +937,7 @@ html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
 }
 
 .app-pdf-link {
-  margin: 0.55rem 0 0.2rem 0;
+  margin: 0.35rem 0 0.85rem 0;
   font-size: 0.85rem;
 }
 

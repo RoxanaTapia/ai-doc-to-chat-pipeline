@@ -19,8 +19,13 @@ from setup.session_keys import (
     MESSAGES,
     QUEUED_QUESTION,
 )
-from shared.page_chrome import model_pill_html
-from shared.page_copy import CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
+from shared.page_chrome import model_line_html
+from shared.page_copy import (
+    CLIENT_COPY,
+    next_tour_step,
+    remaining_starter_chips,
+    should_show_starter_chips,
+)
 from shared.runtime import drop_answer
 
 
@@ -99,11 +104,16 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
 
 
 def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None:
-    """Question field, pinned later by CSS, with the display-only model pill."""
+    """Question field in the column, with a text line for the hosted AI.
+
+    Story: typing stays available. The tour button is the filled one until it ends.
+    Steps: the model line, the field, then Ask as primary only when the tour is done.
+    """
     st.markdown('<p class="app-ask-mark">Ask</p>', unsafe_allow_html=True)
-    # Step 1: which hosted AI is configured. The menu does not switch it.
+    # Step 1: which hosted AI is configured. This line is not a control.
     provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
-    st.markdown(model_pill_html(provider), unsafe_allow_html=True)
+    st.markdown(model_line_html(provider), unsafe_allow_html=True)
+    tour_open = next_tour_step(st.session_state[MESSAGES]) is not None
     # No st.form: Streamlit 1.54 flashes "Missing Submit Button" while the form
     # hydrates on first load (form delta arrives before the lazy submit button).
     st.text_input(
@@ -120,7 +130,7 @@ def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None
     st.button(
         CLIENT_COPY["ask_button"],
         key="ask_submit",
-        type="primary",
+        type="secondary" if tour_open and chat_ready else "primary",
         disabled=not chat_ready,
         on_click=_on_ask_click if chat_ready else None,
     )
@@ -161,17 +171,25 @@ def _render_starter_chips(
 
 
 def _paint_chip_buttons() -> None:
+    """One filled step, then a hint. Later steps wait until this one is answered.
+
+    Story: the visitor always has a single next question.
+    Steps: take the first remaining step, paint its button, then the hint.
+    """
+    step = remaining_starter_chips(st.session_state[MESSAGES])[0]
+    # Step 1: the only filled button on the page while the tour is open.
+    st.button(
+        step["prompt"],
+        key=f"chip_{step['label']}",
+        type="primary",
+        on_click=_on_chip_click,
+        args=(step["question"],),
+    )
+    # Step 2: what that press will show.
     st.markdown(
-        '<p class="app-chips-label app-chip-mark">Tap a question</p>',
+        f'<p class="app-tour-hint app-chips-label app-chip-mark">{step["hint"]}</p>',
         unsafe_allow_html=True,
     )
-    for chip in remaining_starter_chips(st.session_state[MESSAGES]):
-        st.button(
-            chip["label"],
-            key=f"chip_{chip['label']}",
-            on_click=_on_chip_click,
-            args=(chip["question"],),
-        )
 
 
 def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskForm:
@@ -186,14 +204,7 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
     """
     # Step 1: read the queue before the widgets exist.
     queued_question = _take_queued_question(chat_ready=chat_ready)
-    # Step 2: the ask box and button, in a dock the theme pins to the bottom.
-    with st.container(key="ask_dock"):
-        _render_ask_box(
-            chat_ready=chat_ready,
-            uploaded_file=uploaded_file,
-            resolved_upload=resolved_upload,
-        )
-    # Step 3: Enter and Ask queue in callbacks before this script pops the question.
+    # Step 2: Enter and Ask queue in callbacks before this script pops the question.
     # If a callback instead fires when the widget is created, after that pop,
     # continue so the next pass runs the look-up.
     _continue_queued_ask(queued_question)
@@ -213,6 +224,13 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
     # Without this, Streamlit keeps last-run sources at full contrast under
     # "Looking through the document…".
     answers_slot = st.empty()
+    # Step 6: the question box sits under the chat, inside the same column.
+    with st.container(key="ask_dock"):
+        _render_ask_box(
+            chat_ready=chat_ready,
+            uploaded_file=uploaded_file,
+            resolved_upload=resolved_upload,
+        )
     _rerun_for_first_chips(chat_ready=chat_ready, shell_was_ready=shell_was_ready, query=query)
     return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)
 

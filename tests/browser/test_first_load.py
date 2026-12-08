@@ -30,7 +30,7 @@ DEPLOY_DIR = PROJECT_ROOT / "deploy"
 APP_PATH = DEMO_DIR / "app.py"
 
 READY_HINT = "Ask about this document"
-TERM_CHIP = "How long does this last?"
+TERM_CHIP = "Ask question 1 of 3: How long does this last?"
 
 STUB_ENV = {
     "USE_STUB_EMBEDDINGS": "1",

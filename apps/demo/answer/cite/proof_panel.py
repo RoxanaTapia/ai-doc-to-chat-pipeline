@@ -2,25 +2,18 @@
 
 from __future__ import annotations
 
-import base64
-
 import streamlit as st
 
 from document.preview import painted_page
 from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW, SAMPLE_PAGE_PREVIEW, UPLOADED_PDF_BYTES
+from shared.page_chrome import open_pdf_anchor
 
 from .answer_text import paired_turns, sources_the_answer_uses
 
 
 def full_pdf_link(pdf_bytes: bytes) -> str:
     """A small link that opens the original PDF in a new tab."""
-    encoded = base64.b64encode(pdf_bytes).decode("ascii")
-    return (
-        '<p class="app-pdf-link">'
-        f'<a class="app-pdf-open" href="data:application/pdf;base64,{encoded}" '
-        'target="_blank" rel="noopener noreferrer">Open the full PDF</a>'
-        "</p>"
-    )
+    return f'<p class="app-pdf-link">{open_pdf_anchor(pdf_bytes, "Open the full PDF")}</p>'
 
 
 def render_page_sheet() -> None:

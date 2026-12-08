@@ -82,7 +82,7 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 3
+    assert len(page.chip_button_keys(at)) == 1
     assert page.chip_label_visible(at)
     assert not at.button(ASK_KEY).disabled
 
@@ -95,7 +95,7 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     assert users and users[0]["content"] == TERM_QUESTION
     assert assistants and "Three years." in (assistants[0].get("content") or "")
     assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 2
+    assert len(page.chip_button_keys(at)) == 1
     assert page.chip_label_visible(at)
 
 
@@ -120,7 +120,7 @@ def test_starter_chip_submits_and_answers(stub_env) -> None:
     ask_box = page.session_get(at, "ask_box", "")
     assert ask_box in {"", None}
     assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 2
+    assert len(page.chip_button_keys(at)) == 1
     leaked = "\n".join(page.plain_markdown_values(at))
     assert LAW_QUESTION not in leaked
     assert FEE_QUESTION not in leaked

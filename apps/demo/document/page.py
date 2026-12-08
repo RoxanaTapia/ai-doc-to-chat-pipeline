@@ -12,7 +12,6 @@ from typing import Any
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from ai_doc.rag import resolve_llm_provider_name
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for
 from document.index_steps import read_and_index
 from document.status import document_is_indexed, render_document_status
@@ -31,7 +30,6 @@ from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
     CURRENT_FILE,
-    DUMMY_GENERATOR_ONLY,
     INDEXED_DOC_STATS,
     LAST_PROCESSED_HASH,
     OWN_PDF_MODE,
@@ -44,7 +42,7 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
-from shared.page_chrome import render_client_hero, render_privacy_badge, request_is_operator
+from shared.page_chrome import render_client_hero, request_is_operator
 from shared.page_copy import CLIENT_COPY
 
 
@@ -128,19 +126,20 @@ def _load_sample_index(*, settings: DemoSettings) -> None:
 
 
 def _render_toolbar(*, upload_open: bool) -> DeltaGenerator:
-    """Privacy badge, the one status line, and the own-PDF toggle on one row."""
+    """The document card, and the own-PDF toggle when uploads are open.
+
+    Story: the sample is a flat card. Privacy lives in the footer.
+    Steps: mark the row, then the status slot, then the operator toggle.
+    Downstream: the status slot is where the card or the busy line paints.
+    """
     st.markdown('<div class="app-toolbar-mark" aria-hidden="true"></div>', unsafe_allow_html=True)
-    # The chip starts on the left, in line with the title. Privacy stays a short link.
+    # Step 1: the card uses the full column. Operators also get the upload link.
     if upload_open:
-        status_col, privacy_col, own_col = st.columns([3.6, 1.0, 1.2])
+        status_col, own_col = st.columns([4.2, 1.2])
     else:
-        status_col, privacy_col = st.columns([4.4, 1.0])
+        status_col = st.container()
         own_col = None
     status_slot = status_col.empty()
-    with privacy_col:
-        render_privacy_badge(
-            resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
-        )
     if own_col is not None:
         with own_col:
             _render_own_pdf_toggle()

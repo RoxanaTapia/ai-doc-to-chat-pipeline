@@ -33,15 +33,15 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     page.assert_header_intact(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
     blob = page.markdown_blob(at)
-    assert "Privacy" in blob
-    assert "app-lock__line" in blob
+    assert "privacy_open" in {str(getattr(btn, "key", "") or "") for btn in at.button}
+    assert "app-doc-flat" in blob
 
     at.button(TERM_CHIP_KEY).click()
     at.run(timeout=30)
     assert not at.exception
     page.assert_header_intact(at)
     assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 2
+    assert len(page.chip_button_keys(at)) == 1
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert assistants and "Three years." in (assistants[0].get("content") or "")

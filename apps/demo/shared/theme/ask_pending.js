@@ -83,7 +83,9 @@
   const questionText = (fromEl) => {
     if (isChipButton(fromEl)) {
       const button = fromEl.closest("button") || fromEl;
-      return ((button && button.innerText) || "").trim();
+      const raw = ((button && button.innerText) || "").trim();
+      const cut = raw.lastIndexOf(": ");
+      return cut === -1 ? raw : raw.slice(cut + 2).trim();
     }
     return trimmedAskValue();
   };
@@ -193,6 +195,11 @@
     }
     pendingBaseline = readDoneId();
     document.body.classList.add(PENDING);
+    // The status row can sit above the newest answer. Bring the busy line back into view.
+    const status = document.querySelector(".app-status");
+    if (status && status.scrollIntoView) {
+      status.scrollIntoView({ block: "center", inline: "nearest" });
+    }
     clearFailsafe();
     failsafeTimer = window.setTimeout(() => {
       clearPending();
@@ -228,7 +235,8 @@
     if (!fresh) return false;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
-    const oldest = pendingKeys.length ? pendingKeys[pendingKeys.length - 1] : "";
+    // Cards paint oldest first, so the first key is the one the cap drops.
+    const oldest = pendingKeys.length ? pendingKeys[0] : "";
     for (const key of pendingKeys) {
       if (atCap && key === oldest) continue;
       if (now.indexOf(key) === -1) return false;
@@ -247,7 +255,8 @@
   };
 
   const scrollNewestAnswer = () => {
-    const card = document.querySelector(CARD_SEL);
+    const cards = document.querySelectorAll(CARD_SEL);
+    const card = cards.length ? cards[cards.length - 1] : null;
     if (!card || !card.scrollIntoView) return;
     card.scrollIntoView({ block: "center", inline: "nearest" });
   };

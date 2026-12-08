@@ -111,13 +111,14 @@ def _fill_answer_cards() -> None:
     end_card = walkthrough_tally(messages) is not None
     st.session_state[ANSWER_HISTORY_CLEARED] = False
     ask_paint_id = int(st.session_state.get(ASK_PAINT_ID) or 0)
-    # Step 1: one card per turn, newest first.
-    for turn_idx, (user_msg, assistant_msg) in enumerate(reversed(turns)):
+    # Step 1: one card per turn, oldest first. The last one stays open.
+    last = len(turns) - 1
+    for turn_idx, (user_msg, assistant_msg) in enumerate(turns):
         _paint_turn(
             user_msg=user_msg,
             assistant_msg=assistant_msg,
-            newest=turn_idx == 0,
-            turn_number=len(turns) - turn_idx,
+            newest=turn_idx == last,
+            turn_number=turn_idx + 1,
             page=page,
             show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS and not end_card,
         )

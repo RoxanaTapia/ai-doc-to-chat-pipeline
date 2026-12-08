@@ -104,21 +104,17 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     assert at.button("sheet_close") is not None
 
 
-def test_document_chip_opens_the_sheet_without_thumbnails(stub_env) -> None:
+def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
-    at.button("sample_doc_chip").click()
-    at.run(timeout=30)
-    assert not at.exception
     blob = page.markdown_blob(at)
-    assert "app-sheet" in blob
-    assert "Open the full PDF" in blob
+    assert "app-doc-flat" in blob
+    assert "Open PDF" in blob
     assert 'target="_blank"' in blob
-    assert "Pages" not in blob
     keys = {str(getattr(btn, "key", "") or "") for btn in at.button}
+    assert "sample_doc_chip" not in keys
     assert "doc_thumb_1" not in keys
-    assert "doc_thumb_2" not in keys
-    assert "sheet_close" in keys
+    assert "app-sheet" not in blob

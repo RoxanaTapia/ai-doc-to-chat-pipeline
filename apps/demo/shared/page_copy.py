@@ -11,8 +11,11 @@ from pathlib import Path
 
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
-    "hero_title": "Ask a contract anything. See the proof.",
-    "hero_lead": "This is a fictional sample NDA.",
+    "hero_title": (
+        "Got a supplier contract or NDA? Find the notice period, liability or "
+        "which court applies in seconds, with the page that proves it."
+    ),
+    "hero_lead": "Try it on a fictional sample NDA.",
     "chat_ready": "Ask about this document…",
     "chat_indexing": "Reading the document…",
     "chat_waiting": "The sample NDA is loading…",
@@ -70,11 +73,10 @@ CLIENT_COPY = {
         "A counted question is kept with a visitor key for two days, including the question text. "
         "A short question preview is written to the server log while an answer is prepared."
     ),
-    "step_pick": "Pick a question",
-    "step_answer": "Get the answer",
-    "step_page": "See the page",
     "sample_tag": "Sample",
-    "model_available": "Available for your project",
+    "model_available": "available for your project",
+    "tour_invite": "Type your own question below.",
+    "open_pdf": "Open PDF",
 }
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
@@ -86,14 +88,20 @@ STARTER_CHIPS = (
     {
         "label": "How long does this last?",
         "question": "How long does this last?",
+        "prompt": "Ask question 1 of 3: How long does this last?",
+        "hint": "You'll get the answer and the exact page it comes from.",
     },
     {
         "label": "Which law applies?",
         "question": "Which law applies?",
+        "prompt": "Next: Which law applies?",
+        "hint": "You'll get the answer and the exact page it comes from.",
     },
     {
         "label": "What's the penalty fee?",
         "question": "What's the penalty fee?",
+        "prompt": "Now try something it doesn't cover: What's the penalty fee?",
+        "hint": "Watch it say so instead of guessing.",
     },
 )
 
@@ -113,11 +121,11 @@ _HOSTED_VENDORS = {
     "xai": "Grok",
 }
 
-HERO_STEPS = (
-    "step_pick",
-    "step_answer",
-    "step_page",
-)
+
+def next_tour_step(messages: list[dict] | None) -> dict[str, str] | None:
+    """The one tour step still waiting, or None when the three are done."""
+    left = remaining_starter_chips(messages)
+    return left[0] if left else None
 
 
 def privacy_line_for_provider(provider: str) -> str:
@@ -135,11 +143,11 @@ def privacy_badge_for_provider(provider: str) -> str:
 
 
 def hosted_model_menu(provider: str) -> dict[str, object]:
-    """The pill name, plus the other hosted names. Nothing here switches models.
+    """The hosted name in use, plus the other names. Nothing here switches models.
 
-    Story: the question box shows which hosted AI is configured.
-    Steps: map the provider, then list the other two under one heading.
-    Downstream: the pill paints this and does not call a provider.
+    Story: a quiet line says which hosted AI answers.
+    Steps: map the provider, then list the other two.
+    Downstream: the ask box paints this as text, not a control.
     """
     # Step 1: the configured name. An unknown provider stays on the default.
     names = tuple(_HOSTED_VENDORS.items())

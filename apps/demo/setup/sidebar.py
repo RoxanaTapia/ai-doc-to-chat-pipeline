@@ -16,7 +16,12 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
 )
 from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
-from shared.page_chrome import paint_client_footer, render_sidebar_footer, render_sidebar_pitch
+from shared.page_chrome import (
+    paint_client_footer,
+    render_privacy_badge,
+    render_sidebar_footer,
+    render_sidebar_pitch,
+)
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",
@@ -227,7 +232,12 @@ def _human_model_label(*, provider: str, model: str) -> str:
 
 
 def render_client_footer(*, show_sidebar: bool) -> None:
-    """Visitors get the kit footer at the bottom; the sidebar carries it otherwise."""
+    """Visitors get Privacy, then the kit footer. The sidebar carries the footer otherwise."""
     if show_sidebar:
         return
+    # Step 1: the dialog link. It does not sit in the header, so opening it
+    # does not push the document card.
+    render_privacy_badge(
+        resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
+    )
     paint_client_footer()

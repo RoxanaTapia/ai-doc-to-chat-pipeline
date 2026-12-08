@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import html
 from collections.abc import Mapping
 
@@ -11,11 +12,9 @@ from shared.page_copy import (
     BOOKING_PAGE_URL,
     CASE_URL,
     CLIENT_COPY,
-    HERO_STEPS,
     PORTFOLIO_URL,
     booking_cta,
     hosted_model_menu,
-    privacy_badge_for_provider,
     privacy_line_for_provider,
     should_show_booking,
     walkthrough_score,
@@ -24,11 +23,11 @@ from shared.theme import inject_theme
 
 
 def render_client_hero(*, hide_sidebar: bool = True) -> None:
-    """Title, the sample line, and three steps on one row.
+    """The problem, then one quiet line about the sample.
 
-    Story: a first visit should say what the demo does, without a signing story.
-    Steps: inject styles, paint the title and lead, then the step strip.
-    Downstream: the document chip sits under this block.
+    Story: a first visit should see who this is for, before any control.
+    Steps: inject styles, paint the title, then the sample line.
+    Downstream: the document card sits under this block.
     """
     _inject_demo_styles(hide_sidebar=hide_sidebar)
     st.title(CLIENT_COPY["hero_title"])
@@ -36,13 +35,6 @@ def render_client_hero(*, hide_sidebar: bool = True) -> None:
         f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
         unsafe_allow_html=True,
     )
-    # Step 1: three short steps, one row.
-    steps = "".join(
-        f'<li class="app-steps__item"><span class="app-steps__n" aria-hidden="true">{index}</span>'
-        f"{html.escape(CLIENT_COPY[key])}</li>"
-        for index, key in enumerate(HERO_STEPS, start=1)
-    )
-    st.markdown(f'<ol class="app-steps">{steps}</ol>', unsafe_allow_html=True)
 
 
 def _inject_demo_styles(*, hide_sidebar: bool) -> None:
@@ -62,28 +54,21 @@ def request_is_operator(headers: Mapping[str, str] | None = None) -> bool:
 
 
 def render_privacy_badge(provider: str) -> None:
-    """Small Privacy link. Above 40rem the note overlays; CSS clears the row."""
-    line = html.escape(privacy_line_for_provider(provider))
-    label = html.escape(privacy_badge_for_provider(provider))
-    st.markdown(
-        f"""
-        <details class="app-lock">
-          <summary>
-            <span class="app-lock__icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="12" height="12">
-                <path fill="currentColor"
-                  d="M8 1.3A3.2 3.2 0 0 0 4.8 4.5V6H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1
-                  1h8a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-.8V4.5A3.2 3.2 0 0 0 8 1.3zm1.6
-                  4.7H6.4V4.5a1.6 1.6 0 1 1 3.2 0V6z"/>
-              </svg>
-            </span>
-            {label}
-          </summary>
-          <p class="app-lock__line">{line}</p>
-        </details>
-        """,
-        unsafe_allow_html=True,
-    )
+    """A text link. The note opens in a dialog so the page does not move.
+
+    Story: Privacy sits in the footer and does not push the chat.
+    Steps: offer the link, and open the dialog only after it is pressed.
+    Downstream: the footer calls this for visitors.
+    """
+    # Step 1: the link. It is a real action, so it may show a pointer.
+    if st.button("Privacy", key="privacy_open"):
+        _privacy_dialog(privacy_line_for_provider(provider))
+
+
+@st.dialog("Privacy")
+def _privacy_dialog(line: str) -> None:
+    """The privacy note, over the page."""
+    st.write(line)
 
 
 def render_booking_cta(url: str | None = None) -> None:
@@ -137,6 +122,7 @@ def merged_walkthrough_html(score: str) -> str:
         '<section class="app-end">'
         '<p class="app-end__kicker">Sample walkthrough</p>'
         f'<p class="app-end__score">{safe_score}</p>'
+        f'<p class="app-end__invite">{html.escape(CLIENT_COPY["tour_invite"])}</p>'
         f"{footer}"
         "</section>"
     )
@@ -219,27 +205,29 @@ def client_footer_html() -> str:
 """
 
 
-def model_pill_html(provider: str) -> str:
-    """Display-only pill. The other names are text, not links.
+def model_line_html(provider: str) -> str:
+    """Grey text for the hosted AI. Not a button and not a link.
 
-    Story: the visitor can see which hosted AI is in use.
-    Steps: read the menu, escape every name, paint a summary and a static list.
+    Story: the visitor can see which hosted AI answers, without a control.
+    Steps: read the menu, then paint one line.
     Downstream: the ask box places this above the question field.
     """
-    # Step 1: names only. This menu does not switch the provider.
+    # Step 1: names only. This line does not switch the provider.
     menu = hosted_model_menu(provider)
     current = html.escape(str(menu["current"]))
-    heading = html.escape(str(menu["heading"]))
-    others = "".join(
-        f'<p class="app-model__option">{html.escape(str(name))}</p>' for name in menu["others"]
+    others = " and ".join(str(name) for name in menu["others"])
+    more = html.escape(f"{others} {menu['heading']}")
+    return (
+        f'<p class="app-model-line">Answers by hosted AI: {current}'
+        f'<span class="app-model-line__more"> · {more}</span></p>'
     )
-    # Step 2: one summary the visitor can open. The options have no href.
-    return f"""
-<details class="app-model">
-  <summary>{current}</summary>
-  <div class="app-model__menu">
-    <p class="app-model__heading">{heading}</p>
-    {others}
-  </div>
-</details>
-"""
+
+
+def open_pdf_anchor(pdf_bytes: bytes, label: str) -> str:
+    """A text link that opens this PDF in a new tab."""
+    encoded = base64.b64encode(pdf_bytes).decode("ascii")
+    safe = html.escape(label)
+    return (
+        f'<a class="app-pdf-open" href="data:application/pdf;base64,{encoded}" '
+        f'target="_blank" rel="noopener noreferrer">{safe}</a>'
+    )

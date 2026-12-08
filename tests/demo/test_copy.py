@@ -24,7 +24,6 @@ from shared.page_copy import (
     should_show_booking,
     should_show_starter_chips,
 )
-from shared.theme import _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -47,13 +46,12 @@ _BOOKING_PAGE = (
 
 
 def test_hero_is_one_subtitle() -> None:
-    assert CLIENT_COPY["hero_title"] == "Ask a contract anything. See the proof."
-    assert CLIENT_COPY["hero_lead"] == "This is a fictional sample NDA."
-    assert CLIENT_COPY["step_pick"] == "Pick a question"
-    assert CLIENT_COPY["step_answer"] == "Get the answer"
-    assert CLIENT_COPY["step_page"] == "See the page"
+    assert CLIENT_COPY["hero_title"].startswith("Got a supplier contract or NDA?")
+    assert "page that proves it" in CLIENT_COPY["hero_title"]
+    assert CLIENT_COPY["hero_lead"] == "Try it on a fictional sample NDA."
+    assert "\u2014" not in CLIENT_COPY["hero_title"]
     assert "\u2014" not in CLIENT_COPY["hero_lead"]
-    assert "sign" not in CLIENT_COPY["hero_title"].lower()
+    assert "100%" not in CLIENT_COPY["hero_title"]
     assert "TTL" not in CLIENT_COPY["hero_lead"]
     assert "simulation" not in CLIENT_COPY["hero_lead"].lower()
 
@@ -142,24 +140,22 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
     assert privacy_badge_for_provider("xai") == label
 
 
-def test_model_pill_lists_other_providers_as_text() -> None:
-    """The pill names the configured model. The other names are not links."""
-    from shared.page_chrome import model_pill_html
-    from shared.page_copy import hosted_model_menu
+def test_model_line_is_text_not_a_control() -> None:
+    """The line names the configured model. The other names are not links."""
+    from shared.page_chrome import model_line_html
+    from shared.page_copy import hosted_model_menu, next_tour_step
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
     assert menu["others"] == ["OpenAI", "Grok"]
-    assert menu["heading"] == "Available for your project"
-    html = model_pill_html("anthropic")
-    assert "<summary>Claude</summary>" in html
-    assert "Available for your project" in html
-    assert "OpenAI" in html and "Grok" in html
+    html = model_line_html("anthropic")
+    assert "Answers by hosted AI: Claude" in html
+    assert "OpenAI and Grok available for your project" in html
     assert "<a " not in html
-    assert "href=" not in html
-    openai = hosted_model_menu("openai")
-    assert openai["current"] == "OpenAI"
-    assert openai["others"] == ["Claude", "Grok"]
+    assert "<button" not in html
+    assert "<summary" not in html
+    assert next_tour_step(None)["prompt"].startswith("Ask question 1 of 3")
+    assert "exact page" in next_tour_step(None)["hint"]
 
 
 def test_earlier_turn_label_is_question_and_page() -> None:
@@ -345,29 +341,21 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     assert app.find("if upload_open and") < app.find("st.file_uploader(")
 
 
-def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
-    """The three header cells stay siblings; the data note overlays only above 40rem."""
+def test_header_row_keeps_status_and_own_pdf() -> None:
+    """The document card is not a button. Privacy opens from the footer."""
     text = demo_text("document/page.py")
+    status = demo_text("document/status.py")
     assert 'class="app-toolbar-mark"' in text
-    assert "st.columns([3.6, 1.0, 1.2])" in text
-    assert "render_privacy_badge(" in text
-    assert "status_slot = status_col.empty()" in text
+    assert "st.columns([4.2, 1.2])" in text
+    assert "render_privacy_badge(" not in text
+    assert "sample_doc_chip" not in status
+    assert "app-doc-flat" in status
     assert 'key="own_pdf_toggle"' in text
-    assert text.find('class="app-toolbar-mark"') < text.find("st.columns([3.6, 1.0, 1.2])")
-    assert text.find("status_slot = status_col.empty()") < text.find("render_privacy_badge(")
-    assert text.find("render_privacy_badge") < text.find('key="own_pdf_toggle"')
     badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
-    assert 'class="app-lock"' in badge
-    assert 'class="app-lock__line"' in badge
-    assert "<details" in badge
-    assert '[data-testid="stHorizontalBlock"]:has(.app-lock) .app-lock' in _THEME_CSS
-    assert "right: auto;" in _THEME_CSS
-    assert "max-width: min(22rem, calc(100vw - 2rem))" in _THEME_CSS
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) .app-lock {\n'
-        "  position: relative !important;\n"
-        "}"
-    ) in _THEME_CSS
+    assert "@st.dialog" in badge
+    assert 'key="privacy_open"' in badge
+    assert "<details" not in badge
+    assert "st.dialog" in badge or "@st.dialog" in badge
 
 
 def test_visitor_header_is_a_quiet_portfolio_link() -> None:
