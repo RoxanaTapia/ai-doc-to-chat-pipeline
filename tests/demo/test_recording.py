@@ -75,10 +75,10 @@ def test_sample_document_chip_opens_page_1() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
-    viewer = (DEMO_DIR / "document" / "viewer.py").read_text(encoding="utf-8")
-    assert "render_document_viewer()" in text
-    assert "render_page_png" in viewer
+    sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
     assert 'key="sample_doc_chip"' in text
+    assert 'key="page_sheet"' in sheet
+    assert "doc_thumb_" not in sheet
 
 
 def test_cut_quote_highlights_the_whole_confidential_sentence() -> None:

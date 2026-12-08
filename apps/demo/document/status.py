@@ -11,7 +11,6 @@ from setup.session_keys import (
     CURRENT_FILE,
     DEV_INDEX_LOGS,
     DEVELOPER_MODE,
-    DOC_PAGE,
     DOC_STATUS,
     DOC_STATUS_DETAIL,
     INDEXED_DOC_STATS,
@@ -133,26 +132,11 @@ def _render_dev_index_notes() -> None:
         st.caption(dev_logs["faiss"])
 
 
-def render_open_sample_page() -> None:
-    """Show the document viewer when the sample document chip is open.
-
-    Story: the chip under the header opens the original file, on any page.
-    Steps: hand off to the viewer, which stops unless that chip is open.
-    Downstream: the document phase calls this after the status line.
-    """
-    from document.viewer import render_document_viewer
-
-    # Step 1: thumbnails, the open page, and the full PDF link.
-    render_document_viewer()
-
-
 def _toggle_sample_page() -> None:
-    """Open or close the document. on_click runs before the status line is painted."""
+    """Open or close the document sheet. on_click runs before the status line is painted."""
     current = st.session_state.get(OPEN_PAGE_PREVIEW)
     opened = None if current == SAMPLE_PAGE_PREVIEW else SAMPLE_PAGE_PREVIEW
     st.session_state[OPEN_PAGE_PREVIEW] = opened
-    if opened:
-        st.session_state[DOC_PAGE] = 1
 
 
 def ready_message(name: str, pages: int | None = None) -> str:

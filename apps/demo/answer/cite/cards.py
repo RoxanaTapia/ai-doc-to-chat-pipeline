@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from answer.cite.proof_panel import render_page_sheet
 from answer.dev_panels import render_eval_context_panel, render_source_checklist
 from document.status import document_is_indexed, paint_status, ready_message
 from setup.session_keys import (
@@ -84,6 +85,8 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
     """
     with answers_slot.container():
         _fill_answer_cards()
+    # The sheet is a sibling of the cards, so opening it does not move the chat.
+    render_page_sheet()
 
     # Cards are on screen; only now drop the busy line back to the document ready line.
     if st.session_state.get(DOC_STATUS) == "answering" and not (query and str(query).strip()):

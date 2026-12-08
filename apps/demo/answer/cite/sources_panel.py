@@ -8,7 +8,6 @@ import re
 import streamlit as st
 
 from ai_doc.rag.answer.checks import is_insufficient_answer
-from answer.cite.proof_panel import render_proof_panel
 from setup.session_keys import OPEN_PAGE_PREVIEW
 from shared.page_copy import checked_all_pages_note, visitor_dash, visitor_not_found
 
@@ -111,22 +110,46 @@ def _paint_answer_body(
         body_parts.append(live_timing_html(question, timing_line))
     else:
         body_parts.append(live_timing_html(question))
-    open_source = _open_source(shown, card_key=card_key) if shown else None
-    if open_source is None:
-        if body_parts:
-            st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
-        if shown:
-            _render_inline_sources(shown, expanded=expanded, card_key=card_key)
-        return
-    # The proof sits beside the answer. CSS stacks the columns on a phone.
-    text_col, proof_col = st.columns([1.05, 0.95], gap="medium")
-    with text_col:
-        if body_parts:
-            st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
-        if shown:
-            _render_inline_sources(shown, expanded=expanded, card_key=card_key)
-    with proof_col:
-        render_proof_panel(pdf_bytes, open_source, answer=answer)
+    if body_parts:
+        st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
+    if shown:
+        _render_inline_sources(
+            shown,
+            expanded=expanded,
+            card_key=card_key,
+            answer=answer,
+        )
+
+
+def highlighted_quote_html(quote: str, answer: str) -> str:
+    """The passage as text, with the sentence the answer uses marked.
+
+    Story: the quote sits under the answer so it can be read without a thumbnail.
+    Steps: match the copy's dash, then mark the cited sentence.
+    """
+    text = visitor_dash(quote or "")
+    sentence = _cited_sentence(text, answer)
+    if not sentence or sentence not in text:
+        return html.escape(text)
+    start = text.find(sentence)
+    end = start + len(sentence)
+    return (
+        html.escape(text[:start])
+        + f'<mark class="app-quote-hit">{html.escape(sentence)}</mark>'
+        + html.escape(text[end:])
+    )
+
+
+def _cited_sentence(quote: str, answer: str) -> str:
+    """The longest answer sentence that is printed in the quote."""
+    best = ""
+    for piece in re.split(r"(?<=[.!?])\s+", answer or ""):
+        cleaned = " ".join(piece.split()).strip(" -*•")
+        if len(cleaned) < 24 or cleaned not in quote:
+            continue
+        if len(cleaned) > len(best):
+            best = cleaned
+    return best
 
 
 def _render_inline_sources(
@@ -134,26 +157,27 @@ def _render_inline_sources(
     *,
     expanded: bool,
     card_key: str = "0",
+    answer: str = "",
 ) -> None:
-    """Source chip and quote. The chip opens the highlighted page."""
+    """Source chip and the readable quote. The chip opens the page sheet."""
     if not sources:
         return
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
-        preview = html.escape(visitor_dash(source.get("preview") or ""))
         _render_page_badge(source, key=f"{card_key}_{source_idx}")
+        quote = highlighted_quote_html(source.get("preview") or "", answer)
         st.markdown(
-            f'<blockquote class="app-inline-quote">{preview}</blockquote>',
+            f'<blockquote class="app-inline-quote">{quote}</blockquote>',
             unsafe_allow_html=True,
         )
     extra = sources[len(visible) :]
     if extra and not expanded:
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
-                preview = html.escape(visitor_dash(source.get("preview") or ""))
                 _render_page_badge(source, key=f"{card_key}_{source_idx}")
+                quote = highlighted_quote_html(source.get("preview") or "", answer)
                 st.markdown(
-                    f'<blockquote class="app-inline-quote">{preview}</blockquote>',
+                    f'<blockquote class="app-inline-quote">{quote}</blockquote>',
                     unsafe_allow_html=True,
                 )
 
@@ -163,19 +187,8 @@ def _preview_id(source: dict, *, key: str) -> str:
     return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
 
 
-def _open_source(sources: list[dict], *, card_key: str) -> dict | None:
-    """The source whose PAGE badge is open, if it belongs to this card."""
-    current = st.session_state.get(OPEN_PAGE_PREVIEW)
-    if not current:
-        return None
-    for source_idx, source in enumerate(sources):
-        if current == _preview_id(source, key=f"{card_key}_{source_idx}"):
-            return source
-    return None
-
-
 def _render_page_badge(source: dict, *, key: str) -> None:
-    """The PAGE badge. Opening it shows the highlighted page beside the answer."""
+    """The PAGE badge. Opening it shows the page in the sheet, not in this tab."""
     preview_id = _preview_id(source, key=key)
     if st.button(
         source_chip_label(source),

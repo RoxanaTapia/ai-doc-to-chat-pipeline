@@ -47,7 +47,6 @@ LAST_QUEUED_QUESTION = "_last_queued_question"
 ASK_SHELL_EMITTED = "_ask_shell_emitted"
 ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
-DOC_PAGE = "doc_page"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
@@ -69,7 +68,6 @@ __all__ = [
     "CURRENT_FILE",
     "DEVELOPER_MODE",
     "DEV_INDEX_LOGS",
-    "DOC_PAGE",
     "DOC_STATUS",
     "DOC_STATUS_DETAIL",
     "DUMMY_GENERATOR_ONLY",
