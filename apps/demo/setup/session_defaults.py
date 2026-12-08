@@ -12,6 +12,7 @@ from setup.session_keys import (
     CURRENT_FILE,
     DEV_INDEX_LOGS,
     DEVELOPER_MODE,
+    DOC_PAGE,
     DOC_STATUS,
     DOC_STATUS_DETAIL,
     DUMMY_GENERATOR_ONLY,
@@ -96,5 +97,6 @@ def _session_defaults(
         OWN_PDF_MODE: False,
         SHOW_OWN_PDF: False,
         OPEN_PAGE_PREVIEW: None,
+        DOC_PAGE: 1,
         SAMPLE_PRELOAD_FAILED: False,
     }

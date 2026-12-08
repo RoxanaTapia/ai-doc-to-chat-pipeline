@@ -72,6 +72,30 @@ class PageQuote:
     rects: list[HighlightRect]
 
 
+def count_pages(pdf_bytes: bytes) -> int:
+    """How many pages the PDF has. Zero when the file cannot be opened.
+
+    Story: the document view needs every page, not only page 1.
+    Steps: probe page images until one is missing. The locked helper does the read.
+    Downstream: the thumbnail strip builds one cell per page.
+    """
+    if not pdf_bytes or render_page_png(pdf_bytes, 0, scale=0.05) is None:
+        return 0
+    # Step 1: find a page index past the end.
+    high = 1
+    while high < 512 and render_page_png(pdf_bytes, high, scale=0.05) is not None:
+        high *= 2
+    # Step 2: the last index that still renders.
+    low = high // 2
+    while low + 1 < high:
+        mid = (low + high) // 2
+        if render_page_png(pdf_bytes, mid, scale=0.05) is None:
+            high = mid
+        else:
+            low = mid
+    return low + 1
+
+
 def page_index(page_number: object) -> int | None:
     """Turn 1-based page metadata into a 0-based document index."""
     try:

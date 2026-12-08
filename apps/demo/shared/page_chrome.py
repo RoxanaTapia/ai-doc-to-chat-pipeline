@@ -93,27 +93,38 @@ def render_booking_cta(url: str | None = None) -> None:
     )
 
 
-def render_case_end(messages: list[dict] | None) -> None:
-    """Close the sample story: the tally, a call, and a way out."""
+def render_case_end(messages: list[dict] | None, *, generator_label: str) -> None:
+    """Close the sample story in the same block as the page links.
+
+    Story: the walkthrough and the footer were two places for the same links.
+    Steps: one section holds the tally and the footer, with Book a call once
+    and Back to portfolio in that footer.
+    Downstream: the footer painter skips itself once this section is on screen.
+    """
     score = walkthrough_score(messages)
     if not score:
         return
-    safe_score = html.escape(score)
     st.markdown(
-        (
-            '<section class="app-end">'
-            '<p class="app-end__kicker">Sample walkthrough</p>'
-            f'<p class="app-end__score">{safe_score}</p>'
-            '<p class="app-end__actions">'
-            f'<a class="app-end__link" href="{html.escape(BOOKING_PAGE_URL, quote=True)}" '
-            'target="_blank" rel="noopener noreferrer">'
-            "Book a call</a>"
-            f'<a class="app-end__link" href="{html.escape(PORTFOLIO_URL, quote=True)}">'
-            "Back to portfolio</a>"
-            "</p>"
-            "</section>"
-        ),
+        merged_walkthrough_html(score, generator_label),
         unsafe_allow_html=True,
+    )
+
+
+def merged_walkthrough_html(score: str, generator_label: str) -> str:
+    """Walkthrough tally plus the kit footer. Book a call appears once."""
+    safe_score = html.escape(score)
+    footer = client_footer_html(generator_label)
+    portfolio = html.escape(PORTFOLIO_URL, quote=True)
+    back = (
+        f'<span aria-hidden="true">·</span>\n    <a href="{portfolio}">Back to portfolio</a>\n    '
+    )
+    footer = footer.replace("Book a call</a>\n", "Book a call</a>\n    " + back, 1)
+    return (
+        '<section class="app-end">'
+        '<p class="app-end__kicker">Sample walkthrough</p>'
+        f'<p class="app-end__score">{safe_score}</p>'
+        f"{footer}"
+        "</section>"
     )
 
 
@@ -163,7 +174,15 @@ def render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
 
 
 def paint_client_footer(*, generator_label: str) -> None:
-    """Kit footer when the sidebar is hidden."""
+    """Kit footer when the sidebar is hidden.
+
+    Once the sample walkthrough is on screen, those links live in that block.
+    """
+    from setup.session_keys import MESSAGES
+    from shared.page_copy import walkthrough_tally
+
+    if walkthrough_tally(st.session_state.get(MESSAGES)):
+        return
     st.markdown(client_footer_html(generator_label), unsafe_allow_html=True)
 
 

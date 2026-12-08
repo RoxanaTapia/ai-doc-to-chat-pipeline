@@ -796,6 +796,77 @@ html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
   border-radius: 0.35rem;
 }
 
+/* Opaque bar. A translucent header lets the page text show through on scroll. */
+.dk-header {
+  background: var(--app-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.app-pdf-link {
+  margin: 0.35rem 0 0.75rem 0;
+}
+
+.app-pdf-link a {
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-pdf-link a:hover {
+  text-decoration: underline;
+}
+
+.app-doc-page,
+.app-thumbs-label {
+  margin: 0.2rem 0 0.35rem 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+[class*="st-key-doc_thumb_"] button,
+[class*="st-key-doc_thumb_"] [data-testid^="stBaseButton"] {
+  width: 100% !important;
+  min-height: 2.25rem !important;
+  margin-top: 0.25rem;
+  border-radius: 10px !important;
+  border: 1px solid var(--app-line) !important;
+  background: var(--app-panel) !important;
+  color: var(--app-ink) !important;
+  font-weight: 650 !important;
+}
+
+.stElementContainer:has(.app-thumb--current) + .stElementContainer img {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Desktop: the proof column sits beside the answer. */
+[class*="st-key-answer_card_"] [data-testid="stHorizontalBlock"]:has(.app-proof) {
+  align-items: flex-start !important;
+  flex-wrap: nowrap !important;
+}
+
+@media (max-width: 40rem) {
+  /* Mobile: the highlighted page stacks under the answer. */
+  [class*="st-key-answer_card_"] [data-testid="stHorizontalBlock"]:has(.app-proof) {
+    flex-wrap: wrap !important;
+  }
+
+  [class*="st-key-answer_card_"] [data-testid="stHorizontalBlock"]:has(.app-proof)
+    > [data-testid="stColumn"],
+  [class*="st-key-answer_card_"] [data-testid="stHorizontalBlock"]:has(.app-proof)
+    > [data-testid="column"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+}
+
 .stAppDeployButton,
 [data-testid="stAppDeployButton"],
 [data-testid="stToolbar"],

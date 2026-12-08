@@ -6,6 +6,7 @@ No Streamlit here. The painting that uses these lines lives in shared.page_chrom
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 # Visitor-facing lines for the pilot. The page script looks them up by key.
@@ -146,6 +147,16 @@ VISITOR_NOT_FOUND = (
     "This document doesn't cover that. I only answer from what's on its pages, "
     "so you'll never get a guess."
 )
+
+
+def visitor_dash(text: str) -> str:
+    """Hyphen with spaces, the dash the rest of the visitor copy uses.
+
+    Story: a heading such as Section 4 should read like the other lines.
+    Steps: turn en and em dashes into a hyphen, then keep one space on each side.
+    """
+    cleaned = (text or "").replace("\u2014", " - ").replace("\u2013", " - ")
+    return re.sub(r"\s+-\s+", " - ", cleaned)
 
 
 def visitor_not_found(answer: str, question: str = "", *, refusal: bool = False) -> str | None:
