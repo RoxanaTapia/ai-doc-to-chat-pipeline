@@ -149,18 +149,37 @@
       if (anchor.dataset.scrolled === "1") return;
       const ratio = parseFloat(anchor.getAttribute("data-highlight-top") || "");
       if (!Number.isFinite(ratio)) return;
-      const block = anchor.closest('[data-testid="stVerticalBlock"]') || anchor.parentElement;
-      const img = block ? block.querySelector("img") : null;
+      const sheet = anchor.closest('[class*="st-key-page_sheet"]');
+      if (!sheet) return;
+      const img = sheet.querySelector("img");
       if (!img) return;
-      const box = img.getBoundingClientRect();
-      if (!(box.height >= 20)) return;
-      const y = box.top + box.height * ratio;
-      const margin = 96;
-      if (!(y >= margin) || y > window.innerHeight - 120) {
-        window.scrollBy(0, y - Math.min(window.innerHeight * 0.33, 240));
-      }
+      const imgBox = img.getBoundingClientRect();
+      const sheetBox = sheet.getBoundingClientRect();
+      if (!(imgBox.height >= 20)) return;
+      const delta = imgBox.top - sheetBox.top + imgBox.height * ratio - sheet.clientHeight * 0.28;
+      sheet.scrollTop += delta;
       anchor.dataset.scrolled = "1";
     });
+  };
+
+  const openPdfInNewTab = (event) => {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const link = target.closest("a.app-pdf-open");
+    if (!link) return;
+    event.preventDefault();
+    const href = link.getAttribute("href") || "";
+    if (!href) return;
+    window.open(href, "_blank", "noopener");
+  };
+
+  const closeSheetOnEsc = (event) => {
+    if (event.key !== "Escape") return;
+    const target = event.target;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+    const button = document.querySelector('[class*="st-key-sheet_close"] button');
+    if (!button) return;
+    button.click();
   };
 
   const markPending = () => {
@@ -274,7 +293,9 @@
     markPending();
   };
 
+  document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
+  document.addEventListener("keydown", closeSheetOnEsc, true);
   document.addEventListener("keydown", onEnter, true);
   document.addEventListener("keypress", onEnter, true);
   document.addEventListener("keyup", onEnter, true);

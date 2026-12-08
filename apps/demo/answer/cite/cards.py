@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from answer.cite.proof_panel import render_page_sheet
 from answer.dev_panels import render_eval_context_panel, render_source_checklist
 from document.status import document_is_indexed, paint_status, ready_message
 from setup.session_keys import (
@@ -15,12 +16,14 @@ from setup.session_keys import (
     CURRENT_FILE,
     DEVELOPER_MODE,
     DOC_STATUS,
+    DUMMY_GENERATOR_ONLY,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     MESSAGES,
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
+from setup.sidebar import active_generator_label
 from shared.page_chrome import render_booking_cta, render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
@@ -82,6 +85,8 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
     """
     with answers_slot.container():
         _fill_answer_cards()
+    # The sheet is a sibling of the cards, so opening it does not move the chat.
+    render_page_sheet()
 
     # Cards are on screen; only now drop the busy line back to the document ready line.
     if st.session_state.get(DOC_STATUS) == "answering" and not (query and str(query).strip()):
@@ -120,7 +125,10 @@ def _fill_answer_cards() -> None:
         )
     # Step 2: the walkthrough end card, then the done marker.
     if end_card:
-        render_case_end(messages)
+        render_case_end(
+            messages,
+            generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
+        )
     _paint_done_marker(ask_paint_id)
 
 

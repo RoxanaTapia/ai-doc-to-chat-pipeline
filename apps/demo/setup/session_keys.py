@@ -47,6 +47,8 @@ LAST_QUEUED_QUESTION = "_last_queued_question"
 ASK_SHELL_EMITTED = "_ask_shell_emitted"
 ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
+# The document chip opens this preview. Source badges use other ids.
+SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
 # The last look-up, kept for developer panels and the error banner.
 LAST_RETRIEVAL_MODE = "last_retrieval_mode"
@@ -83,6 +85,7 @@ __all__ = [
     "OWN_PDF_MODE",
     "QUEUED_QUESTION",
     "RETRIEVAL_STRATEGY",
+    "SAMPLE_PAGE_PREVIEW",
     "SAMPLE_PRELOAD_FAILED",
     "SHOW_OWN_PDF",
     "UPLOADED_PDF_BYTES",

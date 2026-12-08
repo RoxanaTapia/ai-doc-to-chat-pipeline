@@ -45,6 +45,9 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "Book a call" in blob
     assert "Back to portfolio" in blob
     assert "https://roxanatapia.dev/" in blob
+    assert blob.count("Book a call") == 1
+    assert blob.count("Back to portfolio") == 1
+    assert blob.count("<footer") == 1
     end = blob.split('<section class="app-end">', 1)[1].split("</section>", 1)[0]
     book = page.anchor_open(end, "Book a call")
     back = page.anchor_open(end, "Back to portfolio")
@@ -53,10 +56,8 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "roxanatapia.dev" not in book
     assert 'href="https://roxanatapia.dev/"' in back
     assert "target=" not in back
-    footer = blob.split("<footer", 1)[1].split("</footer>", 1)[0]
-    footer_book = page.anchor_open(footer, "Book a call")
-    assert f'href="{BOOKING_PAGE_URL}"' in footer_book
-    assert "roxanatapia.dev" not in footer_book
+    assert "Built by Roxana Tapia" in end
+    assert "How it's built" in end
     assert "Exit demo" not in blob
     assert "/invite/exit" not in blob
     assert "sample-nda.pdf" not in blob

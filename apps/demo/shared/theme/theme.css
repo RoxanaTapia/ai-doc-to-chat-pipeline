@@ -644,6 +644,13 @@ body.app-ask-pending [class*="st-key-sample_doc_chip"] {
   line-height: 1.5;
 }
 
+mark.app-quote-hit {
+  background: #ffea72;
+  color: inherit;
+  padding: 0 0.12em;
+  border-radius: 2px;
+}
+
 button.app-quote-btn {
   display: block;
   width: 100%;
@@ -794,6 +801,87 @@ html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
   text-decoration: none;
   padding: 0.35rem;
   border-radius: 0.35rem;
+}
+
+/* Opaque bar. A translucent header lets the page text show through on scroll. */
+.dk-header {
+  background: var(--app-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.app-pdf-link {
+  margin: 0.55rem 0 0.2rem 0;
+  font-size: 0.85rem;
+}
+
+.app-pdf-link a {
+  color: var(--app-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-pdf-link a:hover {
+  color: var(--app-accent);
+  text-decoration: underline;
+}
+
+.app-doc-page {
+  margin: 0.2rem 0 0.45rem 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-muted);
+}
+
+/* Desktop: a side sheet. The chat stays put underneath. */
+[class*="st-key-page_sheet"] {
+  position: fixed !important;
+  z-index: 1000002;
+  top: 4.6rem;
+  right: 0.8rem;
+  width: min(34rem, 44vw);
+  height: calc(100vh - 5.6rem);
+  overflow: auto;
+  background: var(--app-panel);
+  border: 1px solid var(--app-line);
+  border-radius: 16px;
+  box-shadow: var(--app-shadow);
+  padding: 0.7rem 0.9rem 1rem;
+}
+
+[class*="st-key-page_sheet"] [class*="st-key-sheet_close"] {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--app-panel);
+  width: fit-content;
+}
+
+[class*="st-key-sheet_close"] button,
+[class*="st-key-sheet_close"] [data-testid^="stBaseButton"] {
+  width: 2.25rem !important;
+  min-height: 2.25rem !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--app-line) !important;
+  background: var(--app-panel) !important;
+  color: var(--app-ink) !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 40rem) {
+  /* Phone: a bottom sheet, still in this tab. */
+  [class*="st-key-page_sheet"] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 72vh;
+    border-radius: 16px 16px 0 0;
+  }
 }
 
 .stAppDeployButton,

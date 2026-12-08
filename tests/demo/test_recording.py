@@ -12,7 +12,8 @@ from answer.cite.answer_text import (
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
 from document.preview import highlight_rects
-from document.status import SAMPLE_PAGE_PREVIEW, _toggle_sample_page
+from document.status import _toggle_sample_page
+from setup.session_keys import SAMPLE_PAGE_PREVIEW
 from shared.page_copy import CLIENT_COPY, sample_document_line
 from shared.theme import _THEME_CSS
 
@@ -74,8 +75,10 @@ def test_sample_document_chip_opens_page_1() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
-    assert "painted_page(pdf_bytes, 1, " in text
+    sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
     assert 'key="sample_doc_chip"' in text
+    assert 'key="page_sheet"' in sheet
+    assert "doc_thumb_" not in sheet
 
 
 def test_cut_quote_highlights_the_whole_confidential_sentence() -> None:

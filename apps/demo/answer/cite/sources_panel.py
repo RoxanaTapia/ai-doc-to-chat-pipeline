@@ -8,9 +8,8 @@ import re
 import streamlit as st
 
 from ai_doc.rag.answer.checks import is_insufficient_answer
-from document.preview import painted_page
 from setup.session_keys import OPEN_PAGE_PREVIEW
-from shared.page_copy import checked_all_pages_note, visitor_not_found
+from shared.page_copy import checked_all_pages_note, visitor_dash, visitor_not_found
 
 from .answer_text import display_answer_parts, sources_the_answer_uses
 from .timing import answer_timing_line, live_timing_html, mark_timing_units
@@ -117,50 +116,80 @@ def _paint_answer_body(
         _render_inline_sources(
             shown,
             expanded=expanded,
-            pdf_bytes=pdf_bytes,
             card_key=card_key,
             answer=answer,
         )
+
+
+def highlighted_quote_html(quote: str, answer: str) -> str:
+    """The passage as text, with the sentence the answer uses marked.
+
+    Story: the quote sits under the answer so it can be read without a thumbnail.
+    Steps: match the copy's dash, then mark the cited sentence.
+    """
+    text = visitor_dash(quote or "")
+    sentence = _cited_sentence(text, answer)
+    if not sentence or sentence not in text:
+        return html.escape(text)
+    start = text.find(sentence)
+    end = start + len(sentence)
+    return (
+        html.escape(text[:start])
+        + f'<mark class="app-quote-hit">{html.escape(sentence)}</mark>'
+        + html.escape(text[end:])
+    )
+
+
+def _cited_sentence(quote: str, answer: str) -> str:
+    """The longest answer sentence that is printed in the quote."""
+    best = ""
+    for piece in re.split(r"(?<=[.!?])\s+", answer or ""):
+        cleaned = " ".join(piece.split()).strip(" -*•")
+        if len(cleaned) < 24 or cleaned not in quote:
+            continue
+        if len(cleaned) > len(best):
+            best = cleaned
+    return best
 
 
 def _render_inline_sources(
     sources: list[dict],
     *,
     expanded: bool,
-    pdf_bytes: bytes | None = None,
     card_key: str = "0",
     answer: str = "",
 ) -> None:
-    """Source chip and quote. The chip opens the highlighted page."""
+    """Source chip and the readable quote. The chip opens the page sheet."""
     if not sources:
         return
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
-        preview = html.escape(source.get("preview") or "")
-        _render_page_preview(pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer)
+        _render_page_badge(source, key=f"{card_key}_{source_idx}")
+        quote = highlighted_quote_html(source.get("preview") or "", answer)
         st.markdown(
-            f'<blockquote class="app-inline-quote">{preview}</blockquote>',
+            f'<blockquote class="app-inline-quote">{quote}</blockquote>',
             unsafe_allow_html=True,
         )
     extra = sources[len(visible) :]
     if extra and not expanded:
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
-                preview = html.escape(source.get("preview") or "")
-                _render_page_preview(
-                    pdf_bytes, source, key=f"{card_key}_{source_idx}", answer=answer
-                )
+                _render_page_badge(source, key=f"{card_key}_{source_idx}")
+                quote = highlighted_quote_html(source.get("preview") or "", answer)
                 st.markdown(
-                    f'<blockquote class="app-inline-quote">{preview}</blockquote>',
+                    f'<blockquote class="app-inline-quote">{quote}</blockquote>',
                     unsafe_allow_html=True,
                 )
 
 
-def _render_page_preview(
-    pdf_bytes: bytes | None, source: dict, *, key: str, answer: str = ""
-) -> None:
-    """Open the page from the source chip, with the passage highlighted and in view."""
-    preview_id = f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
+def _preview_id(source: dict, *, key: str) -> str:
+    """Stable id for this badge. The quote prefix keeps two chips on one page apart."""
+    return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
+
+
+def _render_page_badge(source: dict, *, key: str) -> None:
+    """The PAGE badge. Opening it shows the page in the sheet, not in this tab."""
+    preview_id = _preview_id(source, key=key)
     if st.button(
         source_chip_label(source),
         key=f"preview_{key}",
@@ -169,20 +198,6 @@ def _render_page_preview(
         args=(preview_id,),
     ):
         st.rerun()
-    if st.session_state.get(OPEN_PAGE_PREVIEW) != preview_id:
-        return
-    quote = source.get("preview") or ""
-    painted = painted_page(pdf_bytes or b"", source.get("page"), quote, answer=answer)
-    if painted is not None:
-        st.image(painted.png, use_container_width=True)
-        ratio = painted.top_ratio
-        if ratio is not None:
-            st.markdown(
-                f'<div class="app-page-anchor" data-highlight-top="{ratio:.4f}" hidden></div>',
-                unsafe_allow_html=True,
-            )
-    else:
-        st.caption("Could not open that page from the current PDF.")
 
 
 def source_chip_label(source: dict) -> str:

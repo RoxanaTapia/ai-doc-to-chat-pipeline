@@ -7,7 +7,6 @@ import html
 import streamlit as st
 
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME
-from document.preview import painted_page
 from setup.session_keys import (
     CURRENT_FILE,
     DEV_INDEX_LOGS,
@@ -17,6 +16,7 @@ from setup.session_keys import (
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     OPEN_PAGE_PREVIEW,
+    SAMPLE_PAGE_PREVIEW,
     UPLOADED_PDF_BYTES,
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
@@ -29,8 +29,6 @@ from shared.page_copy import (
 )
 
 _STATUS_KINDS = frozenset({"empty", "reading", "ready", "answering", "error"})
-# The sample document chip opens this page. Source chips use other ids.
-SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
 
 def paint_status(slot, kind: str, message: str) -> None:
@@ -56,7 +54,7 @@ def paint_status(slot, kind: str, message: str) -> None:
         holder.button(
             message,
             key="sample_doc_chip",
-            help="Open page 1.",
+            help="Open the document.",
             on_click=_toggle_sample_page,
         )
 
@@ -134,27 +132,8 @@ def _render_dev_index_notes() -> None:
         st.caption(dev_logs["faiss"])
 
 
-def render_open_sample_page() -> None:
-    """Show page 1 when the sample document chip is open.
-
-    Story: the chip under the header opens the first page of the sample.
-    Steps: stop unless that chip is open, then paint page 1.
-    Downstream: the document phase calls this after the status line.
-    """
-    if st.session_state.get(OPEN_PAGE_PREVIEW) != SAMPLE_PAGE_PREVIEW:
-        return
-    # Step 1: the bytes already cached for this session.
-    pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    painted = painted_page(pdf_bytes, 1, "")
-    if painted is None:
-        st.caption("Could not open page 1 from the current PDF.")
-        return
-    # Step 2: the page, full width, under the header.
-    st.image(painted.png, width="stretch")
-
-
 def _toggle_sample_page() -> None:
-    """Open or close page 1. on_click runs before the status line is painted."""
+    """Open or close the document sheet. on_click runs before the status line is painted."""
     current = st.session_state.get(OPEN_PAGE_PREVIEW)
     opened = None if current == SAMPLE_PAGE_PREVIEW else SAMPLE_PAGE_PREVIEW
     st.session_state[OPEN_PAGE_PREVIEW] = opened

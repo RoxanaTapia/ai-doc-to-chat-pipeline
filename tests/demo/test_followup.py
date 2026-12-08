@@ -87,7 +87,7 @@ def test_second_ask_clears_prior_sources_while_loading(
 
     source_paint_events: list[str] = []
     real_inline = sources_panel._render_inline_sources
-    real_preview = sources_panel._render_page_preview
+    real_preview = sources_panel._render_page_badge
     real_stream = generation.generate_answer_stream
     loading_snapshots: list[dict[str, object]] = []
 
@@ -114,7 +114,7 @@ def test_second_ask_clears_prior_sources_while_loading(
         yield from real_stream(*args, **kwargs)
 
     monkeypatch.setattr(sources_panel, "_render_inline_sources", _track_inline)
-    monkeypatch.setattr(sources_panel, "_render_page_preview", _track_preview)
+    monkeypatch.setattr(sources_panel, "_render_page_badge", _track_preview)
     monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
     monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
 
