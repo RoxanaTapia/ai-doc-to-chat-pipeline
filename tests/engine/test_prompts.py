@@ -153,4 +153,4 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
     assert "deleted" not in dummy.lower()
     assert "never stored" not in dummy
     assert "infrastructure you control" not in CLIENT_COPY["hero_lead"]
-    assert CLIENT_COPY["hero_lead"] == "Try it on a fictional sample NDA."
+    assert "fictional sample NDA" in CLIENT_COPY["hero_lead"]

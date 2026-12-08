@@ -23,13 +23,17 @@ from shared.theme import inject_theme
 
 
 def render_client_hero(*, hide_sidebar: bool = True) -> None:
-    """The problem, then one quiet line about the sample.
+    """A short scene, then the question the page will answer.
 
-    Story: a first visit should see who this is for, before any control.
-    Steps: inject styles, paint the title, then the sample line.
+    Story: a first visit should picture the NDA before any control.
+    Steps: inject styles, paint the scene, the title, then the sample line.
     Downstream: the document card sits under this block.
     """
     _inject_demo_styles(hide_sidebar=hide_sidebar)
+    st.markdown(
+        f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
+        unsafe_allow_html=True,
+    )
     st.title(CLIENT_COPY["hero_title"])
     st.markdown(
         f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',

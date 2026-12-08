@@ -94,6 +94,14 @@ section.main h1 {
   margin-bottom: 0.45rem;
 }
 
+.app-hero__kicker {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--app-slate);
+  cursor: default;
+}
+
 .app-hero__lead {
   font-size: 1.05rem;
   line-height: 1.45;

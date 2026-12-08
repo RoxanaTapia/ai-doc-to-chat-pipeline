@@ -46,9 +46,12 @@ _BOOKING_PAGE = (
 
 
 def test_hero_is_one_subtitle() -> None:
-    assert CLIENT_COPY["hero_title"].startswith("Got a supplier contract or NDA?")
-    assert "page that proves it" in CLIENT_COPY["hero_title"]
-    assert CLIENT_COPY["hero_lead"] == "Try it on a fictional sample NDA."
+    assert CLIENT_COPY["hero_kicker"] == "Imagine you run a small agency in Berlin."
+    assert CLIENT_COPY["hero_title"].startswith("A new partner sends you an NDA")
+    assert "What are you agreeing to?" in CLIENT_COPY["hero_title"]
+    assert "page that proves each answer" in CLIENT_COPY["hero_lead"]
+    assert "fictional sample NDA" in CLIENT_COPY["hero_lead"]
+    assert "\u2014" not in CLIENT_COPY["hero_kicker"]
     assert "\u2014" not in CLIENT_COPY["hero_title"]
     assert "\u2014" not in CLIENT_COPY["hero_lead"]
     assert "100%" not in CLIENT_COPY["hero_title"]
@@ -154,7 +157,7 @@ def test_model_line_is_text_not_a_control() -> None:
     assert "<a " not in html
     assert "<button" not in html
     assert "<summary" not in html
-    assert next_tour_step(None)["prompt"].startswith("Ask question 1 of 3")
+    assert next_tour_step(None)["prompt"].startswith("Ask first:")
     assert "exact page" in next_tour_step(None)["hint"]
 
 

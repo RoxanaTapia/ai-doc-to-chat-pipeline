@@ -11,11 +11,12 @@ from pathlib import Path
 
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
-    "hero_title": (
-        "Got a supplier contract or NDA? Find the notice period, liability or "
-        "which court applies in seconds, with the page that proves it."
+    "hero_kicker": "Imagine you run a small agency in Berlin.",
+    "hero_title": ("A new partner sends you an NDA to sign by Friday. What are you agreeing to?"),
+    "hero_lead": (
+        "Ask in plain words and see the page that proves each answer. "
+        "Try it on this fictional sample NDA."
     ),
-    "hero_lead": "Try it on a fictional sample NDA.",
     "chat_ready": "Ask about this document…",
     "chat_indexing": "Reading the document…",
     "chat_waiting": "The sample NDA is loading…",
@@ -88,7 +89,7 @@ STARTER_CHIPS = (
     {
         "label": "How long does this last?",
         "question": "How long does this last?",
-        "prompt": "Ask question 1 of 3: How long does this last?",
+        "prompt": "Ask first: How long does this last?",
         "hint": "You'll get the answer and the exact page it comes from.",
     },
     {
