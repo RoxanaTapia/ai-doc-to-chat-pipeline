@@ -18,6 +18,16 @@ _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
 
 
+def collapsed_turn_label(question: str, sources: list[dict] | None, answer: str) -> str:
+    """One line: the question, and the page badge when the answer has one."""
+    shown = sources_the_answer_uses(sources or [], answer)
+    badge = source_chip_label(shown[0]) if shown else ""
+    text = (question or "").strip() or "Answer"
+    if badge:
+        return f"{text} · {badge}"
+    return text
+
+
 def render_answer_card(
     *,
     question: str,
@@ -31,6 +41,7 @@ def render_answer_card(
     any_blank_pages: bool = False,
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
+    show_question: bool = True,
 ) -> None:
     """Muted question, the answer in body text, page badge, or a calm refusal.
 
@@ -42,10 +53,11 @@ def render_answer_card(
     marker = "app-answer-card--refusal" if is_refusal else "app-answer-card"
     card_kind = "refusal_card" if is_refusal else "answer_card"
     with st.container(key=f"{card_kind}_{card_key}"):
-        st.markdown(
-            f'<p class="app-answer-q {marker}">{html.escape(question)}</p>',
-            unsafe_allow_html=True,
-        )
+        if show_question:
+            st.markdown(
+                f'<p class="app-answer-q {marker}">{html.escape(question)}</p>',
+                unsafe_allow_html=True,
+            )
         if is_refusal:
             _paint_refusal_body(
                 question=question,

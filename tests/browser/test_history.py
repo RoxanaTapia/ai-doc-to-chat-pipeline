@@ -111,7 +111,10 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
 
             drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=2)
             assert drive.finished_cards(page) == 2
-            assert "Three years." in page.locator("body").inner_text()
+            # The earlier answer stays in the page, collapsed to its question row.
+            assert "Three years." in (page.locator("body").text_content() or "")
+            assert "How long does this last?" in page.locator("body").inner_text()
+            assert "Three years." not in page.locator("body").inner_text()
 
             box = page.get_by_placeholder(READY_HINT)
             before = drive.ask_done_id(page)
@@ -132,11 +135,16 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                 arg=[before, "doesn't cover that"],
                 timeout=60000,
             )
+            stored = page.locator("body").text_content() or ""
             body = page.locator("body").inner_text()
             assert drive.finished_cards(page) == 3
-            assert "Three years." in body
-            assert "Spain" in body
+            assert "Three years." in stored
+            assert "Spain" in stored
             assert "doesn't cover that" in body
+            assert "How long does this last?" in body
+            assert "Which law applies?" in body
+            page.get_by_text("How long does this last?", exact=False).first.click()
+            expect(page.get_by_text("Three years.", exact=False).first).to_be_visible()
             assert not drive.pending(page)
             browser.close()
     drive.ensure_streamlit_unpatched()

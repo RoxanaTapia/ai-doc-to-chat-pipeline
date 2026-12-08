@@ -242,7 +242,14 @@
       clearRequest = 0;
       if (!answerReady()) return;
       clearPending();
+      scrollNewestAnswer();
     });
+  };
+
+  const scrollNewestAnswer = () => {
+    const card = document.querySelector(CARD_SEL);
+    if (!card || !card.scrollIntoView) return;
+    card.scrollIntoView({ block: "center", inline: "nearest" });
   };
 
   const isChipButton = (el) => {

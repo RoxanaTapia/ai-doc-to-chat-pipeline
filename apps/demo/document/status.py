@@ -52,7 +52,7 @@ def paint_status(slot, kind: str, message: str) -> None:
     # Step 2: the sample chip is a button. The status div stays for the busy line.
     if card:
         holder.button(
-            message,
+            f"📄 {message}",
             key="sample_doc_chip",
             help="Open the document.",
             on_click=_toggle_sample_page,

@@ -8,9 +8,18 @@ from typing import Any
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
+from ai_doc.rag import resolve_llm_provider_name
 from document.status import chat_input_placeholder, document_is_indexed
 from question.queue import finish_question, queue_question, reply_is_stored
-from setup.session_keys import ASK_BOX, ASK_SHELL_EMITTED, CLEAR_ASK_BOX, MESSAGES, QUEUED_QUESTION
+from setup.session_keys import (
+    ASK_BOX,
+    ASK_SHELL_EMITTED,
+    CLEAR_ASK_BOX,
+    DUMMY_GENERATOR_ONLY,
+    MESSAGES,
+    QUEUED_QUESTION,
+)
+from shared.page_chrome import model_pill_html
 from shared.page_copy import CLIENT_COPY, remaining_starter_chips, should_show_starter_chips
 from shared.runtime import drop_answer
 
@@ -90,7 +99,11 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
 
 
 def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None:
+    """Question field, pinned later by CSS, with the display-only model pill."""
     st.markdown('<p class="app-ask-mark">Ask</p>', unsafe_allow_html=True)
+    # Step 1: which hosted AI is configured. The menu does not switch it.
+    provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
+    st.markdown(model_pill_html(provider), unsafe_allow_html=True)
     # No st.form: Streamlit 1.54 flashes "Missing Submit Button" while the form
     # hydrates on first load (form delta arrives before the lazy submit button).
     st.text_input(
@@ -173,12 +186,13 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
     """
     # Step 1: read the queue before the widgets exist.
     queued_question = _take_queued_question(chat_ready=chat_ready)
-    # Step 2: the ask box and button.
-    _render_ask_box(
-        chat_ready=chat_ready,
-        uploaded_file=uploaded_file,
-        resolved_upload=resolved_upload,
-    )
+    # Step 2: the ask box and button, in a dock the theme pins to the bottom.
+    with st.container(key="ask_dock"):
+        _render_ask_box(
+            chat_ready=chat_ready,
+            uploaded_file=uploaded_file,
+            resolved_upload=resolved_upload,
+        )
     # Step 3: Enter and Ask queue in callbacks before this script pops the question.
     # If a callback instead fires when the widget is created, after that pop,
     # continue so the next pass runs the look-up.

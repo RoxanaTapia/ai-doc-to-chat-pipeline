@@ -33,7 +33,7 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     page.assert_header_intact(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
     blob = page.markdown_blob(at)
-    assert "How your data is handled" in blob or "Runs on this server" in blob
+    assert "Privacy" in blob
     assert "app-lock__line" in blob
 
     at.button(TERM_CHIP_KEY).click()

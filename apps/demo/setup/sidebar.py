@@ -230,6 +230,4 @@ def render_client_footer(*, show_sidebar: bool) -> None:
     """Visitors get the kit footer at the bottom; the sidebar carries it otherwise."""
     if show_sidebar:
         return
-    paint_client_footer(
-        generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
-    )
+    paint_client_footer()

@@ -11,8 +11,10 @@ from shared.page_copy import (
     BOOKING_PAGE_URL,
     CASE_URL,
     CLIENT_COPY,
+    HERO_STEPS,
     PORTFOLIO_URL,
     booking_cta,
+    hosted_model_menu,
     privacy_badge_for_provider,
     privacy_line_for_provider,
     should_show_booking,
@@ -22,13 +24,25 @@ from shared.theme import inject_theme
 
 
 def render_client_hero(*, hide_sidebar: bool = True) -> None:
-    """Title plus one subtitle. No setup paragraphs."""
+    """Title, the sample line, and three steps on one row.
+
+    Story: a first visit should say what the demo does, without a signing story.
+    Steps: inject styles, paint the title and lead, then the step strip.
+    Downstream: the document chip sits under this block.
+    """
     _inject_demo_styles(hide_sidebar=hide_sidebar)
     st.title(CLIENT_COPY["hero_title"])
     st.markdown(
         f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
         unsafe_allow_html=True,
     )
+    # Step 1: three short steps, one row.
+    steps = "".join(
+        f'<li class="app-steps__item"><span class="app-steps__n" aria-hidden="true">{index}</span>'
+        f"{html.escape(CLIENT_COPY[key])}</li>"
+        for index, key in enumerate(HERO_STEPS, start=1)
+    )
+    st.markdown(f'<ol class="app-steps">{steps}</ol>', unsafe_allow_html=True)
 
 
 def _inject_demo_styles(*, hide_sidebar: bool) -> None:
@@ -48,7 +62,7 @@ def request_is_operator(headers: Mapping[str, str] | None = None) -> bool:
 
 
 def render_privacy_badge(provider: str) -> None:
-    """Lock badge. Above 40rem the note overlays; CSS clears the ask box."""
+    """Small Privacy link. Above 40rem the note overlays; CSS clears the row."""
     line = html.escape(privacy_line_for_provider(provider))
     label = html.escape(privacy_badge_for_provider(provider))
     st.markdown(
@@ -93,7 +107,7 @@ def render_booking_cta(url: str | None = None) -> None:
     )
 
 
-def render_case_end(messages: list[dict] | None, *, generator_label: str) -> None:
+def render_case_end(messages: list[dict] | None) -> None:
     """Close the sample story in the same block as the page links.
 
     Story: the walkthrough and the footer were two places for the same links.
@@ -105,15 +119,15 @@ def render_case_end(messages: list[dict] | None, *, generator_label: str) -> Non
     if not score:
         return
     st.markdown(
-        merged_walkthrough_html(score, generator_label),
+        merged_walkthrough_html(score),
         unsafe_allow_html=True,
     )
 
 
-def merged_walkthrough_html(score: str, generator_label: str) -> str:
+def merged_walkthrough_html(score: str) -> str:
     """Walkthrough tally plus the kit footer. Book a call appears once."""
     safe_score = html.escape(score)
-    footer = client_footer_html(generator_label)
+    footer = client_footer_html()
     portfolio = html.escape(PORTFOLIO_URL, quote=True)
     back = (
         f'<span aria-hidden="true">·</span>\n    <a href="{portfolio}">Back to portfolio</a>\n    '
@@ -173,22 +187,22 @@ def render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
     )
 
 
-def paint_client_footer(*, generator_label: str) -> None:
+def paint_client_footer() -> None:
     """Kit footer when the sidebar is hidden.
 
     Once the sample walkthrough is on screen, those links live in that block.
+    The model name stays on the question pill, not here.
     """
     from setup.session_keys import MESSAGES
     from shared.page_copy import walkthrough_tally
 
     if walkthrough_tally(st.session_state.get(MESSAGES)):
         return
-    st.markdown(client_footer_html(generator_label), unsafe_allow_html=True)
+    st.markdown(client_footer_html(), unsafe_allow_html=True)
 
 
-def client_footer_html(generator_label: str) -> str:
-    """Kit footer. How it's built opens the case page. The model line stays quiet."""
-    label = html.escape(generator_label)
+def client_footer_html() -> str:
+    """Kit footer. How it's built opens the case page."""
     portfolio = html.escape(PORTFOLIO_URL, quote=True)
     case = html.escape(CASE_URL, quote=True)
     booking = html.escape(BOOKING_PAGE_URL, quote=True)
@@ -200,7 +214,32 @@ def client_footer_html(generator_label: str) -> str:
     <a href="{case}">How it's built</a>
     <span aria-hidden="true">·</span>
     <a href="{booking}" target="_blank" rel="noopener noreferrer">Book a call</a>
-    <p class="app-how__line">{label}</p>
   </div>
 </footer>
+"""
+
+
+def model_pill_html(provider: str) -> str:
+    """Display-only pill. The other names are text, not links.
+
+    Story: the visitor can see which hosted AI is in use.
+    Steps: read the menu, escape every name, paint a summary and a static list.
+    Downstream: the ask box places this above the question field.
+    """
+    # Step 1: names only. This menu does not switch the provider.
+    menu = hosted_model_menu(provider)
+    current = html.escape(str(menu["current"]))
+    heading = html.escape(str(menu["heading"]))
+    others = "".join(
+        f'<p class="app-model__option">{html.escape(str(name))}</p>' for name in menu["others"]
+    )
+    # Step 2: one summary the visitor can open. The options have no href.
+    return f"""
+<details class="app-model">
+  <summary>{current}</summary>
+  <div class="app-model__menu">
+    <p class="app-model__heading">{heading}</p>
+    {others}
+  </div>
+</details>
 """

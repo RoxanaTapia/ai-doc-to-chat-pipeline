@@ -11,17 +11,14 @@ from pathlib import Path
 
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
-    "hero_title": "Read before you sign",
-    "hero_lead": (
-        "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
-        "Tap a question. Each answer shows the page it came from, and how long it took."
-    ),
+    "hero_title": "Ask a contract anything. See the proof.",
+    "hero_lead": "This is a fictional sample NDA.",
     "chat_ready": "Ask about this document…",
     "chat_indexing": "Reading the document…",
     "chat_waiting": "The sample NDA is loading…",
     "doc_empty": "Loading the sample NDA…",
     "doc_reading": "Reading {name}: {step}",
-    "doc_ready": "NDA · Acme Corp and Beta Labs · {pages} pages",
+    "doc_ready": "NDA · Acme Corp × Beta Labs · {pages} pages",
     "doc_ready_named": "{name} · {pages} pages",
     "doc_answering": "Looking through the document",
     "doc_timeout": "That took too long, so I stopped. Please ask again.",
@@ -60,20 +57,29 @@ CLIENT_COPY = {
     "progress_index": "indexing",
     "chat_blocked_indexing": ("Still reading the document. Wait until you can type, then ask."),
     "chat_blocked_empty": "The sample NDA is still loading. Try again in a moment.",
-    "privacy_badge_hosted": "How your data is handled",
+    "privacy_badge_hosted": "Privacy",
     "privacy_hosted": (
-        "Your PDF and search stay on this server for this browser session; "
-        "only the few passages needed for an answer are sent to a hosted model "
-        "({vendor}). Cleared when you leave or reset."
+        "This demo keeps the document and the chat for this browser session. "
+        "The passages used for an answer are sent to the hosted model ({vendor}). "
+        "A counted question is kept with a visitor key for two days, including the question text. "
+        "A short question preview is written to the server log while an answer is prepared."
     ),
     "privacy_memory": (
-        "Your PDF is kept only for this browser session, and cleared when you leave or reset."
+        "This demo keeps the document and the chat for this browser session. "
+        "Answers are prepared on this server. "
+        "A counted question is kept with a visitor key for two days, including the question text. "
+        "A short question preview is written to the server log while an answer is prepared."
     ),
+    "step_pick": "Pick a question",
+    "step_answer": "Get the answer",
+    "step_page": "See the page",
+    "sample_tag": "Sample",
+    "model_available": "Available for your project",
 }
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
 SAMPLE_FILE_NAME = "sample-nda.pdf"
-SAMPLE_DOCUMENT_TITLE = "NDA · Acme Corp and Beta Labs"
+SAMPLE_DOCUMENT_TITLE = "NDA · Acme Corp × Beta Labs"
 
 # Two questions the sample NDA answers; one it does not. Short, so a phone can tap them.
 STARTER_CHIPS = (
@@ -100,12 +106,18 @@ BOOKING_PAGE_URL = (
     "AcZssZ3r5LJ7bPLsMMNRH2fcH9DkzDNTf8oA8XIg0NX9aNpoKezPGMN2Z2OTD-baqG9XoB5vfehzJnzt?gv=true"
 )
 
-# Buyer-facing vendor names. The setting values stay anthropic / openai / xai.
+# Names the visitor sees. The setting values stay anthropic / openai / xai.
 _HOSTED_VENDORS = {
-    "anthropic": "Anthropic",
+    "anthropic": "Claude",
     "openai": "OpenAI",
-    "xai": "xAI",
+    "xai": "Grok",
 }
+
+HERO_STEPS = (
+    "step_pick",
+    "step_answer",
+    "step_page",
+)
 
 
 def privacy_line_for_provider(provider: str) -> str:
@@ -120,6 +132,25 @@ def privacy_line_for_provider(provider: str) -> str:
 def privacy_badge_for_provider(provider: str) -> str:
     """Collapsed lock-badge label. Do not call a hosted model private."""
     return CLIENT_COPY["privacy_badge_hosted"]
+
+
+def hosted_model_menu(provider: str) -> dict[str, object]:
+    """The pill name, plus the other hosted names. Nothing here switches models.
+
+    Story: the question box shows which hosted AI is configured.
+    Steps: map the provider, then list the other two under one heading.
+    Downstream: the pill paints this and does not call a provider.
+    """
+    # Step 1: the configured name. An unknown provider stays on the default.
+    names = tuple(_HOSTED_VENDORS.items())
+    current = _HOSTED_VENDORS.get((provider or "").strip().lower(), "Claude")
+    # Step 2: the rest, in a fixed order, with no action attached.
+    others = [label for _key, label in names if label != current]
+    return {
+        "current": current,
+        "heading": CLIENT_COPY["model_available"],
+        "others": others,
+    }
 
 
 def booking_url(raw: str | None = None) -> str:

@@ -25,6 +25,7 @@ def session_get(at, key, default=None):
 
 
 def card_questions(at) -> list[str]:
+    """Questions on open cards, plus the one-line row of a collapsed turn."""
     found: list[str] = []
     for block in at.markdown:
         value = block.value or ""
@@ -32,6 +33,11 @@ def card_questions(at) -> list[str]:
             continue
         text = value.split(">", 1)[-1].rsplit("<", 1)[0]
         found.append(text.replace("&#x27;", "'"))
+    for expander in getattr(at, "expander", []) or []:
+        label = str(getattr(expander, "label", "") or "").replace("&#x27;", "'")
+        question = label.split(" · ", 1)[0].strip()
+        if question:
+            found.append(question)
     return found
 
 

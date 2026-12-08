@@ -86,7 +86,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "flex-wrap: nowrap !important" in _THEME_CSS
     assert "@media (max-width: 40rem)" in _THEME_CSS
     assert ".app-lock__line {\n  position: absolute;" in _THEME_CSS
-    assert "max-width: min(36rem, calc(100vw - 2.5rem))" in _THEME_CSS
+    assert "max-width: min(22rem, calc(100vw - 2rem))" in _THEME_CSS
     assert "position: static !important" in _THEME_CSS
     assert "text-overflow: ellipsis" not in _THEME_CSS
     assert ".app-status {\n  display: block;" in _THEME_CSS

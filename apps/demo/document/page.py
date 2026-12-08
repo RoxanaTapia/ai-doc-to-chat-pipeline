@@ -130,16 +130,17 @@ def _load_sample_index(*, settings: DemoSettings) -> None:
 def _render_toolbar(*, upload_open: bool) -> DeltaGenerator:
     """Privacy badge, the one status line, and the own-PDF toggle on one row."""
     st.markdown('<div class="app-toolbar-mark" aria-hidden="true"></div>', unsafe_allow_html=True)
+    # The chip starts on the left, in line with the title. Privacy stays a short link.
     if upload_open:
-        privacy_col, status_col, own_col = st.columns([1.1, 2.2, 1.4])
+        status_col, privacy_col, own_col = st.columns([3.6, 1.0, 1.2])
     else:
-        privacy_col, status_col = st.columns([1.1, 2.2])
+        status_col, privacy_col = st.columns([4.4, 1.0])
         own_col = None
+    status_slot = status_col.empty()
     with privacy_col:
         render_privacy_badge(
             resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
         )
-    status_slot = status_col.empty()
     if own_col is not None:
         with own_col:
             _render_own_pdf_toggle()

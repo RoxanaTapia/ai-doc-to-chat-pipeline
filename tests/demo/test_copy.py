@@ -47,12 +47,13 @@ _BOOKING_PAGE = (
 
 
 def test_hero_is_one_subtitle() -> None:
-    assert CLIENT_COPY["hero_title"] == "Read before you sign"
-    assert CLIENT_COPY["hero_lead"] == (
-        "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
-        "Tap a question. Each answer shows the page it came from, and how long it took."
-    )
+    assert CLIENT_COPY["hero_title"] == "Ask a contract anything. See the proof."
+    assert CLIENT_COPY["hero_lead"] == "This is a fictional sample NDA."
+    assert CLIENT_COPY["step_pick"] == "Pick a question"
+    assert CLIENT_COPY["step_answer"] == "Get the answer"
+    assert CLIENT_COPY["step_page"] == "See the page"
     assert "\u2014" not in CLIENT_COPY["hero_lead"]
+    assert "sign" not in CLIENT_COPY["hero_title"].lower()
     assert "TTL" not in CLIENT_COPY["hero_lead"]
     assert "simulation" not in CLIENT_COPY["hero_lead"].lower()
 
@@ -67,7 +68,7 @@ def _footer_anchor(markup: str, label: str) -> str:
 
 
 def test_client_footer_is_the_kit_footer() -> None:
-    html = client_footer_html("Claude · Claude Haiku 4.5")
+    html = client_footer_html()
     built = _footer_anchor(html, "Built by Roxana Tapia")
     how = _footer_anchor(html, "How it's built")
     book = _footer_anchor(html, "Book a call")
@@ -79,7 +80,8 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert 'target="_blank"' in book
     assert 'rel="noopener noreferrer"' in book
     assert "<details" not in html
-    assert "Claude · Claude Haiku 4.5" in html
+    assert "app-how__line" not in html
+    assert "Claude" not in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
     theme = (DEMO_DIR / "shared" / "theme" / "theme.css").read_text(encoding="utf-8")
@@ -93,9 +95,11 @@ def test_client_footer_is_the_kit_footer() -> None:
 
 def _hosted_privacy(vendor: str) -> str:
     return (
-        "Your PDF and search stay on this server for this browser session; "
-        "only the few passages needed for an answer are sent to a hosted model "
-        f"({vendor}). Cleared when you leave or reset."
+        "This demo keeps the document and the chat for this browser session. "
+        "The passages used for an answer are sent to the hosted model "
+        f"({vendor}). "
+        "A counted question is kept with a visitor key for two days, including the question text. "
+        "A short question preview is written to the server log while an answer is prepared."
     )
 
 
@@ -105,25 +109,30 @@ def test_privacy_wording_matches_session_lifetime() -> None:
     openai = privacy_line_for_provider("openai")
     xai = privacy_line_for_provider("xai")
     dummy = privacy_line_for_provider("dummy")
-    assert anthropic == _hosted_privacy("Anthropic")
+    assert anthropic == _hosted_privacy("Claude")
     assert openai == _hosted_privacy("OpenAI")
-    assert xai == _hosted_privacy("xAI")
+    assert xai == _hosted_privacy("Grok")
     assert dummy == (
-        "Your PDF is kept only for this browser session, and cleared when you leave or reset."
+        "This demo keeps the document and the chat for this browser session. "
+        "Answers are prepared on this server. "
+        "A counted question is kept with a visitor key for two days, including the question text. "
+        "A short question preview is written to the server log while an answer is prepared."
     )
+    for line in (anthropic, openai, xai, dummy):
+        assert "your data" not in line.lower()
     for line in (anthropic, openai, xai, dummy):
         assert "deleted" not in line.lower()
         assert "dsgvo" not in line.lower()
         assert "gdpr" not in line.lower()
     assert "never leave" not in anthropic
     assert "OpenAI" not in anthropic
-    assert "Anthropic" not in openai
+    assert "Claude" not in openai
     assert "passages" not in dummy
 
 
 def test_anthropic_badge_never_says_private_local_or_offline() -> None:
     label = privacy_badge_for_provider("anthropic")
-    assert label == "How your data is handled"
+    assert label == "Privacy"
     lowered = label.lower()
     assert "private" not in lowered
     assert "local" not in lowered
@@ -131,6 +140,40 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
     assert privacy_badge_for_provider("dummy") == label
     assert privacy_badge_for_provider("openai") == label
     assert privacy_badge_for_provider("xai") == label
+
+
+def test_model_pill_lists_other_providers_as_text() -> None:
+    """The pill names the configured model. The other names are not links."""
+    from shared.page_chrome import model_pill_html
+    from shared.page_copy import hosted_model_menu
+
+    menu = hosted_model_menu("anthropic")
+    assert menu["current"] == "Claude"
+    assert menu["others"] == ["OpenAI", "Grok"]
+    assert menu["heading"] == "Available for your project"
+    html = model_pill_html("anthropic")
+    assert "<summary>Claude</summary>" in html
+    assert "Available for your project" in html
+    assert "OpenAI" in html and "Grok" in html
+    assert "<a " not in html
+    assert "href=" not in html
+    openai = hosted_model_menu("openai")
+    assert openai["current"] == "OpenAI"
+    assert openai["others"] == ["Claude", "Grok"]
+
+
+def test_earlier_turn_label_is_question_and_page() -> None:
+    from answer.cite.sources_panel import collapsed_turn_label
+
+    label = collapsed_turn_label(
+        "How long does this last?",
+        [{"page": 2, "section": "4", "preview": "Section 4 - Term stays three years."}],
+        "Three years.",
+    )
+    assert label.startswith("How long does this last?")
+    assert "Page 2" in label
+    bare = collapsed_turn_label("What's the penalty fee?", [], "Not in the document.")
+    assert bare == "What's the penalty fee?"
 
 
 def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
@@ -306,20 +349,20 @@ def test_header_row_keeps_privacy_status_and_own_pdf() -> None:
     """The three header cells stay siblings; the data note overlays only above 40rem."""
     text = demo_text("document/page.py")
     assert 'class="app-toolbar-mark"' in text
-    assert "st.columns([1.1, 2.2, 1.4])" in text
+    assert "st.columns([3.6, 1.0, 1.2])" in text
     assert "render_privacy_badge(" in text
     assert "status_slot = status_col.empty()" in text
     assert 'key="own_pdf_toggle"' in text
-    assert text.find('class="app-toolbar-mark"') < text.find("st.columns([1.1, 2.2, 1.4])")
-    assert text.find("render_privacy_badge") < text.find("status_slot = status_col.empty()")
-    assert text.find("status_slot = status_col.empty()") < text.find('key="own_pdf_toggle"')
+    assert text.find('class="app-toolbar-mark"') < text.find("st.columns([3.6, 1.0, 1.2])")
+    assert text.find("status_slot = status_col.empty()") < text.find("render_privacy_badge(")
+    assert text.find("render_privacy_badge") < text.find('key="own_pdf_toggle"')
     badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'class="app-lock"' in badge
     assert 'class="app-lock__line"' in badge
     assert "<details" in badge
     assert '[data-testid="stHorizontalBlock"]:has(.app-lock) .app-lock' in _THEME_CSS
     assert "right: auto;" in _THEME_CSS
-    assert "max-width: min(36rem, calc(100vw - 2.5rem))" in _THEME_CSS
+    assert "max-width: min(22rem, calc(100vw - 2rem))" in _THEME_CSS
     assert (
         '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) .app-lock {\n'
         "  position: relative !important;\n"

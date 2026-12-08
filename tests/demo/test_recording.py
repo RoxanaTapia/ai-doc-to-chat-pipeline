@@ -42,7 +42,8 @@ def _covered(targets: list, hits: list) -> float:
 def test_sample_document_chip_opens_page_1() -> None:
     """The NDA chip toggles the preview id that paints page 1."""
     assert sample_document_line(3) == CLIENT_COPY["doc_ready"].format(pages=3)
-    assert "NDA · Acme Corp and Beta Labs" in sample_document_line(3)
+    assert "NDA · Acme Corp × Beta Labs" in sample_document_line(3)
+    assert "Sample" == CLIENT_COPY["sample_tag"]
     assert "3 pages" in sample_document_line(3)
 
     class _State(dict):

@@ -16,19 +16,17 @@ from setup.session_keys import (
     CURRENT_FILE,
     DEVELOPER_MODE,
     DOC_STATUS,
-    DUMMY_GENERATOR_ONLY,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     MESSAGES,
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
-from setup.sidebar import active_generator_label
 from shared.page_chrome import render_booking_cta, render_case_end
 from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
 
 from .answer_text import dev_panel_title, paired_turns, question_preview
-from .sources_panel import render_answer_card
+from .sources_panel import collapsed_turn_label, render_answer_card
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -125,10 +123,7 @@ def _fill_answer_cards() -> None:
         )
     # Step 2: the walkthrough end card, then the done marker.
     if end_card:
-        render_case_end(
-            messages,
-            generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
-        )
+        render_case_end(messages)
     _paint_done_marker(ask_paint_id)
 
 
@@ -151,6 +146,49 @@ def _paint_turn(
     show_booking: bool,
 ) -> None:
     question = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
+    card_key = _card_paint_key(assistant_msg, turn_number)
+    # Step 1: earlier turns stay a one-line row until the visitor opens them.
+    if newest:
+        _paint_answer_card(
+            question=question,
+            assistant_msg=assistant_msg,
+            newest=True,
+            turn_number=turn_number,
+            page=page,
+            show_question=True,
+        )
+    else:
+        label = collapsed_turn_label(
+            question,
+            assistant_msg.get("sources") or [],
+            assistant_msg.get("content") or "",
+        )
+        with st.container(key=f"turn_{card_key}"):
+            with st.expander(label, expanded=False):
+                _paint_answer_card(
+                    question=question,
+                    assistant_msg=assistant_msg,
+                    newest=False,
+                    turn_number=turn_number,
+                    page=page,
+                    show_question=False,
+                )
+    if newest and show_booking:
+        render_booking_cta(booking_url())
+    if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
+        _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
+
+
+def _paint_answer_card(
+    *,
+    question: str,
+    assistant_msg: dict,
+    newest: bool,
+    turn_number: int,
+    page: CardPage,
+    show_question: bool,
+) -> None:
+    """The open card: answer, quote, and the page badge from #338."""
     render_answer_card(
         question=question,
         answer=assistant_msg.get("content") or "",
@@ -163,11 +201,8 @@ def _paint_turn(
         any_blank_pages=page.any_blank_pages,
         pdf_bytes=page.pdf_bytes,
         card_key=_card_paint_key(assistant_msg, turn_number),
+        show_question=show_question,
     )
-    if newest and show_booking:
-        render_booking_cta(booking_url())
-    if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
-        _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
 
 
 def _card_paint_key(message: dict, fallback: int) -> str:

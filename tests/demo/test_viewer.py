@@ -59,7 +59,9 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     desktop, _, mobile = _THEME_CSS.partition("a bottom sheet")
     assert "right: 0.8rem;" in desktop
     assert "height: 72vh;" in mobile
-    merged = merged_walkthrough_html("3 questions · 3 sources · 1 honest no", "Dummy")
+    merged = merged_walkthrough_html("3 questions · 3 sources · 1 honest no")
+    assert "Dummy" not in merged
+    assert "app-how__line" not in merged
     assert merged.count("Book a call") == 1
     assert merged.count("Back to portfolio") == 1
     assert "Sample walkthrough" in merged
