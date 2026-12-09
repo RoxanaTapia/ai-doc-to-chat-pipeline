@@ -322,7 +322,7 @@
     if (event.defaultPrevented) return;
     const t = event.target;
     if (isChipButton(t)) {
-      if (t.closest && t.closest('[class*="st-key-your_chat"]')) return;
+      if (t.closest && t.closest('[class*="st-key-suggest_row"], [class*="st-key-tour_chat"]')) return;
       noteAskStart(questionText(t));
       markPending();
       return;
@@ -344,6 +344,7 @@
     if (event.isComposing || event.keyCode === 229) return;
     const t = event.target;
     if (!isAskInput(t)) return;
+    if (t.closest && t.closest('[class*="st-key-chat_form"]')) return;
     if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
     if (!((t.value || "").trim())) return;
     noteAskStart((t.value || "").trim());
@@ -404,7 +405,7 @@
   document.addEventListener("keyup", onEnter, true);
 
   const bindYourTurnChat = () => {
-    const root = document.querySelector('[class*="st-key-your_chat"]');
+    const root = document.querySelector('[class*="st-key-tour_chat"]');
     if (!root || root.dataset.chatBound === "1") return;
     root.dataset.chatBound = "1";
     const mark = root.querySelector(".app-chat");
@@ -431,7 +432,7 @@
     const target = event.target;
     if (!target || !target.closest) return;
     const badge = target.closest("[data-pdf-jump]");
-    if (!badge || !badge.closest('[class*="st-key-your_chat"]')) return;
+    if (!badge || !badge.closest('[class*="st-key-tour_chat"]')) return;
     event.preventDefault();
     event.stopPropagation();
     const pageNo = badge.getAttribute("data-pdf-jump") || "";

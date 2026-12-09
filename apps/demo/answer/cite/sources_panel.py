@@ -43,6 +43,7 @@ def render_answer_card(
     card_key: str = "0",
     show_question: bool = True,
     page_jump: bool = False,
+    meta_last: bool = False,
 ) -> None:
     """Muted question, the answer in body text, page badge, or a calm refusal.
 
@@ -76,6 +77,7 @@ def render_answer_card(
                 pdf_bytes=pdf_bytes,
                 card_key=card_key,
                 page_jump=page_jump,
+                meta_last=meta_last,
             )
 
 
@@ -108,25 +110,17 @@ def _paint_answer_body(
     pdf_bytes: bytes | None,
     card_key: str,
     page_jump: bool = False,
+    meta_last: bool = False,
 ) -> None:
-    """Escaped body with its timing line, then the source chips."""
+    """Escaped body, then the source chips. The timing line can follow them."""
     shown = sources_the_answer_uses(sources or [], answer)
     quote = (shown[0].get("preview") if shown else "") or ""
     _, body = display_answer_parts(answer, quote)
-    # Escape body + timing in one markdown call so the timing line cannot
-    # paint a frame after the body. Markup from the model/PDF cannot inject.
-    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
-    body_parts: list[str] = []
+    timing_html = _timing_html(question, timing, developer_mode=developer_mode)
     if body:
-        body_parts.append(html.escape(body))
-    if timing_line and developer_mode:
-        body_parts.append(f'<p class="app-timing">{mark_timing_units(timing_line)}</p>')
-    elif timing_line:
-        body_parts.append(live_timing_html(question, timing_line))
-    else:
-        body_parts.append(live_timing_html(question))
-    if body_parts:
-        st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
+        st.markdown(html.escape(body), unsafe_allow_html=True)
+    if timing_html and not meta_last:
+        st.markdown(timing_html, unsafe_allow_html=True)
     if shown:
         _render_inline_sources(
             shown,
@@ -135,6 +129,18 @@ def _paint_answer_body(
             answer=answer,
             page_jump=page_jump,
         )
+    if timing_html and meta_last:
+        st.markdown(timing_html, unsafe_allow_html=True)
+
+
+def _timing_html(question: str, timing: dict[str, float] | None, *, developer_mode: bool) -> str:
+    """The Answered-in line. Empty when this reply has no clock."""
+    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
+    if timing_line and developer_mode:
+        return f'<p class="app-timing">{mark_timing_units(timing_line)}</p>'
+    if timing_line:
+        return live_timing_html(question, timing_line)
+    return live_timing_html(question)
 
 
 def highlighted_quote_html(quote: str, answer: str) -> str:
