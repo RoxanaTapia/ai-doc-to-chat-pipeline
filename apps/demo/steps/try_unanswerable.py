@@ -38,7 +38,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         )
         bubble.markdown(you_ask(question), unsafe_allow_html=True)
         if answered:
-            note.markdown(search_note("a penalty fee"), unsafe_allow_html=True)
+            note.markdown(search_note(question), unsafe_allow_html=True)
         else:
             note.markdown('<p class="app-search-note" hidden></p>', unsafe_allow_html=True)
         with st.container(key="script_answer"):

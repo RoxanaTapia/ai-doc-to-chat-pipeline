@@ -245,6 +245,8 @@
       if (key === wantAnswer || key === wantRefusal) fresh = true;
     }
     if (!fresh) return false;
+    // Your turn keeps only the latest card, so the previous one is gone on purpose.
+    if (document.querySelector(".app-your-turn")) return true;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
     // Cards paint oldest first, so the first key is the one the cap drops.
@@ -402,11 +404,27 @@
   document.addEventListener("keypress", onEnter, true);
   document.addEventListener("keyup", onEnter, true);
 
+  const scrollYourTurn = () => {
+    const root = document.querySelector('[class*="st-key-pane_scroll"]');
+    if (!root || !root.querySelector(".app-your-turn")) return;
+    const card = root.querySelector('[class*="st-key-your_turn_exchange"]');
+    const note = root.querySelector(".app-search-note:not([hidden])");
+    const target = card || note;
+    if (!target) return;
+    const view = root.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    const below = box.bottom - view.bottom;
+    const above = view.top - box.top;
+    if (below > 8) root.scrollTop = root.scrollTop + below + 16;
+    if (above > 8) root.scrollTop = Math.max(0, root.scrollTop - above);
+  };
+
   const syncPending = () => {
     paintBrowserTimes();
     scrollHighlightedPassage();
     bindPageScroll();
     scrollCitedPage();
+    scrollYourTurn();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.
     scheduleClear();

@@ -9,7 +9,6 @@ import streamlit as st
 
 from document.viewer import render_pdf_viewer
 from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW
-from shared.page_copy import STARTER_CHIPS
 
 PANE_SCROLL_PX = 420
 
@@ -52,7 +51,7 @@ def you_ask(question: str) -> str:
     safe = html.escape(question)
     return (
         '<div class="app-you-ask">'
-        '<p class="app-you-ask__label">You ask</p>'
+        '<p class="app-you-ask__label">Your question</p>'
         f'<p class="app-you-ask__q">{safe}</p>'
         "</div>"
     )
@@ -80,20 +79,19 @@ def cite_question(question: str) -> None:
 
 
 def search_note(topic: str) -> str:
-    """The step 4 bar: every page was searched and the topic was not there."""
-    clean = " ".join(topic.strip().rstrip("?").split()) or "that"
-    safe = clean.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    """Every page was searched. The question is quoted once, case unchanged."""
+    shown = " ".join((topic or "").strip().split()) or "that"
+    safe = html.escape(shown, quote=True)
     return (
-        f'<p class="app-search-note">Searched all 3 pages of the document, '
-        f"nothing about {safe}</p>"
+        '<p class="app-search-note">Searched all 3 pages of the document, '
+        f"nothing about &quot;{safe}&quot;</p>"
     )
 
 
 def render_guide() -> None:
     """A still preview of the next three steps. Nothing here is clickable."""
-    question = html.escape(STARTER_CHIPS[0]["question"])
     st.markdown(
-        f"""
+        """
 <div class="app-pane" hidden></div>
 <div class="app-guide">
   <div class="app-guide__top">
@@ -101,7 +99,7 @@ def render_guide() -> None:
     <ol class="app-guide__list">
       <li>
         <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
+          <svg viewBox="0 0 24 24" width="24" height="24">
             <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
             <path d="M16 16l4 4" fill="none" stroke="currentColor"
               stroke-width="1.8" stroke-linecap="round"/>
@@ -114,7 +112,7 @@ def render_guide() -> None:
       </li>
       <li>
         <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
+          <svg viewBox="0 0 24 24" width="24" height="24">
             <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
               stroke="currentColor" stroke-width="1.8"/>
             <path d="M9 12h6" fill="none" stroke="currentColor"
@@ -128,7 +126,7 @@ def render_guide() -> None:
       </li>
       <li>
         <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20">
+          <svg viewBox="0 0 24 24" width="24" height="24">
             <circle cx="12" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
             <path d="M6 19c1.2-2.4 3.2-3.6 6-3.6S16.8 16.6 18 19" fill="none"
               stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -141,17 +139,6 @@ def render_guide() -> None:
       </li>
     </ol>
   </div>
-  <div class="app-guide__preview" aria-hidden="true">
-    <div class="app-you-ask app-you-ask--mini">
-      <p class="app-you-ask__label">You ask</p>
-      <p class="app-you-ask__q">{question}</p>
-    </div>
-    <div class="app-mini-card">
-      <p>3 years. The agreement runs for three years from the day you sign.</p>
-      <span class="app-mini-badge">Page 2</span>
-    </div>
-  </div>
-  <p class="app-guide__foot">About 2 minutes · No sign-up</p>
 </div>
 """,
         unsafe_allow_html=True,
@@ -159,78 +146,58 @@ def render_guide() -> None:
 
 
 def render_benefits() -> None:
-    """What the close step shows instead of the document. Nothing here is clickable."""
+    """Three promises. The fade plays once each time the visitor opens this step."""
+    play = not st.session_state.get("benefits_played")
+    st.session_state["benefits_played"] = True
+    motion = " app-benefits--play" if play else ""
     st.markdown(
-        """
+        f"""
 <div class="app-pane" hidden></div>
-<div class="app-benefits">
-  <p class="app-guide__heading">What you get</p>
+<div class="app-benefits{motion}">
   <ul class="app-benefits__list">
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
+        <svg viewBox="0 0 24 24" width="26" height="26">
           <rect x="6" y="10" width="12" height="9" rx="1.6" fill="none"
             stroke="currentColor" stroke-width="1.7"/>
           <path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none"
             stroke="currentColor" stroke-width="1.7"/>
         </svg>
       </span>
-      <span><strong>Private by design.</strong>
-        Only the passages needed go to the AI, never the whole file.</span>
-    </li>
-    <li>
-      <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <rect x="5" y="7" width="14" height="10" rx="2" fill="none"
-            stroke="currentColor" stroke-width="1.7"/>
-          <path d="M9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        </svg>
+      <span class="app-benefits__copy">
+        <strong>Private by design</strong>
+        <span>Only needed passages are sent.</span>
       </span>
-      <span><strong>Your choice of model.</strong>
-        Claude by default, OpenAI or Grok on request.</span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
+        <svg viewBox="0 0 24 24" width="26" height="26">
           <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
             stroke="currentColor" stroke-width="1.7"/>
           <path d="M9 9h6M9 13h4" fill="none" stroke="currentColor"
             stroke-width="1.7" stroke-linecap="round"/>
         </svg>
       </span>
-      <span><strong>Every answer cites its page,</strong> so you can check it.</span>
+      <span class="app-benefits__copy">
+        <strong>Answers with the page</strong>
+        <span>Check the page yourself.</span>
+      </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M8 8l8 8" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="26" height="26">
+          <rect x="5" y="7" width="14" height="10" rx="2" fill="none"
+            stroke="currentColor" stroke-width="1.7"/>
+          <path d="M9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="1.7"/>
         </svg>
       </span>
-      <span><strong>Says clearly</strong> when something is not in the document.</span>
-    </li>
-    <li>
-      <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M16 16l4 4" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
+      <span class="app-benefits__copy">
+        <strong>Your choice of model</strong>
+        <span>Claude, or another on request.</span>
       </span>
-      <span><strong>Hybrid search.</strong>
-        Matches keywords and meaning (BM25 + vector search).</span>
-    </li>
-    <li>
-      <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <path d="M8 8l-3 4 3 4M16 8l3 4-3 4M13 6l-2 12" fill="none"
-            stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <span><strong>Built in Python,</strong> runs on my server or yours.</span>
     </li>
   </ul>
+  <p class="app-benefits__foot">Python · hybrid search</p>
 </div>
 """,
         unsafe_allow_html=True,

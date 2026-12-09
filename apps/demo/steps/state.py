@@ -86,6 +86,7 @@ def reset_tour() -> None:
     st.session_state[ASK_BOX] = ""
     st.session_state[EMPTY_ASK_HINT] = False
     st.session_state.pop("your_turn_latest", None)
+    st.session_state.pop("benefits_played", None)
     _clear_passage()
 
 

@@ -15,7 +15,9 @@ CLIENT_COPY = {
     "hero_title": (
         "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
     ),
-    "hero_lead": "Ask the fictional sample NDA in plain words before you sign.",
+    "hero_lead": (
+        "Get the answers you care about in seconds, with the page that proves each one."
+    ),
     "privacy_lead": "Your document stays private.",
     "privacy_one_liner": "Only the passages needed go to the AI, never the whole file.",
     "privacy_summary_hosted": (
@@ -113,9 +115,9 @@ def loading_card_html() -> str:
 
 
 def model_privacy_row_html() -> str:
-    """Claude stays selected. The other names are listed, and they do not switch."""
+    """One muted line. Claude stays selected. The other names do not switch."""
     return (
-        '<div class="app-model-privacy">'
+        '<div class="app-model-line">'
         '<details class="app-model-pill">'
         "<summary>Claude (this demo)</summary>"
         "<ul>"
@@ -124,8 +126,16 @@ def model_privacy_row_html() -> str:
         "<li>Mistral (EU), on request</li>"
         "</ul>"
         "</details>"
-        f"{privacy_line_html()}"
-        "</div>"
+        '<span class="app-model-line__rest">'
+        '<span aria-hidden="true"> · </span>'
+        '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
+        '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
+        'stroke="currentColor" stroke-width="1.7"/>'
+        '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
+        'stroke="currentColor" stroke-width="1.7"/>'
+        "</svg>"
+        "<span>Your document stays private.</span>"
+        "</span></div>"
     )
 
 

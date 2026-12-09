@@ -34,6 +34,7 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     latest = _stored_latest()
 
     def _body() -> None:
+        st.markdown('<div class="app-your-turn" hidden></div>', unsafe_allow_html=True)
         with st.container(key="tour_prep"):
             doc = render_document(settings=settings, show_sidebar=show_sidebar)
         st.title("Your turn")
@@ -75,8 +76,7 @@ def _paint_exchange(latest: dict | None) -> None:
     st.markdown(loading_card_html(), unsafe_allow_html=True)
     answer = str(latest.get("answer") or "")
     if visitor_not_found(answer, question) is not None:
-        topic = question.strip().rstrip("?").strip() or "that"
-        st.markdown(search_note(topic), unsafe_allow_html=True)
+        st.markdown(search_note(question), unsafe_allow_html=True)
     else:
         st.markdown('<p class="app-search-note" hidden></p>', unsafe_allow_html=True)
     with st.container(key="your_turn_exchange"):
