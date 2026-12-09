@@ -72,6 +72,7 @@ def _render_stepper() -> None:
     reached = furthest_step()
     # Step 1: one row. A step already opened is a button. The others are text.
     chosen = None
+    st.markdown('<div class="app-stepper" hidden></div>', unsafe_allow_html=True)
     columns = st.columns(len(PROGRESS_STEPS))
     for index, label in enumerate(PROGRESS_STEPS, start=1):
         if index == step:
@@ -82,7 +83,8 @@ def _render_stepper() -> None:
             mark = "waiting"
         with columns[index - 1]:
             if mark == "done":
-                if st.button(label, key=f"step_back_{index}"):
+                # Step 1: a button the same size as the other boxes, with a check.
+                if st.button(f"✓ {label}", key=f"step_back_{index}"):
                     chosen = index
             else:
                 st.markdown(

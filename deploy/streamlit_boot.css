@@ -25,6 +25,18 @@ body {
   left: 0;
   right: 0;
   z-index: 1000000;
+  background: rgba(245, 247, 248, 0.94) !important;
+  border-bottom: 1px solid #d5dee6 !important;
+}
+
+img.dk-mark {
+  filter: hue-rotate(155deg) saturate(1.5) brightness(0.8) !important;
+}
+
+.dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-name {
+  color: #0f2a44 !important;
 }
 
 #app-boot {

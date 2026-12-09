@@ -132,23 +132,18 @@ def _render_ask_box(
     # Step 1: the field. Your turn uses a sentence instead of a menu.
     provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
     if model_as_text:
-        st.text_input(
-            "Question",
-            key=ASK_BOX,
-            placeholder=chat_input_placeholder(
-                uploaded_file=uploaded_file,
-                resolved_upload=resolved_upload,
-            ),
-            label_visibility="collapsed",
-            disabled=not chat_ready,
-            on_change=_on_ask_box_commit if chat_ready else None,
-        )
-        note_col, ask_col = st.columns([4, 1.2], gap="small")
-        with note_col:
-            st.markdown(
-                '<p class="app-model-line">Claude in this demo · '
-                "OpenAI, Grok or Mistral (EU) on request</p>",
-                unsafe_allow_html=True,
+        field_col, ask_col = st.columns([5, 1.2], gap="small")
+        with field_col:
+            st.text_input(
+                "Question",
+                key=ASK_BOX,
+                placeholder=chat_input_placeholder(
+                    uploaded_file=uploaded_file,
+                    resolved_upload=resolved_upload,
+                ),
+                label_visibility="collapsed",
+                disabled=not chat_ready,
+                on_change=_on_ask_box_commit if chat_ready else None,
             )
         with ask_col:
             st.button(
@@ -158,8 +153,18 @@ def _render_ask_box(
                 disabled=not chat_ready,
                 on_click=_on_ask_click if chat_ready else None,
             )
+        st.markdown(
+            '<p class="app-model-line">Claude in this demo · '
+            "OpenAI, Grok or Mistral (EU) on request</p>",
+            unsafe_allow_html=True,
+        )
         if show_privacy:
             render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
+        if st.session_state.get(EMPTY_ASK_HINT):
+            st.markdown(
+                f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
+                unsafe_allow_html=True,
+            )
         return
     field_col, model_col, ask_col = st.columns([5, 2.1, 1.2], gap="small")
     with field_col:

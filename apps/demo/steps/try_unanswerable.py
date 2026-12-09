@@ -34,6 +34,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
     if not answered:
         return
+    st.markdown('<div class="app-script-settled" hidden></div>', unsafe_allow_html=True)
     # Step 2: drop the previous highlight. Page 1 stays, with nothing marked.
     st.session_state["highlight_cleared"] = True
     st.session_state["cited_page_number"] = None

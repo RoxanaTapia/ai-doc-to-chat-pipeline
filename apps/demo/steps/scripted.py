@@ -8,7 +8,7 @@ from answer import answer_question
 from document.page import render_document
 from question.form import render_ask_form
 from question.queue import queue_question
-from setup.session_keys import DEMO_ADVANCE, MESSAGES
+from setup.session_keys import DEMO_ADVANCE, DOC_STATUS, MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
 from shared.models import PageSlots
 from shared.page_copy import answered_questions
@@ -42,6 +42,10 @@ def run_queued_lookup(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Steps: keep the index warm, take the queue, then run the answer.
     Downstream: the next step paints the card.
     """
+    # A finished scripted question must not leave the busy line on screen.
+    busy = st.session_state.get(DOC_STATUS) == "answering"
+    if busy and not st.session_state.get(QUEUED_QUESTION):
+        st.session_state[DOC_STATUS] = "ready"
     doc = render_document(settings=settings, show_sidebar=show_sidebar)
     ask = render_ask_form(
         chat_ready=doc.chat_ready,
