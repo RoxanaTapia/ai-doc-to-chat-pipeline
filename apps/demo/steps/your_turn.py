@@ -10,7 +10,7 @@ from answer import answer_question
 from answer.cite import paint_idle_answers
 from document.page import render_document
 from question.form import render_ask_form
-from setup.session_keys import DEMO_FINISHED, MESSAGES, YOUR_TURN_FLOOR
+from setup.session_keys import DEMO_FINISHED, MESSAGES, OPEN_PAGE_PREVIEW, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from shared.models import PageSlots
 from shared.page_copy import BOOKING_PAGE_URL, CASE_URL, CLIENT_COPY
@@ -103,6 +103,7 @@ def _highlight_latest() -> None:
             st.session_state["highlight_cleared"] = True
             st.session_state["cited_page_number"] = None
             st.session_state["cited_page_quote"] = ""
+            st.session_state[OPEN_PAGE_PREVIEW] = None
             return
         source = sources[0]
         st.session_state["highlight_cleared"] = False
@@ -112,3 +113,4 @@ def _highlight_latest() -> None:
     st.session_state["highlight_cleared"] = True
     st.session_state["cited_page_number"] = None
     st.session_state["cited_page_quote"] = ""
+    st.session_state[OPEN_PAGE_PREVIEW] = None

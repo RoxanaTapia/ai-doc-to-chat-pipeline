@@ -25,7 +25,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """
     question = STARTER_CHIPS[2]["question"]
     answered = question in answered_questions(st.session_state.get(MESSAGES))
-    clear_highlight()
+    clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
     if answered:

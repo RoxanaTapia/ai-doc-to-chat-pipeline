@@ -7,6 +7,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from document.viewer import render_pdf_viewer
+from setup.session_keys import OPEN_PAGE_PREVIEW
 
 
 def render_split(
@@ -29,8 +30,10 @@ def render_split(
         paint_right()
 
 
-def clear_highlight() -> None:
+def clear_highlight(*, close_sheet: bool = False) -> None:
     """Page 1, with nothing marked, until a page badge is opened."""
     st.session_state["highlight_cleared"] = True
     st.session_state["cited_page_number"] = None
     st.session_state["cited_page_quote"] = ""
+    if close_sheet:
+        st.session_state[OPEN_PAGE_PREVIEW] = None

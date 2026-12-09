@@ -21,7 +21,7 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """
     question = STARTER_CHIPS[0]["question"]
     advance_if_answered(question)
-    clear_highlight()
+    clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 

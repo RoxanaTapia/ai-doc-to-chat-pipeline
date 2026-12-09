@@ -19,7 +19,7 @@ def render_story_step() -> None:
     Steps: the words on the right, and Next under them.
     Downstream: the button opens the one ready-made question.
     """
-    clear_highlight()
+    clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
 
     def _right() -> None:
