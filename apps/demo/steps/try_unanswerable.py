@@ -7,7 +7,7 @@ import streamlit as st
 from answer.cite import paint_one_question
 from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
-from shared.page_copy import STARTER_CHIPS, answered_questions
+from shared.page_copy import STARTER_CHIPS, answered_questions, loading_card_html
 
 from .actions import pin_actions
 from .panes import clear_highlight, render_split, search_note, you_ask
@@ -42,6 +42,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         else:
             note.markdown('<p class="app-search-note" hidden></p>', unsafe_allow_html=True)
         with st.container(key="script_answer"):
+            st.markdown(loading_card_html(), unsafe_allow_html=True)
             slot = st.empty()
             if answered:
                 with slot.container():

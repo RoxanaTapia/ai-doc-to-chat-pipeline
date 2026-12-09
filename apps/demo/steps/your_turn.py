@@ -1,33 +1,37 @@
-"""Step 5: a fresh question. Finish opens the close."""
+"""Step 4: a fresh question. Finish opens the close."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 from answer import answer_question
-from answer.cite import paint_idle_answers
+from answer.cite import paint_one_question
 from document.page import render_document
 from question.form import render_ask_form
+from question.queue import queue_question
 from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_copy import visitor_not_found
+from shared.page_copy import YOUR_TURN_CHIPS, loading_card_html, visitor_not_found
 
 from .actions import pin_actions
-from .panes import render_split, search_note
+from .panes import render_split, search_note, you_ask
 from .state import YOURS
+
+_LATEST = "your_turn_latest"
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """A new question. Earlier tour answers stay off this step.
+    """A new question. The latest exchange stays on screen after every rerun.
 
     Story: the visitor asks something the sample can answer.
-    Steps: the box, three new questions, the latest card, then Finish.
-    Downstream: Finish opens the closing card.
+    Steps: the box, the stored turn, then a short row of other questions.
+    Downstream: Finish tour opens the closing card.
     """
     _remember_floor()
     _highlight_latest()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    latest = _stored_latest()
 
     def _body() -> None:
         with st.container(key="tour_prep"):
@@ -37,11 +41,12 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             chat_ready=doc.chat_ready,
             uploaded_file=doc.uploaded_file,
             resolved_upload=doc.resolved_upload,
-            show_privacy=True,
+            show_privacy=False,
             ask_primary=True,
-            show_chips=True,
+            show_chips=latest is None,
             input_first=True,
             model_as_text=True,
+            show_loading=latest is None,
         )
         slots = PageSlots(status=doc.status_slot, chips=ask.chip_slot, answers=ask.answers_slot)
         answer_question(
@@ -51,20 +56,45 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             settings=settings,
             slots=slots,
         )
-        topic = _miss_topic()
-        st.markdown(
-            search_note(topic) if topic else '<p class="app-search-note" hidden></p>',
-            unsafe_allow_html=True,
-        )
-        paint_idle_answers(
-            answers_slot=slots.answers,
-            status_slot=slots.status,
-            query=ask.query,
-            since=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
-            only_latest=True,
-        )
+        # The look-up reruns before it reaches here. This pass paints the stored turn.
+        current = _sync_latest()
+        _paint_exchange(current)
+        if current is not None:
+            _paint_try_another()
 
     render_split(_body, lambda: pin_actions(YOURS))
+
+
+def _paint_exchange(latest: dict | None) -> None:
+    """Question bubble, the loading card, then the answer."""
+    if latest is None:
+        st.markdown('<div class="app-exchange-wait" hidden></div>', unsafe_allow_html=True)
+        return
+    question = str(latest.get("question") or "")
+    st.markdown(you_ask(question), unsafe_allow_html=True)
+    st.markdown(loading_card_html(), unsafe_allow_html=True)
+    answer = str(latest.get("answer") or "")
+    if visitor_not_found(answer, question) is not None:
+        topic = question.strip().rstrip("?").strip() or "that"
+        st.markdown(search_note(topic), unsafe_allow_html=True)
+    else:
+        st.markdown('<p class="app-search-note" hidden></p>', unsafe_allow_html=True)
+    with st.container(key="your_turn_exchange"):
+        paint_one_question(question)
+
+
+def _paint_try_another() -> None:
+    """One horizontal row. The same chip keys as the full list."""
+    st.markdown('<p class="app-try-label">Try another:</p>', unsafe_allow_html=True)
+    columns = st.columns(len(YOUR_TURN_CHIPS), gap="small")
+    for column, step in zip(columns, YOUR_TURN_CHIPS, strict=True):
+        with column:
+            st.button(
+                step["label"],
+                key=f"chip_{step['label']}",
+                on_click=queue_question,
+                args=(st.session_state, step["question"]),
+            )
 
 
 def _remember_floor() -> None:
@@ -73,25 +103,41 @@ def _remember_floor() -> None:
         st.session_state[YOUR_TURN_FLOOR] = len(st.session_state.get(MESSAGES) or [])
 
 
-def _miss_topic() -> str | None:
-    """The latest question, when the sample does not cover it."""
+def _stored_latest() -> dict | None:
+    """The last Your turn exchange, from this run's messages or the previous one."""
+    found = _latest_from_messages()
+    if found is not None:
+        return found
+    saved = st.session_state.get(_LATEST)
+    return saved if isinstance(saved, dict) else None
+
+
+def _sync_latest() -> dict | None:
+    """Write the newest exchange, then return whatever is still stored."""
+    found = _latest_from_messages()
+    if found is not None:
+        st.session_state[_LATEST] = found
+        return found
+    saved = st.session_state.get(_LATEST)
+    return saved if isinstance(saved, dict) else None
+
+
+def _latest_from_messages() -> dict | None:
+    """The last user and assistant pair asked on this step."""
     floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
     question = ""
-    latest: tuple[str, str] | None = None
+    found: dict | None = None
     for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
         if message.get("role") == "user":
             question = str(message.get("content") or "")
             continue
         if message.get("role") != "assistant":
             continue
-        asked = str(message.get("for_question") or question)
-        latest = (asked, str(message.get("content") or ""))
-    if latest is None:
-        return None
-    asked, answer = latest
-    if visitor_not_found(answer, asked) is None:
-        return None
-    return asked.strip().rstrip("?").strip() or "that"
+        found = {
+            "question": str(message.get("for_question") or question),
+            "answer": str(message.get("content") or ""),
+        }
+    return found
 
 
 def _highlight_latest() -> None:
@@ -111,9 +157,12 @@ def _highlight_latest() -> None:
         source = sources[0]
         st.session_state["highlight_cleared"] = False
         st.session_state["cited_page_number"] = source.get("page")
-        st.session_state["cited_page_quote"] = source.get("quote") or source.get("preview") or ""
+        quote = source.get("quote") or source.get("preview") or ""
+        st.session_state["cited_page_quote"] = quote
         return
-    st.session_state["highlight_cleared"] = True
-    st.session_state["cited_page_number"] = None
-    st.session_state["cited_page_quote"] = ""
-    st.session_state[OPEN_PAGE_PREVIEW] = None
+    saved = st.session_state.get(_LATEST)
+    if not isinstance(saved, dict):
+        st.session_state["highlight_cleared"] = True
+        st.session_state["cited_page_number"] = None
+        st.session_state["cited_page_quote"] = ""
+        st.session_state[OPEN_PAGE_PREVIEW] = None

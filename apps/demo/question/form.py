@@ -27,6 +27,8 @@ from shared.page_copy import (
     CLIENT_COPY,
     YOUR_TURN_CHIPS,
     answered_questions,
+    loading_card_html,
+    model_privacy_row_html,
     privacy_line_html,
     should_show_starter_chips,
 )
@@ -152,6 +154,7 @@ def _render_ask_box(
     ask_primary: bool,
     show_privacy: bool,
     model_as_text: bool = False,
+    show_loading: bool = False,
 ) -> None:
     """The question, the model menu, and Ask on one line.
 
@@ -162,32 +165,13 @@ def _render_ask_box(
     # Step 1: the field. Your turn uses a sentence instead of a menu.
     provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
     if model_as_text:
-        field_col, ask_col = st.columns([5, 1.2], gap="small")
-        with field_col:
-            st.text_input(
-                "Question",
-                key=ASK_BOX,
-                placeholder=chat_input_placeholder(
-                    uploaded_file=uploaded_file,
-                    resolved_upload=resolved_upload,
-                ),
-                label_visibility="collapsed",
-                disabled=not chat_ready,
-                on_change=_on_ask_box_commit if chat_ready else None,
-            )
-        with ask_col:
-            st.button(
-                CLIENT_COPY["ask_button"],
-                key="ask_submit",
-                type="primary" if ask_primary else "secondary",
-                disabled=not chat_ready,
-                on_click=_on_ask_click if chat_ready else None,
-            )
-        if st.session_state.get(EMPTY_ASK_HINT):
-            st.markdown(
-                f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
-                unsafe_allow_html=True,
-            )
+        _paint_text_model_row(
+            chat_ready=chat_ready,
+            uploaded_file=uploaded_file,
+            resolved_upload=resolved_upload,
+            ask_primary=ask_primary,
+            show_loading=show_loading,
+        )
         return
     field_col, model_col, ask_col = st.columns([5, 2.1, 1.2], gap="small")
     with field_col:
@@ -215,6 +199,46 @@ def _render_ask_box(
     if show_privacy:
         _paint_privacy_line()
     # Step 2: a plain hint. It does not open a dialog.
+    if st.session_state.get(EMPTY_ASK_HINT):
+        st.markdown(
+            f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
+            unsafe_allow_html=True,
+        )
+
+
+def _paint_text_model_row(
+    *,
+    chat_ready: bool,
+    uploaded_file,
+    resolved_upload,
+    ask_primary: bool,
+    show_loading: bool = False,
+) -> None:
+    """The field and Ask on one line, then the model pill and the privacy line."""
+    field_col, ask_col = st.columns([5, 1.2], gap="small")
+    with field_col:
+        st.text_input(
+            "Question",
+            key=ASK_BOX,
+            placeholder=chat_input_placeholder(
+                uploaded_file=uploaded_file,
+                resolved_upload=resolved_upload,
+            ),
+            label_visibility="collapsed",
+            disabled=not chat_ready,
+            on_change=_on_ask_box_commit if chat_ready else None,
+        )
+    with ask_col:
+        st.button(
+            CLIENT_COPY["ask_button"],
+            key="ask_submit",
+            type="primary" if ask_primary else "secondary",
+            disabled=not chat_ready,
+            on_click=_on_ask_click if chat_ready else None,
+        )
+    st.markdown(model_privacy_row_html(), unsafe_allow_html=True)
+    if show_loading:
+        st.markdown(loading_card_html(), unsafe_allow_html=True)
     if st.session_state.get(EMPTY_ASK_HINT):
         st.markdown(
             f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
@@ -294,6 +318,7 @@ def render_ask_form(
     show_input: bool = True,
     input_first: bool = False,
     model_as_text: bool = False,
+    show_loading: bool = False,
 ) -> AskForm:
     """Paint the question input and chips, and hand back the question to run.
 
@@ -329,6 +354,7 @@ def render_ask_form(
                 ask_primary=ask_primary,
                 show_privacy=show_privacy,
                 model_as_text=model_as_text,
+                show_loading=show_loading,
             )
 
     if input_first:
@@ -346,8 +372,6 @@ def render_ask_form(
         primary_label=primary_label,
         show_chips=show_chips,
     )
-    if model_as_text:
-        _paint_meta_rows(show_privacy=show_privacy)
     # Step 5: answer cards live in a replaceable slot so a second ask can clear the
     # previous page badge, quote, and Show page before slow work starts.
     # Without this, Streamlit keeps last-run sources at full contrast under

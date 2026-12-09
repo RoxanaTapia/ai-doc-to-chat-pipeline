@@ -15,11 +15,7 @@ CLIENT_COPY = {
     "hero_title": (
         "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
     ),
-    "hero_lead": (
-        "You've signed NDAs before and know what you care about. "
-        "Get those answers in seconds, with the page that proves each one, "
-        "before you read the rest yourself. Try it on this fictional sample NDA."
-    ),
+    "hero_lead": "Ask the fictional sample NDA in plain words before you sign.",
     "privacy_lead": "Your document stays private.",
     "privacy_one_liner": "Only the passages needed go to the AI, never the whole file.",
     "privacy_summary_hosted": (
@@ -106,6 +102,33 @@ _LOCK_SVG = (
 )
 
 
+def loading_card_html() -> str:
+    """The busy card that sits where the answer will appear."""
+    return (
+        '<div class="app-loading" hidden>'
+        '<p class="app-loading__label">Looking through the document…</p>'
+        '<span class="app-loading__bar" aria-hidden="true"></span>'
+        "</div>"
+    )
+
+
+def model_privacy_row_html() -> str:
+    """Claude stays selected. The other names are listed, and they do not switch."""
+    return (
+        '<div class="app-model-privacy">'
+        '<details class="app-model-pill">'
+        "<summary>Claude (this demo)</summary>"
+        "<ul>"
+        "<li>OpenAI, on request</li>"
+        "<li>Grok, on request</li>"
+        "<li>Mistral (EU), on request</li>"
+        "</ul>"
+        "</details>"
+        f"{privacy_line_html()}"
+        "</div>"
+    )
+
+
 def privacy_line_html() -> str:
     """Lock, a navy lead, then the short sentence. One compact row."""
     lead = CLIENT_COPY["privacy_lead"]
@@ -127,7 +150,7 @@ PROGRESS_STEPS = (
     "Ask a question",
     "Not in the document",
     "Your turn",
-    "You're all set",
+    "Let's talk",
 )
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.

@@ -7,7 +7,12 @@ import streamlit as st
 from answer.cite import paint_one_question
 from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
-from shared.page_copy import STARTER_CHIPS, answered_questions, privacy_line_html
+from shared.page_copy import (
+    STARTER_CHIPS,
+    answered_questions,
+    loading_card_html,
+    privacy_line_html,
+)
 
 from .actions import pin_actions
 from .panes import cite_question, render_split, you_ask
@@ -47,6 +52,7 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         else:
             hint.markdown('<p class="app-step-intro"></p>', unsafe_allow_html=True)
         with st.container(key="script_answer"):
+            st.markdown(loading_card_html(), unsafe_allow_html=True)
             slot = st.empty()
             if answered:
                 with slot.container():

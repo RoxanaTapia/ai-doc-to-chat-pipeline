@@ -85,6 +85,7 @@ def reset_tour() -> None:
     st.session_state[PAGE_CHECKED] = False
     st.session_state[ASK_BOX] = ""
     st.session_state[EMPTY_ASK_HINT] = False
+    st.session_state.pop("your_turn_latest", None)
     _clear_passage()
 
 

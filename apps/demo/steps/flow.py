@@ -15,7 +15,18 @@ from shared.page_copy import PROGRESS_STEPS
 
 from .ask import render_ask_step
 from .done import render_done_step
-from .state import ASK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to, reopen
+from .state import (
+    ASK,
+    DONE,
+    STORY,
+    TRY,
+    YOURS,
+    current_step,
+    furthest_step,
+    go_to,
+    reopen,
+    reset_tour,
+)
 from .story import render_story_step
 from .try_unanswerable import render_try_step
 from .your_turn import render_your_turn
@@ -71,7 +82,7 @@ def _open_tool_for_stub_tests() -> None:
 
 
 def _render_stepper() -> None:
-    """Six labels. Reached steps stay buttons. Later ones are grey text."""
+    """Five labels, plus a quiet restart once the story is behind."""
     step = current_step()
     reached = furthest_step()
     # Step 1: one row of chevrons. A step already opened stays clickable.
@@ -81,21 +92,33 @@ def _render_stepper() -> None:
         '<div class="app-stepper" hidden></div>',
         unsafe_allow_html=True,
     )
-    columns = st.columns(len(PROGRESS_STEPS))
-    for index, label in enumerate(PROGRESS_STEPS, start=1):
-        with columns[index - 1]:
-            if index <= reached:
-                title = label if index == step else f"✓ {label}"
-                kind = "primary" if index == step else "secondary"
-                st.button(
-                    title,
-                    key=f"step_back_{index}",
-                    type=kind,
-                    on_click=reopen,
-                    args=(index,),
+    steps, again = st.columns([5.4, 1.15], gap="small")
+    with steps:
+        columns = st.columns(len(PROGRESS_STEPS))
+        for index, label in enumerate(PROGRESS_STEPS, start=1):
+            with columns[index - 1]:
+                if index <= reached:
+                    title = label if index == step else f"✓ {label}"
+                    kind = "primary" if index == step else "secondary"
+                    st.button(
+                        title,
+                        key=f"step_back_{index}",
+                        type=kind,
+                        on_click=reopen,
+                        args=(index,),
+                    )
+                    continue
+                st.markdown(
+                    f'<p class="app-step is-waiting">{html.escape(label, quote=False)}</p>',
+                    unsafe_allow_html=True,
                 )
-                continue
-            st.markdown(
-                f'<p class="app-step is-waiting">{html.escape(label, quote=False)}</p>',
-                unsafe_allow_html=True,
-            )
+    with again:
+        _restart_control(show=step > STORY)
+
+
+def _restart_control(*, show: bool) -> None:
+    """The same button every run. It stays quiet until the visitor leaves the story."""
+    with st.container(key="tour_restart"):
+        mark = "app-action-hold" if not show else "app-action-live"
+        st.markdown(f'<div class="{mark}" hidden></div>', unsafe_allow_html=True)
+        st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
