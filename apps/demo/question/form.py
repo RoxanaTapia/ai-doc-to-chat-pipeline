@@ -27,6 +27,7 @@ from shared.page_copy import (
     CLIENT_COPY,
     YOUR_TURN_CHIPS,
     answered_questions,
+    privacy_line_html,
     should_show_starter_chips,
 )
 from shared.runtime import drop_answer
@@ -139,18 +140,7 @@ def _meta_rows(*, show_privacy: bool, show_model: bool) -> str:
             "</p>"
         )
     if show_privacy:
-        rows.append(
-            '<p class="app-meta__row app-privacy-line">'
-            '<span class="app-meta__icon" aria-hidden="true">'
-            '<svg viewBox="0 0 24 24" width="16" height="16">'
-            '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
-            'stroke="currentColor" stroke-width="1.6"/>'
-            '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
-            'stroke="currentColor" stroke-width="1.6"/>'
-            "</svg></span>"
-            f"<span>{CLIENT_COPY['privacy_one_liner']}</span>"
-            "</p>"
-        )
+        rows.append(privacy_line_html())
     return f'<div class="app-meta">{"".join(rows)}</div>'
 
 

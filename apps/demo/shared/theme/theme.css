@@ -1880,6 +1880,15 @@ body:not(.app-ask-pending) [class*="st-key-tour_prep"] {
   padding-bottom: 0.2rem;
 }
 
+.app-privacy-line__lead {
+  color: var(--app-ink);
+  font-weight: 600;
+}
+
+.app-privacy-line__rest {
+  font-weight: 400;
+}
+
 .app-search-note {
   background: rgba(20, 163, 163, 0.1);
   border: none;

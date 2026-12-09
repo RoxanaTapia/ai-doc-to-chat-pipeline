@@ -31,7 +31,8 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     assert page.session_get(at, "vector_store") is not None
     page.open_questions(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert "Only the few passages needed" in page.markdown_blob(at)
+    assert "Your document stays private." in page.markdown_blob(at)
+    assert "Only the passages needed go to the AI, never the whole file." in page.markdown_blob(at)
 
     at.button(TERM_CHIP_KEY).click()
     at.run(timeout=30)

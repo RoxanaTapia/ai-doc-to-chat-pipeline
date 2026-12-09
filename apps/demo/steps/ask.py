@@ -7,7 +7,7 @@ import streamlit as st
 from answer.cite import paint_one_question
 from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
-from shared.page_copy import CLIENT_COPY, STARTER_CHIPS, answered_questions
+from shared.page_copy import STARTER_CHIPS, answered_questions, privacy_line_html
 
 from .actions import pin_actions
 from .panes import cite_question, render_split, you_ask
@@ -51,10 +51,7 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
             if answered:
                 with slot.container():
                     paint_one_question(question)
-        st.markdown(
-            f'<p class="app-privacy-line">🔒 {CLIENT_COPY["privacy_one_liner"]}</p>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(privacy_line_html(), unsafe_allow_html=True)
 
     render_split(_body, lambda: pin_actions(ASK))
     with st.container(key="tour_prep"):

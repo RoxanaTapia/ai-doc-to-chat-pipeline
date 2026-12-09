@@ -20,7 +20,8 @@ CLIENT_COPY = {
         "Get those answers in seconds, with the page that proves each one, "
         "before you read the rest yourself. Try it on this fictional sample NDA."
     ),
-    "privacy_one_liner": ("Only the few passages needed go to the AI, never your whole document."),
+    "privacy_lead": "Your document stays private.",
+    "privacy_one_liner": "Only the passages needed go to the AI, never the whole file.",
     "privacy_summary_hosted": (
         "Only the passages needed for the answer go to the AI. "
         "The question is kept for two days, then dropped."
@@ -94,6 +95,31 @@ CLIENT_COPY = {
     "side_card_action": "Book a call",
     "model_note": "for your project",
 }
+
+_LOCK_SVG = (
+    '<svg viewBox="0 0 24 24" width="16" height="16">'
+    '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
+    'stroke="currentColor" stroke-width="1.6"/>'
+    '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
+    'stroke="currentColor" stroke-width="1.6"/>'
+    "</svg>"
+)
+
+
+def privacy_line_html() -> str:
+    """Lock, a navy lead, then the short sentence. One compact row."""
+    lead = CLIENT_COPY["privacy_lead"]
+    rest = CLIENT_COPY["privacy_one_liner"]
+    return (
+        '<p class="app-meta__row app-privacy-line">'
+        '<span class="app-meta__icon" aria-hidden="true">'
+        f"{_LOCK_SVG}</span>"
+        '<span class="app-privacy-line__text">'
+        f'<strong class="app-privacy-line__lead">{lead}</strong> '
+        f'<span class="app-privacy-line__rest">{rest}</span>'
+        "</span></p>"
+    )
+
 
 # Always on screen. The marks move. The labels do not.
 PROGRESS_STEPS = (
