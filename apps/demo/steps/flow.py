@@ -79,8 +79,13 @@ def _render_stepper() -> None:
     """Six labels. Reached steps stay buttons. Later ones are grey text."""
     step = current_step()
     reached = furthest_step()
-    # Step 1: one row. A step already opened stays clickable, including this one.
-    st.markdown('<div class="app-stepper" hidden></div>', unsafe_allow_html=True)
+    # Step 1: one row of chevrons. A step already opened stays clickable.
+    count = len(PROGRESS_STEPS)
+    st.markdown(
+        f'<p class="app-step-count">Step {step} of {count}</p>'
+        '<div class="app-stepper" hidden></div>',
+        unsafe_allow_html=True,
+    )
     columns = st.columns(len(PROGRESS_STEPS))
     for index, label in enumerate(PROGRESS_STEPS, start=1):
         with columns[index - 1]:
