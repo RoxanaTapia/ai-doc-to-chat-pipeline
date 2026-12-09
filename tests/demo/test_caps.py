@@ -289,8 +289,8 @@ def _button_keys(at) -> set[str]:
 
 def _ask(at, question: str) -> None:
     if not getattr(at, "text_input", None):
-        at.session_state["demo_step"] = 5
-        at.session_state["demo_furthest"] = 5
+        at.session_state["demo_step"] = 4
+        at.session_state["demo_furthest"] = 4
         at.run(timeout=60)
     at.text_input[0].input(question)
     at.button(ASK_KEY).click()

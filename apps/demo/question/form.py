@@ -115,10 +115,43 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
 
 def _paint_privacy_line() -> None:
     """One lock line. There is no privacy dialog on the tour."""
-    st.markdown(
-        f'<p class="app-privacy-line">🔒 {CLIENT_COPY["privacy_one_liner"]}</p>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(_meta_rows(show_privacy=True, show_model=False), unsafe_allow_html=True)
+
+
+def _paint_meta_rows(*, show_privacy: bool) -> None:
+    """The model and the privacy line, one muted row each, under the chips."""
+    st.markdown(_meta_rows(show_privacy=show_privacy, show_model=True), unsafe_allow_html=True)
+
+
+def _meta_rows(*, show_privacy: bool, show_model: bool) -> str:
+    """Two compact rows. The icons are inline so they stay with the sentence."""
+    rows = []
+    if show_model:
+        rows.append(
+            '<p class="app-meta__row app-model-line">'
+            '<span class="app-meta__icon" aria-hidden="true">'
+            '<svg viewBox="0 0 24 24" width="16" height="16">'
+            '<rect x="5" y="7" width="14" height="10" rx="2" fill="none" '
+            'stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+            "</svg></span>"
+            "<span>Claude in this demo · OpenAI, Grok or Mistral (EU) on request</span>"
+            "</p>"
+        )
+    if show_privacy:
+        rows.append(
+            '<p class="app-meta__row app-privacy-line">'
+            '<span class="app-meta__icon" aria-hidden="true">'
+            '<svg viewBox="0 0 24 24" width="16" height="16">'
+            '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
+            'stroke="currentColor" stroke-width="1.6"/>'
+            '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
+            'stroke="currentColor" stroke-width="1.6"/>'
+            "</svg></span>"
+            f"<span>{CLIENT_COPY['privacy_one_liner']}</span>"
+            "</p>"
+        )
+    return f'<div class="app-meta">{"".join(rows)}</div>'
 
 
 def _render_ask_box(
@@ -160,13 +193,6 @@ def _render_ask_box(
                 disabled=not chat_ready,
                 on_click=_on_ask_click if chat_ready else None,
             )
-        st.markdown(
-            '<p class="app-model-line">Claude in this demo · '
-            "OpenAI, Grok or Mistral (EU) on request</p>",
-            unsafe_allow_html=True,
-        )
-        if show_privacy:
-            _paint_privacy_line()
         if st.session_state.get(EMPTY_ASK_HINT):
             st.markdown(
                 f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
@@ -330,6 +356,8 @@ def render_ask_form(
         primary_label=primary_label,
         show_chips=show_chips,
     )
+    if model_as_text:
+        _paint_meta_rows(show_privacy=show_privacy)
     # Step 5: answer cards live in a replaceable slot so a second ask can clear the
     # previous page badge, quote, and Show page before slow work starts.
     # Without this, Streamlit keeps last-run sources at full contrast under

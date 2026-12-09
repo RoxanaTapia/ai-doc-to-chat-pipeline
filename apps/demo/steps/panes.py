@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 import streamlit as st
 
 from document.viewer import render_pdf_viewer
-from setup.session_keys import OPEN_PAGE_PREVIEW
+from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW
+
+PANE_SCROLL_PX = 420
 
 
 def render_split(
@@ -32,11 +35,44 @@ def render_split(
             render_pdf_viewer(note=note)
     with right:
         st.markdown('<div class="app-pane-right" hidden></div>', unsafe_allow_html=True)
-        # The button is registered first, then drawn under the scrolling body.
+        # Buttons first, so a rerun inside the body cannot drop the click.
+        # CSS draws the scroll region above them.
         if paint_action is not None:
             paint_action()
-        with st.container(key="pane_scroll"):
+        with st.container(height=PANE_SCROLL_PX, border=False, key="pane_scroll"):
             paint_body()
+
+
+def you_ask(question: str) -> str:
+    """A chat bubble for a scripted question, with a short label."""
+    safe = html.escape(question)
+    return (
+        '<div class="app-you-ask">'
+        '<p class="app-you-ask__label">You ask</p>'
+        f'<p class="app-you-ask__q">{safe}</p>'
+        "</div>"
+    )
+
+
+def cite_question(question: str) -> None:
+    """Mark the page that answers this question, so the pane can scroll to it."""
+    found = None
+    pending = ""
+    for message in st.session_state.get(MESSAGES) or []:
+        if message.get("role") == "user":
+            pending = str(message.get("content") or "")
+            continue
+        if message.get("role") == "assistant" and pending == question:
+            found = message
+    if not found or not list(found.get("sources") or []):
+        clear_highlight(close_sheet=True)
+        return
+    source = list(found.get("sources") or [])[0]
+    st.session_state["highlight_cleared"] = False
+    st.session_state["cited_page_number"] = source.get("page")
+    quote = source.get("quote") or source.get("preview") or ""
+    st.session_state["cited_page_quote"] = quote
+    st.session_state[OPEN_PAGE_PREVIEW] = None
 
 
 def search_note(topic: str) -> str:

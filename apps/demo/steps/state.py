@@ -22,10 +22,9 @@ from setup.session_keys import (
 
 STORY = 1
 ASK = 2
-CHECK = 3
-TRY = 4
-YOURS = 5
-DONE = 6
+TRY = 3
+YOURS = 4
+DONE = 5
 
 
 def current_step() -> int:
@@ -68,7 +67,7 @@ def reopen(step: int) -> None:
     st.session_state[QUEUED_QUESTION] = None
     st.session_state[ASK_INFLIGHT] = None
     st.session_state[LAST_QUEUED_QUESTION] = None
-    if target <= CHECK:
+    if target <= ASK:
         st.session_state[PAGE_CHECKED] = False
 
 

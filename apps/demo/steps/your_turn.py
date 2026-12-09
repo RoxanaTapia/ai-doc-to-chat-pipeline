@@ -52,8 +52,10 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             slots=slots,
         )
         topic = _miss_topic()
-        if topic:
-            st.markdown(search_note(topic), unsafe_allow_html=True)
+        st.markdown(
+            search_note(topic) if topic else '<p class="app-search-note" hidden></p>',
+            unsafe_allow_html=True,
+        )
         paint_idle_answers(
             answers_slot=slots.answers,
             status_slot=slots.status,

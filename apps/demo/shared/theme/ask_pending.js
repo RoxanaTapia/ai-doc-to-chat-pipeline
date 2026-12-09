@@ -103,24 +103,24 @@
     return "Answered in " + shown + "s";
   };
 
-  // The seconds unit sits in its own node so uppercase CSS does not change it.
+  // The time is an attribute. Rewriting the paragraph's children makes React
+  // throw removeChild the next time that card leaves the page.
   const writeTiming = (el, label) => {
     const match = /^(.*\d(?:\.\d+)?)s$/.exec(label);
-    while (el.firstChild) el.removeChild(el.firstChild);
-    if (!match) {
-      el.textContent = label;
-      return;
-    }
-    el.appendChild(document.createTextNode(match[1]));
     const unit = document.createElement("span");
     unit.className = "app-timing__unit";
-    unit.textContent = "s";
-    el.appendChild(unit);
+    if (!match) {
+      el.setAttribute("data-time", label);
+      return;
+    }
+    el.setAttribute("data-time", match[1]);
+    el.setAttribute("data-unit", "s");
   };
 
   const timingNeedsPaint = (el, label) => {
-    if ((el.textContent || "") !== label) return true;
-    return !el.querySelector(".app-timing__unit");
+    const match = /^(.*\d(?:\.\d+)?)s$/.exec(label);
+    const want = match ? match[1] : label;
+    return el.getAttribute("data-time") !== want;
   };
 
   const paintBrowserTimes = () => {
@@ -394,9 +394,22 @@
   }
 
   const pinFooter = () => {
-    const footer = document.querySelector("footer.dk-footer");
-    if (!footer || footer.parentElement === document.body) return;
-    document.body.appendChild(footer);
+    const footer = document.querySelector("footer.dk-footer:not(#app-footer-pin)");
+    if (!footer) return;
+    let clone = document.getElementById("app-footer-pin");
+    if (!clone) {
+      clone = document.createElement("footer");
+      clone.id = "app-footer-pin";
+      clone.className = "dk-footer";
+      document.body.appendChild(clone);
+    }
+    const html = footer.innerHTML;
+    if (clone.dataset.html !== html) {
+      clone.innerHTML = html;
+      clone.dataset.html = html;
+    }
+    footer.classList.remove("dk-footer");
+    footer.classList.add("app-footer-source");
   };
 
   const obs = new MutationObserver(() => {

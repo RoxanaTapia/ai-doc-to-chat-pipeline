@@ -43,10 +43,8 @@ def render_page_sheet() -> None:
             f'<p class="app-doc-page">Page {page_number}</p>',
             unsafe_allow_html=True,
         )
-        # Step 2: the page at reading size, then the secondary PDF link.
+        # Step 2: the page at reading size.
         _paint_page(pdf_bytes, page_number, quote, answer)
-        if pdf_bytes:
-            st.markdown(full_pdf_link(pdf_bytes), unsafe_allow_html=True)
 
 
 def _close_sheet() -> None:

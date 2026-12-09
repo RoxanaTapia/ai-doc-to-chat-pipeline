@@ -99,7 +99,6 @@ CLIENT_COPY = {
 PROGRESS_STEPS = (
     "The story",
     "Ask a question",
-    "Check the page",
     "Not in the document",
     "Your turn",
     "You're all set",
@@ -397,7 +396,9 @@ def progress_marks(
     # Step 1: what this session has already done.
     asked = answered_questions(messages)
     fee = STARTER_CHIPS[2]["question"]
-    done = [bool(asked), bool(asked), bool(page_checked), fee in asked, False, False]
+    # Asking shows the cited page, so the old page step is no longer its own mark.
+    _ = page_checked
+    done = [bool(asked), bool(asked), fee in asked, False, False]
     # Step 2: the first unfinished step is the one in progress.
     current = next((index for index, ready in enumerate(done) if not ready), None)
     marks: list[str] = []

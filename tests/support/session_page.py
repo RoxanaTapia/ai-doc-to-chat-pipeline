@@ -50,8 +50,8 @@ def has_button(at, key: str) -> bool:
 
 def open_questions(at) -> None:
     """Open Your turn, where the box and the three questions live."""
-    at.session_state["demo_step"] = 5
-    at.session_state["demo_furthest"] = 5
+    at.session_state["demo_step"] = 4
+    at.session_state["demo_furthest"] = 4
     at.run(timeout=30)
 
 

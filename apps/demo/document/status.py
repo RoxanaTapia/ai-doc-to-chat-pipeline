@@ -19,7 +19,6 @@ from setup.session_keys import (
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
 )
-from shared.page_chrome import open_pdf_anchor
 from shared.page_copy import (
     CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
@@ -135,17 +134,12 @@ def _sample_card_html() -> str:
     pages = int(stats.get("pages") or 0)
     meta = f"{CLIENT_COPY['sample_tag']} · {pages} pages" if pages else CLIENT_COPY["sample_tag"]
     # Step 2: the link, only when this session has the PDF bytes.
-    pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    link = ""
-    if pdf_bytes:
-        link = f'<p class="app-pdf-link">{open_pdf_anchor(pdf_bytes, CLIENT_COPY["open_pdf"])}</p>'
     title = html.escape(SAMPLE_DOCUMENT_TITLE)
     return (
         '<div class="app-doc-flat">'
         '<p class="app-doc-flat__title">'
         f'<span class="app-doc-flat__icon" aria-hidden="true">📄</span> {title}</p>'
         f'<p class="app-doc-flat__meta">{html.escape(meta)}</p>'
-        f"{link}"
         "</div>"
     )
 

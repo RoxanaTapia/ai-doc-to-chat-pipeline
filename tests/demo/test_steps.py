@@ -35,9 +35,9 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
 
     at.button("script_ask_term").click()
     at.run(timeout=30)
-    assert page.session_get(at, "demo_step") == 3
+    assert page.session_get(at, "demo_step") == 2
     assert "app-doc-flat" in page.markdown_blob(at)
-    assert page.has_button(at, "step_next_check")
+    assert page.has_button(at, "step_next_ask")
 
     page.open_questions(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)

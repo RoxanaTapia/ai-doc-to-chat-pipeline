@@ -8,8 +8,7 @@ import streamlit as st
 
 from document.preview import painted_page
 from setup.session_keys import INDEXED_DOC_STATS, PAGE_CHECKED, UPLOADED_PDF_BYTES
-from shared.page_chrome import open_pdf_anchor
-from shared.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
+from shared.page_copy import SAMPLE_DOCUMENT_TITLE
 
 
 def render_pdf_viewer(*, note: str | None = None) -> None:
@@ -20,8 +19,8 @@ def render_pdf_viewer(*, note: str | None = None) -> None:
     Downstream: the browser script scrolls this pane and scales it.
     """
     pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    # Step 1: title, zoom, and Open PDF share one line.
-    _paint_viewer_title(pdf_bytes, note=note)
+    # Step 1: title and zoom share one line.
+    _paint_viewer_title(note=note)
     if not pdf_bytes:
         return
     page_number, quote, answer = _open_passage()
@@ -50,11 +49,8 @@ def render_pdf_viewer(*, note: str | None = None) -> None:
             st.image(painted.png, width="stretch")
 
 
-def _paint_viewer_title(pdf_bytes: bytes, *, note: str | None) -> None:
-    """Title, zoom, and Open PDF on one line above the pages."""
-    link = ""
-    if pdf_bytes:
-        link = open_pdf_anchor(pdf_bytes, CLIENT_COPY["open_pdf"])
+def _paint_viewer_title(*, note: str | None) -> None:
+    """Title and zoom on one line above the pages."""
     note_html = ""
     if note:
         note_html = f'<p class="app-search-note">{html.escape(note)}</p>'
@@ -66,7 +62,6 @@ def _paint_viewer_title(pdf_bytes: bytes, *, note: str | None) -> None:
         '<button type="button" data-viewer-zoom="out" aria-label="Zoom out">−</button>'
         '<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>'
         "</div>"
-        f'<p class="app-pdf-link">{link}</p>'
         f"</div>{note_html}",
         unsafe_allow_html=True,
     )

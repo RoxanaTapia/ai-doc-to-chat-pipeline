@@ -846,6 +846,32 @@ p.app-timing {
   letter-spacing: 0;
 }
 
+/* The browser time replaces the caption visually without moving React's nodes. */
+p.app-timing[data-time] {
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+
+p.app-timing[data-time]::before,
+p.app-timing[data-unit]::after {
+  font-size: 0.9rem;
+  line-height: 1.3;
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+p.app-timing[data-time]::before {
+  content: attr(data-time);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+p.app-timing[data-unit]::after {
+  content: "s";
+  text-transform: lowercase;
+  letter-spacing: 0;
+}
+
 .app-booking {
   margin: 0.15rem 0 1.35rem 0;
   font-size: 0.95rem;
@@ -1433,6 +1459,10 @@ footer {
   border-bottom: 1px solid #d5dee6 !important;
 }
 
+.app-footer-source {
+  display: none !important;
+}
+
 footer.dk-footer {
   position: fixed !important;
   bottom: 0 !important;
@@ -1679,7 +1709,14 @@ body:not(.app-ask-pending) [class*="st-key-tour_prep"] {
 [class*="st-key-pane_scroll"] {
   flex: 1 1 auto;
   min-height: 0;
+  max-height: 420px;
   overflow: auto;
+}
+
+@media (max-width: 40rem) {
+  [class*="st-key-pane_scroll"] {
+    max-height: 280px;
+  }
 }
 
 [class*="st-key-act_"]:has(.app-action-hold),
@@ -1908,10 +1945,48 @@ body:not(.app-ask-pending) [data-testid="stElementContainer"]:has(.app-status) {
   display: none !important;
 }
 
-.app-script-q {
-  font-size: 1.15rem;
+.app-you-ask {
+  position: relative;
+  margin: 0.2rem 0 0.8rem 0;
+  max-width: 36rem;
+  padding: 0.55rem 0.85rem 0.7rem 0.95rem;
+  border-radius: 16px 16px 16px 6px;
+  background: rgba(20, 163, 163, 0.12);
+  border-left: 3px solid #14a3a3;
+}
+
+.app-you-ask__label {
+  margin: 0 0 0.2rem 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: #0f6e6e;
+}
+
+.app-you-ask__q {
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 650;
   color: var(--app-ink);
+}
+
+.app-meta {
+  margin: 0.35rem 0 0.5rem 0;
+}
+
+.app-meta__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.15rem 0;
+  color: var(--app-slate);
+  line-height: 1.4;
+}
+
+.app-meta__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  margin-top: 0.12rem;
+  color: var(--app-slate);
 }
 
 .app-model-line,

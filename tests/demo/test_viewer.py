@@ -99,8 +99,7 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     assert not at.exception
     blob = page.markdown_blob(at)
     assert "app-sheet" in blob
-    assert "Open the full PDF" in blob
-    assert 'target="_blank"' in blob
+    assert "Open the full PDF" not in blob
     assert "app-inline-quote" in blob
     assert "doc_thumb_" not in " ".join(str(getattr(btn, "key", "") or "") for btn in at.button)
     assert at.button("sheet_close") is not None
@@ -116,8 +115,8 @@ def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
     assert not at.exception
     blob = page.markdown_blob(at)
     assert "app-doc-flat" in blob
-    assert "Open PDF" in blob
-    assert 'target="_blank"' in blob
+    assert "Open PDF" not in blob
+    assert 'data-viewer-zoom="in"' in blob
     keys = {str(getattr(btn, "key", "") or "") for btn in at.button}
     assert "sample_doc_chip" not in keys
     assert "doc_thumb_1" not in keys

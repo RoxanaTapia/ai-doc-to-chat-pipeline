@@ -1,4 +1,4 @@
-"""The six steps, in order. Only the current step's content is on screen."""
+"""The five steps, in order. Only the current step's content is on screen."""
 
 from __future__ import annotations
 
@@ -14,9 +14,8 @@ from shared.page_chrome import _inject_demo_styles, request_is_operator
 from shared.page_copy import PROGRESS_STEPS
 
 from .ask import render_ask_step
-from .check_page import render_check_step
 from .done import render_done_step
-from .state import ASK, CHECK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to, reopen
+from .state import ASK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to, reopen
 from .story import render_story_step
 from .try_unanswerable import render_try_step
 from .your_turn import render_your_turn
@@ -26,7 +25,7 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """One step at a time, ending with the tool left open.
 
     Story: the stepper is the tour. A click moves it, and a finished step can be reopened.
-    Steps: the story, the question, the cited page, then the question the sample cannot answer.
+    Steps: the story, the question on its page, then the question the sample cannot answer.
     Downstream: each step file paints only its own content.
     """
     _open_tool_for_stub_tests()
@@ -44,15 +43,11 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
             render_document(settings=settings, show_sidebar=show_sidebar)
         render_story_step()
         return
-    # Step 2: the questions and the input row.
+    # Step 2: the question, then the answer on the cited page.
     if step == ASK:
         render_ask_step(settings=settings, show_sidebar=show_sidebar)
         return
-    # Step 3: the answer and the cited page.
-    if step == CHECK:
-        render_check_step(settings=settings, show_sidebar=show_sidebar)
-        return
-    # Step 4: the off-topic question, then the full tool.
+    # Step 3: the off-topic question, then Your turn.
     if step == TRY:
         render_try_step(settings=settings, show_sidebar=show_sidebar)
         return
