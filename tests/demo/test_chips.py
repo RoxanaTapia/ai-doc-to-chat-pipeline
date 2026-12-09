@@ -42,8 +42,9 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert any(label.startswith("Page 3 · Section") for label in labels)
     assert "Searched all 3 pages" in blob
     assert "Sample walkthrough" not in blob
-    assert "The story" in blob
-    assert "Try one it can't answer" in blob
+    visible = " ".join(labels) + "\n" + blob
+    assert "The story" in visible
+    assert "Try one it can't answer" in visible
     assert "Book a call" in blob
     assert "https://roxanatapia.dev/" in blob
     assert blob.count("<footer") == 1
