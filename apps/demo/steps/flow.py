@@ -16,7 +16,7 @@ from shared.page_copy import PROGRESS_STEPS
 from .ask import render_ask_step
 from .check_page import render_check_step
 from .done import render_done_step
-from .state import ASK, CHECK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to
+from .state import ASK, CHECK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to, reopen
 from .story import render_story_step
 from .try_unanswerable import render_try_step
 from .your_turn import render_your_turn
@@ -34,6 +34,10 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
     seed_capture_storyboard()
     _render_stepper()
     step = current_step()
+    st.markdown(
+        f'<div class="app-tour-step" data-tour-step="{step}" hidden></div>',
+        unsafe_allow_html=True,
+    )
     # Step 1: the story. Nothing else from the tool is open.
     if step == STORY:
         if show_sidebar or request_is_operator():
@@ -72,30 +76,26 @@ def _open_tool_for_stub_tests() -> None:
 
 
 def _render_stepper() -> None:
-    """Six labels. A finished earlier step is a button. The rest are text."""
+    """Six labels. Reached steps stay buttons. Later ones are grey text."""
     step = current_step()
     reached = furthest_step()
-    # Step 1: one row. A step already opened is a button. The others are text.
-    chosen = None
+    # Step 1: one row. A step already opened stays clickable, including this one.
     st.markdown('<div class="app-stepper" hidden></div>', unsafe_allow_html=True)
     columns = st.columns(len(PROGRESS_STEPS))
     for index, label in enumerate(PROGRESS_STEPS, start=1):
-        if index == step:
-            mark = "current"
-        elif index <= reached:
-            mark = "done"
-        else:
-            mark = "waiting"
         with columns[index - 1]:
-            if mark == "done":
-                # Step 1: a button the same size as the other boxes, with a check.
-                if st.button(f"✓ {label}", key=f"step_back_{index}"):
-                    chosen = index
-            else:
-                st.markdown(
-                    f'<p class="app-step is-{mark}">{html.escape(label, quote=False)}</p>',
-                    unsafe_allow_html=True,
+            if index <= reached:
+                title = label if index == step else f"✓ {label}"
+                kind = "primary" if index == step else "secondary"
+                st.button(
+                    title,
+                    key=f"step_back_{index}",
+                    type=kind,
+                    on_click=reopen,
+                    args=(index,),
                 )
-    if chosen is not None:
-        go_to(chosen)
-        st.rerun()
+                continue
+            st.markdown(
+                f'<p class="app-step is-waiting">{html.escape(label, quote=False)}</p>',
+                unsafe_allow_html=True,
+            )

@@ -8,9 +8,10 @@ from answer.cite import paint_one_question
 from setup.settings import DemoSettings
 from shared.page_copy import STARTER_CHIPS
 
+from .actions import pin_actions
 from .panes import clear_highlight, render_split
 from .scripted import run_queued_lookup
-from .state import TRY, go_to
+from .state import CHECK
 
 
 def render_check_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
@@ -22,8 +23,6 @@ def render_check_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """
     clear_highlight()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    with st.container(key="tour_prep"):
-        run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 
     def _body() -> None:
         hint = "Click the page reference to see where the answer comes from."
@@ -33,10 +32,6 @@ def render_check_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         )
         paint_one_question(STARTER_CHIPS[0]["question"])
 
-    def _action() -> None:
-        # Step 1: the only filled button, pinned under the answer.
-        if st.button("Next →", key="step_next_check", type="primary"):
-            go_to(TRY)
-            st.rerun()
-
-    render_split(_body, _action)
+    render_split(_body, lambda: pin_actions(CHECK))
+    with st.container(key="tour_prep"):
+        run_queued_lookup(settings=settings, show_sidebar=show_sidebar)

@@ -10,7 +10,9 @@ from document.page import render_document
 from setup.settings import DemoSettings
 from shared.page_copy import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL
 
+from .actions import pin_actions, render_start_over
 from .panes import render_split
+from .state import DONE
 
 
 def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
@@ -21,13 +23,14 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: the footer keeps the same booking link.
     """
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    with st.container(key="tour_prep"):
-        render_document(settings=settings, show_sidebar=show_sidebar)
 
     def _body() -> None:
         _paint_close()
+        render_start_over(show=True)
 
-    render_split(_body)
+    render_split(_body, lambda: pin_actions(DONE))
+    with st.container(key="tour_prep"):
+        render_document(settings=settings, show_sidebar=show_sidebar)
 
 
 def _paint_close() -> None:

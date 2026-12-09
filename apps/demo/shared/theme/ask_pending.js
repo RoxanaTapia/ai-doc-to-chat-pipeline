@@ -269,8 +269,15 @@
   // Move the PDF pane only. scrollIntoView would jump the chat and leave a gap.
   const scrollCitedPage = () => {
     const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const stamp = document.querySelector("[data-tour-step]");
+    const step = stamp ? stamp.getAttribute("data-tour-step") : "";
     const marked = document.querySelector(".app-viewer__page.is-cited, [data-pdf-page].is-cited");
-    if (!scroller || !marked) return;
+    if (!scroller) return;
+    if (step !== window.__tourStep) {
+      window.__tourStep = step;
+      if (!marked) scroller.scrollTop = 0;
+    }
+    if (!marked) return;
     const top = marked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     scroller.scrollTop += top - 8;
   };

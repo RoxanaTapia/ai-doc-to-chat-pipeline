@@ -8,8 +8,9 @@ import streamlit as st
 
 from shared.page_copy import CLIENT_COPY
 
+from .actions import pin_actions
 from .panes import clear_highlight, render_split
-from .state import ASK, go_to
+from .state import STORY
 
 
 def render_story_step() -> None:
@@ -33,10 +34,4 @@ def render_story_step() -> None:
             unsafe_allow_html=True,
         )
 
-    def _action() -> None:
-        # Step 1: the only filled button, pinned under the story.
-        if st.button("Next →", key="step_next_story", type="primary"):
-            go_to(ASK)
-            st.rerun()
-
-    render_split(_body, _action, preview=True)
+    render_split(_body, lambda: pin_actions(STORY), preview=True)

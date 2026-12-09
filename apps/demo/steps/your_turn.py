@@ -13,8 +13,9 @@ from setup.settings import DemoSettings
 from shared.models import PageSlots
 from shared.page_copy import visitor_not_found
 
+from .actions import pin_actions
 from .panes import render_split, search_note
-from .state import DONE, go_to
+from .state import YOURS
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
@@ -27,10 +28,10 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     _remember_floor()
     _highlight_latest()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    with st.container(key="tour_prep"):
-        doc = render_document(settings=settings, show_sidebar=show_sidebar)
 
     def _body() -> None:
+        with st.container(key="tour_prep"):
+            doc = render_document(settings=settings, show_sidebar=show_sidebar)
         st.title("Your turn")
         ask = render_ask_form(
             chat_ready=doc.chat_ready,
@@ -61,13 +62,7 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             only_latest=True,
         )
 
-    def _action() -> None:
-        # Step 1: Finish is the only close control on this step.
-        if st.button("Finish →", key="step_finish", type="primary"):
-            go_to(DONE)
-            st.rerun()
-
-    render_split(_body, _action)
+    render_split(_body, lambda: pin_actions(YOURS))
 
 
 def _remember_floor() -> None:

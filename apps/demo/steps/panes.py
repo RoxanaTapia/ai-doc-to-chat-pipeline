@@ -32,10 +32,11 @@ def render_split(
             render_pdf_viewer(note=note)
     with right:
         st.markdown('<div class="app-pane-right" hidden></div>', unsafe_allow_html=True)
-        with st.container(key="pane_scroll"):
-            paint_body()
+        # The button is registered first, then drawn under the scrolling body.
         if paint_action is not None:
             paint_action()
+        with st.container(key="pane_scroll"):
+            paint_body()
 
 
 def search_note(topic: str) -> str:

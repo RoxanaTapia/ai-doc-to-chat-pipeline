@@ -4,7 +4,21 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import DEMO_FURTHEST, DEMO_STEP
+from setup.session_keys import (
+    ASK_BOX,
+    ASK_INFLIGHT,
+    DEMO_ADVANCE,
+    DEMO_FINISHED,
+    DEMO_FURTHEST,
+    DEMO_STEP,
+    EMPTY_ASK_HINT,
+    LAST_QUEUED_QUESTION,
+    MESSAGES,
+    OPEN_PAGE_PREVIEW,
+    PAGE_CHECKED,
+    QUEUED_QUESTION,
+    YOUR_TURN_FLOOR,
+)
 
 STORY = 1
 ASK = 2
@@ -34,5 +48,50 @@ def go_to(step: int) -> None:
     # Step 1: remember the furthest point so a finished step stays available.
     target = min(DONE, max(STORY, int(step)))
     st.session_state[DEMO_FURTHEST] = max(furthest_step(), target)
-    # Step 2: the visible step.
+    # Step 2: the visible step. A pending skip must not fire on the way back.
     st.session_state[DEMO_STEP] = target
+    st.session_state[DEMO_ADVANCE] = None
+    _clear_passage()
+
+
+def reopen(step: int) -> None:
+    """Open a step already reached, and put its script back in place.
+
+    Story: a finished step is a place to return to, not a new tour.
+    Steps: the highlight, the queue, and a pending skip are cleared.
+    Downstream: the step's own button moves forward from there.
+    """
+    # Step 1: never open a step the visitor has not reached.
+    target = min(furthest_step(), max(STORY, int(step)))
+    go_to(target)
+    # Step 2: drop a look-up that belonged to a later step.
+    st.session_state[QUEUED_QUESTION] = None
+    st.session_state[ASK_INFLIGHT] = None
+    st.session_state[LAST_QUEUED_QUESTION] = None
+    if target <= CHECK:
+        st.session_state[PAGE_CHECKED] = False
+
+
+def reset_tour() -> None:
+    """Back to the story, with the transcript and the script cleared."""
+    st.session_state[DEMO_STEP] = STORY
+    st.session_state[DEMO_FURTHEST] = STORY
+    st.session_state[DEMO_ADVANCE] = None
+    st.session_state[DEMO_FINISHED] = False
+    st.session_state[MESSAGES] = []
+    st.session_state.pop(YOUR_TURN_FLOOR, None)
+    st.session_state[QUEUED_QUESTION] = None
+    st.session_state[ASK_INFLIGHT] = None
+    st.session_state[LAST_QUEUED_QUESTION] = None
+    st.session_state[PAGE_CHECKED] = False
+    st.session_state[ASK_BOX] = ""
+    st.session_state[EMPTY_ASK_HINT] = False
+    _clear_passage()
+
+
+def _clear_passage() -> None:
+    """Page 1, with no highlight and no open sheet."""
+    st.session_state["highlight_cleared"] = True
+    st.session_state["cited_page_number"] = None
+    st.session_state["cited_page_quote"] = ""
+    st.session_state[OPEN_PAGE_PREVIEW] = None
