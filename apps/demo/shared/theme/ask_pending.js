@@ -322,7 +322,7 @@
     if (event.defaultPrevented) return;
     const t = event.target;
     if (isChipButton(t)) {
-      if (t.closest && t.closest('[class*="st-key-suggest_row"], [class*="st-key-tour_chat"]')) return;
+      if (t.closest && t.closest('[class*="st-key-tour_chat"]')) return;
       noteAskStart(questionText(t));
       markPending();
       return;
@@ -344,7 +344,7 @@
     if (event.isComposing || event.keyCode === 229) return;
     const t = event.target;
     if (!isAskInput(t)) return;
-    if (t.closest && t.closest('[class*="st-key-chat_form"]')) return;
+    if (t.closest && t.closest('[class*="chat_form_"]')) return;
     if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
     if (!((t.value || "").trim())) return;
     noteAskStart((t.value || "").trim());
@@ -406,21 +406,37 @@
 
   const bindYourTurnChat = () => {
     const root = document.querySelector('[class*="st-key-tour_chat"]');
-    if (!root || root.dataset.chatBound === "1") return;
-    root.dataset.chatBound = "1";
+    if (!root) return;
     const mark = root.querySelector(".app-chat");
     const count = mark ? mark.getAttribute("data-chat-count") || "0" : "0";
-    const saved = window.__yourTurnChat || { count: "", top: 0 };
+    const phase = mark ? mark.getAttribute("data-chat-phase") || "done" : "done";
+    const token = count + ":" + phase;
+    if (root.dataset.chatBound === "1" && root.dataset.chatToken === token) return;
+    const firstBind = root.dataset.chatBound !== "1";
+    root.dataset.chatBound = "1";
+    root.dataset.chatToken = token;
+    const saved = window.__yourTurnChat || { token: "", top: 0 };
     let lock = true;
-    const place = () => {
-      if (saved.count === count) root.scrollTop = saved.top;
-      else root.scrollTop = root.scrollHeight;
-      window.__yourTurnChat = { count: count, top: root.scrollTop };
+    const pinBubble = () => {
+      const spacer = root.querySelector(".app-chat-spacer");
+      if (spacer) spacer.style.height = root.clientHeight + "px";
+      const bubbles = root.querySelectorAll(".app-you-ask");
+      if (!bubbles.length) return;
+      const last = bubbles[bubbles.length - 1];
+      const delta = last.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      root.scrollTop = root.scrollTop + delta;
     };
-    root.addEventListener("scroll", () => {
-      if (lock) return;
-      window.__yourTurnChat = { count: count, top: root.scrollTop };
-    }, { passive: true });
+    const place = () => {
+      if (saved.token === token) root.scrollTop = saved.top;
+      else pinBubble();
+      window.__yourTurnChat = { token: token, top: root.scrollTop };
+    };
+    if (firstBind) {
+      root.addEventListener("scroll", () => {
+        if (lock) return;
+        window.__yourTurnChat = { token: token, top: root.scrollTop };
+      }, { passive: true });
+    }
     place();
     window.requestAnimationFrame(() => {
       place();

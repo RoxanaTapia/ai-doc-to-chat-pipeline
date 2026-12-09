@@ -53,13 +53,13 @@ def render_scripted_chat(
     sent = _paint_pane(
         step=step,
         title=None,
-        intro=intro,
         turns=turns,
         pending=pending,
         tip=tip if turns and not pending else None,
         suggestions=False,
         field_key=field_key,
         scripted=question,
+        empty=intro,
     )
     if sent:
         queue_question(st.session_state, question)
@@ -73,20 +73,20 @@ def render_open_chat(
     show_sidebar: bool,
     step: int,
 ) -> None:
-    """Your turn. The suggestions stay under the input."""
+    """Your turn. Suggestions live in the empty frame, then stay gone."""
     _settle_status()
     floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
     pending = _pending(None, floor=floor)
     sent = _paint_pane(
         step=step,
         title="Your turn",
-        intro=None,
         turns=_pairs(floor),
         pending=pending,
         tip=None,
         suggestions=True,
         field_key="your_box",
         scripted=None,
+        empty="Type your question, or try one of these",
     )
     if sent:
         queue_question(st.session_state, sent)
@@ -141,15 +141,15 @@ def _paint_pane(
     *,
     step: int,
     title: str | None,
-    intro: str | None,
     turns: list[tuple[str, dict]],
     pending: str | None,
     tip: str | None,
     suggestions: bool,
     field_key: str,
     scripted: str | None,
+    empty: str | None,
 ) -> str | None:
-    """Right pane: transcript, input, model line, then the continue button."""
+    """Right pane: one framed chat, the model line, then the continue button."""
     left, right = st.columns([5, 6], gap="medium")
     with left:
         render_pdf_viewer()
@@ -163,13 +163,22 @@ def _paint_pane(
         if title:
             st.markdown('<div class="app-your-turn" hidden></div>', unsafe_allow_html=True)
             st.title(title)
-        if intro:
-            st.markdown(f'<p class="app-step-intro">{html.escape(intro)}</p>', unsafe_allow_html=True)
-        _paint_transcript(turns, pending, tip=tip)
-        sent = _input_row(field_key, scripted=scripted)
-        st.markdown(f'<p class="app-chat-model">{html.escape(_MODEL)}</p>', unsafe_allow_html=True)
-        if suggestions:
-            _paint_suggestions()
+        quiet = not turns and not pending
+        with st.container(key="chat_frame"):
+            st.markdown('<div class="app-chat-frame" hidden></div>', unsafe_allow_html=True)
+            if scripted and quiet:
+                st.markdown('<div class="app-send-glow" hidden></div>', unsafe_allow_html=True)
+            _paint_transcript(
+                turns,
+                pending,
+                empty=empty if quiet else None,
+                suggestions=suggestions and quiet,
+            )
+            sent = _input_row(field_key, scripted=scripted)
+        note = f'<p class="app-chat-model">{html.escape(_MODEL)}</p>'
+        if tip:
+            note += f'<p class="app-chat-tip">{html.escape(tip)}</p>'
+        st.markdown(note, unsafe_allow_html=True)
     return sent
 
 
@@ -177,15 +186,32 @@ def _paint_transcript(
     turns: list[tuple[str, dict]],
     pending: str | None,
     *,
-    tip: str | None,
+    empty: str | None,
+    suggestions: bool,
 ) -> None:
     """User bubbles on the right, answer cards on the left, oldest first."""
     count = len(turns) + (1 if pending else 0)
+    phase = "wait" if pending else "done"
     with st.container(height=240, border=False, key="tour_chat"):
         st.markdown(
-            f'<div class="app-chat" data-chat-count="{count}" hidden></div>',
+            f'<div class="app-chat" data-chat-count="{count}" data-chat-phase="{phase}" hidden></div>',
             unsafe_allow_html=True,
         )
+        if not turns and not pending:
+            if empty:
+                st.markdown(
+                    f'<p class="app-chat-empty">{html.escape(empty)}</p>',
+                    unsafe_allow_html=True,
+                )
+            if suggestions:
+                for step in YOUR_TURN_CHIPS:
+                    st.button(
+                        step["label"],
+                        key=f"chip_{step['label']}",
+                        on_click=queue_question,
+                        args=(st.session_state, step["question"]),
+                    )
+            return
         for question, message in turns:
             st.markdown(_bubble(question), unsafe_allow_html=True)
             _paint_card(question, message)
@@ -195,8 +221,7 @@ def _paint_transcript(
                 f'<div class="app-chat-wait" role="status">{html.escape(_WAIT)}</div>',
                 unsafe_allow_html=True,
             )
-        if tip:
-            st.markdown(f'<p class="app-chat-tip">{html.escape(tip)}</p>', unsafe_allow_html=True)
+        st.markdown('<div class="app-chat-spacer" aria-hidden="true"></div>', unsafe_allow_html=True)
 
 
 def _paint_card(question: str, message: dict) -> None:
@@ -217,6 +242,7 @@ def _paint_card(question: str, message: dict) -> None:
         show_question=False,
         page_jump=True,
         meta_last=True,
+        compact_quote=True,
     )
 
 
@@ -248,22 +274,6 @@ def _input_row(field_key: str, *, scripted: str | None) -> str | None:
         return scripted
     cleaned = (text or "").strip()
     return cleaned or None
-
-
-def _paint_suggestions() -> None:
-    """A wrapped row under the model line. It stays after the first answer."""
-    st.markdown(
-        '<p class="app-chip-caption">Type your question, or try one of these:</p>',
-        unsafe_allow_html=True,
-    )
-    with st.container(key="suggest_row"):
-        for step in YOUR_TURN_CHIPS:
-            st.button(
-                step["label"],
-                key=f"chip_{step['label']}",
-                on_click=queue_question,
-                args=(st.session_state, step["question"]),
-            )
 
 
 def _bubble(question: str) -> str:

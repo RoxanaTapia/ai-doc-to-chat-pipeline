@@ -44,6 +44,7 @@ def render_answer_card(
     show_question: bool = True,
     page_jump: bool = False,
     meta_last: bool = False,
+    compact_quote: bool = False,
 ) -> None:
     """Muted question, the answer in body text, page badge, or a calm refusal.
 
@@ -78,6 +79,7 @@ def render_answer_card(
                 card_key=card_key,
                 page_jump=page_jump,
                 meta_last=meta_last,
+                compact_quote=compact_quote,
             )
 
 
@@ -111,6 +113,7 @@ def _paint_answer_body(
     card_key: str,
     page_jump: bool = False,
     meta_last: bool = False,
+    compact_quote: bool = False,
 ) -> None:
     """Escaped body, then the source chips. The timing line can follow them."""
     shown = sources_the_answer_uses(sources or [], answer)
@@ -128,6 +131,7 @@ def _paint_answer_body(
             card_key=card_key,
             answer=answer,
             page_jump=page_jump,
+            compact_quote=compact_quote,
         )
     if timing_html and meta_last:
         st.markdown(timing_html, unsafe_allow_html=True)
@@ -181,9 +185,14 @@ def _render_inline_sources(
     card_key: str = "0",
     answer: str = "",
     page_jump: bool = False,
+    compact_quote: bool = False,
 ) -> None:
     """Source chip and the readable quote. The chip opens the page sheet."""
     if not sources:
+        return
+    if compact_quote:
+        for source in sources[:1]:
+            _render_compact_source(source, answer)
         return
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
@@ -208,6 +217,22 @@ def _render_inline_sources(
 def _preview_id(source: dict, *, key: str) -> str:
     """Stable id for this badge. The quote prefix keeps two chips on one page apart."""
     return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
+
+
+def _render_compact_source(source: dict, answer: str) -> None:
+    """Page badge, two lines of the passage, and a toggle that stays in the browser."""
+    page = html.escape(str(source.get("page") or ""), quote=True)
+    label = html.escape(source_chip_label(source))
+    quote = highlighted_quote_html(source.get("preview") or "", answer)
+    st.markdown(
+        f'<div class="app-source">'
+        f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
+        f'<details class="app-source-more">'
+        f"<summary>Show source</summary>"
+        f'<blockquote class="app-inline-quote">{quote}</blockquote>'
+        f"</details></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def _render_page_badge(source: dict, *, key: str, page_jump: bool = False) -> None:
