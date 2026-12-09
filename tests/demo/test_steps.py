@@ -16,7 +16,7 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
     assert not page.chip_button_keys(at)
     assert not page.has_button(at, "ask_submit")
     titles = " ".join(getattr(block, "value", "") or "" for block in at.title)
-    assert "What are you agreeing to?" in titles
+    assert "by Friday." in titles
     blob = page.markdown_blob(at)
     assert 'class="app-doc-flat"' not in blob
     assert "<footer" in blob
@@ -26,14 +26,19 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
     assert "Book a call" in end
     assert "Back to portfolio" not in end
 
-    page.open_questions(at)
-    assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert "privacy_open" in {str(getattr(btn, "key", "") or "") for btn in at.button}
-    assert 'class="app-doc-flat"' not in page.markdown_blob(at)
-
-    at.button(TERM_CHIP_KEY).click()
+    at.button("step_next_story").click()
     at.run(timeout=30)
-    assert not at.exception
+    assert page.has_button(at, "script_ask_term")
+    assert not page.chip_button_keys(at)
+    assert not page.has_button(at, "ask_submit")
+
+    at.button("script_ask_term").click()
+    at.run(timeout=30)
     assert page.session_get(at, "demo_step") == 3
     assert 'class="app-doc-flat"' in page.markdown_blob(at)
-    assert at.button("step_next_check") is not None
+    assert page.has_button(at, "step_next_check")
+
+    page.open_questions(at)
+    assert TERM_CHIP_KEY in page.chip_button_keys(at)
+    assert page.has_button(at, "ask_submit")
+    assert "Your turn" in " ".join(getattr(block, "value", "") or "" for block in at.title)

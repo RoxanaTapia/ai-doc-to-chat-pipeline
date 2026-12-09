@@ -74,6 +74,31 @@ def _storyboard_turns() -> tuple[tuple[str, str, list[dict]], ...]:
     )
 
 
+def paint_one_question(question: str) -> None:
+    """Paint a single stored answer, open, and skip every other turn.
+
+    Story: a scripted step shows only the question it just asked.
+    Steps: find that turn and paint it as the open card.
+    Downstream: the document pane reads the same sources for the highlight.
+    """
+    turns = paired_turns(st.session_state.get(MESSAGES) or [])
+    page = _card_page()
+    for turn_idx, (user_msg, assistant_msg) in enumerate(turns):
+        asked = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
+        if asked != question:
+            continue
+        _paint_turn(
+            user_msg=user_msg,
+            assistant_msg=assistant_msg,
+            newest=True,
+            turn_number=turn_idx + 1,
+            page=page,
+            show_booking=False,
+        )
+        _paint_done_marker(int(st.session_state.get(ASK_PAINT_ID) or 0))
+        return
+
+
 def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
     """Paint the finished cards, then release the busy line.
 

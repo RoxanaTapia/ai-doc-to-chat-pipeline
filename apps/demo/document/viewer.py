@@ -80,6 +80,8 @@ def _open_passage() -> tuple[int | None, str, str]:
 
     found = _sheet_request()
     if found is None:
+        if st.session_state.get("highlight_cleared"):
+            return None, "", ""
         number = st.session_state.get("cited_page_number")
         quote = str(st.session_state.get("cited_page_quote") or "")
         if not number:

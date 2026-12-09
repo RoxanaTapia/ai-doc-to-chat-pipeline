@@ -102,7 +102,7 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     assert "prefers-reduced-motion" in css
     assert "app-boot-dots" in css
     assert "animation: none" in css
-    assert "#9d174d" in css
+    assert "#0f2a44" in css
     assert "#f8f4f9" in css
     assert "#f7a8c6" in css
     assert "#14061f" in css

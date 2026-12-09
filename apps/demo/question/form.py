@@ -27,6 +27,7 @@ from shared.page_copy import (
     CLIENT_COPY,
     STARTER_CHIPS,
     answered_questions,
+    privacy_summary_for_provider,
     should_show_starter_chips,
 )
 from shared.runtime import drop_answer
@@ -120,6 +121,7 @@ def _render_ask_box(
     resolved_upload,
     ask_primary: bool,
     show_privacy: bool,
+    model_as_text: bool = False,
 ) -> None:
     """The question, the model menu, and Ask on one line.
 
@@ -127,8 +129,38 @@ def _render_ask_box(
     Steps: the field, the menu, Ask, then the empty-box hint when it is needed.
     """
     st.markdown('<p class="app-ask-mark">Ask</p>', unsafe_allow_html=True)
-    # Step 1: one row. The menu is HTML, so choosing a grey name does nothing.
+    # Step 1: the field. Your turn uses a sentence instead of a menu.
     provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
+    if model_as_text:
+        st.text_input(
+            "Question",
+            key=ASK_BOX,
+            placeholder=chat_input_placeholder(
+                uploaded_file=uploaded_file,
+                resolved_upload=resolved_upload,
+            ),
+            label_visibility="collapsed",
+            disabled=not chat_ready,
+            on_change=_on_ask_box_commit if chat_ready else None,
+        )
+        note_col, ask_col = st.columns([4, 1.2], gap="small")
+        with note_col:
+            st.markdown(
+                '<p class="app-model-line">Claude in this demo · '
+                "OpenAI, Grok or Mistral (EU) on request</p>",
+                unsafe_allow_html=True,
+            )
+        with ask_col:
+            st.button(
+                CLIENT_COPY["ask_button"],
+                key="ask_submit",
+                type="primary" if ask_primary else "secondary",
+                disabled=not chat_ready,
+                on_click=_on_ask_click if chat_ready else None,
+            )
+        if show_privacy:
+            render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
+        return
     field_col, model_col, ask_col = st.columns([5, 2.1, 1.2], gap="small")
     with field_col:
         st.text_input(
@@ -153,7 +185,7 @@ def _render_ask_box(
             on_click=_on_ask_click if chat_ready else None,
         )
     if show_privacy:
-        render_privacy_badge(provider)
+        render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
     # Step 2: a plain hint. It does not open a dialog.
     if st.session_state.get(EMPTY_ASK_HINT):
         st.markdown(
@@ -231,6 +263,9 @@ def render_ask_form(
     only_label: str | None = None,
     primary_label: str | None = None,
     show_chips: bool = True,
+    show_input: bool = True,
+    input_first: bool = False,
+    model_as_text: bool = False,
 ) -> AskForm:
     """Paint the question input and chips, and hand back the question to run.
 
@@ -251,8 +286,30 @@ def render_ask_form(
     # Step 4: the ask shell (hero already above + this input) must exist for one
     # full run before chip widgets are created, so they cannot paint ahead of the header.
     shell_was_ready = _note_shell_emitted()
+
     # Same slot every run. Empty until the document is indexed; emptied again
     # before look-up so last-run chips cannot linger as stale widgets.
+    def _box() -> None:
+        if not show_input:
+            return
+        # Step 6: the question box sits under the chat, inside the same column.
+        with st.container(key="ask_dock"):
+            _render_ask_box(
+                chat_ready=chat_ready,
+                uploaded_file=uploaded_file,
+                resolved_upload=resolved_upload,
+                ask_primary=ask_primary,
+                show_privacy=show_privacy,
+                model_as_text=model_as_text,
+            )
+
+    if input_first:
+        _box()
+        if show_chips:
+            st.markdown(
+                '<p class="app-chip-caption">Or pick a common question</p>',
+                unsafe_allow_html=True,
+            )
     chip_slot = _render_starter_chips(
         chat_ready=chat_ready,
         query=query,
@@ -266,15 +323,8 @@ def render_ask_form(
     # Without this, Streamlit keeps last-run sources at full contrast under
     # "Looking through the document…".
     answers_slot = st.empty()
-    # Step 6: the question box sits under the chat, inside the same column.
-    with st.container(key="ask_dock"):
-        _render_ask_box(
-            chat_ready=chat_ready,
-            uploaded_file=uploaded_file,
-            resolved_upload=resolved_upload,
-            ask_primary=ask_primary,
-            show_privacy=show_privacy,
-        )
+    if not input_first:
+        _box()
     del shell_was_ready
     return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)
 

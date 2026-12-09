@@ -130,11 +130,11 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
     from shared.page_copy import CLIENT_COPY, privacy_line_for_provider
 
     hosted = (
-        "This demo keeps the document and the chat for this browser session. "
-        "The passages used for an answer are sent to the hosted model "
-        "({vendor}). "
-        "A counted question is kept with a visitor key for two days, including the question text. "
-        "A short question preview is written to the server log while an answer is prepared."
+        "This chat stays in this browser session. "
+        "Only the passages used for an answer go to "
+        "{vendor}. "
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     )
     anthropic = privacy_line_for_provider("anthropic")
     assert anthropic == hosted.format(vendor="Claude")

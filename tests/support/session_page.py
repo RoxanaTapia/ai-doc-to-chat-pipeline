@@ -49,13 +49,14 @@ def has_button(at, key: str) -> bool:
 
 
 def open_questions(at) -> None:
-    """Leave the story and show the three questions."""
-    at.button("step_next_story").click()
+    """Open Your turn, where the box and the three questions live."""
+    at.session_state["demo_step"] = 5
+    at.session_state["demo_furthest"] = 5
     at.run(timeout=30)
 
 
 def ask(at, question: str) -> None:
-    if has_button(at, "step_next_story"):
+    if not getattr(at, "text_input", None):
         open_questions(at)
     at.text_input[0].input(question)
     at.button(ASK_KEY).click()

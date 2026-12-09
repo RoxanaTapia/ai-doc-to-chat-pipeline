@@ -164,13 +164,10 @@ def streamlit_server(**extra_env: str) -> Iterator[str]:
 
 
 def wait_ready(page, expect, timeout_ms: int = 60000) -> None:
-    """Open the question step when the tour is still on the story."""
-    story = page.get_by_role("button", name="Ask your first question")
-    try:
-        story.wait_for(state="visible", timeout=timeout_ms)
-        story.click()
-    except Exception:
-        pass
+    """Open Your turn. Stub runs accept ``?tour=open`` so the scripted steps stay out of the way."""
+    if "tour=open" not in page.url:
+        base = page.url.split("?", 1)[0]
+        page.goto(base + "?tour=open", wait_until="domcontentloaded")
     page.get_by_placeholder(READY_HINT).first.wait_for(state="visible", timeout=timeout_ms)
     expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=timeout_ms)
 

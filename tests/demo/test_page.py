@@ -202,9 +202,9 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     assert "gatherUsageStats = false" in text
     # Page colour for chrome; keep secondary white so inputs stay contrasted.
     # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
-    assert 'backgroundColor = "#f8f4f9"' in text
+    assert 'backgroundColor = "#f5f7f8"' in text
     assert 'secondaryBackgroundColor = "#ffffff"' in text
-    assert 'primaryColor = "#9d174d"' in text
+    assert 'primaryColor = "#14a3a3"' in text
     assert 'textColor = "#1c1024"' in text
     assert 'font = "Plus Jakarta Sans"' in text
     assert "/app/demo-kit/fonts/plus-jakarta-sans-latin.woff2" in text
@@ -230,7 +230,7 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     )
     assert "IBM Plex" not in boot_css
     assert "fonts.googleapis.com" not in boot_css
-    assert "color: #9d174d" in boot_css
+    assert "color: #0f2a44" in boot_css
     assert "background: #14061f" in boot_css
     assert "color: #f7a8c6" in boot_css
     # Gate must ship in index.html — theme CSS arrives too late to prevent a flash.

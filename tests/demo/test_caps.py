@@ -288,11 +288,10 @@ def _button_keys(at) -> set[str]:
 
 
 def _ask(at, question: str) -> None:
-    try:
-        at.button("step_next_story").click()
+    if not getattr(at, "text_input", None):
+        at.session_state["demo_step"] = 5
+        at.session_state["demo_furthest"] = 5
         at.run(timeout=60)
-    except KeyError:
-        pass
     at.text_input[0].input(question)
     at.button(ASK_KEY).click()
     at.run(timeout=60)

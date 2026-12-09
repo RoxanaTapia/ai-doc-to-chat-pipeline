@@ -376,7 +376,7 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             assert not result.get("sawVisibleSkeleton"), result
             assert not result.get("sawUnstyledDeploy"), result
             assert not result.get("timedOut"), result
-            expect(page.get_by_role("button", name="Ask your first question")).to_be_visible(
+            expect(page.get_by_role("button", name="Next: ask a question")).to_be_visible(
                 timeout=30000
             )
             expect(page.get_by_role("button", name="Ask", exact=True)).to_have_count(0)
@@ -394,7 +394,7 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(footer_book).to_have_attribute("target", "_blank")
             expect(page.get_by_role("button", name="Try your own PDF")).to_have_count(0)
             expect(page.locator('[data-testid="stFileUploader"]')).to_have_count(0)
-            expect(page.get_by_text("What are you agreeing to?", exact=False)).to_be_visible()
+            expect(page.get_by_text("by Friday.", exact=False)).to_be_visible()
             expect(page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False)).to_have_count(0)
             expect(page.get_by_text("sample-nda.pdf")).to_have_count(0)
             browser.close()
@@ -413,11 +413,6 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
             assert paint.get("blankFrames", 99) == 0, paint
             assert not paint.get("sawVisibleSkeleton"), paint
 
-            page.get_by_role("button", name="Ask your first question").click()
-            page.get_by_placeholder(READY_HINT).first.wait_for(state="visible", timeout=30000)
-            expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=30000)
-            chip = page.get_by_role("button", name=TERM_CHIP, exact=True)
-            expect(chip).to_be_visible(timeout=30000)
             header = page.evaluate(
                 """() => {
                   const product = document.querySelector('.dk-product');
@@ -438,13 +433,10 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
             assert header["overflow"] <= 1
             assert header["productTop"] >= header["wordmarkBottom"] - 1
 
-            # Reload so we can measure chip motion from first appearance.
-            page.goto(url, wait_until="commit")
-            page.get_by_role("button", name="Ask your first question").click()
-            shift = _chip_y_shift(page, settle_ms=4000)
-            assert shift["samples"] >= 1, shift
-            assert shift["maxStepShift"] == 0, shift
-            assert shift["span"] == 0, shift
+            page.get_by_role("button", name="Next: ask a question").click()
+            expect(page.get_by_text("How long does this last?", exact=True)).to_be_visible()
+            expect(page.get_by_role("button", name=TERM_CHIP, exact=True)).to_have_count(0)
+            expect(page.get_by_placeholder(READY_HINT)).to_have_count(0)
             browser.close()
 
 
@@ -489,7 +481,7 @@ def test_operator_header_loads_logout_and_heartbeat() -> None:
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.set_extra_http_headers({"X-Ops-Ok": "1"})
             page.goto(url, wait_until="commit")
-            page.get_by_role("button", name="Ask your first question").wait_for(
+            page.get_by_role("button", name="Next: ask a question").wait_for(
                 state="visible", timeout=30000
             )
             assert page.evaluate("document.documentElement.getAttribute('data-operator')") == "true"

@@ -1,50 +1,36 @@
-"""Step 2: the three questions and the input row. The document stays closed."""
+"""Step 2: one ready-made question and one Ask button."""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from answer import answer_question
-from answer.cite import paint_idle_answers
-from document.page import render_document
-from question.form import render_ask_form
-from setup.session_keys import DEMO_ADVANCE, MESSAGES
+from ai_doc.rag import resolve_llm_provider_name
+from setup.session_keys import DUMMY_GENERATOR_ONLY
 from setup.settings import DemoSettings
-from shared.models import PageSlots
-from shared.page_copy import answered_questions
+from shared.page_chrome import render_privacy_badge
+from shared.page_copy import STARTER_CHIPS, privacy_summary_for_provider
 
-from .state import CHECK, go_to
+from .scripted import advance_if_answered, queue_scripted, run_queued_lookup
+from .state import CHECK
 
 
 def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """Questions and the composer. No page image yet.
+    """One question. No box, no chips, no model menu.
 
-    Story: the visitor picks or types one question, and Privacy sits beside that row.
-    Steps: keep the index warm, paint the questions, then look the question up.
-    Downstream: a stored answer moves the tour to the page step.
+    Story: the visitor asks the term question the sample can answer.
+    Steps: show the card, run a queued look-up, then move to the page.
+    Downstream: the page step shows the answer and the cited passage.
     """
-    if st.session_state.get(DEMO_ADVANCE) and answered_questions(st.session_state.get(MESSAGES)):
-        st.session_state[DEMO_ADVANCE] = False
-        go_to(CHECK)
-        st.rerun()
+    question = STARTER_CHIPS[0]["question"]
+    advance_if_answered(question)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     st.title("Ask a question")
-    # Step 1: the index and a quiet status line, so the busy line still has a home.
-    doc = render_document(settings=settings, show_sidebar=show_sidebar)
-    ask = render_ask_form(
-        chat_ready=doc.chat_ready,
-        uploaded_file=doc.uploaded_file,
-        resolved_upload=doc.resolved_upload,
-        show_privacy=True,
-        ask_primary=True,
-    )
-    # Step 2: look the question up. The answer itself waits for the next step.
-    slots = PageSlots(status=doc.status_slot, chips=ask.chip_slot, answers=ask.answers_slot)
-    answer_question(
-        query=ask.query,
-        chat_ready=doc.chat_ready,
-        uploaded_file=doc.uploaded_file,
-        settings=settings,
-        slots=slots,
-    )
-    paint_idle_answers(answers_slot=slots.answers, status_slot=slots.status, query=ask.query)
+    st.markdown(f'<p class="app-script-q">{question}</p>', unsafe_allow_html=True)
+    # Step 1: the only filled button.
+    if st.button("Ask", key="script_ask_term", type="primary"):
+        queue_scripted(question, then_step=CHECK)
+        st.rerun()
+    provider = resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
+    render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
+    # Step 2: look the question up. The card waits for the next step.
+    run_queued_lookup(settings=settings, show_sidebar=show_sidebar)

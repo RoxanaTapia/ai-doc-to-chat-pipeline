@@ -103,15 +103,15 @@ def request_is_operator(headers: Mapping[str, str] | None = None) -> bool:
     return any(str(key).lower() == "x-ops-ok" for key in headers)
 
 
-def render_privacy_badge(provider: str) -> None:
+def render_privacy_badge(provider: str, *, label: str | None = None) -> None:
     """A text link. The note opens in a dialog so the page does not move.
 
-    Story: Privacy sits in the footer and does not push the chat.
-    Steps: offer the link, and open the dialog only after it is pressed.
-    Downstream: the footer calls this for visitors.
+    Story: the line sits under the question and does not push the page.
+    Steps: offer the line, and open the dialog only after it is pressed.
+    Downstream: the ask step and Your turn call this.
     """
-    # Step 1: the link. It is a real action, so it may show a pointer.
-    if st.button("Privacy", key="privacy_open"):
+    # Step 1: the line. It is a real action, so it may show a pointer.
+    if st.button(label or "Privacy", key="privacy_open"):
         _privacy_dialog(privacy_line_for_provider(provider))
 
 

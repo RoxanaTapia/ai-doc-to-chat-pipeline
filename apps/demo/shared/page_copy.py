@@ -12,10 +12,18 @@ from pathlib import Path
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
     "hero_kicker": "Imagine you run a small agency in Berlin.",
-    "hero_title": ("A new partner sends you an NDA to sign by Friday. What are you agreeing to?"),
+    "hero_title": "A new partner sends you an NDA to sign by Friday.",
     "hero_lead": (
-        "Ask in plain words and see the page that proves each answer. "
-        "Try it on this fictional sample NDA."
+        "You've signed NDAs before and know what you care about. "
+        "Get those answers in seconds, with the page that proves each one, "
+        "before you read the rest yourself. Try it on this fictional sample NDA."
+    ),
+    "privacy_summary_hosted": (
+        "Only the passages needed for the answer go to the AI. "
+        "The question is kept for two days, then dropped."
+    ),
+    "privacy_summary_memory": (
+        "Answers are prepared on this server. The question is kept for two days, then dropped."
     ),
     "chat_ready": "Ask about this document…",
     "chat_indexing": "Reading the document…",
@@ -63,16 +71,16 @@ CLIENT_COPY = {
     "chat_blocked_empty": "The sample NDA is still loading. Try again in a moment.",
     "privacy_badge_hosted": "Privacy",
     "privacy_hosted": (
-        "This demo keeps the document and the chat for this browser session. "
-        "The passages used for an answer are sent to the hosted model ({vendor}). "
-        "A counted question is kept with a visitor key for two days, including the question text. "
-        "A short question preview is written to the server log while an answer is prepared."
+        "This chat stays in this browser session. "
+        "Only the passages used for an answer go to {vendor}. "
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     ),
     "privacy_memory": (
-        "This demo keeps the document and the chat for this browser session. "
+        "This chat stays in this browser session. "
         "Answers are prepared on this server. "
-        "A counted question is kept with a visitor key for two days, including the question text. "
-        "A short question preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     ),
     "sample_tag": "Sample",
     "model_available": "available for your project",
@@ -90,6 +98,7 @@ PROGRESS_STEPS = (
     "Ask a question",
     "Check the page",
     "Try one it can't answer",
+    "Your turn",
 )
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
@@ -139,6 +148,14 @@ def next_tour_step(messages: list[dict] | None) -> dict[str, str] | None:
     """The one tour step still waiting, or None when the three are done."""
     left = remaining_starter_chips(messages)
     return left[0] if left else None
+
+
+def privacy_summary_for_provider(provider: str) -> str:
+    """One short line under the scripted Ask button. The dialog has the rest."""
+    name = (provider or "").strip().lower()
+    if name in _HOSTED_VENDORS:
+        return CLIENT_COPY["privacy_summary_hosted"]
+    return CLIENT_COPY["privacy_summary_memory"]
 
 
 def privacy_line_for_provider(provider: str) -> str:
@@ -353,7 +370,7 @@ def progress_marks(
     # Step 1: what this session has already done.
     asked = answered_questions(messages)
     fee = STARTER_CHIPS[2]["question"]
-    done = [bool(asked), bool(asked), bool(page_checked), fee in asked]
+    done = [bool(asked), bool(asked), bool(page_checked), fee in asked, False]
     # Step 2: the first unfinished step is the one in progress.
     current = next((index for index, ready in enumerate(done) if not ready), None)
     marks: list[str] = []

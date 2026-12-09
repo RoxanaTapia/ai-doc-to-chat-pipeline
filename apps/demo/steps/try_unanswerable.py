@@ -1,59 +1,48 @@
-"""Step 4: a question the sample cannot answer, then the tool left open."""
+"""Step 4: one question the sample cannot answer."""
 
 from __future__ import annotations
 
 import streamlit as st
 
-from answer import answer_question
-from answer.cite import paint_idle_answers
-from document.page import render_document
+from answer.cite import paint_one_question
 from document.viewer import render_pdf_viewer
-from question.form import render_ask_form
 from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
-from shared.models import PageSlots
-from shared.page_chrome import render_side_card
-from shared.page_copy import CLIENT_COPY, STARTER_CHIPS, answered_questions
+from shared.page_copy import STARTER_CHIPS, answered_questions
+
+from .scripted import queue_scripted, run_queued_lookup
+from .state import YOURS, go_to
 
 
 def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """Suggest the off-topic question, then leave the whole tool open.
+    """Suggest the off-topic question, then show only that reply.
 
-    Story: the fee is not in the sample, and the visitor sees that honest no.
-    Steps: one filled question until it is answered, then chips, the page, and the card.
-    Downstream: the side card is the only Book a call button on the page.
+    Story: the fee is not in the sample, and the earlier highlight goes away.
+    Steps: one Ask button, then the refusal, a clear page, and one next button.
+    Downstream: Your turn opens the tool.
     """
-    fee = STARTER_CHIPS[2]
-    answered = fee["question"] in answered_questions(st.session_state.get(MESSAGES))
+    question = STARTER_CHIPS[2]["question"]
+    answered = question in answered_questions(st.session_state.get(MESSAGES))
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     st.title("Try one it can't answer")
     if not answered:
-        st.markdown(CLIENT_COPY.get("fee_prompt", _FEE_PROMPT))
-    doc = render_document(settings=settings, show_sidebar=show_sidebar)
+        st.markdown(f'<p class="app-script-q">{question}</p>', unsafe_allow_html=True)
+        # Step 1: the only filled button before the reply.
+        if st.button("Ask", key="script_ask_fee", type="primary"):
+            queue_scripted(question, then_step=None)
+            st.rerun()
+    run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
+    if not answered:
+        return
+    # Step 2: drop the previous highlight. Page 1 stays, with nothing marked.
+    st.session_state["highlight_cleared"] = True
+    st.session_state["cited_page_number"] = None
+    st.session_state["cited_page_quote"] = ""
     viewer, chat = st.columns([5, 6], gap="large")
     with viewer:
         render_pdf_viewer()
     with chat:
-        ask = render_ask_form(
-            chat_ready=doc.chat_ready,
-            uploaded_file=doc.uploaded_file,
-            resolved_upload=doc.resolved_upload,
-            show_privacy=True,
-            ask_primary=answered,
-            only_label=None if answered else fee["label"],
-            primary_label=None if answered else fee["label"],
-        )
-        slots = PageSlots(status=doc.status_slot, chips=ask.chip_slot, answers=ask.answers_slot)
-        answer_question(
-            query=ask.query,
-            chat_ready=doc.chat_ready,
-            uploaded_file=doc.uploaded_file,
-            settings=settings,
-            slots=slots,
-        )
-        paint_idle_answers(answers_slot=slots.answers, status_slot=slots.status, query=ask.query)
-    if answered:
-        render_side_card()
-
-
-_FEE_PROMPT = "Ask about the penalty fee. It is not in this sample, so the answer should say so."
+        paint_one_question(question)
+        if st.button("Next: your turn", key="step_next_try", type="primary"):
+            go_to(YOURS)
+            st.rerun()

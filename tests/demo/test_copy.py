@@ -48,8 +48,8 @@ _BOOKING_PAGE = (
 def test_hero_is_one_subtitle() -> None:
     assert CLIENT_COPY["hero_kicker"] == "Imagine you run a small agency in Berlin."
     assert CLIENT_COPY["hero_title"].startswith("A new partner sends you an NDA")
-    assert "What are you agreeing to?" in CLIENT_COPY["hero_title"]
-    assert "page that proves each answer" in CLIENT_COPY["hero_lead"]
+    assert CLIENT_COPY["hero_title"].endswith("by Friday.")
+    assert "proves each one" in CLIENT_COPY["hero_lead"]
     assert "fictional sample NDA" in CLIENT_COPY["hero_lead"]
     assert "\u2014" not in CLIENT_COPY["hero_kicker"]
     assert "\u2014" not in CLIENT_COPY["hero_title"]
@@ -96,11 +96,11 @@ def test_client_footer_is_the_kit_footer() -> None:
 
 def _hosted_privacy(vendor: str) -> str:
     return (
-        "This demo keeps the document and the chat for this browser session. "
-        "The passages used for an answer are sent to the hosted model "
-        f"({vendor}). "
-        "A counted question is kept with a visitor key for two days, including the question text. "
-        "A short question preview is written to the server log while an answer is prepared."
+        "This chat stays in this browser session. "
+        "Only the passages used for an answer go to "
+        f"{vendor}. "
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     )
 
 
@@ -114,10 +114,10 @@ def test_privacy_wording_matches_session_lifetime() -> None:
     assert openai == _hosted_privacy("OpenAI")
     assert xai == _hosted_privacy("Grok")
     assert dummy == (
-        "This demo keeps the document and the chat for this browser session. "
+        "This chat stays in this browser session. "
         "Answers are prepared on this server. "
-        "A counted question is kept with a visitor key for two days, including the question text. "
-        "A short question preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     )
     for line in (anthropic, openai, xai, dummy):
         assert "your data" not in line.lower()

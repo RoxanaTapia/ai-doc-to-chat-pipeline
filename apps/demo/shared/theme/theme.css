@@ -10,7 +10,7 @@
   --app-accent: #14a3a3;
   --app-accent-hover: #0f7f80;
   --app-accent-ink: #ffffff;
-  --app-accent-soft: rgba(157, 23, 77, 0.08);
+  --app-accent-soft: rgba(20, 163, 163, 0.12);
   --app-warn: #6b5330;
   --app-warn-bg: #fbf6ee;
   --app-err: #8f1d3a;
@@ -1226,4 +1226,72 @@ footer {
 [class*="st-key-privacy_open"] button::before {
   content: "\1F512";
   margin-right: 0.35rem;
+}
+
+.dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-name {
+  color: #0f2a44 !important;
+}
+
+.dk-header {
+  background: rgba(245, 247, 248, 0.94) !important;
+  border-bottom: 1px solid #d5dee6 !important;
+}
+
+footer.dk-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: #ffffff;
+}
+
+.app-script-q {
+  font-size: 1.15rem;
+  font-weight: 650;
+  color: var(--app-ink);
+}
+
+.app-model-line,
+.app-chip-caption {
+  color: var(--app-slate);
+  margin: 0.2rem 0 0.4rem 0;
+}
+
+[class*="st-key-step_back_"],
+[class*="st-key-step_back_"] [data-testid="stButton"] {
+  width: 100% !important;
+}
+
+[class*="st-key-step_back_"] button,
+.app-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 3.1rem;
+  width: 100% !important;
+  text-align: center;
+}
+
+.dk-mark {
+  visibility: hidden;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.dk-wordmark::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #14a3a3;
+  flex: 0 0 auto;
+}
+
+[class*="st-key-privacy_open"] button {
+  white-space: normal;
+  text-align: left;
 }
