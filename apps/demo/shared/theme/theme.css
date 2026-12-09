@@ -1222,7 +1222,15 @@ footer {
     min-height: 0;
     display: flex;
     flex-direction: column;
-    height: 100%;
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child {
+    padding: 0 0.15rem 0.85rem;
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child [data-testid="stVerticalBlock"] {
+    padding-top: 2.75rem;
+    box-sizing: border-box;
   }
 }
 
@@ -1231,9 +1239,20 @@ footer {
     gap: 0.75rem !important;
   }
 
+  .app-pane__head {
+    overflow-x: auto;
+  }
+
+  .app-pane__head .app-doc-flat__title {
+    overflow: visible;
+    font-size: 0.9rem;
+    flex: 0 1 auto;
+  }
+
   [data-testid="stHorizontalBlock"]:has(.app-pane) > div {
-    height: auto;
-    min-height: 22rem;
+    height: 28rem;
+    min-height: 0;
+    overflow: hidden;
     border: 1px solid var(--app-line);
     border-radius: 12px !important;
   }
@@ -1269,6 +1288,13 @@ footer {
   width: 1px !important;
   height: 1px !important;
   clip: rect(0, 0, 0, 0);
+}
+
+.stApp:has(.app-step-later) [data-testid="stHorizontalBlock"] [data-testid="stHeading"] {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  clip: auto !important;
 }
 
 .app-viewer-tools button {
@@ -1352,6 +1378,7 @@ footer.dk-footer .dk-footer-slot {
 
 .app-pane__head--spacer {
   visibility: hidden;
+  display: block;
 }
 
 .app-doc-flat {
@@ -1494,13 +1521,30 @@ footer.dk-footer .dk-footer-slot {
 }
 
 .app-finish-card {
-  background: #fff;
-  border: 1px solid var(--app-line);
-  border-radius: 12px;
-  padding: 1rem 1.1rem 1.15rem;
-  height: auto;
-  overflow: visible;
+  background: transparent;
+  border: none;
+  padding: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   box-sizing: border-box;
+}
+
+.app-finish-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+}
+
+.stElementContainer:has(.app-finish-card),
+.stElementContainer:has(.app-finish-card) .stMarkdown,
+.stElementContainer:has(.app-finish-card) .stMarkdown > div,
+.stElementContainer:has(.app-finish-card) div:has(> .app-finish-card) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .app-finish-card p {

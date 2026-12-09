@@ -31,13 +31,13 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
             unsafe_allow_html=True,
         )
         st.markdown(f'<p class="app-script-q">{question}</p>', unsafe_allow_html=True)
-        # Step 1: the only filled button.
-        if st.button("Ask →", key="script_ask_term", type="primary"):
-            queue_scripted(question, then_step=CHECK)
-            st.rerun()
         st.markdown(
             f'<p class="app-privacy-line">🔒 {CLIENT_COPY["privacy_one_liner"]}</p>',
             unsafe_allow_html=True,
         )
+        # Step 1: the only filled button, at the bottom of the card.
+        if st.button("Ask →", key="script_ask_term", type="primary"):
+            queue_scripted(question, then_step=CHECK)
+            st.rerun()
 
     render_split(_right)

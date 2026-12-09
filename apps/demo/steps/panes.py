@@ -30,11 +30,7 @@ def render_split(
         else:
             render_pdf_viewer(note=note)
     with right:
-        st.markdown(
-            '<div class="app-pane-right" hidden></div>'
-            '<div class="app-pane__head app-pane__head--spacer" aria-hidden="true"></div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown('<div class="app-pane-right" hidden></div>', unsafe_allow_html=True)
         paint_right()
 
 

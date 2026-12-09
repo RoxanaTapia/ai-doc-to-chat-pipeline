@@ -83,9 +83,11 @@ def _paint_finish() -> None:
     st.markdown(
         '<aside class="app-finish-card">'
         f"<p>{prompt}</p>"
+        '<div class="app-finish-actions">'
         f'<a class="app-finish-book" href="{booking}" target="_blank" '
         f'rel="noopener noreferrer">{action}</a>'
         f'<a class="app-finish-how" href="{case}">How it\'s built</a>'
+        "</div>"
         "</aside>",
         unsafe_allow_html=True,
     )
