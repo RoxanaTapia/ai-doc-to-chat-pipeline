@@ -146,7 +146,7 @@ def render_guide() -> None:
 
 
 def render_benefits() -> None:
-    """Three promises. The fade plays once each time the visitor opens this step."""
+    """Four promises. The fade plays once each time the visitor opens this step."""
     play = not st.session_state.get("benefits_played")
     st.session_state["benefits_played"] = True
     motion = " app-benefits--play" if play else ""
@@ -154,6 +154,7 @@ def render_benefits() -> None:
         f"""
 <div class="app-pane" hidden></div>
 <div class="app-benefits{motion}">
+  <p class="app-guide__heading">What you saw, and the engine behind it</p>
   <ul class="app-benefits__list">
     <li>
       <span class="app-guide__tile" aria-hidden="true">
@@ -196,8 +197,21 @@ def render_benefits() -> None:
         <span>Claude, or another on request.</span>
       </span>
     </li>
+    <li>
+      <span class="app-guide__tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26">
+          <path d="M8 8l-3 4 3 4M16 8l3 4-3 4" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13 6l-2 12" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="app-benefits__copy">
+        <strong>Own search engine</strong>
+        <span>FAISS + BM25, merged by rank fusion.</span>
+      </span>
+    </li>
   </ul>
-  <p class="app-benefits__foot">Python · hybrid search</p>
 </div>
 """,
         unsafe_allow_html=True,

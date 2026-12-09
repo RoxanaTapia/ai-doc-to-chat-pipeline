@@ -80,7 +80,7 @@ def _open_passage() -> tuple[int | None, str, str]:
         if not number:
             return None, "", ""
         try:
-            return int(number), quote, ""
+            return int(number), quote, str(st.session_state.get("cited_page_answer") or "")
         except (TypeError, ValueError):
             return None, "", ""
     page_number, quote, answer = found

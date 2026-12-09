@@ -2586,9 +2586,9 @@ body.app-ask-pending .app-search-note {
   display: none !important;
 }
 
-body:has(.app-your-turn):has([data-testid="stTextInput"] input) [class*="st-key-chip_"],
-body:has(.app-your-turn):has([data-testid="stTextInput"] input) [class*="st-key-chip_"] button,
-body:has(.app-your-turn):has([data-testid="stTextInput"] input) [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
+body:has(.app-your-turn):has([data-testid="stChatInput"] textarea) [class*="st-key-chip_"],
+body:has(.app-your-turn):has([data-testid="stChatInput"] textarea) [class*="st-key-chip_"] button,
+body:has(.app-your-turn):has([data-testid="stChatInput"] textarea) [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
   visibility: visible !important;
 }
 
@@ -2693,10 +2693,108 @@ body:has(.app-your-turn):has([data-testid="stTextInput"] input) [class*="st-key-
   animation-delay: 300ms;
 }
 
+.app-benefits--play .app-benefits__list li:nth-child(4) {
+  animation-delay: 450ms;
+}
+
+.app-benefits .app-guide__heading {
+  margin: 0 0 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--app-slate);
+}
+
+.app-benefits__list {
+  gap: 1.15rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-benefits--play .app-benefits__list li {
     animation: none;
     opacity: 1;
     transform: none;
   }
+}
+
+.app-chat-model {
+  margin: 0.35rem 0 0.15rem;
+  color: #5c7384;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.app-chat-wait {
+  margin: 0.35rem 0 0.6rem;
+  color: #5c7384;
+  font-size: 0.95rem;
+}
+
+.is-cited-page {
+  outline: 3px solid #14a3a3;
+  outline-offset: 2px;
+}
+
+body:has(.app-your-turn) [class*="st-key-tour_prep"] {
+  display: none !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] {
+  padding: 0.85rem 1rem 0.75rem !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] > :has([data-testid="stHeading"]) {
+  order: 0;
+  flex: 0 0 auto;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] > :has([class*="st-key-your_chat"]) {
+  order: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+[class*="st-key-your_chat"] {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+
+[class*="st-key-your_chat"] [data-testid="stVerticalBlock"] {
+  height: auto !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+  padding: 0 !important;
+}
+
+[class*="st-key-your_chat"] [class*="st-key-chip_"] {
+  width: fit-content !important;
+}
+
+[class*="st-key-your_chat"] [class*="st-key-chip_"] button {
+  width: auto !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] > :has([data-testid="stChatInput"]) {
+  order: 2;
+  flex: 0 0 auto;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] > :has(.app-chat-model) {
+  order: 3;
+  flex: 0 0 auto;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) > div:last-child > [data-testid="stVerticalBlock"] > :has([class*="st-key-act_"]) {
+  order: 4;
+  flex: 0 0 auto;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-your-turn) [class*="st-key-step_finish"] {
+  align-self: flex-end;
 }

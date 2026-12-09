@@ -42,6 +42,7 @@ def render_answer_card(
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
     show_question: bool = True,
+    page_jump: bool = False,
 ) -> None:
     """Muted question, the answer in body text, page badge, or a calm refusal.
 
@@ -74,6 +75,7 @@ def render_answer_card(
                 developer_mode=developer_mode,
                 pdf_bytes=pdf_bytes,
                 card_key=card_key,
+                page_jump=page_jump,
             )
 
 
@@ -105,6 +107,7 @@ def _paint_answer_body(
     developer_mode: bool,
     pdf_bytes: bytes | None,
     card_key: str,
+    page_jump: bool = False,
 ) -> None:
     """Escaped body with its timing line, then the source chips."""
     shown = sources_the_answer_uses(sources or [], answer)
@@ -130,6 +133,7 @@ def _paint_answer_body(
             expanded=expanded,
             card_key=card_key,
             answer=answer,
+            page_jump=page_jump,
         )
 
 
@@ -170,13 +174,14 @@ def _render_inline_sources(
     expanded: bool,
     card_key: str = "0",
     answer: str = "",
+    page_jump: bool = False,
 ) -> None:
     """Source chip and the readable quote. The chip opens the page sheet."""
     if not sources:
         return
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
-        _render_page_badge(source, key=f"{card_key}_{source_idx}")
+        _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
         quote = highlighted_quote_html(source.get("preview") or "", answer)
         st.markdown(
             f'<blockquote class="app-inline-quote">{quote}</blockquote>',
@@ -186,7 +191,7 @@ def _render_inline_sources(
     if extra and not expanded:
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
-                _render_page_badge(source, key=f"{card_key}_{source_idx}")
+                _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
                 quote = highlighted_quote_html(source.get("preview") or "", answer)
                 st.markdown(
                     f'<blockquote class="app-inline-quote">{quote}</blockquote>',
@@ -199,8 +204,17 @@ def _preview_id(source: dict, *, key: str) -> str:
     return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
 
 
-def _render_page_badge(source: dict, *, key: str) -> None:
+def _render_page_badge(source: dict, *, key: str, page_jump: bool = False) -> None:
     """The PAGE badge. Opening it shows the page in the sheet, not in this tab."""
+    if page_jump:
+        page = html.escape(str(source.get("page") or ""), quote=True)
+        label = html.escape(source_chip_label(source))
+        st.markdown(
+            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">'
+            f"{label}</button>",
+            unsafe_allow_html=True,
+        )
+        return
     preview_id = _preview_id(source, key=key)
     if st.button(
         source_chip_label(source),

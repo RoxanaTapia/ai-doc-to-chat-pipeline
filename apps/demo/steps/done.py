@@ -54,7 +54,6 @@ def _paint_card() -> None:
         'rel="noopener noreferrer">Book a call</a>'
         f'<a class="app-close__work" href="{portfolio}">See my work</a>'
         "</div>"
-        f'<a class="app-close__address" href="mailto:{email}">{email}</a>'
         "</div>"
         f'<form class="app-close__form" data-close-form data-mail="{email}" novalidate>'
         '<label class="app-close__field"><span>Name</span>'

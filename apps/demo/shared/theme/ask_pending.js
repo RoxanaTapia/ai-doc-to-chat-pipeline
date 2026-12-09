@@ -245,8 +245,6 @@
       if (key === wantAnswer || key === wantRefusal) fresh = true;
     }
     if (!fresh) return false;
-    // Your turn keeps only the latest card, so the previous one is gone on purpose.
-    if (document.querySelector(".app-your-turn")) return true;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
     // Cards paint oldest first, so the first key is the one the cap drops.
@@ -324,6 +322,7 @@
     if (event.defaultPrevented) return;
     const t = event.target;
     if (isChipButton(t)) {
+      if (t.closest && t.closest('[class*="st-key-your_chat"]')) return;
       noteAskStart(questionText(t));
       markPending();
       return;
@@ -404,19 +403,63 @@
   document.addEventListener("keypress", onEnter, true);
   document.addEventListener("keyup", onEnter, true);
 
-  const scrollYourTurn = () => {
-    const root = document.querySelector('[class*="st-key-pane_scroll"]');
-    if (!root || !root.querySelector(".app-your-turn")) return;
-    const card = root.querySelector('[class*="st-key-your_turn_exchange"]');
-    const note = root.querySelector(".app-search-note:not([hidden])");
-    const target = card || note;
-    if (!target) return;
-    const view = root.getBoundingClientRect();
-    const box = target.getBoundingClientRect();
-    const below = box.bottom - view.bottom;
-    const above = view.top - box.top;
-    if (below > 8) root.scrollTop = root.scrollTop + below + 16;
-    if (above > 8) root.scrollTop = Math.max(0, root.scrollTop - above);
+  const bindYourTurnChat = () => {
+    const root = document.querySelector('[class*="st-key-your_chat"]');
+    if (!root || root.dataset.chatBound === "1") return;
+    root.dataset.chatBound = "1";
+    const mark = root.querySelector(".app-chat");
+    const count = mark ? mark.getAttribute("data-chat-count") || "0" : "0";
+    const saved = window.__yourTurnChat || { count: "", top: 0 };
+    let lock = true;
+    const place = () => {
+      if (saved.count === count) root.scrollTop = saved.top;
+      else root.scrollTop = root.scrollHeight;
+      window.__yourTurnChat = { count: count, top: root.scrollTop };
+    };
+    root.addEventListener("scroll", () => {
+      if (lock) return;
+      window.__yourTurnChat = { count: count, top: root.scrollTop };
+    }, { passive: true });
+    place();
+    window.requestAnimationFrame(() => {
+      place();
+      lock = false;
+    });
+  };
+
+  const jumpPdfPage = (event) => {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const badge = target.closest("[data-pdf-jump]");
+    if (!badge || !badge.closest('[class*="st-key-your_chat"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const pageNo = badge.getAttribute("data-pdf-jump") || "";
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller || !pageNo) return;
+    const pages = scroller.querySelectorAll(".app-viewer__page");
+    pages.forEach((node) => {
+      const on = node.getAttribute("data-pdf-page") === pageNo;
+      node.classList.toggle("is-cited", on);
+      const image = imageAfter(node);
+      if (image) image.classList.toggle("is-cited-page", on);
+    });
+    const marked = scroller.querySelector('.app-viewer__page.is-cited');
+    if (!marked) return;
+    const top = marked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop = scroller.scrollTop + top - 8;
+  };
+  document.addEventListener("click", jumpPdfPage, true);
+
+  const imageAfter = (node) => {
+    let next = node.nextElementSibling;
+    while (next) {
+      const image = next.querySelector ? next.querySelector("img") : null;
+      if (image) return image.parentElement || image;
+      if (next.getAttribute && next.getAttribute("data-pdf-page")) return null;
+      next = next.nextElementSibling;
+    }
+    return null;
   };
 
   const syncPending = () => {
@@ -424,7 +467,7 @@
     scrollHighlightedPassage();
     bindPageScroll();
     scrollCitedPage();
-    scrollYourTurn();
+    bindYourTurnChat();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.
     scheduleClear();
