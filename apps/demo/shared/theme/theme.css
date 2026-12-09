@@ -54,7 +54,7 @@ html, body, [class*="css"], .stApp, button, input, textarea {
 }
 
 .stApp {
-  background: var(--app-bg);
+  background: #e7eef2;
 }
 
 section.main .block-container {
@@ -1076,19 +1076,28 @@ footer {
   min-height: 3.1rem;
   margin: 0;
   background: #fff;
-  border-radius: 10px;
-  padding: 0.45rem 0.6rem;
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
   font-size: 0.9rem;
   line-height: 1.3;
   font-weight: 500;
   color: var(--app-slate);
-  border: 1px solid transparent;
+  border: none;
+  box-shadow: 0 4px 14px rgba(15, 42, 68, 0.06);
 }
 
 .app-step.is-current {
-  border-color: var(--app-accent);
-  color: var(--app-ink);
+  background: #14a3a3;
+  color: #fff;
   font-weight: 650;
+}
+
+[class*="st-key-step_back_"] button {
+  border: none !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: var(--app-ink) !important;
+  box-shadow: 0 4px 14px rgba(15, 42, 68, 0.06) !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-stepper) [data-testid="stColumn"],
@@ -1202,7 +1211,7 @@ footer {
   [data-testid="stHorizontalBlock"]:has(.app-pane) {
     flex-wrap: nowrap !important;
     align-items: stretch !important;
-    gap: 0 !important;
+    gap: 0.9rem !important;
   }
 
   [data-testid="stHorizontalBlock"]:has(.app-pane) > div {
@@ -1211,18 +1220,15 @@ footer {
     display: flex !important;
     flex-direction: column;
     background: #fff;
-    border: 1px solid var(--app-line);
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(15, 42, 68, 0.08);
     box-sizing: border-box;
     overflow: hidden;
   }
 
-  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child {
-    border-radius: 12px 0 0 12px;
-    border-right: none;
-  }
-
   [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child {
-    border-radius: 0 12px 12px 0;
+    background: #eef6f6;
   }
 
   [data-testid="stHorizontalBlock"]:has(.app-pane) [data-testid="stVerticalBlock"] {
@@ -1257,8 +1263,13 @@ footer {
     height: 28rem;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid var(--app-line);
-    border-radius: 12px !important;
+    border: none;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 22px rgba(15, 42, 68, 0.08);
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child {
+    background: #eef6f6;
   }
 
   [data-testid="stHorizontalBlock"]:has(.app-doc-flat),
@@ -1566,13 +1577,42 @@ body:not(.app-ask-pending) [data-testid="stLayoutWrapper"]:has([class*="st-key-t
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child [data-testid="stVerticalBlock"] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   padding: 0 1rem 0.9rem;
   box-sizing: border-box;
+}
+
+[data-testid="stElementContainer"]:has([class*="st-key-pane_scroll"]),
+[data-testid="stLayoutWrapper"]:has([class*="st-key-pane_scroll"]) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .app-hero__kicker,
 .app-step-intro {
   margin-top: -0.15rem;
+}
+
+[class*="st-key-pane_scroll"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child
+  [data-testid="stVerticalBlock"] > div:has([class*="st-key-pane_scroll"]) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-pane)
@@ -1581,12 +1621,118 @@ body:not(.app-ask-pending) [data-testid="stLayoutWrapper"]:has([class*="st-key-t
   [class*="st-key-script_ask_"],
 [data-testid="stHorizontalBlock"]:has(.app-pane)
   [class*="st-key-step_finish"] {
-  margin-top: auto !important;
-  position: sticky;
-  bottom: 0;
-  background: #fff;
+  flex: 0 0 auto;
+  margin-top: 0.65rem;
+  position: static;
   width: auto !important;
   align-self: flex-start;
+  background: transparent;
+}
+
+.app-guide {
+  list-style: none;
+  margin: 0;
+  padding: 1.1rem 1.15rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.app-guide li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.85rem 0.9rem;
+  background: #f4fbfb;
+  border-radius: 14px;
+  color: var(--app-ink);
+  font-weight: 650;
+}
+
+.app-guide__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #14a3a3;
+  flex: 0 0 auto;
+}
+
+.app-close {
+  margin: 0.2rem 0 0.4rem;
+  padding: 1.35rem 1.25rem 1.25rem;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #0f2a44 0%, #146e86 55%, #14a3a3 100%);
+  color: #fff;
+}
+
+.app-close__eye {
+  margin: 0 0 0.35rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.app-close h2 {
+  margin: 0 0 0.45rem;
+  color: #fff;
+  font-size: 1.45rem;
+  line-height: 1.25;
+}
+
+.app-close p {
+  margin: 0 0 0.9rem;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.45;
+}
+
+.app-close__book {
+  display: inline-block;
+  margin: 0.2rem 0 0.85rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f2a44 !important;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+
+.app-close__work {
+  display: inline-block;
+  margin-left: 0.9rem;
+  color: #fff !important;
+  text-decoration: underline !important;
+}
+
+.app-close__write {
+  margin: 0.35rem 0 0.2rem !important;
+  font-weight: 650;
+}
+
+.app-close__mail {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 !important;
+}
+
+.app-close__mail a {
+  color: #fff !important;
+  text-decoration: none !important;
+}
+
+.app-close__mail button {
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  padding: 0.25rem 0.7rem;
+  cursor: pointer;
 }
 
 .app-doc-caption,
@@ -1604,9 +1750,9 @@ body:not(.app-ask-pending) [data-testid="stLayoutWrapper"]:has([class*="st-key-t
 }
 
 .app-search-note {
-  background: #fff;
-  border: 1px solid var(--app-line);
-  border-radius: 10px;
+  background: rgba(20, 163, 163, 0.1);
+  border: none;
+  border-radius: 12px;
   padding: 0.45rem 0.7rem;
   color: var(--app-ink);
 }

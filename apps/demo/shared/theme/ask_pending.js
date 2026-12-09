@@ -348,6 +348,18 @@
     event.preventDefault();
     zoomViewer(zoom.getAttribute("data-viewer-zoom"));
   }, true);
+  document.addEventListener("click", (event) => {
+    const copy = event.target && event.target.closest && event.target.closest("[data-copy-email]");
+    if (!copy) return;
+    event.preventDefault();
+    const value = copy.getAttribute("data-copy-email") || "";
+    const mark = () => { copy.textContent = "Copied"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(mark, mark);
+      return;
+    }
+    mark();
+  }, true);
   document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", closeSheetOnEsc, true);

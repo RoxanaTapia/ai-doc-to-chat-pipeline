@@ -18,7 +18,7 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
     titles = " ".join(getattr(block, "value", "") or "" for block in at.title)
     assert "by Friday." in titles
     blob = page.markdown_blob(at)
-    assert 'class="app-reel"' in blob
+    assert 'class="app-guide"' in blob
     assert "This is the sample NDA" not in blob
     assert "<footer" in blob
     end = blob.split("<footer", 1)[1]

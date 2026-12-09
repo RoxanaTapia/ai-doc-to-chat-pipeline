@@ -26,7 +26,7 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     with st.container(key="tour_prep"):
         run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 
-    def _right() -> None:
+    def _body() -> None:
         st.markdown(
             '<p class="app-step-intro">Say you often wonder how long the agreement lasts.</p>',
             unsafe_allow_html=True,
@@ -36,9 +36,11 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
             f'<p class="app-privacy-line">🔒 {CLIENT_COPY["privacy_one_liner"]}</p>',
             unsafe_allow_html=True,
         )
-        # Step 1: the only filled button, at the bottom of the card.
+
+    def _action() -> None:
+        # Step 1: the only filled button, pinned under the question.
         if st.button("Ask →", key="script_ask_term", type="primary"):
             queue_scripted(question, then_step=CHECK)
             st.rerun()
 
-    render_split(_right)
+    render_split(_body, _action)

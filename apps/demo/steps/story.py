@@ -13,16 +13,16 @@ from .state import ASK, go_to
 
 
 def render_story_step() -> None:
-    """The scene and a short loop. The document opens on the next step.
+    """The scene and a still card. The document opens on the next step.
 
     Story: the visitor reads the Friday NDA before the sample pages appear.
-    Steps: the loop on the left, the words and Next on the right.
+    Steps: three rows on the left, the words and Next on the right.
     Downstream: the button opens the one ready-made question.
     """
     clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
 
-    def _right() -> None:
+    def _body() -> None:
         st.markdown(
             f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
             unsafe_allow_html=True,
@@ -32,9 +32,11 @@ def render_story_step() -> None:
             f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
             unsafe_allow_html=True,
         )
-        # Step 1: the only filled button, under the story text.
+
+    def _action() -> None:
+        # Step 1: the only filled button, pinned under the story.
         if st.button("Next →", key="step_next_story", type="primary"):
             go_to(ASK)
             st.rerun()
 
-    render_split(_right, preview=True)
+    render_split(_body, _action, preview=True)

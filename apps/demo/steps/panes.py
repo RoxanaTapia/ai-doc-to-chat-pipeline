@@ -11,7 +11,8 @@ from setup.session_keys import OPEN_PAGE_PREVIEW
 
 
 def render_split(
-    paint_right: Callable[[], None],
+    paint_body: Callable[[], None],
+    paint_action: Callable[[], None] | None = None,
     *,
     preview: bool = False,
     note: str | None = None,
@@ -19,50 +20,69 @@ def render_split(
     """Two cards of one height. The document starts on step 2.
 
     Story: the left edge never jumps when the step changes.
-    Steps: the same header height, then the step, with the button at the bottom.
+    Steps: the body scrolls, and the button stays at the bottom.
     Downstream: each step paints only its own right pane.
     """
     # Step 1: the same two columns on every step.
-    left, right = st.columns([5, 6], gap="small")
+    left, right = st.columns([5, 6], gap="medium")
     with left:
         if preview:
-            render_reel()
+            render_guide()
         else:
             render_pdf_viewer(note=note)
     with right:
         st.markdown('<div class="app-pane-right" hidden></div>', unsafe_allow_html=True)
-        paint_right()
+        with st.container(key="pane_scroll"):
+            paint_body()
+        if paint_action is not None:
+            paint_action()
 
 
-def render_reel() -> None:
-    """A short loop: a question, the answer, then the highlighted page."""
+def search_note(topic: str) -> str:
+    """The step 4 bar: every page was searched and the topic was not there."""
+    clean = " ".join(topic.strip().rstrip("?").split()) or "that"
+    safe = clean.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return f'<p class="app-search-note">Searched all 3 pages, nothing about {safe}</p>'
+
+
+def render_guide() -> None:
+    """Three still rows: ask, answer, then the page."""
     st.markdown(
         """
 <div class="app-pane" hidden></div>
-<div class="app-pane__head"><p class="app-doc-flat__title">How an answer looks</p></div>
-<div class="app-reel" aria-hidden="true">
-  <div class="app-reel__frame">
-    <p class="app-reel__kicker">Question</p>
-    <p class="app-reel__q">How long does this last?</p>
-    <p class="app-reel__fine">Ask in plain words.
-    The answer comes back with the page that proves it.</p>
-  </div>
-  <div class="app-reel__frame">
-    <p class="app-reel__kicker">Answer</p>
-    <p class="app-reel__a">Three years.</p>
-    <p class="app-reel__fine">The agreement stays in effect
-    for three years from the date of signing.</p>
-    <p class="app-reel__badge">Page 2 · Section 4</p>
-  </div>
-  <div class="app-reel__frame">
-    <p class="app-reel__kicker">Page</p>
-    <div class="app-reel__page">
-      <span></span><span></span><span></span>
-      <span class="is-hit"></span>
-      <span></span><span></span><span></span>
-    </div>
-  </div>
-</div>
+<div class="app-pane__head"><p class="app-doc-flat__title">What you get</p></div>
+<ul class="app-guide">
+  <li>
+    <span class="app-guide__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22">
+        <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M16 16l4 4" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span>Ask a question</span>
+  </li>
+  <li>
+    <span class="app-guide__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22">
+        <path d="M6 7h12M6 12h8M6 17h5" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span>Get a short answer</span>
+  </li>
+  <li>
+    <span class="app-guide__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22">
+        <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
+          stroke="currentColor" stroke-width="1.8"/>
+        <path d="M9 9h6M9 13h6" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <span>See the exact page</span>
+  </li>
+</ul>
 """,
         unsafe_allow_html=True,
     )

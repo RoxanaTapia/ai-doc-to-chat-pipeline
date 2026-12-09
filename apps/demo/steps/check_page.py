@@ -25,16 +25,18 @@ def render_check_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     with st.container(key="tour_prep"):
         run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 
-    def _right() -> None:
+    def _body() -> None:
         hint = "Click the page reference to see where the answer comes from."
         st.markdown(
             f'<p class="app-step-intro">{hint}</p>',
             unsafe_allow_html=True,
         )
         paint_one_question(STARTER_CHIPS[0]["question"])
-        # Step 1: the only filled button on this screen.
+
+    def _action() -> None:
+        # Step 1: the only filled button, pinned under the answer.
         if st.button("Next →", key="step_next_check", type="primary"):
             go_to(TRY)
             st.rerun()
 
-    render_split(_right)
+    render_split(_body, _action)

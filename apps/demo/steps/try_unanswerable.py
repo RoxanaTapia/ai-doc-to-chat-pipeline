@@ -9,12 +9,9 @@ from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
 from shared.page_copy import STARTER_CHIPS, answered_questions
 
-from .panes import clear_highlight, render_split
+from .panes import clear_highlight, render_split, search_note
 from .scripted import queue_scripted, run_queued_lookup
 from .state import YOURS, go_to
-
-_NOTE = "Searched all 3 pages, nothing about a penalty fee"
-
 
 def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """Suggest the off-topic question, then show only that reply.
@@ -32,21 +29,26 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     if answered:
         st.markdown('<div class="app-script-settled" hidden></div>', unsafe_allow_html=True)
 
-    def _right() -> None:
+    def _body() -> None:
         st.markdown(
             '<p class="app-step-intro">Ask something not in the NDA.</p>',
             unsafe_allow_html=True,
         )
         if not answered:
             st.markdown(f'<p class="app-script-q">{question}</p>', unsafe_allow_html=True)
-            # Step 1: Ask is the only filled button before the reply.
+            return
+        st.markdown(search_note("a penalty fee"), unsafe_allow_html=True)
+        paint_one_question(question)
+
+    def _action() -> None:
+        # Step 1: one filled button. Ask first, then Next.
+        if not answered:
             if st.button("Ask →", key="script_ask_fee", type="primary"):
                 queue_scripted(question, then_step=None)
                 st.rerun()
             return
-        paint_one_question(question)
         if st.button("Next →", key="step_next_try", type="primary"):
             go_to(YOURS)
             st.rerun()
 
-    render_split(_right, note=_NOTE if answered else None)
+    render_split(_body, _action, note=None)

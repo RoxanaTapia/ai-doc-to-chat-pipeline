@@ -100,6 +100,7 @@ PROGRESS_STEPS = (
     "Check the page",
     "Not in the NDA",
     "Your turn",
+    "You're all set",
 )
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
@@ -153,6 +154,7 @@ STARTER_CHIPS = (
 BOOKING_URL_ENV = "DEMO_BOOKING_URL"
 
 PORTFOLIO_URL = "https://roxanatapia.dev/"
+CONTACT_EMAIL = "hello@roxanatapia.dev"
 CASE_URL = "https://roxanatapia.dev/cases/pdf-chat"
 BOOKING_PAGE_URL = (
     "https://calendar.google.com/calendar/appointments/schedules/"
@@ -393,7 +395,7 @@ def progress_marks(
     # Step 1: what this session has already done.
     asked = answered_questions(messages)
     fee = STARTER_CHIPS[2]["question"]
-    done = [bool(asked), bool(asked), bool(page_checked), fee in asked, False]
+    done = [bool(asked), bool(asked), bool(page_checked), fee in asked, False, False]
     # Step 2: the first unfinished step is the one in progress.
     current = next((index for index, ready in enumerate(done) if not ready), None)
     marks: list[str] = []

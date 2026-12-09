@@ -1,8 +1,6 @@
-"""Step 5: a fresh question, then a short close."""
+"""Step 5: a fresh question. Finish opens the close."""
 
 from __future__ import annotations
-
-import html
 
 import streamlit as st
 
@@ -10,33 +8,30 @@ from answer import answer_question
 from answer.cite import paint_idle_answers
 from document.page import render_document
 from question.form import render_ask_form
-from setup.session_keys import DEMO_FINISHED, MESSAGES, OPEN_PAGE_PREVIEW, YOUR_TURN_FLOOR
+from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_copy import BOOKING_PAGE_URL, CASE_URL, CLIENT_COPY
+from shared.page_copy import visitor_not_found
 
-from .panes import render_split
+from .panes import render_split, search_note
+from .state import DONE, go_to
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """A new question, then the close. Earlier tour answers stay off this step.
+    """A new question. Earlier tour answers stay off this step.
 
-    Story: the visitor asks something the sample can answer, then can book a call.
+    Story: the visitor asks something the sample can answer.
     Steps: the box, three new questions, the latest card, then Finish.
-    Downstream: Finish replaces this pane with the booking card.
+    Downstream: Finish opens the closing card.
     """
     _remember_floor()
     _highlight_latest()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     with st.container(key="tour_prep"):
         doc = render_document(settings=settings, show_sidebar=show_sidebar)
-    finished = bool(st.session_state.get(DEMO_FINISHED))
 
-    def _right() -> None:
+    def _body() -> None:
         st.title("Your turn")
-        if finished:
-            _paint_finish()
-            return
         ask = render_ask_form(
             chat_ready=doc.chat_ready,
             uploaded_file=doc.uploaded_file,
@@ -55,6 +50,9 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             settings=settings,
             slots=slots,
         )
+        topic = _miss_topic()
+        if topic:
+            st.markdown(search_note(topic), unsafe_allow_html=True)
         paint_idle_answers(
             answers_slot=slots.answers,
             status_slot=slots.status,
@@ -62,11 +60,14 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             since=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
             only_latest=True,
         )
+
+    def _action() -> None:
+        # Step 1: Finish is the only close control on this step.
         if st.button("Finish →", key="step_finish", type="primary"):
-            st.session_state[DEMO_FINISHED] = True
+            go_to(DONE)
             st.rerun()
 
-    render_split(_right)
+    render_split(_body, _action)
 
 
 def _remember_floor() -> None:
@@ -75,23 +76,25 @@ def _remember_floor() -> None:
         st.session_state[YOUR_TURN_FLOOR] = len(st.session_state.get(MESSAGES) or [])
 
 
-def _paint_finish() -> None:
-    """The close: one teal booking button and the case link."""
-    booking = html.escape(BOOKING_PAGE_URL, quote=True)
-    case = html.escape(CASE_URL, quote=True)
-    prompt = html.escape(CLIENT_COPY["side_card_prompt"])
-    action = html.escape(CLIENT_COPY["side_card_action"])
-    st.markdown(
-        '<aside class="app-finish-card">'
-        f"<p>{prompt}</p>"
-        '<div class="app-finish-actions">'
-        f'<a class="app-finish-book" href="{booking}" target="_blank" '
-        f'rel="noopener noreferrer">{action}</a>'
-        f'<a class="app-finish-how" href="{case}">How it\'s built</a>'
-        "</div>"
-        "</aside>",
-        unsafe_allow_html=True,
-    )
+def _miss_topic() -> str | None:
+    """The latest question, when the sample does not cover it."""
+    floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
+    question = ""
+    latest: tuple[str, str] | None = None
+    for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
+        if message.get("role") == "user":
+            question = str(message.get("content") or "")
+            continue
+        if message.get("role") != "assistant":
+            continue
+        asked = str(message.get("for_question") or question)
+        latest = (asked, str(message.get("content") or ""))
+    if latest is None:
+        return None
+    asked, answer = latest
+    if visitor_not_found(answer, asked) is None:
+        return None
+    return asked.strip().rstrip("?").strip() or "that"
 
 
 def _highlight_latest() -> None:

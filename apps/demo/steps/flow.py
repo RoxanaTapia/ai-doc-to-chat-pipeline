@@ -1,4 +1,4 @@
-"""The four steps, in order. Only the current step's content is on screen."""
+"""The six steps, in order. Only the current step's content is on screen."""
 
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from shared.page_copy import PROGRESS_STEPS
 
 from .ask import render_ask_step
 from .check_page import render_check_step
-from .state import ASK, CHECK, STORY, TRY, YOURS, current_step, furthest_step, go_to
+from .done import render_done_step
+from .state import ASK, CHECK, DONE, STORY, TRY, YOURS, current_step, furthest_step, go_to
 from .story import render_story_step
 from .try_unanswerable import render_try_step
 from .your_turn import render_your_turn
@@ -54,6 +55,10 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
     # Step 5: the tool, left open.
     if step == YOURS:
         render_your_turn(settings=settings, show_sidebar=show_sidebar)
+        return
+    # Step 6: the close.
+    if step == DONE:
+        render_done_step(settings=settings, show_sidebar=show_sidebar)
 
 
 def _open_tool_for_stub_tests() -> None:
@@ -67,7 +72,7 @@ def _open_tool_for_stub_tests() -> None:
 
 
 def _render_stepper() -> None:
-    """Four labels. A finished earlier step is a button. The rest are text."""
+    """Six labels. A finished earlier step is a button. The rest are text."""
     step = current_step()
     reached = furthest_step()
     # Step 1: one row. A step already opened is a button. The others are text.

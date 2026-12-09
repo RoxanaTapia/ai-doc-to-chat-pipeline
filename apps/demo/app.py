@@ -39,7 +39,7 @@ except (FileNotFoundError, OSError, yaml.YAMLError, KeyError, TypeError, ValueEr
 show_sidebar = run_setup(settings=SETTINGS)
 prepare_document(settings=SETTINGS)
 
-# The tour: story, question, cited page, then the open tool.
+# The tour: story, question, cited page, your turn, then the close.
 render_guided_demo(settings=SETTINGS, show_sidebar=show_sidebar)
 render_client_footer(show_sidebar=show_sidebar)
 render_generation_error_banner()
