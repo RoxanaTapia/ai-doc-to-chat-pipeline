@@ -275,6 +275,16 @@
     scroller.scrollTop += top - 8;
   };
 
+  const bindPageScroll = () => {
+    const root = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!root) return;
+    root.querySelectorAll("img").forEach((img) => {
+      if (img.dataset.boundScroll === "1") return;
+      img.dataset.boundScroll = "1";
+      img.addEventListener("load", scrollCitedPage);
+    });
+  };
+
   const zoomViewer = (direction) => {
     const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
     if (!scroller) return;
@@ -348,6 +358,7 @@
   const syncPending = () => {
     paintBrowserTimes();
     scrollHighlightedPassage();
+    bindPageScroll();
     scrollCitedPage();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.

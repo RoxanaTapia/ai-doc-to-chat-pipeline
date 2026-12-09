@@ -22,7 +22,8 @@ def render_check_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """
     clear_highlight()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
+    with st.container(key="tour_prep"):
+        run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 
     def _right() -> None:
         hint = "Click the page reference to see where the answer comes from."

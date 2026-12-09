@@ -28,7 +28,8 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     _remember_floor()
     _highlight_latest()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    doc = render_document(settings=settings, show_sidebar=show_sidebar)
+    with st.container(key="tour_prep"):
+        doc = render_document(settings=settings, show_sidebar=show_sidebar)
     finished = bool(st.session_state.get(DEMO_FINISHED))
 
     def _right() -> None:

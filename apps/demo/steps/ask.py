@@ -23,7 +23,8 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     advance_if_answered(question)
     clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
+    with st.container(key="tour_prep"):
+        run_queued_lookup(settings=settings, show_sidebar=show_sidebar)
 
     def _right() -> None:
         st.markdown(

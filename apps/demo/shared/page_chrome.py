@@ -263,9 +263,9 @@ def client_footer_html() -> str:
 <footer class="dk-footer">
   <div class="dk-footer-slot">
     <a href="{portfolio}">Built by Roxana Tapia</a>
-    <span aria-hidden="true">·</span>
+    <span aria-hidden="true">&nbsp;·&nbsp;</span>
     <a href="{case}">How it's built</a>
-    <span aria-hidden="true">·</span>
+    <span aria-hidden="true">&nbsp;·&nbsp;</span>
     <a class="app-footer-book" href="{booking}"
        target="_blank" rel="noopener noreferrer">Book a call</a>
   </div>

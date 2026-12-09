@@ -44,18 +44,22 @@ def render_reel() -> None:
   <div class="app-reel__frame">
     <p class="app-reel__kicker">Question</p>
     <p class="app-reel__q">How long does this last?</p>
+    <p class="app-reel__fine">Ask in plain words.
+    The answer comes back with the page that proves it.</p>
   </div>
   <div class="app-reel__frame">
     <p class="app-reel__kicker">Answer</p>
     <p class="app-reel__a">Three years.</p>
-    <p class="app-reel__fine">The agreement stays in effect for three years from signing.</p>
+    <p class="app-reel__fine">The agreement stays in effect
+    for three years from the date of signing.</p>
+    <p class="app-reel__badge">Page 2 · Section 4</p>
   </div>
   <div class="app-reel__frame">
     <p class="app-reel__kicker">Page</p>
     <div class="app-reel__page">
-      <span></span><span></span>
+      <span></span><span></span><span></span>
       <span class="is-hit"></span>
-      <span></span><span></span>
+      <span></span><span></span><span></span>
     </div>
   </div>
 </div>
