@@ -363,9 +363,19 @@
     };
   }
 
-  const obs = new MutationObserver(() => syncPending());
+  const pinFooter = () => {
+    const footer = document.querySelector("footer.dk-footer");
+    if (!footer || footer.parentElement === document.body) return;
+    document.body.appendChild(footer);
+  };
+
+  const obs = new MutationObserver(() => {
+    pinFooter();
+    syncPending();
+  });
   const start = () => {
     obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+    pinFooter();
     syncPending();
   };
   if (document.readyState === "loading") {
