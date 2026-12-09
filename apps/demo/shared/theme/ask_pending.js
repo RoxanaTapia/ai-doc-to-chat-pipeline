@@ -355,6 +355,34 @@
     event.preventDefault();
     zoomViewer(zoom.getAttribute("data-viewer-zoom"));
   }, true);
+  const closeMailHref = (form) => {
+    const name = ((form.querySelector("[name=name]") || {}).value || "").trim();
+    const email = ((form.querySelector("[name=email]") || {}).value || "").trim();
+    const message = ((form.querySelector("[name=message]") || {}).value || "").trim();
+    const hint = form.querySelector(".app-close__hint");
+    if (!name || !email || !message) {
+      if (hint) hint.hidden = false;
+      return "";
+    }
+    if (hint) hint.hidden = true;
+    const to = form.getAttribute("data-mail") || "";
+    const body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
+    const subject = encodeURIComponent("Ask your document demo");
+    return "mailto:" + to + "?subject=" + subject + "&body=" + encodeURIComponent(body);
+  };
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target && event.target.closest && event.target.closest("[data-close-form]");
+    if (!form) return;
+    event.preventDefault();
+    const href = closeMailHref(form);
+    if (!href) return;
+    if (typeof window.__openMail === "function") {
+      window.__openMail(href);
+      return;
+    }
+    window.location.href = href;
+  }, true);
   document.addEventListener("click", (event) => {
     const copy = event.target && event.target.closest && event.target.closest("[data-copy-email]");
     if (!copy) return;
