@@ -12,7 +12,7 @@ from shared.page_chrome import open_pdf_anchor
 from shared.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
 
 
-def render_pdf_viewer(*, caption: str | None = None, note: str | None = None) -> None:
+def render_pdf_viewer(*, note: str | None = None) -> None:
     """Every page of the sample, with zoom controls and the open passage marked.
 
     Story: the document stays on the left so a page badge does not jump the chat.
@@ -20,20 +20,13 @@ def render_pdf_viewer(*, caption: str | None = None, note: str | None = None) ->
     Downstream: the browser script scrolls this pane and scales it.
     """
     pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    # Step 1: the title on one line, and a small Open PDF link.
-    _paint_viewer_title(pdf_bytes, caption=caption, note=note)
+    # Step 1: title, zoom, and Open PDF share one line.
+    _paint_viewer_title(pdf_bytes, note=note)
     if not pdf_bytes:
         return
     page_number, quote, answer = _open_passage()
     stats = st.session_state.get(INDEXED_DOC_STATS) or {}
     count = int(stats.get("pages") or 0) or 3
-    st.markdown(
-        '<div class="app-viewer-tools">'
-        '<button type="button" data-viewer-zoom="out" aria-label="Zoom out">−</button>'
-        '<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>'
-        "</div>",
-        unsafe_allow_html=True,
-    )
     # Step 2: one image per page. The cited page carries the highlight.
     with st.container(key="pdf_scroll"):
         for number in range(1, count + 1):
@@ -57,20 +50,24 @@ def render_pdf_viewer(*, caption: str | None = None, note: str | None = None) ->
             st.image(painted.png, width="stretch")
 
 
-def _paint_viewer_title(pdf_bytes: bytes, *, caption: str | None, note: str | None) -> None:
-    """The sample name and a small Open PDF link above the pages."""
+def _paint_viewer_title(pdf_bytes: bytes, *, note: str | None) -> None:
+    """Title, zoom, and Open PDF on one line above the pages."""
     link = ""
     if pdf_bytes:
-        link = f'<p class="app-pdf-link">{open_pdf_anchor(pdf_bytes, CLIENT_COPY["open_pdf"])}</p>'
-    extra = ""
-    if caption:
-        extra += f'<p class="app-doc-caption">{html.escape(caption)}</p>'
+        link = open_pdf_anchor(pdf_bytes, CLIENT_COPY["open_pdf"])
+    note_html = ""
     if note:
-        extra += f'<p class="app-search-note">{html.escape(note)}</p>'
+        note_html = f'<p class="app-search-note">{html.escape(note)}</p>'
     st.markdown(
-        '<div class="app-doc-flat">'
+        '<div class="app-pane" hidden></div>'
+        '<div class="app-pane__head app-doc-flat">'
         f'<p class="app-doc-flat__title">{html.escape(SAMPLE_DOCUMENT_TITLE)}</p>'
-        f"{link}</div>{extra}",
+        '<div class="app-viewer-tools">'
+        '<button type="button" data-viewer-zoom="out" aria-label="Zoom out">−</button>'
+        '<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>'
+        "</div>"
+        f'<p class="app-pdf-link">{link}</p>'
+        f"</div>{note_html}",
         unsafe_allow_html=True,
     )
 

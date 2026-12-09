@@ -13,10 +13,10 @@ from .state import ASK, go_to
 
 
 def render_story_step() -> None:
-    """The scene and page 1. No drawing, and no highlight.
+    """The scene and a short loop. The document opens on the next step.
 
-    Story: the visitor reads the Friday NDA with the sample already open.
-    Steps: the words on the right, and Next under them.
+    Story: the visitor reads the Friday NDA before the sample pages appear.
+    Steps: the loop on the left, the words and Next on the right.
     Downstream: the button opens the one ready-made question.
     """
     clear_highlight(close_sheet=True)
@@ -37,4 +37,4 @@ def render_story_step() -> None:
             go_to(ASK)
             st.rerun()
 
-    render_split(_right, caption="This is the sample NDA")
+    render_split(_right, preview=True)

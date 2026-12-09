@@ -18,7 +18,8 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
     titles = " ".join(getattr(block, "value", "") or "" for block in at.title)
     assert "by Friday." in titles
     blob = page.markdown_blob(at)
-    assert 'class="app-doc-flat"' in blob
+    assert 'class="app-reel"' in blob
+    assert "This is the sample NDA" not in blob
     assert "<footer" in blob
     end = blob.split("<footer", 1)[1]
     assert "Built by Roxana Tapia" in end
@@ -35,7 +36,7 @@ def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
     at.button("script_ask_term").click()
     at.run(timeout=30)
     assert page.session_get(at, "demo_step") == 3
-    assert 'class="app-doc-flat"' in page.markdown_blob(at)
+    assert "app-doc-flat" in page.markdown_blob(at)
     assert page.has_button(at, "step_next_check")
 
     page.open_questions(at)
