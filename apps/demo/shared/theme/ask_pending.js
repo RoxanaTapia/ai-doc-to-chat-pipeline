@@ -245,8 +245,6 @@
       if (key === wantAnswer || key === wantRefusal) fresh = true;
     }
     if (!fresh) return false;
-    // Your turn paints only the latest card, so the fresh card is enough.
-    if (now.length === 1) return true;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
     // Cards paint oldest first, so the first key is the one the cap drops.

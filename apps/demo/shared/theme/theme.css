@@ -1351,6 +1351,10 @@ footer.dk-footer .dk-footer-slot {
   color: var(--app-ink) !important;
 }
 
+[class*="st-key-older_answers"] {
+  display: none !important;
+}
+
 body:not(.app-ask-pending) [data-testid="stElementContainer"]:has(.app-status) {
   display: none !important;
 }

@@ -39,7 +39,7 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert len(assistants) == 3
     assert any(m.get("sources") for m in assistants)
-    assert page.card_questions(at) == ["Who may see the information?"]
+    assert "Who may see the information?" in page.card_questions(at)
     page.ask(at, FEE_QUESTION)
     blob = page.markdown_blob(at)
     labels = [str(getattr(btn, "label", "") or "") for btn in at.button]

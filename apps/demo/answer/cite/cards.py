@@ -139,20 +139,34 @@ def _fill_answer_cards(*, since: int | None = None, only_latest: bool = False) -
     if since:
         messages = messages[since:]
     turns = paired_turns(messages)
-    if only_latest and turns:
-        turns = [turns[-1]]
+    hidden: list = []
+    if only_latest and len(turns) > 1:
+        hidden = turns[:-1]
+        turns = turns[-1:]
     page = _card_page()
     assistant_count = sum(1 for message in messages if message.get("role") == "assistant")
     st.session_state[ANSWER_HISTORY_CLEARED] = False
     ask_paint_id = int(st.session_state.get(ASK_PAINT_ID) or 0)
     # Step 1: one card per turn, oldest first. The last one stays open.
+    if hidden:
+        with st.container(key="older_answers"):
+            for turn_idx, (user_msg, assistant_msg) in enumerate(hidden):
+                _paint_turn(
+                    user_msg=user_msg,
+                    assistant_msg=assistant_msg,
+                    newest=False,
+                    turn_number=turn_idx + 1,
+                    page=page,
+                    show_booking=False,
+                )
     last = len(turns) - 1
+    offset = len(hidden)
     for turn_idx, (user_msg, assistant_msg) in enumerate(turns):
         _paint_turn(
             user_msg=user_msg,
             assistant_msg=assistant_msg,
             newest=turn_idx == last,
-            turn_number=turn_idx + 1,
+            turn_number=offset + turn_idx + 1,
             page=page,
             show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS,
         )

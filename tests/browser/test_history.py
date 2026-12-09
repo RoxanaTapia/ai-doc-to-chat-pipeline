@@ -68,7 +68,7 @@ def test_twenty_four_asks_clear_busy_line_at_history_cap() -> None:
                 assert page.evaluate("() => window.__askGap === false")
                 assert not drive.pending(page)
                 assert drive.ask_done_id(page) != before
-                assert drive.finished_cards(page) == 1
+                assert drive.finished_cards(page) == min(n, 20)
             body = page.locator("body").inner_text()
             assert "slot-01" not in body
             assert "slot-05" not in body
@@ -111,8 +111,8 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
             drive.ask_and_wait(
                 page, expect, drive.TERM_QUESTION, expect_text="Three years.", min_cards=1
             )
-            assert drive.finished_cards(page) == 1
-            # Your turn keeps only the latest card on screen.
+            assert drive.finished_cards(page) == 2
+            # Your turn shows only the latest card. Earlier cards stay in the page, hidden.
             assert "Three years." in page.locator("body").inner_text()
             assert "Spain." not in page.locator("body").inner_text()
 
@@ -130,13 +130,13 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   const cards = document.querySelectorAll(
                     '[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"]'
                   );
-                  return cards.length === 1 && (document.body.innerText || '').includes(expectText);
+                  return cards.length >= 1 && (document.body.innerText || '').includes(expectText);
                 }""",
                 arg=[before, "doesn't cover that"],
                 timeout=60000,
             )
             body = page.locator("body").inner_text()
-            assert drive.finished_cards(page) == 1
+            assert drive.finished_cards(page) == 3
             assert "doesn't cover that" in body
             assert "Three years." not in body
             assert not drive.pending(page)

@@ -38,7 +38,10 @@ def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
     assert all((msg.get("content") or "").strip() for msg in assistants)
 
     questions = page.card_questions(at)
-    assert questions == [LAW_QUESTION]
+    assert len(questions) == 3
+    assert TERM_QUESTION in questions
+    assert FEE_QUESTION in questions
+    assert LAW_QUESTION in questions
 
     contents = [msg.get("content") or "" for msg in assistants]
     assert any("Three years." in text for text in contents)
@@ -129,7 +132,8 @@ def test_second_ask_clears_prior_sources_while_loading(
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert len(assistants) == 2
     questions = page.card_questions(at)
-    assert questions == [LAW_QUESTION]
+    assert TERM_QUESTION in questions
+    assert LAW_QUESTION in questions
     assert page.page_badge_visible(at)
     assert page.inline_quote_visible(at)
     assert page.show_page_buttons(at)
@@ -161,7 +165,8 @@ def test_followup_answer_has_no_busy_gap(stub_env, monkeypatch: pytest.MonkeyPat
 
     assert page.session_get(at, "doc_status") == "ready"
     questions = page.card_questions(at)
-    assert questions == [LAW_QUESTION]
+    assert TERM_QUESTION in questions
+    assert LAW_QUESTION in questions
     assistants = [
         m for m in (page.session_get(at, "messages") or []) if m.get("role") == "assistant"
     ]

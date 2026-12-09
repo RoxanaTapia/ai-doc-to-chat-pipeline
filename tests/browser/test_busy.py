@@ -123,7 +123,7 @@ def test_answer_then_refusal_clears_pending() -> None:
                 min_cards=1,
             )
             assert not drive.pending(page)
-            assert drive.finished_cards(page) == 1
+            assert drive.finished_cards(page) >= 2
             browser.close()
 
 

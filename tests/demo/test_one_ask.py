@@ -119,7 +119,8 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     assert "Spain" in (assistants[1].get("content") or "")
 
     questions = page.card_questions(at)
-    assert questions == [LAW_QUESTION]
+    assert questions.count(TERM_QUESTION) == 1
+    assert questions.count(LAW_QUESTION) == 1
     assert page.session_get(at, "queued_question") in {None, ""}
 
     law_lines = [line for line in lines if "law" in line.lower()]
