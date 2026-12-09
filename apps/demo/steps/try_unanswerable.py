@@ -29,7 +29,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
 
     def _body() -> None:
         st.markdown(
-            '<p class="app-step-intro">Ask something not in the NDA.</p>',
+            '<p class="app-step-intro">Ask something not in the document.</p>',
             unsafe_allow_html=True,
         )
         if not answered:

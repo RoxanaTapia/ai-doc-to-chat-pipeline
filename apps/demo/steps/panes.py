@@ -43,7 +43,10 @@ def search_note(topic: str) -> str:
     """The step 4 bar: every page was searched and the topic was not there."""
     clean = " ".join(topic.strip().rstrip("?").split()) or "that"
     safe = clean.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    return f'<p class="app-search-note">Searched all 3 pages, nothing about {safe}</p>'
+    return (
+        f'<p class="app-search-note">Searched all 3 pages of the document, '
+        f"nothing about {safe}</p>"
+    )
 
 
 def render_guide() -> None:

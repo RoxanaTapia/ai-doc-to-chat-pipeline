@@ -12,7 +12,9 @@ from pathlib import Path
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
     "hero_kicker": "Imagine you run a small agency in Berlin.",
-    "hero_title": "A new partner sends you an NDA to sign by Friday.",
+    "hero_title": (
+        "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
+    ),
     "hero_lead": (
         "You've signed NDAs before and know what you care about. "
         "Get those answers in seconds, with the page that proves each one, "
@@ -98,14 +100,14 @@ PROGRESS_STEPS = (
     "The story",
     "Ask a question",
     "Check the page",
-    "Not in the NDA",
+    "Not in the document",
     "Your turn",
     "You're all set",
 )
 
 # The sample NDA on disk. Visitors see SAMPLE_DOCUMENT_TITLE, never this filename.
 SAMPLE_FILE_NAME = "sample-nda.pdf"
-SAMPLE_DOCUMENT_TITLE = "NDA · Acme Corp × Beta Labs"
+SAMPLE_DOCUMENT_TITLE = "Confidentiality agreement · Acme Corp × Beta Labs"
 
 # Questions for Your turn. Each one is in the sample NDA, and none is a scripted step.
 YOUR_TURN_CHIPS = (
