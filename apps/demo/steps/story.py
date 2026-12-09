@@ -17,7 +17,7 @@ def render_story_step() -> None:
     """The scene and a still card. The document opens on the next step.
 
     Story: the visitor reads the Friday NDA before the sample pages appear.
-    Steps: three rows on the left, the words and Next on the right.
+    Steps: a numbered preview on the left, the words and Next on the right.
     Downstream: the button opens the one ready-made question.
     """
     clear_highlight(close_sheet=True)

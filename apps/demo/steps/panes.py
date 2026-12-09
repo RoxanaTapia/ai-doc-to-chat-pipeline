@@ -86,43 +86,57 @@ def search_note(topic: str) -> str:
 
 
 def render_guide() -> None:
-    """Three still rows: ask, answer, then the page."""
+    """A still preview of the next three steps. Nothing here is clickable."""
     st.markdown(
         """
 <div class="app-pane" hidden></div>
-<div class="app-pane__head"><p class="app-doc-flat__title">What you get</p></div>
-<ul class="app-guide">
-  <li>
-    <span class="app-guide__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22">
-        <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M16 16l4 4" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span>Ask a question</span>
-  </li>
-  <li>
-    <span class="app-guide__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22">
-        <path d="M6 7h12M6 12h8M6 17h5" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span>Get a short answer</span>
-  </li>
-  <li>
-    <span class="app-guide__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22">
-        <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
-          stroke="currentColor" stroke-width="1.8"/>
-        <path d="M9 9h6M9 13h6" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linecap="round"/>
-      </svg>
-    </span>
-    <span>See the exact page</span>
-  </li>
-</ul>
+<div class="app-guide">
+  <p class="app-guide__heading">What you'll do in this tour</p>
+  <ol class="app-guide__list">
+    <li>
+      <span class="app-guide__rail" aria-hidden="true">
+        <span class="app-guide__icon">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M16 16l4 4" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="app-guide__line"></span>
+      </span>
+      <span class="app-guide__num">1</span>
+      <span class="app-guide__label">Ask a question</span>
+    </li>
+    <li>
+      <span class="app-guide__rail" aria-hidden="true">
+        <span class="app-guide__icon">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
+              stroke="currentColor" stroke-width="1.8"/>
+            <path d="M9 12h6" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="app-guide__line"></span>
+      </span>
+      <span class="app-guide__num">2</span>
+      <span class="app-guide__label">Not in the document</span>
+    </li>
+    <li>
+      <span class="app-guide__rail" aria-hidden="true">
+        <span class="app-guide__icon">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <circle cx="12" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M6 19c1.2-2.4 3.2-3.6 6-3.6S16.8 16.6 18 19" fill="none"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+      </span>
+      <span class="app-guide__num">3</span>
+      <span class="app-guide__label">Your turn</span>
+    </li>
+  </ol>
+</div>
 """,
         unsafe_allow_html=True,
     )
