@@ -22,12 +22,11 @@ from setup.session_keys import (
     MESSAGES,
     QUEUED_QUESTION,
 )
-from shared.page_chrome import model_menu_html, render_privacy_badge
+from shared.page_chrome import model_menu_html
 from shared.page_copy import (
     CLIENT_COPY,
-    STARTER_CHIPS,
+    YOUR_TURN_CHIPS,
     answered_questions,
-    privacy_summary_for_provider,
     should_show_starter_chips,
 )
 from shared.runtime import drop_answer
@@ -114,6 +113,14 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
     return queued_question
 
 
+def _paint_privacy_line() -> None:
+    """One lock line. There is no privacy dialog on the tour."""
+    st.markdown(
+        f'<p class="app-privacy-line">🔒 {CLIENT_COPY["privacy_one_liner"]}</p>',
+        unsafe_allow_html=True,
+    )
+
+
 def _render_ask_box(
     *,
     chat_ready: bool,
@@ -159,7 +166,7 @@ def _render_ask_box(
             unsafe_allow_html=True,
         )
         if show_privacy:
-            render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
+            _paint_privacy_line()
         if st.session_state.get(EMPTY_ASK_HINT):
             st.markdown(
                 f'<p class="app-empty-hint">{CLIENT_COPY["empty_ask_hint"]}</p>',
@@ -190,7 +197,7 @@ def _render_ask_box(
             on_click=_on_ask_click if chat_ready else None,
         )
     if show_privacy:
-        render_privacy_badge(provider, label=privacy_summary_for_provider(provider))
+        _paint_privacy_line()
     # Step 2: a plain hint. It does not open a dialog.
     if st.session_state.get(EMPTY_ASK_HINT):
         st.markdown(
@@ -245,7 +252,7 @@ def _paint_chip_buttons(*, only_label: str | None, primary_label: str | None) ->
     )
     asked = answered_questions(st.session_state[MESSAGES])
     # Step 1: every chip, every time. None of them is the filled Ask button.
-    for step in STARTER_CHIPS:
+    for step in YOUR_TURN_CHIPS:
         if only_label and step["label"] != only_label:
             continue
         mark = "✓ " if step["question"] in asked else ""

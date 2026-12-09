@@ -1132,7 +1132,7 @@ footer {
 }
 
 [class*="st-key-pdf_scroll"] {
-  max-height: 68vh;
+  max-height: 26rem;
   overflow: auto;
   background: #fff;
   border-radius: 12px;
@@ -1282,8 +1282,77 @@ footer.dk-footer {
   bottom: 0;
   left: 0;
   right: 0;
+  width: 100%;
   z-index: 30;
+  display: flex !important;
+  justify-content: center !important;
   background: #ffffff;
+  box-sizing: border-box;
+}
+
+footer.dk-footer .dk-footer-slot {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center;
+  width: auto !important;
+  margin: 0 auto !important;
+  text-align: center;
+}
+
+.app-doc-flat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.app-doc-caption,
+.app-search-note,
+.app-privacy-line,
+.app-step-intro {
+  color: var(--app-slate);
+  margin: 0.35rem 0 0.6rem 0;
+}
+
+.app-search-note {
+  background: #fff;
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  color: var(--app-ink);
+}
+
+.app-finish-card {
+  background: #fff;
+  border: 1px solid var(--app-line);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+
+.app-finish-card p {
+  margin: 0 0 0.75rem 0;
+  font-weight: 650;
+  color: var(--app-ink);
+}
+
+.app-finish-book {
+  display: inline-block;
+  background: #14a3a3;
+  color: #fff !important;
+  text-decoration: none !important;
+  border-radius: 10px;
+  padding: 0.45rem 0.9rem;
+  font-weight: 650;
+}
+
+.app-finish-how {
+  display: inline-block;
+  margin-left: 0.9rem;
+  color: var(--app-ink) !important;
+}
+
+body:not(.app-ask-pending) [data-testid="stElementContainer"]:has(.app-status) {
+  display: none !important;
 }
 
 .app-script-q {

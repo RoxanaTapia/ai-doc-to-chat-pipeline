@@ -1,35 +1,41 @@
-"""Step 5: the tool as a visitor would use it after the tour."""
+"""Step 5: a fresh question, then a short close."""
 
 from __future__ import annotations
+
+import html
 
 import streamlit as st
 
 from answer import answer_question
 from answer.cite import paint_idle_answers
 from document.page import render_document
-from document.viewer import render_pdf_viewer
 from question.form import render_ask_form
-from setup.session_keys import MESSAGES
+from setup.session_keys import DEMO_FINISHED, MESSAGES, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_chrome import render_side_card
+from shared.page_copy import BOOKING_PAGE_URL, CASE_URL, CLIENT_COPY
+
+from .panes import render_split
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """The installed tool: a box, three common questions, and the open page.
+    """A new question, then the close. Earlier tour answers stay off this step.
 
-    Story: the tour is over. The visitor types or picks a question.
-    Steps: the document, the box, the chips, the history, then the side card.
-    Downstream: a page badge highlights only the answer the visitor has open.
+    Story: the visitor asks something the sample can answer, then can book a call.
+    Steps: the box, three new questions, the latest card, then Finish.
+    Downstream: Finish replaces this pane with the booking card.
     """
-    _highlight_selected()
+    _remember_floor()
+    _highlight_latest()
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    st.title("Your turn")
     doc = render_document(settings=settings, show_sidebar=show_sidebar)
-    viewer, chat = st.columns([5, 6], gap="large")
-    with viewer:
-        render_pdf_viewer()
-    with chat:
+    finished = bool(st.session_state.get(DEMO_FINISHED))
+
+    def _right() -> None:
+        st.title("Your turn")
+        if finished:
+            _paint_finish()
+            return
         ask = render_ask_form(
             chat_ready=doc.chat_ready,
             uploaded_file=doc.uploaded_file,
@@ -48,14 +54,48 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
             settings=settings,
             slots=slots,
         )
-        paint_idle_answers(answers_slot=slots.answers, status_slot=slots.status, query=ask.query)
-    render_side_card()
+        paint_idle_answers(
+            answers_slot=slots.answers,
+            status_slot=slots.status,
+            query=ask.query,
+            since=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
+            only_latest=True,
+        )
+        if st.button("Finish →", key="step_finish", type="primary"):
+            st.session_state[DEMO_FINISHED] = True
+            st.rerun()
+
+    render_split(_right)
 
 
-def _highlight_selected() -> None:
-    """Highlight the newest answer that names a page. A refusal clears the mark."""
-    # Step 1: walk from the newest reply.
-    for message in reversed(list(st.session_state.get(MESSAGES) or [])):
+def _remember_floor() -> None:
+    """The first visit marks where the tour answers end."""
+    if YOUR_TURN_FLOOR not in st.session_state:
+        st.session_state[YOUR_TURN_FLOOR] = len(st.session_state.get(MESSAGES) or [])
+
+
+def _paint_finish() -> None:
+    """The close: one teal booking button and the case link."""
+    booking = html.escape(BOOKING_PAGE_URL, quote=True)
+    case = html.escape(CASE_URL, quote=True)
+    prompt = html.escape(CLIENT_COPY["side_card_prompt"])
+    action = html.escape(CLIENT_COPY["side_card_action"])
+    st.markdown(
+        '<aside class="app-finish-card">'
+        f"<p>{prompt}</p>"
+        f'<a class="app-finish-book" href="{booking}" target="_blank" '
+        f'rel="noopener noreferrer">{action}</a>'
+        f'<a class="app-finish-how" href="{case}">How it\'s built</a>'
+        "</aside>",
+        unsafe_allow_html=True,
+    )
+
+
+def _highlight_latest() -> None:
+    """Highlight only an answer asked on this step. A refusal clears the mark."""
+    floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
+    messages = list(st.session_state.get(MESSAGES) or [])[floor:]
+    for message in reversed(messages):
         if message.get("role") != "assistant":
             continue
         sources = list(message.get("sources") or [])
@@ -69,3 +109,6 @@ def _highlight_selected() -> None:
         st.session_state["cited_page_number"] = source.get("page")
         st.session_state["cited_page_quote"] = source.get("quote") or source.get("preview") or ""
         return
+    st.session_state["highlight_cleared"] = True
+    st.session_state["cited_page_number"] = None
+    st.session_state["cited_page_quote"] = ""

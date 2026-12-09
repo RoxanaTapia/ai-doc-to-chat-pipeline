@@ -18,6 +18,7 @@ CLIENT_COPY = {
         "Get those answers in seconds, with the page that proves each one, "
         "before you read the rest yourself. Try it on this fictional sample NDA."
     ),
+    "privacy_one_liner": ("Only the few passages needed go to the AI, never your whole document."),
     "privacy_summary_hosted": (
         "Only the passages needed for the answer go to the AI. "
         "The question is kept for two days, then dropped."
@@ -97,7 +98,7 @@ PROGRESS_STEPS = (
     "The story",
     "Ask a question",
     "Check the page",
-    "Try one it can't answer",
+    "Not in the NDA",
     "Your turn",
 )
 
@@ -105,7 +106,29 @@ PROGRESS_STEPS = (
 SAMPLE_FILE_NAME = "sample-nda.pdf"
 SAMPLE_DOCUMENT_TITLE = "NDA · Acme Corp × Beta Labs"
 
-# Two questions the sample NDA answers; one it does not. Short, so a phone can tap them.
+# Questions for Your turn. Each one is in the sample NDA, and none is a scripted step.
+YOUR_TURN_CHIPS = (
+    {
+        "label": "Which law applies?",
+        "question": "Which law applies?",
+        "prompt": "Which law applies?",
+        "hint": "The answer names the page.",
+    },
+    {
+        "label": "What counts as confidential?",
+        "question": "What counts as confidential?",
+        "prompt": "What counts as confidential?",
+        "hint": "The answer names the page.",
+    },
+    {
+        "label": "Who may see the information?",
+        "question": "Who may see the information?",
+        "prompt": "Who may see the information?",
+        "hint": "The answer names the page.",
+    },
+)
+
+# Two questions the sample NDA answers; one it does not. The scripted steps use these.
 STARTER_CHIPS = (
     {
         "label": "How long does this last?",

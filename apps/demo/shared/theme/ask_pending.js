@@ -172,7 +172,16 @@
     event.preventDefault();
     const href = link.getAttribute("href") || "";
     if (!href) return;
-    window.open(href, "_blank", "noopener");
+    if (href.indexOf("data:application/pdf") !== 0) {
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    const comma = href.indexOf(",");
+    const binary = atob(href.slice(comma + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i !== binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    window.open(url, "_blank", "noopener");
   };
 
   const closeSheetOnEsc = (event) => {
@@ -236,6 +245,8 @@
       if (key === wantAnswer || key === wantRefusal) fresh = true;
     }
     if (!fresh) return false;
+    // Your turn paints only the latest card, so the fresh card is enough.
+    if (now.length === 1) return true;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
     // Cards paint oldest first, so the first key is the one the cap drops.

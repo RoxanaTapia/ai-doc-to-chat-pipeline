@@ -52,6 +52,8 @@ EMPTY_ASK_HINT = "empty_ask_hint"
 DEMO_STEP = "demo_step"
 DEMO_FURTHEST = "demo_furthest"
 DEMO_ADVANCE = "demo_advance"
+YOUR_TURN_FLOOR = "your_turn_floor"
+DEMO_FINISHED = "demo_finished"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 

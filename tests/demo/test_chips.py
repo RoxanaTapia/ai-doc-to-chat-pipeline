@@ -7,13 +7,10 @@ from session_page import (
     ASK_KEY,
     DEMO_DIR,
     FEE_QUESTION,
-    LAW_QUESTION,
-    STARTER_CHIPS,
     TERM_CHIP_KEY,
-    TERM_QUESTION,
 )
 
-from shared.page_copy import BOOKING_PAGE_URL
+from shared.page_copy import BOOKING_PAGE_URL, YOUR_TURN_CHIPS
 
 
 def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> None:
@@ -31,20 +28,26 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "own_pdf_toggle" not in own
     assert "Try your own PDF" not in " ".join(labels)
 
-    for chip in STARTER_CHIPS:
+    for chip in YOUR_TURN_CHIPS:
         at.button(f"chip_{chip['label']}").click()
         at.run(timeout=30)
         assert not at.exception
 
     labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
     blob = page.markdown_blob(at)
-    assert any(label.startswith("Page 2 · Section") for label in labels)
-    assert any(label.startswith("Page 3 · Section") for label in labels)
+    messages = page.session_get(at, "messages") or []
+    assistants = [m for m in messages if m.get("role") == "assistant"]
+    assert len(assistants) == 3
+    assert any(m.get("sources") for m in assistants)
+    assert page.card_questions(at) == ["Who may see the information?"]
+    page.ask(at, FEE_QUESTION)
+    blob = page.markdown_blob(at)
+    labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
     assert "Searched all 3 pages" in blob
     assert "Sample walkthrough" not in blob
     visible = " ".join(labels) + "\n" + blob
     assert "The story" in visible
-    assert "Try one it can't answer" in visible
+    assert "Not in the NDA" in visible
     assert "Book a call" in blob
     assert "https://roxanatapia.dev/" in blob
     assert blob.count("<footer") == 1
@@ -60,7 +63,7 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "Exit demo" not in blob
     assert "/invite/exit" not in blob
     assert "sample-nda.pdf" not in blob
-    assert blob.count("data-ask-timing") >= 3
+    assert blob.count("data-ask-timing") >= 1
 
 
 def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
@@ -92,8 +95,8 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     messages = page.session_get(at, "messages") or []
     users = [m for m in messages if m.get("role") == "user"]
     assistants = [m for m in messages if m.get("role") == "assistant"]
-    assert users and users[0]["content"] == TERM_QUESTION
-    assert assistants and "Three years." in (assistants[0].get("content") or "")
+    assert users and users[0]["content"] == "Which law applies?"
+    assert assistants and "Spain." in (assistants[0].get("content") or "")
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
     assert len(page.chip_button_keys(at)) == 3
     assert page.chip_label_visible(at)
@@ -116,13 +119,13 @@ def test_starter_chip_submits_and_answers(stub_env) -> None:
     messages = page.session_get(at, "messages") or []
     users = [m for m in messages if m.get("role") == "user"]
     assistants = [m for m in messages if m.get("role") == "assistant"]
-    assert users and users[0]["content"] == TERM_QUESTION
-    assert assistants and "Three years." in (assistants[0].get("content") or "")
+    assert users and users[0]["content"] == "Which law applies?"
+    assert assistants and "Spain." in (assistants[0].get("content") or "")
     ask_box = page.session_get(at, "ask_box", "")
     assert ask_box in {"", None}
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
     assert len(page.chip_button_keys(at)) == 3
     leaked = "\n".join(page.plain_markdown_values(at))
-    assert LAW_QUESTION not in leaked
+    assert "What counts as confidential?" not in leaked
     assert FEE_QUESTION not in leaked
-    assert TERM_QUESTION in page.card_questions(at)
+    assert "Which law applies?" in page.card_questions(at)

@@ -120,10 +120,10 @@ def test_answer_then_refusal_clears_pending() -> None:
                 expect,
                 FEE_QUESTION,
                 expect_text="doesn't cover that",
-                min_cards=2,
+                min_cards=1,
             )
             assert not drive.pending(page)
-            assert drive.finished_cards(page) >= 2
+            assert drive.finished_cards(page) == 1
             browser.close()
 
 
@@ -142,7 +142,7 @@ def test_refusal_then_answer_clears_pending() -> None:
                 expect_text="doesn't cover that",
                 min_cards=1,
             )
-            drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=2)
+            drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=1)
             assert not drive.pending(page)
             assert "Spain" in page.locator("body").inner_text()
             browser.close()
@@ -172,7 +172,7 @@ def test_chip_click_marks_pending_and_answers() -> None:
             page.wait_for_function(
                 """() => {
                   if (document.body.classList.contains('app-ask-pending')) return false;
-                  return (document.body.innerText || '').includes('Three years.');
+                  return (document.body.innerText || '').includes('Spain.');
                 }""",
                 timeout=60000,
             )

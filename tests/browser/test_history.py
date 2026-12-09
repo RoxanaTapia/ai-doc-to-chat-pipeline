@@ -5,7 +5,6 @@ from __future__ import annotations
 import browser_drive as drive
 from browser_drive import (
     FEE_QUESTION,
-    LAW_QUESTION,
     READY_HINT,
     TERM_CHIP,
 )
@@ -69,10 +68,10 @@ def test_twenty_four_asks_clear_busy_line_at_history_cap() -> None:
                 assert page.evaluate("() => window.__askGap === false")
                 assert not drive.pending(page)
                 assert drive.ask_done_id(page) != before
-                assert drive.finished_cards(page) == min(n, 20)
+                assert drive.finished_cards(page) == 1
             body = page.locator("body").inner_text()
             assert "slot-01" not in body
-            assert "slot-05" in body
+            assert "slot-05" not in body
             assert "slot-24" in body
             browser.close()
 
@@ -104,17 +103,18 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   );
                   return cards.length >= 1 && (document.body.innerText || '').includes(expectText);
                 }""",
-                arg="Three years.",
+                arg="Spain.",
                 timeout=60000,
             )
             assert drive.finished_cards(page) == 1
 
-            drive.ask_and_wait(page, expect, LAW_QUESTION, expect_text="Spain", min_cards=2)
-            assert drive.finished_cards(page) == 2
-            # The earlier answer stays in the page, collapsed to its question row.
-            assert "Three years." in (page.locator("body").text_content() or "")
-            assert "How long does this last?" in page.locator("body").inner_text()
-            assert "Three years." not in page.locator("body").inner_text()
+            drive.ask_and_wait(
+                page, expect, drive.TERM_QUESTION, expect_text="Three years.", min_cards=1
+            )
+            assert drive.finished_cards(page) == 1
+            # Your turn keeps only the latest card on screen.
+            assert "Three years." in page.locator("body").inner_text()
+            assert "Spain." not in page.locator("body").inner_text()
 
             box = page.get_by_placeholder(READY_HINT).first
             before = drive.ask_done_id(page)
@@ -130,21 +130,15 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
                   const cards = document.querySelectorAll(
                     '[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"]'
                   );
-                  return cards.length >= 3 && (document.body.innerText || '').includes(expectText);
+                  return cards.length === 1 && (document.body.innerText || '').includes(expectText);
                 }""",
                 arg=[before, "doesn't cover that"],
                 timeout=60000,
             )
-            stored = page.locator("body").text_content() or ""
             body = page.locator("body").inner_text()
-            assert drive.finished_cards(page) == 3
-            assert "Three years." in stored
-            assert "Spain" in stored
+            assert drive.finished_cards(page) == 1
             assert "doesn't cover that" in body
-            assert "How long does this last?" in body
-            assert "Which law applies?" in body
-            page.get_by_text("How long does this last? · Page", exact=False).click()
-            expect(page.get_by_text("Three years.", exact=False).first).to_be_visible()
+            assert "Three years." not in body
             assert not drive.pending(page)
             browser.close()
     drive.ensure_streamlit_unpatched()

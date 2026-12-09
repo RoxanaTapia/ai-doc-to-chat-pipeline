@@ -12,7 +12,7 @@ from shared.page_chrome import open_pdf_anchor
 from shared.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
 
 
-def render_pdf_viewer() -> None:
+def render_pdf_viewer(*, caption: str | None = None, note: str | None = None) -> None:
     """Every page of the sample, with zoom controls and the open passage marked.
 
     Story: the document stays on the left so a page badge does not jump the chat.
@@ -20,8 +20,8 @@ def render_pdf_viewer() -> None:
     Downstream: the browser script scrolls this pane and scales it.
     """
     pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    # Step 1: the title. The card is not a button. Open PDF is the link.
-    _paint_viewer_title(pdf_bytes)
+    # Step 1: the title on one line, and a small Open PDF link.
+    _paint_viewer_title(pdf_bytes, caption=caption, note=note)
     if not pdf_bytes:
         return
     page_number, quote, answer = _open_passage()
@@ -57,19 +57,20 @@ def render_pdf_viewer() -> None:
             st.image(painted.png, width="stretch")
 
 
-def _paint_viewer_title(pdf_bytes: bytes) -> None:
-    """The sample name and the Open PDF link above the pages."""
-    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    pages = int(stats.get("pages") or 0)
-    meta = f"{CLIENT_COPY['sample_tag']} · {pages} pages" if pages else CLIENT_COPY["sample_tag"]
+def _paint_viewer_title(pdf_bytes: bytes, *, caption: str | None, note: str | None) -> None:
+    """The sample name and a small Open PDF link above the pages."""
     link = ""
     if pdf_bytes:
         link = f'<p class="app-pdf-link">{open_pdf_anchor(pdf_bytes, CLIENT_COPY["open_pdf"])}</p>'
+    extra = ""
+    if caption:
+        extra += f'<p class="app-doc-caption">{html.escape(caption)}</p>'
+    if note:
+        extra += f'<p class="app-search-note">{html.escape(note)}</p>'
     st.markdown(
         '<div class="app-doc-flat">'
         f'<p class="app-doc-flat__title">{html.escape(SAMPLE_DOCUMENT_TITLE)}</p>'
-        f'<p class="app-doc-flat__meta">{html.escape(meta)}</p>'
-        f"{link}</div>",
+        f"{link}</div>{extra}",
         unsafe_allow_html=True,
     )
 

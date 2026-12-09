@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from paths import repo_root
 
-from shared.page_copy import STARTER_CHIPS
+from shared.page_copy import STARTER_CHIPS, YOUR_TURN_CHIPS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -14,7 +14,7 @@ TERM_QUESTION = STARTER_CHIPS[0]["question"]
 LAW_QUESTION = STARTER_CHIPS[1]["question"]
 FEE_QUESTION = STARTER_CHIPS[2]["question"]
 ASK_KEY = "ask_submit"
-TERM_CHIP_KEY = f"chip_{STARTER_CHIPS[0]['label']}"
+TERM_CHIP_KEY = f"chip_{YOUR_TURN_CHIPS[0]['label']}"
 
 
 def session_get(at, key, default=None):

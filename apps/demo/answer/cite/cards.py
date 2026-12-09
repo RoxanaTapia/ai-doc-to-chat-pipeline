@@ -99,7 +99,14 @@ def paint_one_question(question: str) -> None:
         return
 
 
-def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
+def paint_idle_answers(
+    *,
+    answers_slot,
+    status_slot,
+    query: str | None,
+    since: int | None = None,
+    only_latest: bool = False,
+) -> None:
     """Paint the finished cards, then release the busy line.
 
     Newest answer first so the last reply stays on screen without iframe
@@ -107,7 +114,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
     earlier cards up front, so this fill is the idle pass.
     """
     with answers_slot.container():
-        _fill_answer_cards()
+        _fill_answer_cards(since=since, only_latest=only_latest)
     # The sheet is a sibling of the cards, so opening it does not move the chat.
     render_page_sheet()
 
@@ -120,7 +127,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
         )
 
 
-def _fill_answer_cards() -> None:
+def _fill_answer_cards(*, since: int | None = None, only_latest: bool = False) -> None:
     """Paint finished cards, oldest first.
 
     Story: the transcript stays in order, newest at the bottom.
@@ -128,8 +135,12 @@ def _fill_answer_cards() -> None:
     Downstream: ``ask_pending.js`` clears the busy line once it sees
     ``app-ask-done`` with the new ask id.
     """
-    messages = st.session_state[MESSAGES]
+    messages = list(st.session_state[MESSAGES] or [])
+    if since:
+        messages = messages[since:]
     turns = paired_turns(messages)
+    if only_latest and turns:
+        turns = [turns[-1]]
     page = _card_page()
     assistant_count = sum(1 for message in messages if message.get("role") == "assistant")
     st.session_state[ANSWER_HISTORY_CLEARED] = False

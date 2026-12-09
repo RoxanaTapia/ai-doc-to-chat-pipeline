@@ -86,7 +86,7 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     blob = page.markdown_blob(at)
     assert "app-inline-quote" in blob
     assert "app-quote-hit" in blob
-    assert "Section 4 - Term" in blob
+    assert "Section 7" in blob
     assert "app-sheet" not in blob
     labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
     assert "Page 1" not in labels

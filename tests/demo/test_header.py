@@ -7,7 +7,6 @@ from session_page import (
     ASK_KEY,
     DEMO_DIR,
     TERM_CHIP_KEY,
-    TERM_QUESTION,
 )
 
 
@@ -32,7 +31,7 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     assert page.session_get(at, "vector_store") is not None
     page.open_questions(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert "privacy_open" in {str(getattr(btn, "key", "") or "") for btn in at.button}
+    assert "Only the few passages needed" in page.markdown_blob(at)
 
     at.button(TERM_CHIP_KEY).click()
     at.run(timeout=30)
@@ -42,8 +41,8 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     assert len(page.chip_button_keys(at)) == 3
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
-    assert assistants and "Three years." in (assistants[0].get("content") or "")
-    assert TERM_QUESTION in page.card_questions(at)
+    assert assistants and "Spain." in (assistants[0].get("content") or "")
+    assert "Which law applies?" in page.card_questions(at)
     assert "Missing Submit Button" not in " ".join(
         str(getattr(err, "value", err)) for err in at.error
     )

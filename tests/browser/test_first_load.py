@@ -30,7 +30,7 @@ DEPLOY_DIR = PROJECT_ROOT / "deploy"
 APP_PATH = DEMO_DIR / "app.py"
 
 READY_HINT = "Ask about this document"
-TERM_CHIP = "How long does this last?"
+TERM_CHIP = "Which law applies?"
 
 STUB_ENV = {
     "USE_STUB_EMBEDDINGS": "1",
@@ -376,9 +376,7 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             assert not result.get("sawVisibleSkeleton"), result
             assert not result.get("sawUnstyledDeploy"), result
             assert not result.get("timedOut"), result
-            expect(page.get_by_role("button", name="Next: ask a question")).to_be_visible(
-                timeout=30000
-            )
+            expect(page.get_by_role("button", name="Next →")).to_be_visible(timeout=30000)
             expect(page.get_by_role("button", name="Ask", exact=True)).to_have_count(0)
             expect(page.locator(".dk-product")).to_have_text("Ask your document")
             expect(page.locator("#demo-exit")).to_have_attribute("href", "https://roxanatapia.dev/")
@@ -395,7 +393,7 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(page.get_by_role("button", name="Try your own PDF")).to_have_count(0)
             expect(page.locator('[data-testid="stFileUploader"]')).to_have_count(0)
             expect(page.get_by_text("by Friday.", exact=False)).to_be_visible()
-            expect(page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False)).to_have_count(0)
+            expect(page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False)).to_be_visible()
             expect(page.get_by_text("sample-nda.pdf")).to_have_count(0)
             browser.close()
 
@@ -433,7 +431,7 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
             assert header["overflow"] <= 1
             assert header["productTop"] >= header["wordmarkBottom"] - 1
 
-            page.get_by_role("button", name="Next: ask a question").click()
+            page.get_by_role("button", name="Next →").click()
             expect(page.get_by_text("How long does this last?", exact=True)).to_be_visible()
             expect(page.get_by_role("button", name=TERM_CHIP, exact=True)).to_have_count(0)
             expect(page.get_by_placeholder(READY_HINT)).to_have_count(0)
@@ -481,9 +479,7 @@ def test_operator_header_loads_logout_and_heartbeat() -> None:
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.set_extra_http_headers({"X-Ops-Ok": "1"})
             page.goto(url, wait_until="commit")
-            page.get_by_role("button", name="Next: ask a question").wait_for(
-                state="visible", timeout=30000
-            )
+            page.get_by_role("button", name="Next →").wait_for(state="visible", timeout=30000)
             assert page.evaluate("document.documentElement.getAttribute('data-operator')") == "true"
             expect(page.locator("#demo-exit")).to_have_attribute("href", "/ops/logout")
             expect(page.locator(".dk-exit-ops")).to_be_visible()

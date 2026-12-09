@@ -31,7 +31,7 @@ APP_PATH = DEMO_DIR / "app.py"
 TERM_QUESTION = "How long does this agreement last?"
 FEE_QUESTION = "What is the penalty fee if Beta Labs breaks this agreement?"
 LAW_QUESTION = "Which country's law applies, and where are disputes settled?"
-TERM_CHIP = "How long does this last?"
+TERM_CHIP = "Which law applies?"
 READY_HINT = "Ask about this document"
 
 STUB_ENV = {
