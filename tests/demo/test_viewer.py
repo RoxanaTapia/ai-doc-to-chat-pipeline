@@ -63,7 +63,8 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     assert "Dummy" not in merged
     assert "app-how__line" not in merged
     assert merged.count("Book a call") == 1
-    assert merged.count("Back to portfolio") == 1
+    assert merged.count("Back to portfolio") == 0
+    assert merged.count("Privacy") == 0
     assert "Sample walkthrough" not in merged
     assert "Built by Roxana Tapia" in merged
     js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
@@ -78,6 +79,7 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
+    page.open_questions(at)
     at.button(TERM_CHIP_KEY).click()
     at.run(timeout=30)
     assert not at.exception
@@ -108,6 +110,8 @@ def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
+    at.session_state["demo_step"] = 3
+    at.session_state["demo_furthest"] = 3
     at.run(timeout=30)
     assert not at.exception
     blob = page.markdown_blob(at)

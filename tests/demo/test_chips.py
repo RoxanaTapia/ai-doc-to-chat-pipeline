@@ -25,6 +25,7 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
+    page.open_questions(at)
     labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
     own = {str(getattr(btn, "key", "") or "") for btn in at.button}
     assert "own_pdf_toggle" not in own
@@ -44,17 +45,15 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "The story" in blob
     assert "Try one it can't answer" in blob
     assert "Book a call" in blob
-    assert "Back to portfolio" in blob
     assert "https://roxanatapia.dev/" in blob
     assert blob.count("<footer") == 1
     end = blob.split("<footer", 1)[1].split("</footer>", 1)[0]
     book = page.anchor_open(end, "Book a call")
-    back = page.anchor_open(end, "Back to portfolio")
+    assert "Back to portfolio" not in end
+    assert "Privacy" not in end
     assert f'href="{BOOKING_PAGE_URL}"' in book
     assert 'target="_blank"' in book
     assert "roxanatapia.dev" not in book
-    assert 'href="https://roxanatapia.dev/"' in back
-    assert "target=" not in back
     assert "Built by Roxana Tapia" in blob
     assert "How it's built" in end
     assert "Exit demo" not in blob
@@ -74,10 +73,11 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
     assert page.session_get(at, "vector_store") is None
     assert not page.chip_button_keys(at)
     assert not page.chip_label_visible(at)
-    assert at.button(ASK_KEY).disabled
+    assert not page.has_button(at, ASK_KEY)
 
     at.session_state["sample_preload_failed"] = False
     at.run(timeout=30)
+    page.open_questions(at)
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
@@ -104,6 +104,7 @@ def test_starter_chip_submits_and_answers(stub_env) -> None:
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
+    page.open_questions(at)
     assert page.session_get(at, "vector_store") is not None
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
 

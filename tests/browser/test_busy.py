@@ -26,7 +26,7 @@ def test_busy_line_appears_on_ask_when_streamlit_is_unpatched() -> None:
             assert page.evaluate("() => !!window.__appAskBootBound") is True
             drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
 
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             ask = page.get_by_role("button", name="Ask", exact=True)
             box.fill(LAW_QUESTION)
             expect(ask).to_be_enabled()
@@ -56,7 +56,7 @@ def test_busy_line_visible_in_status_row_within_100ms() -> None:
             drive.wait_ready(page, expect)
             drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
 
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             ask = page.get_by_role("button", name="Ask", exact=True)
             box.fill(LAW_QUESTION)
             expect(ask).to_be_enabled()
@@ -197,7 +197,7 @@ def test_failsafe_timer_restores_page_via_real_submit() -> None:
             drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
             cards_before = drive.finished_cards(page)
 
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             box.fill(LAW_QUESTION)
             page.get_by_role("button", name="Ask", exact=True).click()
             page.wait_for_function(
@@ -258,7 +258,7 @@ def test_typed_enter_on_first_refusal_shows_busy_line() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             box.click()
             box.type(FEE_QUESTION, delay=0)
             box.press("Enter")

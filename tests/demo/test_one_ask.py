@@ -28,6 +28,7 @@ def test_type_then_click_ask_once_answers(stub_env) -> None:
     at.run(timeout=30)
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
+    page.open_questions(at)
     assert at.button(ASK_KEY) is not None
     assert not at.button(ASK_KEY).disabled
 

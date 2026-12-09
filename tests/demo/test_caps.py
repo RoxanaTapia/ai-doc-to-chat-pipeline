@@ -288,6 +288,11 @@ def _button_keys(at) -> set[str]:
 
 
 def _ask(at, question: str) -> None:
+    try:
+        at.button("step_next_story").click()
+        at.run(timeout=60)
+    except KeyError:
+        pass
     at.text_input[0].input(question)
     at.button(ASK_KEY).click()
     at.run(timeout=60)
@@ -316,6 +321,8 @@ def test_visitor_sees_sample_only_until_upload_is_enabled(stub_env, monkeypatch)
     opened = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=60)
     opened.run(timeout=60)
     assert not opened.exception
+    opened.button("step_next_story").click()
+    opened.run(timeout=60)
     assert "own_pdf_toggle" in _button_keys(opened)
     opened.button("own_pdf_toggle").click()
     opened.run(timeout=60)

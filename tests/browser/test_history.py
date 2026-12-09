@@ -20,7 +20,7 @@ def test_twenty_four_asks_clear_busy_line_at_history_cap() -> None:
             page = browser.new_page(viewport={"width": 1100, "height": 900})
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             ask = page.get_by_role("button", name="Ask", exact=True)
             for n in range(1, 25):
                 question = drive.cap_question(n)
@@ -116,7 +116,7 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
             assert "How long does this last?" in page.locator("body").inner_text()
             assert "Three years." not in page.locator("body").inner_text()
 
-            box = page.get_by_placeholder(READY_HINT)
+            box = page.get_by_placeholder(READY_HINT).first
             before = drive.ask_done_id(page)
             box.click()
             box.fill(FEE_QUESTION)

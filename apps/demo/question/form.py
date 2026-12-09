@@ -15,12 +15,14 @@ from setup.session_keys import (
     ASK_BOX,
     ASK_SHELL_EMITTED,
     CLEAR_ASK_BOX,
+    DEMO_ADVANCE,
+    DEMO_STEP,
     DUMMY_GENERATOR_ONLY,
     EMPTY_ASK_HINT,
     MESSAGES,
     QUEUED_QUESTION,
 )
-from shared.page_chrome import model_menu_html
+from shared.page_chrome import model_menu_html, render_privacy_badge
 from shared.page_copy import (
     CLIENT_COPY,
     STARTER_CHIPS,
@@ -54,6 +56,8 @@ def _queue_question(text: str) -> bool:
     ignored while it is pending or within a couple of seconds, so a blur and
     a button click cannot start two look-ups.
     """
+    if st.session_state.get(DEMO_STEP) == 2:
+        st.session_state[DEMO_ADVANCE] = True
     return queue_question(st.session_state, text)
 
 
@@ -109,7 +113,14 @@ def _take_queued_question(*, chat_ready: bool) -> str | None:
     return queued_question
 
 
-def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None:
+def _render_ask_box(
+    *,
+    chat_ready: bool,
+    uploaded_file,
+    resolved_upload,
+    ask_primary: bool,
+    show_privacy: bool,
+) -> None:
     """The question, the model menu, and Ask on one line.
 
     Story: typing is the filled action. The menu shows Claude and does not switch.
@@ -137,10 +148,12 @@ def _render_ask_box(*, chat_ready: bool, uploaded_file, resolved_upload) -> None
         st.button(
             CLIENT_COPY["ask_button"],
             key="ask_submit",
-            type="primary",
+            type="primary" if ask_primary else "secondary",
             disabled=not chat_ready,
             on_click=_on_ask_click if chat_ready else None,
         )
+    if show_privacy:
+        render_privacy_badge(provider)
     # Step 2: a plain hint. It does not open a dialog.
     if st.session_state.get(EMPTY_ASK_HINT):
         st.markdown(
@@ -154,6 +167,9 @@ def _render_starter_chips(
     chat_ready: bool,
     query: str | None,
     shell_ready: bool,
+    only_label: str | None = None,
+    primary_label: str | None = None,
+    show_chips: bool = True,
 ):
     """Paint starter chips in a replaceable slot; empty until chat is ready.
 
@@ -169,16 +185,18 @@ def _render_starter_chips(
     stable on that shell-only pass.
     """
     slot = st.empty()
-    if not should_show_starter_chips(st.session_state[MESSAGES], query, chat_ready=chat_ready):
+    if not show_chips or not should_show_starter_chips(
+        st.session_state[MESSAGES], query, chat_ready=chat_ready
+    ):
         return slot
     # Chips paint with the ask box. A second pass used to move them after the header.
     del shell_ready
     with slot.container():
-        _paint_chip_buttons()
+        _paint_chip_buttons(only_label=only_label, primary_label=primary_label)
     return slot
 
 
-def _paint_chip_buttons() -> None:
+def _paint_chip_buttons(*, only_label: str | None, primary_label: str | None) -> None:
     """All three sample questions. A check appears after each one is asked.
 
     Story: the chips stay put, including the one the document cannot answer.
@@ -191,17 +209,29 @@ def _paint_chip_buttons() -> None:
     asked = answered_questions(st.session_state[MESSAGES])
     # Step 1: every chip, every time. None of them is the filled Ask button.
     for step in STARTER_CHIPS:
+        if only_label and step["label"] != only_label:
+            continue
         mark = "✓ " if step["question"] in asked else ""
         st.button(
             f"{mark}{step['label']}",
             key=f"chip_{step['label']}",
-            type="secondary",
+            type="primary" if step["label"] == primary_label else "secondary",
             on_click=_on_chip_click,
             args=(step["question"],),
         )
 
 
-def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskForm:
+def render_ask_form(
+    *,
+    chat_ready: bool,
+    uploaded_file,
+    resolved_upload,
+    show_privacy: bool = False,
+    ask_primary: bool = True,
+    only_label: str | None = None,
+    primary_label: str | None = None,
+    show_chips: bool = True,
+) -> AskForm:
     """Paint the question input and chips, and hand back the question to run.
 
     Story: Enter, Ask, and a chip all queue through one callback, and this
@@ -227,6 +257,9 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
         chat_ready=chat_ready,
         query=query,
         shell_ready=shell_was_ready,
+        only_label=only_label,
+        primary_label=primary_label,
+        show_chips=show_chips,
     )
     # Step 5: answer cards live in a replaceable slot so a second ask can clear the
     # previous page badge, quote, and Show page before slow work starts.
@@ -239,6 +272,8 @@ def render_ask_form(*, chat_ready: bool, uploaded_file, resolved_upload) -> AskF
             chat_ready=chat_ready,
             uploaded_file=uploaded_file,
             resolved_upload=resolved_upload,
+            ask_primary=ask_primary,
+            show_privacy=show_privacy,
         )
     del shell_was_ready
     return AskForm(query=query, chip_slot=chip_slot, answers_slot=answers_slot)

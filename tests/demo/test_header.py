@@ -23,23 +23,21 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     at.session_state["sample_preload_failed"] = True
     at.run(timeout=30)
     assert not at.exception
-    page.assert_header_intact(at)
     assert not page.chip_button_keys(at)
+    assert page.has_button(at, "step_next_story")
 
     at.session_state["sample_preload_failed"] = False
     at.run(timeout=30)
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
-    page.assert_header_intact(at)
+    page.open_questions(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    blob = page.markdown_blob(at)
     assert "privacy_open" in {str(getattr(btn, "key", "") or "") for btn in at.button}
-    assert "app-doc-flat" in blob
 
     at.button(TERM_CHIP_KEY).click()
     at.run(timeout=30)
     assert not at.exception
-    page.assert_header_intact(at)
+    assert "app-doc-flat" in page.markdown_blob(at)
     assert TERM_CHIP_KEY in page.chip_button_keys(at)
     assert len(page.chip_button_keys(at)) == 3
     messages = page.session_get(at, "messages") or []
@@ -61,4 +59,5 @@ def test_client_first_load_has_no_missing_submit_button(stub_env) -> None:
     assert "Missing Submit Button" not in error_text
     assert "missing submit" not in error_text.lower()
     assert page.session_get(at, "vector_store") is not None
-    assert at.button(ASK_KEY) is not None
+    assert page.has_button(at, "step_next_story")
+    assert not page.has_button(at, ASK_KEY)

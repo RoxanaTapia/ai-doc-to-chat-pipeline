@@ -224,10 +224,7 @@ def _sample_first_paint(page, *, max_ms: int = 8000) -> dict:
               return r > 250 && g > 250 && b > 250;
             };
             const h1 = document.querySelector('[data-testid="stHeading"] h1, h1');
-            const input = document.querySelector('[data-testid="stTextInput"] input');
-            const hasShell = !!(h1 && input
-              && h1.getBoundingClientRect().height > 0
-              && input.getBoundingClientRect().height > 0);
+            const hasShell = !!(h1 && h1.getBoundingClientRect().height > 0);
 
             if (!bootVisible && !hasShell) {
               blankFrames += 1;
@@ -379,8 +376,10 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             assert not result.get("sawVisibleSkeleton"), result
             assert not result.get("sawUnstyledDeploy"), result
             assert not result.get("timedOut"), result
-            page.get_by_placeholder(READY_HINT).wait_for(state="visible", timeout=30000)
-            expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=30000)
+            expect(page.get_by_role("button", name="Ask your first question")).to_be_visible(
+                timeout=30000
+            )
+            expect(page.get_by_role("button", name="Ask", exact=True)).to_have_count(0)
             expect(page.locator(".dk-product")).to_have_text("Ask your document")
             expect(page.locator("#demo-exit")).to_have_attribute("href", "https://roxanatapia.dev/")
             expect(page.locator("#demo-exit")).not_to_have_attribute("target", "_blank")
@@ -395,9 +394,8 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(footer_book).to_have_attribute("target", "_blank")
             expect(page.get_by_role("button", name="Try your own PDF")).to_have_count(0)
             expect(page.locator('[data-testid="stFileUploader"]')).to_have_count(0)
-            expect(
-                page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False).first
-            ).to_be_visible()
+            expect(page.get_by_text("What are you agreeing to?", exact=False)).to_be_visible()
+            expect(page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False)).to_have_count(0)
             expect(page.get_by_text("sample-nda.pdf")).to_have_count(0)
             browser.close()
 
@@ -415,7 +413,8 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
             assert paint.get("blankFrames", 99) == 0, paint
             assert not paint.get("sawVisibleSkeleton"), paint
 
-            page.get_by_placeholder(READY_HINT).wait_for(state="visible", timeout=30000)
+            page.get_by_role("button", name="Ask your first question").click()
+            page.get_by_placeholder(READY_HINT).first.wait_for(state="visible", timeout=30000)
             expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=30000)
             chip = page.get_by_role("button", name=TERM_CHIP, exact=True)
             expect(chip).to_be_visible(timeout=30000)
@@ -441,6 +440,7 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
 
             # Reload so we can measure chip motion from first appearance.
             page.goto(url, wait_until="commit")
+            page.get_by_role("button", name="Ask your first question").click()
             shift = _chip_y_shift(page, settle_ms=4000)
             assert shift["samples"] >= 1, shift
             assert shift["maxStepShift"] == 0, shift
@@ -489,7 +489,9 @@ def test_operator_header_loads_logout_and_heartbeat() -> None:
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.set_extra_http_headers({"X-Ops-Ok": "1"})
             page.goto(url, wait_until="commit")
-            page.get_by_placeholder(READY_HINT).wait_for(state="visible", timeout=30000)
+            page.get_by_role("button", name="Ask your first question").wait_for(
+                state="visible", timeout=30000
+            )
             assert page.evaluate("document.documentElement.getAttribute('data-operator')") == "true"
             expect(page.locator("#demo-exit")).to_have_attribute("href", "/ops/logout")
             expect(page.locator(".dk-exit-ops")).to_be_visible()

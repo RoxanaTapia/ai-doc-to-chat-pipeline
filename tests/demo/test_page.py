@@ -24,8 +24,8 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert '[data-testid="stSidebar"]' in _HIDE_SIDEBAR_CSS
-    assert "--app-accent: #9d174d" in _THEME_CSS
-    assert "--app-accent: #a3134e" in _THEME_CSS
+    assert "--app-accent: #14a3a3" in _THEME_CSS
+    assert "--app-ink: #0f2a44" in _THEME_CSS
     assert 'data-theme="dark"' in _THEME_CSS
     assert "Plus Jakarta Sans" in _THEME_CSS
     assert "IBM Plex" not in _THEME_CSS

@@ -80,7 +80,14 @@ def _open_passage() -> tuple[int | None, str, str]:
 
     found = _sheet_request()
     if found is None:
-        return None, "", ""
+        number = st.session_state.get("cited_page_number")
+        quote = str(st.session_state.get("cited_page_quote") or "")
+        if not number:
+            return None, "", ""
+        try:
+            return int(number), quote, ""
+        except (TypeError, ValueError):
+            return None, "", ""
     page_number, quote, answer = found
     if quote:
         st.session_state[PAGE_CHECKED] = True

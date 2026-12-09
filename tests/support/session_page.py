@@ -41,7 +41,22 @@ def card_questions(at) -> list[str]:
     return found
 
 
+def has_button(at, key: str) -> bool:
+    try:
+        return at.button(key) is not None
+    except KeyError:
+        return False
+
+
+def open_questions(at) -> None:
+    """Leave the story and show the three questions."""
+    at.button("step_next_story").click()
+    at.run(timeout=30)
+
+
 def ask(at, question: str) -> None:
+    if has_button(at, "step_next_story"):
+        open_questions(at)
     at.text_input[0].input(question)
     at.button(ASK_KEY).click()
     at.run(timeout=30)

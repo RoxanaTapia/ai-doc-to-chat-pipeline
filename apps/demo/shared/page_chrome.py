@@ -266,9 +266,8 @@ def client_footer_html() -> str:
     <span aria-hidden="true">·</span>
     <a href="{case}">How it's built</a>
     <span aria-hidden="true">·</span>
-    <a href="{booking}" target="_blank" rel="noopener noreferrer">Book a call</a>
-    <span aria-hidden="true">·</span>
-    <a href="{portfolio}">Back to portfolio</a>
+    <a class="app-footer-book" href="{booking}"
+       target="_blank" rel="noopener noreferrer">Book a call</a>
   </div>
 </footer>
 """

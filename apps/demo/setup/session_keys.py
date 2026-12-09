@@ -49,6 +49,9 @@ ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
 PAGE_CHECKED = "page_checked"
 EMPTY_ASK_HINT = "empty_ask_hint"
+DEMO_STEP = "demo_step"
+DEMO_FURTHEST = "demo_furthest"
+DEMO_ADVANCE = "demo_advance"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
@@ -86,6 +89,9 @@ __all__ = [
     "OPEN_PAGE_PREVIEW",
     "PAGE_CHECKED",
     "EMPTY_ASK_HINT",
+    "DEMO_STEP",
+    "DEMO_FURTHEST",
+    "DEMO_ADVANCE",
     "OWN_PDF_MODE",
     "QUEUED_QUESTION",
     "RETRIEVAL_STRATEGY",

@@ -164,7 +164,14 @@ def streamlit_server(**extra_env: str) -> Iterator[str]:
 
 
 def wait_ready(page, expect, timeout_ms: int = 60000) -> None:
-    page.get_by_placeholder(READY_HINT).wait_for(state="visible", timeout=timeout_ms)
+    """Open the question step when the tour is still on the story."""
+    story = page.get_by_role("button", name="Ask your first question")
+    try:
+        story.wait_for(state="visible", timeout=timeout_ms)
+        story.click()
+    except Exception:
+        pass
+    page.get_by_placeholder(READY_HINT).first.wait_for(state="visible", timeout=timeout_ms)
     expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=timeout_ms)
 
 
@@ -221,7 +228,7 @@ def busy_in_status_row(page) -> dict:
 
 
 def ask_and_wait(page, expect, question: str, *, expect_text: str, min_cards: int) -> None:
-    box = page.get_by_placeholder(READY_HINT)
+    box = page.get_by_placeholder(READY_HINT).first
     ask = page.get_by_role("button", name="Ask", exact=True)
     box.click()
     box.fill(question)

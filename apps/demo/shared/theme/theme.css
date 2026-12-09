@@ -1,14 +1,14 @@
 
 :root {
-  --app-bg: #f8f4f9;
-  --app-ink: #1c1024;
-  --app-slate: #5c4a66;
-  --app-muted: #5c4a66;
-  --app-line: #e4d6ea;
+  --app-bg: #f5f7f8;
+  --app-ink: #0f2a44;
+  --app-slate: #3d5166;
+  --app-muted: #5c6b7a;
+  --app-line: #d5dee6;
   --app-panel: #ffffff;
-  --app-paper: #f8f4f9;
-  --app-accent: #9d174d;
-  --app-accent-hover: #7f1239;
+  --app-paper: #f5f7f8;
+  --app-accent: #14a3a3;
+  --app-accent-hover: #0f7f80;
   --app-accent-ink: #ffffff;
   --app-accent-soft: rgba(157, 23, 77, 0.08);
   --app-warn: #6b5330;
@@ -35,7 +35,7 @@
   --app-line: rgba(255, 247, 244, 0.2);
   --app-panel: #2a103c;
   --app-paper: #14061f;
-  --app-accent: #a3134e;
+  --app-accent: #14a3a3;
   --app-accent-hover: #861043;
   --app-accent-ink: #ffffff;
   --app-accent-soft: rgba(255, 208, 166, 0.16);
@@ -864,7 +864,7 @@ footer.dk-footer .dk-footer-slot a {
 }
 
 footer.dk-footer .dk-footer-slot a:hover {
-  color: #9d174d !important;
+  color: var(--app-accent) !important;
 }
 
 html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
@@ -1072,6 +1072,15 @@ footer {
   font-weight: 650;
 }
 
+[class*="st-key-step_back_"] button {
+  width: 100% !important;
+  background: #ffffff !important;
+  color: var(--app-ink) !important;
+  border: 1px solid var(--app-line) !important;
+  border-radius: 10px !important;
+  font-weight: 500 !important;
+}
+
 .app-step.is-done::before {
   content: "✓ ";
   color: var(--app-accent);
@@ -1166,12 +1175,55 @@ footer {
     min-width: 100% !important;
   }
 
-  /* The phone order is story, chips, chat. The page opens from a badge. */
-  [data-testid="stHorizontalBlock"]:has(.app-doc-flat) > div:has(.app-doc-flat) {
-    display: none !important;
-  }
-
   .app-progress {
     flex-wrap: wrap;
   }
+}
+
+/* One filled style for the step buttons. Quiet controls stay outlined. */
+[data-testid="stBaseButton-primary"] {
+  background-color: var(--app-accent) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+}
+
+.stApp:has(.app-step-later) [data-testid="stHeading"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  clip: rect(0, 0, 0, 0);
+}
+
+.app-viewer-tools button {
+  background: #ffffff;
+  color: var(--app-ink);
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  cursor: pointer;
+}
+
+.app-side-card__link {
+  display: inline-block;
+  margin-top: 0.6rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--app-ink);
+  border-radius: 12px;
+  color: var(--app-ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+[class*="st-key-privacy_open"] button {
+  background: transparent !important;
+  border: none !important;
+  color: var(--app-slate) !important;
+  box-shadow: none !important;
+}
+
+[class*="st-key-privacy_open"] button::before {
+  content: "\1F512";
+  margin-right: 0.35rem;
 }
