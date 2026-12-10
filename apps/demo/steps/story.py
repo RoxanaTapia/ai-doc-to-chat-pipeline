@@ -14,6 +14,8 @@ from .panes import clear_highlight, render_split
 from .state import STORY
 
 _HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
+# baseUrlPath is "app". Streamlit serves apps/demo/static at /app/static under that.
+_HERO_URL = "/app/app/static/tour-hero-bg.jpg"
 
 
 def render_story_step() -> None:
@@ -25,28 +27,29 @@ def render_story_step() -> None:
     """
     clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
-    _paint_hero_image()
 
     def _body() -> None:
         title = html.escape(CLIENT_COPY["hero_title"])
         title = title.replace("(an NDA)", "<em>(an NDA)</em>")
-        ready = " app-hero-ready" if _HERO.is_file() else ""
+        art = ""
+        if _HERO.is_file():
+            art = (
+                '<div class="app-hero__frame">'
+                f'<img class="app-hero__art" alt="" src="{_HERO_URL}">'
+                "</div>"
+            )
         st.markdown(
-            f'<div class="app-story{ready}" hidden></div>'
+            '<div class="app-story app-hero-stack">'
             '<div class="app-hero">'
             f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
             f'<h2 class="app-hero__title">{title}</h2>'
             '<span class="app-hero__rule" aria-hidden="true"></span>'
             f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>'
+            "</div>"
+            f"{art}"
             "</div>",
             unsafe_allow_html=True,
         )
 
     render_split(_body, lambda: pin_actions(STORY), preview=True)
 
-
-def _paint_hero_image() -> None:
-    """Keep a CSS hook so the panel background stays a flat field behind the image."""
-    if not _HERO.is_file():
-        return
-    st.markdown('<div class="app-hero-ready" hidden></div>', unsafe_allow_html=True)
