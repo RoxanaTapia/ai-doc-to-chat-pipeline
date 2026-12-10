@@ -1563,6 +1563,8 @@ footer.dk-footer .dk-footer-slot {
   gap: 0.35rem;
   width: auto !important;
   margin: 0 auto !important;
+  /* The kit's 22px/32px padding covers Start the tour. Keep one slim line. */
+  padding: 6px 16px !important;
   text-align: center;
 }
 
