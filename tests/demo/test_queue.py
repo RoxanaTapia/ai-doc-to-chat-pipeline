@@ -59,10 +59,10 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
-    after_append = text[success_at : success_at + 500]
-    assert "st.rerun()" in after_append
+    after_append = text[success_at : success_at + 800]
+    assert "_rerun_after_answer()" in after_append
     ready_before_rerun = after_append.find('paint_status(status_slot, "ready"')
-    rerun_at = after_append.find("st.rerun()")
+    rerun_at = after_append.find("_rerun_after_answer()")
     assert ready_before_rerun == -1 or ready_before_rerun > rerun_at
     # Idle run releases answering only after answer cards are painted.
     cards_at = text.find("with answers_slot.container()")

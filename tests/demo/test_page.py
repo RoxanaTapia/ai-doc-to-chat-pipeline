@@ -24,17 +24,14 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert '[data-testid="stSidebar"]' in _HIDE_SIDEBAR_CSS
-    assert "--app-accent: #9d174d" in _THEME_CSS
-    assert "--app-accent: #a3134e" in _THEME_CSS
+    assert "--app-accent: #14a3a3" in _THEME_CSS
+    assert "--app-ink: #0f2a44" in _THEME_CSS
     assert 'data-theme="dark"' in _THEME_CSS
     assert "Plus Jakarta Sans" in _THEME_CSS
     assert "IBM Plex" not in _THEME_CSS
     assert "fonts.googleapis.com" not in _THEME_CSS
     assert "app-typing-dots" in _THEME_CSS
-    assert "max-width: 860px" in _THEME_CSS
-    assert "0.72rem" not in _THEME_CSS
-    assert "0.78rem" not in _THEME_CSS
-    assert "0.82rem" not in _THEME_CSS
+    assert "max-width: 1120px" in _THEME_CSS
     assert 'section.main .block-container > div[data-testid="stVerticalBlock"]' in _THEME_CSS
     assert '[data-testid="column"]:has(.app-own-pdf) button' in _THEME_CSS
     assert 'div[data-testid="stVerticalBlock"]:has(.app-own-pdf) button' not in _THEME_CSS
@@ -48,7 +45,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "font-weight: 400" in _THEME_CSS.split(".app-not-found", 1)[1].split("}", 1)[0]
     assert "font-size: 2rem !important" not in _THEME_CSS
     assert "font-size: 1.2rem !important" not in _THEME_CSS
-    assert '[class*="st-key-ask_submit"] button' in _THEME_CSS
+    assert '[class*="st-key-ask_submit"] [data-testid="stBaseButton-primary"]' in _THEME_CSS
     assert '[class*="st-key-chip_"] button' in _THEME_CSS
     assert ".app-chips-reserve" in _THEME_CSS
     assert 'div[data-testid="stVerticalBlock"]:has(.app-chip-mark)' in _THEME_CSS
@@ -86,13 +83,12 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "flex-wrap: nowrap !important" in _THEME_CSS
     assert "@media (max-width: 40rem)" in _THEME_CSS
     assert ".app-lock__line {\n  position: absolute;" in _THEME_CSS
-    assert "max-width: min(36rem, calc(100vw - 2.5rem))" in _THEME_CSS
+    assert "max-width: min(22rem, calc(100vw - 2rem))" in _THEME_CSS
     assert "position: static !important" in _THEME_CSS
     assert "text-overflow: ellipsis" not in _THEME_CSS
     assert ".app-status {\n  display: block;" in _THEME_CSS
     assert "white-space: normal" in _THEME_CSS
     assert "min-height: var(--app-status-line)" in _THEME_CSS
-    assert "overflow: hidden !important" not in _THEME_CSS
     assert "overflow: visible;" in _THEME_CSS
     desktop, _, mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
@@ -202,9 +198,9 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     assert "gatherUsageStats = false" in text
     # Page colour for chrome; keep secondary white so inputs stay contrasted.
     # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
-    assert 'backgroundColor = "#f8f4f9"' in text
+    assert 'backgroundColor = "#f5f7f8"' in text
     assert 'secondaryBackgroundColor = "#ffffff"' in text
-    assert 'primaryColor = "#9d174d"' in text
+    assert 'primaryColor = "#14a3a3"' in text
     assert 'textColor = "#1c1024"' in text
     assert 'font = "Plus Jakarta Sans"' in text
     assert "/app/demo-kit/fonts/plus-jakarta-sans-latin.woff2" in text
@@ -230,7 +226,7 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     )
     assert "IBM Plex" not in boot_css
     assert "fonts.googleapis.com" not in boot_css
-    assert "color: #9d174d" in boot_css
+    assert "color: #0f2a44" in boot_css
     assert "background: #14061f" in boot_css
     assert "color: #f7a8c6" in boot_css
     # Gate must ship in index.html — theme CSS arrives too late to prevent a flash.

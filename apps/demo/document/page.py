@@ -12,7 +12,6 @@ from typing import Any
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from ai_doc.rag import resolve_llm_provider_name
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for
 from document.index_steps import read_and_index
 from document.status import document_is_indexed, render_document_status
@@ -31,7 +30,6 @@ from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
     CURRENT_FILE,
-    DUMMY_GENERATOR_ONLY,
     INDEXED_DOC_STATS,
     LAST_PROCESSED_HASH,
     OWN_PDF_MODE,
@@ -44,7 +42,7 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
-from shared.page_chrome import render_client_hero, render_privacy_badge, request_is_operator
+from shared.page_chrome import request_is_operator
 from shared.page_copy import CLIENT_COPY
 
 
@@ -58,25 +56,36 @@ class DocumentView:
     chat_ready: bool
 
 
-def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentView:
-    """Load the sample or the visitor's PDF and make it searchable.
+def prepare_document(*, settings: DemoSettings) -> None:
+    """Load the sample index before either pane paints.
 
-    Story: visitors get the sample NDA on first paint; operators may upload.
-    Steps: gate uploads, preload the sample, paint the hero and header row,
-    take an upload, then index
-    whatever document this session holds.
-    Downstream: ``chat_ready`` turns on the ask box; ``status_slot`` is the
-    line the ask phase paints "answering" into.
+    Story: the viewer needs the PDF bytes, and the chat needs the index.
+    Steps: gate uploads, then preload the sample.
+    Downstream: ``render_document`` paints the status in the chat column.
     """
     # Step 1: only operators (or an open demo) get the uploader.
     operator = request_is_operator()
     upload_open = upload_controls_open(operator=operator)
     enforce_sample_only(upload_open=upload_open)
-    # Step 2: the walkthrough NDA, from the warm index.
+    # Step 2: the sample NDA, from the warm index.
     if preload_sample_nda():
         _load_sample_index(settings=settings)
-    # Step 3: hero, then the privacy / status / own-PDF row.
-    render_client_hero(hide_sidebar=not show_sidebar)
+
+
+def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentView:
+    """Load the sample or the visitor's PDF and make it searchable.
+
+    Story: visitors get the sample NDA on first paint; operators may upload.
+    Steps: gate uploads, preload the sample, paint the header row,
+    take an upload, then index
+    whatever document this session holds.
+    Downstream: ``chat_ready`` turns on the ask box; ``status_slot`` is the
+    line the ask phase paints "answering" into.
+    """
+    # Step 1: preload already ran. This column only paints status and the uploader.
+    operator = request_is_operator()
+    upload_open = upload_controls_open(operator=operator)
+    # Step 2: the status line. The story and the viewer are painted around this phase.
     status_slot = _render_toolbar(upload_open=upload_open)
     # Step 4: the uploader, its size cap, and a removed file.
     uploaded_file = _render_uploader(upload_open=upload_open)
@@ -128,17 +137,19 @@ def _load_sample_index(*, settings: DemoSettings) -> None:
 
 
 def _render_toolbar(*, upload_open: bool) -> DeltaGenerator:
-    """Privacy badge, the one status line, and the own-PDF toggle on one row."""
+    """The document card, and the own-PDF toggle when uploads are open.
+
+    Story: the sample is a flat card. Privacy lives in the footer.
+    Steps: mark the row, then the status slot, then the operator toggle.
+    Downstream: the status slot is where the card or the busy line paints.
+    """
     st.markdown('<div class="app-toolbar-mark" aria-hidden="true"></div>', unsafe_allow_html=True)
+    # Step 1: the card uses the full column. Operators also get the upload link.
     if upload_open:
-        privacy_col, status_col, own_col = st.columns([1.1, 2.2, 1.4])
+        status_col, own_col = st.columns([4.2, 1.2])
     else:
-        privacy_col, status_col = st.columns([1.1, 2.2])
+        status_col = st.container()
         own_col = None
-    with privacy_col:
-        render_privacy_badge(
-            resolve_llm_provider_name(dummy_mode=st.session_state[DUMMY_GENERATOR_ONLY])
-        )
     status_slot = status_col.empty()
     if own_col is not None:
         with own_col:

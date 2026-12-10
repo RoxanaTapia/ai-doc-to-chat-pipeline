@@ -12,8 +12,6 @@ from answer.cite.answer_text import (
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
 from document.preview import highlight_rects
-from document.status import _toggle_sample_page
-from setup.session_keys import SAMPLE_PAGE_PREVIEW
 from shared.page_copy import CLIENT_COPY, sample_document_line
 from shared.theme import _THEME_CSS
 
@@ -39,44 +37,19 @@ def _covered(targets: list, hits: list) -> float:
     return covered
 
 
-def test_sample_document_chip_opens_page_1() -> None:
-    """The NDA chip toggles the preview id that paints page 1."""
+def test_sample_document_card_links_the_pdf() -> None:
+    """The sample card is not a button. Open PDF is a new-tab link."""
     assert sample_document_line(3) == CLIENT_COPY["doc_ready"].format(pages=3)
-    assert "NDA · Acme Corp and Beta Labs" in sample_document_line(3)
-    assert "3 pages" in sample_document_line(3)
-
-    class _State(dict):
-        def get(self, key, default=None):
-            return dict.get(self, key, default)
-
-        def __getattr__(self, name):
-            try:
-                return self[name]
-            except KeyError as exc:
-                raise AttributeError(name) from exc
-
-        def __setattr__(self, name, value):
-            self[name] = value
-
-    from document import status
-
-    state = _State()
-    previous = status.st.session_state
-    status.st.session_state = state
-    try:
-        _toggle_sample_page()
-        assert state["open_page_preview"] == SAMPLE_PAGE_PREVIEW
-        _toggle_sample_page()
-        assert state["open_page_preview"] is None
-    finally:
-        status.st.session_state = previous
-
+    assert "NDA · Acme Corp × Beta Labs" in sample_document_line(3)
+    assert CLIENT_COPY["sample_tag"] == "Sample"
+    assert CLIENT_COPY["open_pdf"] == "Open PDF"
     pages = read_page_texts(SAMPLE_NDA)
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
     sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
-    assert 'key="sample_doc_chip"' in text
+    assert "sample_doc_chip" not in text
+    assert "app-doc-flat" in text
     assert 'key="page_sheet"' in sheet
     assert "doc_thumb_" not in sheet
 
@@ -108,8 +81,7 @@ def test_long_first_sentence_stays_in_the_body() -> None:
     assert "The list follows." in body
     assert "..." not in body
     assert "…" not in body
-    assert "-webkit-line-clamp" not in _THEME_CSS
-    assert "line-clamp:" not in _THEME_CSS
+    assert "app-answer-bubble__rest--clamp" in _THEME_CSS
     assert (
         ".app-answer-headline"
         not in (

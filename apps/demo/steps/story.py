@@ -1,0 +1,54 @@
+"""Step 1: the Berlin scene beside a short preview of the tour."""
+
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+import streamlit as st
+
+from shared.page_copy import CLIENT_COPY
+
+from .actions import pin_actions
+from .panes import clear_highlight, render_split
+from .state import STORY
+
+_HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
+# baseUrlPath is "app". Streamlit serves apps/demo/static at /app/static under that.
+_HERO_URL = "/app/app/static/tour-hero-bg.jpg"
+
+
+def render_story_step() -> None:
+    """The scene and three steps. The document opens on the next step.
+
+    Story: a partner needs an answer before Friday.
+    Steps: the rows sit in the left pane, the note sits in the right.
+    Downstream: Start the tour opens the one ready-made question.
+    """
+    clear_highlight(close_sheet=True)
+    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+
+    def _body() -> None:
+        title = html.escape(CLIENT_COPY["hero_title"])
+        title = title.replace("(an NDA)", "<em>(an NDA)</em>")
+        art = ""
+        if _HERO.is_file():
+            art = (
+                '<div class="app-hero__frame">'
+                f'<img class="app-hero__art" alt="" src="{_HERO_URL}">'
+                "</div>"
+            )
+        st.markdown(
+            '<div class="app-story app-hero-stack">'
+            '<div class="app-hero">'
+            f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
+            f'<h2 class="app-hero__title">{title}</h2>'
+            '<span class="app-hero__rule" aria-hidden="true"></span>'
+            f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>'
+            "</div>"
+            f"{art}"
+            "</div>",
+            unsafe_allow_html=True,
+        )
+
+    render_split(_body, lambda: pin_actions(STORY), preview=True)

@@ -18,6 +18,16 @@ _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
 
 
+def collapsed_turn_label(question: str, sources: list[dict] | None, answer: str) -> str:
+    """One line: the question, and the page badge when the answer has one."""
+    shown = sources_the_answer_uses(sources or [], answer)
+    badge = source_chip_label(shown[0]) if shown else ""
+    text = (question or "").strip() or "Answer"
+    if badge:
+        return f"{text} · {badge}"
+    return text
+
+
 def render_answer_card(
     *,
     question: str,
@@ -31,6 +41,10 @@ def render_answer_card(
     any_blank_pages: bool = False,
     pdf_bytes: bytes | None = None,
     card_key: str = "0",
+    show_question: bool = True,
+    page_jump: bool = False,
+    meta_last: bool = False,
+    compact_quote: bool = False,
 ) -> None:
     """Muted question, the answer in body text, page badge, or a calm refusal.
 
@@ -42,10 +56,11 @@ def render_answer_card(
     marker = "app-answer-card--refusal" if is_refusal else "app-answer-card"
     card_kind = "refusal_card" if is_refusal else "answer_card"
     with st.container(key=f"{card_kind}_{card_key}"):
-        st.markdown(
-            f'<p class="app-answer-q {marker}">{html.escape(question)}</p>',
-            unsafe_allow_html=True,
-        )
+        if show_question:
+            st.markdown(
+                f'<p class="app-answer-q {marker}">{html.escape(question)}</p>',
+                unsafe_allow_html=True,
+            )
         if is_refusal:
             _paint_refusal_body(
                 question=question,
@@ -62,6 +77,9 @@ def render_answer_card(
                 developer_mode=developer_mode,
                 pdf_bytes=pdf_bytes,
                 card_key=card_key,
+                page_jump=page_jump,
+                meta_last=meta_last,
+                compact_quote=compact_quote,
             )
 
 
@@ -93,32 +111,40 @@ def _paint_answer_body(
     developer_mode: bool,
     pdf_bytes: bytes | None,
     card_key: str,
+    page_jump: bool = False,
+    meta_last: bool = False,
+    compact_quote: bool = False,
 ) -> None:
-    """Escaped body with its timing line, then the source chips."""
+    """Escaped body, then the source chips. The timing line can follow them."""
     shown = sources_the_answer_uses(sources or [], answer)
     quote = (shown[0].get("preview") if shown else "") or ""
     _, body = display_answer_parts(answer, quote)
-    # Escape body + timing in one markdown call so the timing line cannot
-    # paint a frame after the body. Markup from the model/PDF cannot inject.
-    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
-    body_parts: list[str] = []
+    timing_html = _timing_html(question, timing, developer_mode=developer_mode)
     if body:
-        body_parts.append(html.escape(body))
-    if timing_line and developer_mode:
-        body_parts.append(f'<p class="app-timing">{mark_timing_units(timing_line)}</p>')
-    elif timing_line:
-        body_parts.append(live_timing_html(question, timing_line))
-    else:
-        body_parts.append(live_timing_html(question))
-    if body_parts:
-        st.markdown("\n\n".join(body_parts), unsafe_allow_html=True)
+        st.markdown(html.escape(body), unsafe_allow_html=True)
+    if timing_html and not meta_last:
+        st.markdown(timing_html, unsafe_allow_html=True)
     if shown:
         _render_inline_sources(
             shown,
             expanded=expanded,
             card_key=card_key,
             answer=answer,
+            page_jump=page_jump,
+            compact_quote=compact_quote,
         )
+    if timing_html and meta_last:
+        st.markdown(timing_html, unsafe_allow_html=True)
+
+
+def _timing_html(question: str, timing: dict[str, float] | None, *, developer_mode: bool) -> str:
+    """The Answered-in line. Empty when this reply has no clock."""
+    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
+    if timing_line and developer_mode:
+        return f'<p class="app-timing">{mark_timing_units(timing_line)}</p>'
+    if timing_line:
+        return live_timing_html(question, timing_line)
+    return live_timing_html(question)
 
 
 def highlighted_quote_html(quote: str, answer: str) -> str:
@@ -158,13 +184,19 @@ def _render_inline_sources(
     expanded: bool,
     card_key: str = "0",
     answer: str = "",
+    page_jump: bool = False,
+    compact_quote: bool = False,
 ) -> None:
     """Source chip and the readable quote. The chip opens the page sheet."""
     if not sources:
         return
+    if compact_quote:
+        for source in sources[:1]:
+            _render_compact_source(source, answer)
+        return
     visible = sources if expanded else sources[:1]
     for source_idx, source in enumerate(visible):
-        _render_page_badge(source, key=f"{card_key}_{source_idx}")
+        _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
         quote = highlighted_quote_html(source.get("preview") or "", answer)
         st.markdown(
             f'<blockquote class="app-inline-quote">{quote}</blockquote>',
@@ -174,7 +206,7 @@ def _render_inline_sources(
     if extra and not expanded:
         with st.expander("More pages", expanded=False):
             for source_idx, source in enumerate(extra, start=len(visible)):
-                _render_page_badge(source, key=f"{card_key}_{source_idx}")
+                _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
                 quote = highlighted_quote_html(source.get("preview") or "", answer)
                 st.markdown(
                     f'<blockquote class="app-inline-quote">{quote}</blockquote>',
@@ -187,8 +219,32 @@ def _preview_id(source: dict, *, key: str) -> str:
     return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
 
 
-def _render_page_badge(source: dict, *, key: str) -> None:
+def _render_compact_source(source: dict, answer: str) -> None:
+    """Page badge, two lines of the passage, and a toggle that stays in the browser."""
+    page = html.escape(str(source.get("page") or ""), quote=True)
+    label = html.escape(source_chip_label(source))
+    quote = highlighted_quote_html(source.get("preview") or "", answer)
+    st.markdown(
+        f'<div class="app-source">'
+        f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
+        f'<details class="app-source-more">'
+        f"<summary>Show source</summary>"
+        f'<blockquote class="app-inline-quote">{quote}</blockquote>'
+        f"</details></div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_page_badge(source: dict, *, key: str, page_jump: bool = False) -> None:
     """The PAGE badge. Opening it shows the page in the sheet, not in this tab."""
+    if page_jump:
+        page = html.escape(str(source.get("page") or ""), quote=True)
+        label = html.escape(source_chip_label(source))
+        st.markdown(
+            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>',
+            unsafe_allow_html=True,
+        )
+        return
     preview_id = _preview_id(source, key=key)
     if st.button(
         source_chip_label(source),

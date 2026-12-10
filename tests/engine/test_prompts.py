@@ -130,29 +130,27 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
     from shared.page_copy import CLIENT_COPY, privacy_line_for_provider
 
     hosted = (
-        "Your PDF and search stay on this server for this browser session; "
-        "only the few passages needed for an answer are sent to a hosted model "
-        "({vendor}). Cleared when you leave or reset."
+        "This chat stays in this browser session. "
+        "Only the passages used for an answer go to "
+        "{vendor}. "
+        "The question text is kept for two days, then dropped. "
+        "A short preview is written to the server log while an answer is prepared."
     )
     anthropic = privacy_line_for_provider("anthropic")
-    assert anthropic == hosted.format(vendor="Anthropic")
+    assert anthropic == hosted.format(vendor="Claude")
+    assert "your data" not in anthropic.lower()
     assert "never leave" not in anthropic
     assert "deleted" not in anthropic.lower()
     assert privacy_line_for_provider("openai") == hosted.format(vendor="OpenAI")
-    assert privacy_line_for_provider("xai") == hosted.format(vendor="xAI")
-    assert "Anthropic" not in privacy_line_for_provider("openai")
+    assert privacy_line_for_provider("xai") == hosted.format(vendor="Grok")
+    assert "Claude" not in privacy_line_for_provider("openai")
 
     dummy = privacy_line_for_provider("dummy")
     assert dummy == CLIENT_COPY["privacy_memory"]
-    assert dummy == (
-        "Your PDF is kept only for this browser session, and cleared when you leave or reset."
-    )
+    assert "Answers are prepared on this server." in dummy
     assert "never leave" not in dummy
     assert "passages" not in dummy
     assert "deleted" not in dummy.lower()
     assert "never stored" not in dummy
     assert "infrastructure you control" not in CLIENT_COPY["hero_lead"]
-    assert CLIENT_COPY["hero_lead"] == (
-        "Beta Labs has an NDA from Acme Corp the night before a kickoff. "
-        "Tap a question. Each answer shows the page it came from, and how long it took."
-    )
+    assert "proves each one" in CLIENT_COPY["hero_lead"]

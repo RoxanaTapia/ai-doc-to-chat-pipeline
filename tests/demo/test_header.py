@@ -6,8 +6,6 @@ import session_page as page
 from session_page import (
     ASK_KEY,
     DEMO_DIR,
-    TERM_CHIP_KEY,
-    TERM_QUESTION,
 )
 
 
@@ -23,29 +21,25 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     at.session_state["sample_preload_failed"] = True
     at.run(timeout=30)
     assert not at.exception
-    page.assert_header_intact(at)
     assert not page.chip_button_keys(at)
+    assert page.has_button(at, "step_next_story")
 
     at.session_state["sample_preload_failed"] = False
     at.run(timeout=30)
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
-    page.assert_header_intact(at)
-    assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    blob = page.markdown_blob(at)
-    assert "How your data is handled" in blob or "Runs on this server" in blob
-    assert "app-lock__line" in blob
+    page.open_questions(at)
+    assert page.suggestions_visible(at)
+    assert "Documents stay private" in page.markdown_blob(at)
 
-    at.button(TERM_CHIP_KEY).click()
-    at.run(timeout=30)
+    page.ask(at, "Which law applies?")
     assert not at.exception
-    page.assert_header_intact(at)
-    assert TERM_CHIP_KEY not in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 2
+    assert "app-doc-flat" in page.markdown_blob(at)
+    assert page.suggestions_visible(at)
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
-    assert assistants and "Three years." in (assistants[0].get("content") or "")
-    assert TERM_QUESTION in page.card_questions(at)
+    assert assistants and "Spain." in (assistants[0].get("content") or "")
+    assert "Which law applies?" in page.card_questions(at)
     assert "Missing Submit Button" not in " ".join(
         str(getattr(err, "value", err)) for err in at.error
     )
@@ -61,4 +55,5 @@ def test_client_first_load_has_no_missing_submit_button(stub_env) -> None:
     assert "Missing Submit Button" not in error_text
     assert "missing submit" not in error_text.lower()
     assert page.session_get(at, "vector_store") is not None
-    assert at.button(ASK_KEY) is not None
+    assert page.has_button(at, "step_next_story")
+    assert not page.has_button(at, ASK_KEY)

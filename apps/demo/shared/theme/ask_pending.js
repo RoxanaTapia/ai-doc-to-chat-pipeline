@@ -83,7 +83,9 @@
   const questionText = (fromEl) => {
     if (isChipButton(fromEl)) {
       const button = fromEl.closest("button") || fromEl;
-      return ((button && button.innerText) || "").trim();
+      const raw = ((button && button.innerText) || "").trim();
+      const cut = raw.lastIndexOf(": ");
+      return cut === -1 ? raw : raw.slice(cut + 2).trim();
     }
     return trimmedAskValue();
   };
@@ -101,24 +103,24 @@
     return "Answered in " + shown + "s";
   };
 
-  // The seconds unit sits in its own node so uppercase CSS does not change it.
+  // The time is an attribute. Rewriting the paragraph's children makes React
+  // throw removeChild the next time that card leaves the page.
   const writeTiming = (el, label) => {
     const match = /^(.*\d(?:\.\d+)?)s$/.exec(label);
-    while (el.firstChild) el.removeChild(el.firstChild);
-    if (!match) {
-      el.textContent = label;
-      return;
-    }
-    el.appendChild(document.createTextNode(match[1]));
     const unit = document.createElement("span");
     unit.className = "app-timing__unit";
-    unit.textContent = "s";
-    el.appendChild(unit);
+    if (!match) {
+      el.setAttribute("data-time", label);
+      return;
+    }
+    el.setAttribute("data-time", match[1]);
+    el.setAttribute("data-unit", "s");
   };
 
   const timingNeedsPaint = (el, label) => {
-    if ((el.textContent || "") !== label) return true;
-    return !el.querySelector(".app-timing__unit");
+    const match = /^(.*\d(?:\.\d+)?)s$/.exec(label);
+    const want = match ? match[1] : label;
+    return el.getAttribute("data-time") !== want;
   };
 
   const paintBrowserTimes = () => {
@@ -170,7 +172,16 @@
     event.preventDefault();
     const href = link.getAttribute("href") || "";
     if (!href) return;
-    window.open(href, "_blank", "noopener");
+    if (href.indexOf("data:application/pdf") !== 0) {
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    const comma = href.indexOf(",");
+    const binary = atob(href.slice(comma + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i !== binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    window.open(url, "_blank", "noopener");
   };
 
   const closeSheetOnEsc = (event) => {
@@ -193,6 +204,14 @@
     }
     pendingBaseline = readDoneId();
     document.body.classList.add(PENDING);
+    // The busy line lives in the status row. Bring that row back if the chat has moved on.
+    const status = document.querySelector(".app-status");
+    if (status && status.getBoundingClientRect && status.scrollIntoView) {
+      const box = status.getBoundingClientRect();
+      if (48 > box.top || box.bottom > window.innerHeight) {
+        status.scrollIntoView({ block: "center", inline: "nearest" });
+      }
+    }
     clearFailsafe();
     failsafeTimer = window.setTimeout(() => {
       clearPending();
@@ -228,7 +247,8 @@
     if (!fresh) return false;
     const cap = historyCap(done);
     const atCap = cap > 0 && pendingKeys.length >= cap;
-    const oldest = pendingKeys.length ? pendingKeys[pendingKeys.length - 1] : "";
+    // Cards paint oldest first, so the first key is the one the cap drops.
+    const oldest = pendingKeys.length ? pendingKeys[0] : "";
     for (const key of pendingKeys) {
       if (atCap && key === oldest) continue;
       if (now.indexOf(key) === -1) return false;
@@ -242,7 +262,105 @@
       clearRequest = 0;
       if (!answerReady()) return;
       clearPending();
+      scrollCitedPage();
     });
+  };
+
+  // Move the PDF pane only. scrollIntoView would jump the chat and leave a gap.
+  const scrollCitedPage = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const stamp = document.querySelector("[data-tour-step]");
+    const step = stamp ? stamp.getAttribute("data-tour-step") : "";
+    const marked = document.querySelector(".app-viewer__page.is-cited, [data-pdf-page].is-cited");
+    if (!scroller) return;
+    if (step !== window.__tourStep) {
+      window.__tourStep = step;
+      if (!marked) scroller.scrollTop = 0;
+    }
+    if (!marked) return;
+    const top = marked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += top - 8;
+  };
+
+  const bindPageScroll = () => {
+    const root = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!root) return;
+    root.querySelectorAll("img").forEach((img) => {
+      if (img.dataset.boundScroll === "1") return;
+      img.dataset.boundScroll = "1";
+      img.addEventListener("load", scrollCitedPage);
+    });
+  };
+
+  const zoomViewer = (direction) => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return;
+    const current = Number(scroller.dataset.zoom || "1");
+    const next = direction === "in" ? Math.min(2.2, current + 0.2) : Math.max(0.6, current - 0.2);
+    scroller.dataset.zoom = String(next);
+    scroller.style.setProperty("--viewer-zoom", String(next));
+    paintViewerChrome();
+  };
+
+  const viewerPages = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return [];
+    return Array.prototype.slice.call(scroller.querySelectorAll(".app-viewer__page"));
+  };
+
+  const viewerPageIndex = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const pages = viewerPages();
+    if (!scroller || !pages.length) return 0;
+    const edge = scroller.getBoundingClientRect().top + 24;
+    let best = 0;
+    let bestGap = 100000;
+    pages.forEach((node, index) => {
+      const gap = Math.abs(node.getBoundingClientRect().top - edge);
+      if (bestGap - gap > 0) {
+        bestGap = gap;
+        best = index;
+      }
+    });
+    return best;
+  };
+
+  const paintViewerChrome = () => {
+    const pages = viewerPages();
+    const label = document.querySelector("[data-viewer-page-label]");
+    if (label && pages.length) {
+      const nextLabel = String(viewerPageIndex() + 1) + " / " + String(pages.length);
+      if (label.textContent !== nextLabel) label.textContent = nextLabel;
+    }
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const zoom = document.querySelector("[data-viewer-zoom-label]");
+    if (!scroller || !zoom) return;
+    const current = Number(scroller.dataset.zoom || "1");
+    const zoomText = String(Math.round(current * 100)) + "%";
+    if (zoom.textContent !== zoomText) zoom.textContent = zoomText;
+  };
+
+  const moveViewerPage = (direction) => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const pages = viewerPages();
+    if (!scroller || !pages.length) return;
+    let index = viewerPageIndex();
+    if (direction === "next") index = Math.min(pages.length - 1, index + 1);
+    if (direction === "prev") index = Math.max(0, index - 1);
+    const node = pages[index];
+    const top = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop = scroller.scrollTop + top - 8;
+    paintViewerChrome();
+  };
+
+  const bindViewerChrome = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return;
+    if (scroller.dataset.viewerBound !== "1") {
+      scroller.dataset.viewerBound = "1";
+      scroller.addEventListener("scroll", paintViewerChrome, { passive: true });
+    }
+    paintViewerChrome();
   };
 
   const isChipButton = (el) => {
@@ -266,6 +384,7 @@
     if (event.defaultPrevented) return;
     const t = event.target;
     if (isChipButton(t)) {
+      if (t.closest && t.closest('[class*="st-key-chat_frame"]')) return;
       noteAskStart(questionText(t));
       markPending();
       return;
@@ -287,12 +406,76 @@
     if (event.isComposing || event.keyCode === 229) return;
     const t = event.target;
     if (!isAskInput(t)) return;
+    if (t.closest && t.closest('[class*="chat_form_"], [data-testid="stForm"]')) return;
     if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
     if (!((t.value || "").trim())) return;
     noteAskStart((t.value || "").trim());
     markPending();
   };
 
+  document.addEventListener("click", (event) => {
+    const zoom = event.target && event.target.closest && event.target.closest("[data-viewer-zoom]");
+    if (zoom) {
+      event.preventDefault();
+      zoomViewer(zoom.getAttribute("data-viewer-zoom"));
+      return;
+    }
+    const move = event.target && event.target.closest && event.target.closest("[data-viewer-move]");
+    if (!move) return;
+    event.preventDefault();
+    moveViewerPage(move.getAttribute("data-viewer-move"));
+  }, true);
+  const closeMailHref = (form) => {
+    const name = ((form.querySelector("[name=name]") || {}).value || "").trim();
+    const email = ((form.querySelector("[name=email]") || {}).value || "").trim();
+    const message = ((form.querySelector("[name=message]") || {}).value || "").trim();
+    const hint = form.querySelector(".app-close__hint");
+    if (!name || !email || !message) {
+      if (hint) hint.hidden = false;
+      return "";
+    }
+    if (hint) hint.hidden = true;
+    const to = form.getAttribute("data-mail") || "";
+    const body = "Name: " + name + "\nEmail: " + email + "\n\n" + message;
+    const subject = encodeURIComponent("Ask your document demo");
+    return "mailto:" + to + "?subject=" + subject + "&body=" + encodeURIComponent(body);
+  };
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target && event.target.closest && event.target.closest("[data-close-form]");
+    if (!form) return;
+    event.preventDefault();
+    const href = closeMailHref(form);
+    if (!href) return;
+    if (typeof window.__openMail === "function") {
+      window.__openMail(href);
+      return;
+    }
+    window.location.href = href;
+  }, true);
+  document.addEventListener("click", (event) => {
+    const copy = event.target && event.target.closest && event.target.closest("[data-copy-email]");
+    if (!copy) return;
+    event.preventDefault();
+    const value = copy.getAttribute("data-copy-email") || "";
+    const mark = () => { copy.textContent = "Copied"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(mark, mark);
+      return;
+    }
+    mark();
+  }, true);
+  document.addEventListener("click", (event) => {
+    const toggle = event.target && event.target.closest && event.target.closest(".app-doc-toggle");
+    if (!toggle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const pane = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!pane) return;
+    pane.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!pane.hasAttribute("tabindex")) pane.setAttribute("tabindex", "-1");
+    pane.focus();
+  }, true);
   document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", closeSheetOnEsc, true);
@@ -300,9 +483,157 @@
   document.addEventListener("keypress", onEnter, true);
   document.addEventListener("keyup", onEnter, true);
 
+  const bindYourTurnChat = () => {
+    const root = document.querySelector('[class*="st-key-tour_chat"]');
+    if (!root) return;
+    const mark = root.querySelector(".app-chat");
+    const count = mark ? mark.getAttribute("data-chat-count") || "0" : "0";
+    const phase = mark ? mark.getAttribute("data-chat-phase") || "done" : "done";
+    const token = count + ":" + phase;
+    if (root.dataset.chatBound === "1" && root.dataset.chatToken === token) return;
+    const firstBind = root.dataset.chatBound !== "1";
+    root.dataset.chatBound = "1";
+    root.dataset.chatToken = token;
+    const saved = window.__yourTurnChat || { token: "", top: 0 };
+    let lock = true;
+    const pinBubble = () => {
+      const spacer = root.querySelector(".app-chat-spacer");
+      if (spacer) spacer.style.height = root.clientHeight + "px";
+      const bubbles = root.querySelectorAll(".app-you-ask");
+      if (!bubbles.length) return;
+      const last = bubbles[bubbles.length - 1];
+      const delta = last.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      root.scrollTop = root.scrollTop + delta;
+    };
+    const place = () => {
+      if (saved.token === token) root.scrollTop = saved.top;
+      else pinBubble();
+      window.__yourTurnChat = { token: token, top: root.scrollTop };
+    };
+    if (firstBind) {
+      root.addEventListener("scroll", () => {
+        if (lock) return;
+        window.__yourTurnChat = { token: token, top: root.scrollTop };
+      }, { passive: true });
+    }
+    place();
+    window.requestAnimationFrame(() => {
+      place();
+      lock = false;
+    });
+  };
+
+  const jumpPdfPage = (event) => {
+    const target = event.target;
+    if (!target || !target.closest) return;
+    const badge = target.closest("[data-pdf-jump]");
+    if (!badge || !badge.closest('[class*="st-key-tour_chat"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const pageNo = badge.getAttribute("data-pdf-jump") || "";
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller || !pageNo) return;
+    const pages = scroller.querySelectorAll(".app-viewer__page");
+    pages.forEach((node) => {
+      const on = node.getAttribute("data-pdf-page") === pageNo;
+      node.classList.toggle("is-cited", on);
+      const image = imageAfter(node);
+      if (image) image.classList.toggle("is-cited-page", on);
+    });
+    const marked = scroller.querySelector('.app-viewer__page.is-cited');
+    if (!marked) return;
+    const top = marked.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop = scroller.scrollTop + top - 8;
+  };
+  document.addEventListener("click", jumpPdfPage, true);
+
+  const imageAfter = (node) => {
+    let next = node.nextElementSibling;
+    while (next) {
+      const image = next.querySelector ? next.querySelector("img") : null;
+      if (image) return image.parentElement || image;
+      if (next.getAttribute && next.getAttribute("data-pdf-page")) return null;
+      next = next.nextElementSibling;
+    }
+    return null;
+  };
+
+  const cueAttention = () => {
+    document.querySelectorAll(
+      '[class*="st-key-step_next_"] button, [class*="st-key-step_finish"] button'
+    ).forEach((button) => {
+      if (button.dataset.pulseBound) return;
+      button.dataset.pulseBound = "1";
+      button.addEventListener("click", () => button.classList.add("app-pulse-off"));
+    });
+
+    const input = document.querySelector('[class*="st-key-your_box"] input');
+    if (input && !input.dataset.cueBound) {
+      input.dataset.cueBound = "1";
+      const sync = () => {
+        const typed = ((input.value || "").trim().length > 0);
+        input.classList.toggle("app-await-type", !typed);
+        const form = input.closest('[data-testid="stForm"]');
+        const send = form && form.querySelector('[data-testid="stFormSubmitButton"] button');
+        if (send) send.classList.toggle("app-send-live", typed && !send.classList.contains("app-pulse-off"));
+      };
+      input.addEventListener("input", sync);
+      const form = input.closest('[data-testid="stForm"]');
+      const send = form && form.querySelector('[data-testid="stFormSubmitButton"] button');
+      if (send) {
+        send.addEventListener("click", () => {
+          send.classList.add("app-pulse-off");
+          send.classList.remove("app-send-live");
+          input.classList.remove("app-await-type");
+        });
+      }
+      if (!window.__yourTurnFocused && !((input.value || "").trim())) {
+        window.__yourTurnFocused = true;
+        input.focus({ preventScroll: true });
+      }
+      sync();
+    }
+    if (!input) window.__yourTurnFocused = false;
+
+    document.querySelectorAll(
+      '[class*="st-key-chat_frame"]:has(.app-send-glow) [data-testid="stFormSubmitButton"] button'
+    ).forEach((send) => {
+      if (send.dataset.sendBound) return;
+      send.dataset.sendBound = "1";
+      send.addEventListener("click", () => send.classList.add("app-pulse-off"));
+    });
+
+    const form = document.querySelector("[data-close-form]");
+    if (form && !form.dataset.pulseBound) {
+      form.dataset.pulseBound = "1";
+      const button = form.querySelector(".app-close__send");
+      const sync = () => {
+        if (!button || button.classList.contains("app-pulse-off")) return;
+        const ready = ["name", "email", "message"].every((name) => {
+          const field = form.querySelector("[name=" + name + "]");
+          return field && (field.value || "").trim();
+        });
+        button.classList.toggle("is-ready", ready);
+        button.classList.toggle("is-hint", !ready);
+      };
+      form.addEventListener("input", sync);
+      form.addEventListener("submit", () => {
+        if (!button) return;
+        button.classList.add("app-pulse-off");
+        button.classList.remove("is-ready", "is-hint");
+      });
+      sync();
+    }
+  };
+
   const syncPending = () => {
     paintBrowserTimes();
     scrollHighlightedPassage();
+    bindPageScroll();
+    scrollCitedPage();
+    bindYourTurnChat();
+    bindViewerChrome();
+    cueAttention();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.
     scheduleClear();
@@ -317,9 +648,32 @@
     };
   }
 
-  const obs = new MutationObserver(() => syncPending());
+  const pinFooter = () => {
+    const footer = document.querySelector("footer.dk-footer:not(#app-footer-pin)");
+    if (!footer) return;
+    let clone = document.getElementById("app-footer-pin");
+    if (!clone) {
+      clone = document.createElement("footer");
+      clone.id = "app-footer-pin";
+      clone.className = "dk-footer";
+      document.body.appendChild(clone);
+    }
+    const html = footer.innerHTML;
+    if (clone.dataset.html !== html) {
+      clone.innerHTML = html;
+      clone.dataset.html = html;
+    }
+    footer.classList.remove("dk-footer");
+    footer.classList.add("app-footer-source");
+  };
+
+  const obs = new MutationObserver(() => {
+    pinFooter();
+    syncPending();
+  });
   const start = () => {
     obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+    pinFooter();
     syncPending();
   };
   if (document.readyState === "loading") {

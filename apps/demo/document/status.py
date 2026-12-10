@@ -15,8 +15,6 @@ from setup.session_keys import (
     DOC_STATUS_DETAIL,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
-    OPEN_PAGE_PREVIEW,
-    SAMPLE_PAGE_PREVIEW,
     UPLOADED_PDF_BYTES,
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
@@ -49,14 +47,6 @@ def paint_status(slot, kind: str, message: str) -> None:
         f'<div class="{classes}" role="status">{safe}</div>',
         unsafe_allow_html=True,
     )
-    # Step 2: the sample chip is a button. The status div stays for the busy line.
-    if card:
-        holder.button(
-            message,
-            key="sample_doc_chip",
-            help="Open the document.",
-            on_click=_toggle_sample_page,
-        )
 
 
 def render_document_status(
@@ -132,11 +122,26 @@ def _render_dev_index_notes() -> None:
         st.caption(dev_logs["faiss"])
 
 
-def _toggle_sample_page() -> None:
-    """Open or close the document sheet. on_click runs before the status line is painted."""
-    current = st.session_state.get(OPEN_PAGE_PREVIEW)
-    opened = None if current == SAMPLE_PAGE_PREVIEW else SAMPLE_PAGE_PREVIEW
-    st.session_state[OPEN_PAGE_PREVIEW] = opened
+def _sample_card_html() -> str:
+    """Title, sample line, and a text link. The card itself is not a control.
+
+    Story: the document is information, and Open PDF is the only action on it.
+    Steps: read the page count, then the cached bytes for the link.
+    Downstream: the ready status paints this under the hero.
+    """
+    # Step 1: the count already stored for this sample.
+    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
+    pages = int(stats.get("pages") or 0)
+    meta = f"{CLIENT_COPY['sample_tag']} · {pages} pages" if pages else CLIENT_COPY["sample_tag"]
+    # Step 2: the link, only when this session has the PDF bytes.
+    title = html.escape(SAMPLE_DOCUMENT_TITLE)
+    return (
+        '<div class="app-doc-flat">'
+        '<p class="app-doc-flat__title">'
+        f'<span class="app-doc-flat__icon" aria-hidden="true">📄</span> {title}</p>'
+        f'<p class="app-doc-flat__meta">{html.escape(meta)}</p>'
+        "</div>"
+    )
 
 
 def ready_message(name: str, pages: int | None = None) -> str:

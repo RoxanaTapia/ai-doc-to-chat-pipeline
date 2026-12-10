@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import session_page as page
 from paths import repo_root
-from session_page import DEMO_DIR, TERM_CHIP_KEY
+from session_page import DEMO_DIR
 
 from answer.cite.proof_panel import full_pdf_link
 from answer.cite.sources_panel import highlighted_quote_html
-from shared.page_chrome import merged_walkthrough_html
+from shared.page_chrome import client_footer_html
 from shared.page_copy import visitor_dash
 from shared.theme import _THEME_CSS
 
@@ -59,10 +59,13 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     desktop, _, mobile = _THEME_CSS.partition("a bottom sheet")
     assert "right: 0.8rem;" in desktop
     assert "height: 72vh;" in mobile
-    merged = merged_walkthrough_html("3 questions · 3 sources · 1 honest no", "Dummy")
+    merged = client_footer_html()
+    assert "Dummy" not in merged
+    assert "app-how__line" not in merged
     assert merged.count("Book a call") == 1
-    assert merged.count("Back to portfolio") == 1
-    assert "Sample walkthrough" in merged
+    assert merged.count("Back to portfolio") == 0
+    assert merged.count("Privacy") == 0
+    assert "Sample walkthrough" not in merged
     assert "Built by Roxana Tapia" in merged
     js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
     assert "closeSheetOnEsc" in js
@@ -76,47 +79,30 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
-    at.button(TERM_CHIP_KEY).click()
-    at.run(timeout=30)
+    page.ask(at, "Which law applies?")
     assert not at.exception
     blob = page.markdown_blob(at)
+    assert "app-page-badge" in blob
     assert "app-inline-quote" in blob
-    assert "app-quote-hit" in blob
-    assert "Section 4 - Term" in blob
+    assert "Section 7" in blob
     assert "app-sheet" not in blob
-    labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
-    assert "Page 1" not in labels
-    preview = [
-        btn for btn in at.button if str(getattr(btn, "key", "") or "").startswith("preview_")
-    ]
-    assert preview
-    preview[0].click()
-    at.run(timeout=30)
-    assert not at.exception
-    blob = page.markdown_blob(at)
-    assert "app-sheet" in blob
-    assert "Open the full PDF" in blob
-    assert 'target="_blank"' in blob
-    assert "app-inline-quote" in blob
+    assert 'data-viewer-zoom="in"' in blob
     assert "doc_thumb_" not in " ".join(str(getattr(btn, "key", "") or "") for btn in at.button)
-    assert at.button("sheet_close") is not None
 
 
-def test_document_chip_opens_the_sheet_without_thumbnails(stub_env) -> None:
+def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
-    at.run(timeout=30)
-    assert not at.exception
-    at.button("sample_doc_chip").click()
+    at.session_state["demo_step"] = 3
+    at.session_state["demo_furthest"] = 3
     at.run(timeout=30)
     assert not at.exception
     blob = page.markdown_blob(at)
-    assert "app-sheet" in blob
-    assert "Open the full PDF" in blob
-    assert 'target="_blank"' in blob
-    assert "Pages" not in blob
+    assert "app-doc-flat" in blob
+    assert "Open PDF" not in blob
+    assert 'data-viewer-zoom="in"' in blob
     keys = {str(getattr(btn, "key", "") or "") for btn in at.button}
+    assert "sample_doc_chip" not in keys
     assert "doc_thumb_1" not in keys
-    assert "doc_thumb_2" not in keys
-    assert "sheet_close" in keys
+    assert "app-sheet" not in blob

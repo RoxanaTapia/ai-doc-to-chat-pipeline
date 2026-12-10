@@ -4,6 +4,8 @@
 fileWatcherType = "none"
 # Served under /app; the site root is handled separately.
 baseUrlPath = "app"
+# Hero image and the demo stylesheet are files, not inlined on each run.
+enableStaticServing = true
 
 [client]
 # Private pilot: no "Ask ChatGPT" / Google links on errors; keep messages user-safe.
@@ -17,8 +19,8 @@ gatherUsageStats = false
 # Light tokens from the shared demo kit. Dark mode is data-theme, set before paint.
 # backgroundColor is the page. secondary stays white so inputs and chips stay lifted.
 # Boot CSS, not secondaryBackgroundColor, stops a white flash. Dark uses #14061f there.
-primaryColor = "#9d174d"
-backgroundColor = "#f8f4f9"
+primaryColor = "#14a3a3"
+backgroundColor = "#f5f7f8"
 secondaryBackgroundColor = "#ffffff"
 textColor = "#1c1024"
 font = "Plus Jakarta Sans"

@@ -16,19 +16,17 @@ from setup.session_keys import (
     CURRENT_FILE,
     DEVELOPER_MODE,
     DOC_STATUS,
-    DUMMY_GENERATOR_ONLY,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     MESSAGES,
     UPLOADED_PDF_BYTES,
 )
 from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
-from setup.sidebar import active_generator_label
-from shared.page_chrome import render_booking_cta, render_case_end
-from shared.page_copy import STARTER_CHIPS, booking_url, walkthrough_tally
+from shared.page_chrome import render_booking_cta
+from shared.page_copy import STARTER_CHIPS, booking_url
 
 from .answer_text import dev_panel_title, paired_turns, question_preview
-from .sources_panel import render_answer_card
+from .sources_panel import collapsed_turn_label, render_answer_card
 
 BOOKING_CTA_MIN_ANSWERS = 3
 
@@ -76,7 +74,39 @@ def _storyboard_turns() -> tuple[tuple[str, str, list[dict]], ...]:
     )
 
 
-def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
+def paint_one_question(question: str) -> None:
+    """Paint a single stored answer, open, and skip every other turn.
+
+    Story: a scripted step shows only the question it just asked.
+    Steps: find that turn and paint it as the open card.
+    Downstream: the document pane reads the same sources for the highlight.
+    """
+    turns = paired_turns(st.session_state.get(MESSAGES) or [])
+    page = _card_page()
+    for turn_idx, (user_msg, assistant_msg) in enumerate(turns):
+        asked = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
+        if asked != question:
+            continue
+        _paint_turn(
+            user_msg=user_msg,
+            assistant_msg=assistant_msg,
+            newest=True,
+            turn_number=turn_idx + 1,
+            page=page,
+            show_booking=False,
+        )
+        _paint_done_marker(int(st.session_state.get(ASK_PAINT_ID) or 0))
+        return
+
+
+def paint_idle_answers(
+    *,
+    answers_slot,
+    status_slot,
+    query: str | None,
+    since: int | None = None,
+    only_latest: bool = False,
+) -> None:
     """Paint the finished cards, then release the busy line.
 
     Newest answer first so the last reply stays on screen without iframe
@@ -84,7 +114,7 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
     earlier cards up front, so this fill is the idle pass.
     """
     with answers_slot.container():
-        _fill_answer_cards()
+        _fill_answer_cards(since=since, only_latest=only_latest)
     # The sheet is a sibling of the cards, so opening it does not move the chat.
     render_page_sheet()
 
@@ -97,38 +127,50 @@ def paint_idle_answers(*, answers_slot, status_slot, query: str | None) -> None:
         )
 
 
-def _fill_answer_cards() -> None:
-    """Paint finished cards, newest first, plus the sample end card when it is earned.
+def _fill_answer_cards(*, since: int | None = None, only_latest: bool = False) -> None:
+    """Paint finished cards, oldest first.
 
-    Story: the transcript becomes one card per question, newest on top.
-    Steps: read the page facts, paint each turn, add the end card, then the
-    done marker the browser script waits for.
+    Story: the transcript stays in order, newest at the bottom.
+    Steps: read the page facts, paint each turn, then the done marker.
     Downstream: ``ask_pending.js`` clears the busy line once it sees
     ``app-ask-done`` with the new ask id.
     """
-    messages = st.session_state[MESSAGES]
+    messages = list(st.session_state[MESSAGES] or [])
+    if since:
+        messages = messages[since:]
     turns = paired_turns(messages)
+    hidden: list = []
+    if only_latest and len(turns) > 1:
+        hidden = turns[:-1]
+        turns = turns[-1:]
     page = _card_page()
     assistant_count = sum(1 for message in messages if message.get("role") == "assistant")
-    end_card = walkthrough_tally(messages) is not None
     st.session_state[ANSWER_HISTORY_CLEARED] = False
     ask_paint_id = int(st.session_state.get(ASK_PAINT_ID) or 0)
-    # Step 1: one card per turn, newest first.
-    for turn_idx, (user_msg, assistant_msg) in enumerate(reversed(turns)):
+    # Step 1: one card per turn, oldest first. The last one stays open.
+    if hidden:
+        with st.container(key="older_answers"):
+            for turn_idx, (user_msg, assistant_msg) in enumerate(hidden):
+                _paint_turn(
+                    user_msg=user_msg,
+                    assistant_msg=assistant_msg,
+                    newest=False,
+                    turn_number=turn_idx + 1,
+                    page=page,
+                    show_booking=False,
+                )
+    last = len(turns) - 1
+    offset = len(hidden)
+    for turn_idx, (user_msg, assistant_msg) in enumerate(turns):
         _paint_turn(
             user_msg=user_msg,
             assistant_msg=assistant_msg,
-            newest=turn_idx == 0,
-            turn_number=len(turns) - turn_idx,
+            newest=turn_idx == last,
+            turn_number=offset + turn_idx + 1,
             page=page,
-            show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS and not end_card,
+            show_booking=assistant_count >= BOOKING_CTA_MIN_ANSWERS,
         )
-    # Step 2: the walkthrough end card, then the done marker.
-    if end_card:
-        render_case_end(
-            messages,
-            generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
-        )
+    # Step 2: the done marker the browser script waits for.
     _paint_done_marker(ask_paint_id)
 
 
@@ -151,6 +193,49 @@ def _paint_turn(
     show_booking: bool,
 ) -> None:
     question = (user_msg or {}).get("content") or assistant_msg.get("for_question") or ""
+    card_key = _card_paint_key(assistant_msg, turn_number)
+    # Step 1: earlier turns stay a one-line row until the visitor opens them.
+    if newest:
+        _paint_answer_card(
+            question=question,
+            assistant_msg=assistant_msg,
+            newest=True,
+            turn_number=turn_number,
+            page=page,
+            show_question=True,
+        )
+    else:
+        label = collapsed_turn_label(
+            question,
+            assistant_msg.get("sources") or [],
+            assistant_msg.get("content") or "",
+        )
+        with st.container(key=f"turn_{card_key}"):
+            with st.expander(label, expanded=False):
+                _paint_answer_card(
+                    question=question,
+                    assistant_msg=assistant_msg,
+                    newest=False,
+                    turn_number=turn_number,
+                    page=page,
+                    show_question=False,
+                )
+    if newest and show_booking:
+        render_booking_cta(booking_url())
+    if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
+        _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
+
+
+def _paint_answer_card(
+    *,
+    question: str,
+    assistant_msg: dict,
+    newest: bool,
+    turn_number: int,
+    page: CardPage,
+    show_question: bool,
+) -> None:
+    """The open card: answer, quote, and the page badge from #338."""
     render_answer_card(
         question=question,
         answer=assistant_msg.get("content") or "",
@@ -163,11 +248,8 @@ def _paint_turn(
         any_blank_pages=page.any_blank_pages,
         pdf_bytes=page.pdf_bytes,
         card_key=_card_paint_key(assistant_msg, turn_number),
+        show_question=show_question,
     )
-    if newest and show_booking:
-        render_booking_cta(booking_url())
-    if st.session_state[DEVELOPER_MODE] and assistant_msg.get("sources"):
-        _paint_eval_panels(assistant_msg, turn_label=f"turn {turn_number}")
 
 
 def _card_paint_key(message: dict, fallback: int) -> str:

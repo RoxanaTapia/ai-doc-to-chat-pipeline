@@ -23,6 +23,12 @@
     const h1 = document.querySelector('[data-testid="stHeading"] h1, h1');
     const input = document.querySelector('[data-testid="stTextInput"] input');
     const status = document.querySelector(".app-status");
+    const story = document.querySelector(
+      '[class*="st-key-step_next_story"] button, button[class*="st-key-step_next_story"]'
+    );
+    const hero = document.querySelector(".app-hero__title");
+    if (story && hero && isVis(story) && isVis(hero)) return true;
+    if (h1 && story && isVis(h1) && isVis(story)) return true;
     if (!h1 || !input) return false;
     const h1Box = h1.getBoundingClientRect();
     const inputBox = input.getBoundingClientRect();

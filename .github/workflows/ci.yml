@@ -48,7 +48,8 @@ jobs:
 
   tests:
     name: Automatic tests pass
-    runs-on: ubuntu-latest
+    # 24.04 still has the packages Playwright installs with Chromium.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - name: Check the vendored demo kit

@@ -16,7 +16,11 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
 )
 from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
-from shared.page_chrome import paint_client_footer, render_sidebar_footer, render_sidebar_pitch
+from shared.page_chrome import (
+    paint_client_footer,
+    render_sidebar_footer,
+    render_sidebar_pitch,
+)
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",
@@ -227,9 +231,7 @@ def _human_model_label(*, provider: str, model: str) -> str:
 
 
 def render_client_footer(*, show_sidebar: bool) -> None:
-    """Visitors get the kit footer at the bottom; the sidebar carries it otherwise."""
+    """Three footer links. Privacy sits beside the question, not here."""
     if show_sidebar:
         return
-    paint_client_footer(
-        generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
-    )
+    paint_client_footer()

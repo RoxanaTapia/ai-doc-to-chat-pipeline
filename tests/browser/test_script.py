@@ -121,7 +121,7 @@ def test_cap_keeps_busy_until_earlier_cards_return() -> None:
               done.setAttribute('data-ask-cap', '20');
               const seeded = document.querySelector('.st-key-answer_card_1');
               if (seeded) seeded.remove();
-              for (let n = 20; n > 0; n -= 1) {
+              for (let n = 1; n <= 20; n += 1) {
                 const card = document.createElement('div');
                 card.className = 'st-key-answer_card_' + n;
                 card.textContent = 'card ' + n;
@@ -154,7 +154,7 @@ def test_cap_keeps_busy_until_earlier_cards_return() -> None:
 
         page.evaluate(
             """() => {
-              for (let n = 20; n > 1; n -= 1) {
+              for (let n = 2; n <= 20; n += 1) {
                 const card = document.createElement('div');
                 card.className = 'st-key-answer_card_' + n;
                 card.textContent = 'card ' + n;
