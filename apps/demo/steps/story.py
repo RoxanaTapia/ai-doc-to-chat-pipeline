@@ -32,7 +32,10 @@ def render_story_step() -> None:
         st.markdown('<div class="app-story" hidden></div>', unsafe_allow_html=True)
         title = html.escape(CLIENT_COPY["hero_title"])
         title = title.replace("(an NDA)", "<em>(an NDA)</em>")
+        art = _hero_src()
+        image = f'<img class="app-hero__art" alt="" src="{art}">' if art else ""
         st.markdown(
+            f"{image}"
             '<div class="app-hero">'
             f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
             f'<h2 class="app-hero__title">{title}</h2>'
@@ -45,12 +48,16 @@ def render_story_step() -> None:
     render_split(_body, lambda: pin_actions(STORY), preview=True)
 
 
-def _paint_hero_image() -> None:
-    """Point the right panel at the committed illustration."""
+def _hero_src() -> str:
+    """A data URL for the committed illustration, or empty when the file is missing."""
     if not _HERO.is_file():
-        return
+        return ""
     encoded = base64.b64encode(_HERO.read_bytes()).decode("ascii")
-    st.markdown(
-        f'<style>:root {{ --tour-hero: url("data:image/jpeg;base64,{encoded}"); }}</style>',
-        unsafe_allow_html=True,
-    )
+    return f"data:image/jpeg;base64,{encoded}"
+
+
+def _paint_hero_image() -> None:
+    """Keep a CSS hook so the panel background stays a flat field behind the image."""
+    if not _hero_src():
+        return
+    st.markdown('<div class="app-hero-ready" hidden></div>', unsafe_allow_html=True)

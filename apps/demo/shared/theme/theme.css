@@ -3798,8 +3798,13 @@ details.app-source-more summary::-webkit-details-marker {
 .app-hero__title,
 .app-close h2 {
   font-family: Fraunces, "Iowan Old Style", Georgia, serif !important;
-  font-weight: 560 !important;
+  font-weight: 400 !important;
   letter-spacing: -0.02em;
+}
+
+[data-testid="stMain"] [data-stale="true"] {
+  opacity: 0 !important;
+  transition: none !important;
 }
 
 .app-guide__brand {
@@ -3830,12 +3835,22 @@ details.app-source-more summary::-webkit-details-marker {
   background: #14a3a3;
 }
 
-.app-guide__headline,
+.app-guide__headline {
+  display: block;
+  width: 100%;
+  margin: 0.85rem 0 0;
+  color: #0f2a44;
+  font-size: 48px !important;
+  line-height: 1.08 !important;
+  font-weight: 400 !important;
+}
+
 .app-benefits__headline {
   margin: 0;
   color: #0f2a44;
   font-size: 1.7rem;
   line-height: 1.12;
+  font-weight: 400 !important;
 }
 
 .app-guide__sub,
@@ -3846,23 +3861,46 @@ details.app-source-more summary::-webkit-details-marker {
   line-height: 1.4;
 }
 
+.app-guide {
+  justify-content: flex-start !important;
+  height: 100% !important;
+  padding: 30px 1.35rem 1.15rem !important;
+  box-sizing: border-box;
+}
+
 .app-guide .app-guide__list {
   position: relative;
-  gap: 0.85rem;
+  flex: 1 1 auto;
+  justify-content: space-evenly;
+  gap: 0.35rem;
   margin-top: 0.85rem;
 }
 
 .app-guide .app-guide__list::before {
   content: "";
   position: absolute;
-  left: 1.15rem;
-  top: 1.2rem;
-  bottom: 1.2rem;
+  left: 23px;
+  top: 28px;
+  bottom: 28px;
   width: 1px;
   background: #d5e6e6;
 }
 
-.app-guide .app-guide__tile,
+.app-guide .app-guide__tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: #e7f6f4;
+  color: #149a96;
+  position: relative;
+  z-index: 1;
+}
+
+.app-guide .app-guide__tile svg {
+  width: 22px;
+  height: 22px;
+}
+
 .app-benefits .app-guide__tile {
   width: 2.35rem;
   height: 2.35rem;
@@ -3873,14 +3911,25 @@ details.app-source-more summary::-webkit-details-marker {
   z-index: 1;
 }
 
-.app-guide .app-guide__title,
-.app-benefits__list strong {
-  font-size: 1rem;
-  font-weight: 700;
+.app-guide .app-guide__title {
+  font-size: 17px;
+  font-weight: 500;
   color: #0f2a44;
 }
 
-.app-guide .app-guide__pay,
+.app-benefits__list strong {
+  font-size: 1rem;
+  font-weight: 650;
+  color: #0f2a44;
+}
+
+.app-guide .app-guide__pay {
+  color: #5c7384;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
 .app-benefits__copy span {
   color: #5c7384;
   font-size: 0.92rem;
@@ -3929,14 +3978,17 @@ details.app-source-more summary::-webkit-details-marker {
   margin-bottom: 0.5rem !important;
 }
 
+[data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child > [data-testid="stVerticalBlock"],
+[data-testid="stElementContainer"]:has(.app-guide) {
+  justify-content: flex-start !important;
+  padding-top: 0 !important;
+}
+
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
   position: relative !important;
   overflow: hidden !important;
-  background-color: #e7f3f3 !important;
-  background-image: var(--tour-hero) !important;
-  background-size: cover !important;
-  background-position: center bottom !important;
-  background-repeat: no-repeat !important;
+  background-color: #eef6f6 !important;
+  background-image: none !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"],
@@ -3970,9 +4022,37 @@ details.app-source-more summary::-webkit-details-marker {
   z-index: 6;
 }
 
+[data-testid="stVerticalBlock"]:has(.app-story) {
+  justify-content: flex-start !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stElementContainer"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdown"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdownContainer"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+  position: static !important;
+}
+
+.app-hero__art {
+  position: absolute !important;
+  right: 0;
+  bottom: 0;
+  width: 52%;
+  height: 31%;
+  object-fit: contain;
+  object-position: right bottom;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to top, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 78%, transparent 100%);
+}
+
 .app-hero {
-  max-width: 28rem;
-  padding: 1.35rem 1.35rem 0;
+  position: relative;
+  z-index: 1;
+  max-width: 36rem;
+  padding: 1.75rem 1.5rem 0;
 }
 
 .app-hero__kicker {
@@ -3984,8 +4064,9 @@ details.app-source-more summary::-webkit-details-marker {
 .app-hero__title {
   margin: 0;
   color: #0f2a44;
-  font-size: 1.85rem;
-  line-height: 1.18;
+  font-size: 38px !important;
+  line-height: 1.15 !important;
+  font-weight: 400 !important;
 }
 
 .app-hero__title em {
@@ -4002,9 +4083,11 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 [class*="st-key-step_next_story"] button {
-  border-radius: 12px !important;
-  padding: 0.72rem 1.25rem !important;
-  font-size: 1rem !important;
+  border-radius: 10px !important;
+  min-height: 48px !important;
+  height: 48px !important;
+  padding: 0 1.2rem !important;
+  font-size: 16px !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-close-fill) > div:last-child {

@@ -28,7 +28,7 @@ def inject_theme(*, hide_sidebar: bool = True, busy_label: str | None = None) ->
     # @import has to be the first line of the style tag or the browser drops it.
     font = (
         '@import url("https://fonts.googleapis.com/css2?family=Fraunces:'
-        'ital,opsz,wght@0,9..144,520;0,9..144,640;1,9..144,520&display=swap");\n'
+        'ital,opsz,wght@0,9..144,400;1,9..144,400&display=swap");\n'
     )
     css = font + root + _THEME_CSS + (_HIDE_SIDEBAR_CSS if hide_sidebar else "")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)

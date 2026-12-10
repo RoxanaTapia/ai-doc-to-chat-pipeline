@@ -108,7 +108,7 @@ def render_guide() -> None:
   <ol class="app-guide__list">
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
+        <svg viewBox="0 0 24 24" width="22" height="22">
           <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
             d="M6 7.2A3.2 3.2 0 0 1 9.2 4h5.6A3.2 3.2 0 0 1 18 7.2v5.1a3.2 3.2 0 0 1-3.2 3.2H10l-3.4 2.4V15.5A3.2 3.2 0 0 1 6 12.3V7.2z"/>
           <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
@@ -117,13 +117,13 @@ def render_guide() -> None:
         </svg>
       </span>
       <span class="app-guide__copy">
-        <span class="app-guide__title">Answers with the page</span>
+        <span class="app-guide__title">1. Answers with the page</span>
         <span class="app-guide__pay">Ask about the NDA and get a clear answer with the page and section that support it.</span>
       </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
+        <svg viewBox="0 0 24 24" width="22" height="22">
           <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
             d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
           <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
@@ -131,20 +131,20 @@ def render_guide() -> None:
         </svg>
       </span>
       <span class="app-guide__copy">
-        <span class="app-guide__title">Says when it doesn't know</span>
+        <span class="app-guide__title">2. Says when it doesn't know</span>
         <span class="app-guide__pay">If the answer isn't in the document, it says so instead of guessing.</span>
       </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
+        <svg viewBox="0 0 24 24" width="22" height="22">
           <circle cx="12" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
           <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
             d="M6.5 18.5c.8-2.6 2.8-3.8 5.5-3.8s4.7 1.2 5.5 3.8"/>
         </svg>
       </span>
       <span class="app-guide__copy">
-        <span class="app-guide__title">Your turn</span>
+        <span class="app-guide__title">3. Your turn</span>
         <span class="app-guide__pay">Ask your own questions about the sample NDA.</span>
       </span>
     </li>
