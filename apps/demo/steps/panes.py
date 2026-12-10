@@ -180,6 +180,7 @@ def render_benefits() -> None:
         <span>Only the passages needed for an answer are sent to the AI model.</span>
       </span>
     </li>
+    <li class="app-benefits__sep" aria-hidden="true"></li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -194,6 +195,7 @@ def render_benefits() -> None:
         <span>Every answer points to the page and section, so you can check it.</span>
       </span>
     </li>
+    <li class="app-benefits__sep" aria-hidden="true"></li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -213,6 +215,7 @@ def render_benefits() -> None:
         <span>Claude by default. OpenAI or Grok on request.</span>
       </span>
     </li>
+    <li class="app-benefits__sep" aria-hidden="true"></li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

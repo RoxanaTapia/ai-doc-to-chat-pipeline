@@ -49,7 +49,7 @@ def _paint_card(*, play: bool) -> None:
         f'<aside class="app-close{motion}">'
         '<p class="app-close__eye">Curious?</p>'
         '<span class="app-close__eye-rule" aria-hidden="true"></span>'
-        "<h2>Want this for your documents?</h2>"
+        "<h2>Want this for<br>your documents?</h2>"
         "<p>A short call is enough to see if this fits the files you already have.</p>"
         '<div class="app-close__actions">'
         f'<a class="app-close__book" href="{booking}" target="_blank" '

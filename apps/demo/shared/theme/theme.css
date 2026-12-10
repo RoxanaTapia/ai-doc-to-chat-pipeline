@@ -3884,6 +3884,7 @@ details.app-source-more summary::-webkit-details-marker {
 .app-benefits__headline {
   margin: 0;
   padding: 0 !important;
+  max-width: 8.4em;
   color: #0f2a44;
   font-size: clamp(28px, 8.2cqi, 46px) !important;
   line-height: 1.08 !important;
@@ -4364,8 +4365,9 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close h2 {
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.55rem;
   padding: 0 !important;
+  max-width: 460px;
   color: #fff;
   font-size: clamp(28px, 6.8cqi, 44px) !important;
   line-height: 1.08 !important;
@@ -4507,3 +4509,113 @@ details.app-source-more summary::-webkit-details-marker {
   color: rgba(255, 255, 255, 0.78) !important;
   font-size: 0.78rem !important;
 }
+
+/* Let's talk: a left-aligned column, with the spare card height in the gaps. */
+.app-benefits {
+  align-items: flex-start;
+  padding: 28px 48px 20px !important;
+}
+
+.app-benefits__headline,
+.app-benefits__sub,
+.app-benefits__list,
+.app-benefits__foot {
+  width: 100%;
+  max-width: 440px;
+}
+
+.app-benefits__sub {
+  margin: 0 0 4px;
+}
+
+.app-benefits__list {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.app-benefits__list li {
+  padding: 0;
+  border: none;
+}
+
+.app-benefits__list li + li {
+  border-top: none;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.app-benefits__sep {
+  flex: 1 1 auto;
+  min-height: 14px;
+  display: flex !important;
+  align-items: center;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.app-benefits__sep::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: #e6eeee;
+}
+
+.app-benefits__foot {
+  margin: 8px 0 0;
+}
+
+.app-close {
+  align-items: flex-start;
+  padding: 32px 48px 18px;
+}
+
+.app-close__eye,
+.app-close h2,
+.app-close > p,
+.app-close__form,
+.app-close__trust {
+  width: 100%;
+  max-width: 460px;
+}
+
+.app-close__actions {
+  max-width: 460px;
+}
+
+.app-close__form {
+  gap: 12px;
+}
+
+@container tour-pane (min-height: 600px) {
+  .app-benefits {
+    padding: 44px 52px 32px !important;
+  }
+
+  .app-benefits__sep {
+    min-height: 20px;
+  }
+
+  .app-close {
+    padding: 44px 48px 32px;
+  }
+
+  .app-close__eye-rule {
+    margin: 0.7rem 0 1rem;
+  }
+
+  .app-close h2 {
+    margin-bottom: 0.85rem;
+  }
+
+  .app-close__actions {
+    margin-top: 1.35rem;
+  }
+
+  .app-close__form {
+    gap: 12px;
+    margin-top: 1.35rem;
+  }
+}
+
