@@ -63,6 +63,21 @@ section.main .block-container {
   max-width: 1120px;
 }
 
+[data-testid="stMain"]:has([data-tour-step]) .block-container {
+  padding-top: 5rem !important;
+  padding-bottom: 0.75rem !important;
+}
+
+[data-testid="stMain"]:has([data-tour-step]) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+  gap: 0 !important;
+  row-gap: 0 !important;
+}
+
+[data-testid="stMain"]:has([data-tour-step]) [data-testid="stLayoutWrapper"]:has(.app-step),
+[data-testid="stMain"]:has([data-tour-step]) [data-testid="stLayoutWrapper"]:has([class*="st-key-step_back_"]) {
+  margin-bottom: 0.4rem !important;
+}
+
 html[data-theme="dark"] .stApp,
 html[data-theme="dark"] [data-testid="stAppViewContainer"],
 html[data-theme="dark"] [data-testid="stMain"],
@@ -1231,9 +1246,11 @@ footer {
   cursor: default;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child [data-testid="stElementContainer"]:has([class*="st-key-pdf_scroll"]) {
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child [data-testid="stElementContainer"]:has([class*="st-key-pdf_scroll"]),
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child [data-testid="stLayoutWrapper"]:has([class*="st-key-pdf_scroll"]) {
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -1241,7 +1258,7 @@ footer {
 [class*="st-key-pdf_scroll"] {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: calc(34rem - 5.4rem);
+  max-height: none;
   overflow: auto;
   background: #eef1f4;
   border: none;
@@ -1315,7 +1332,9 @@ footer {
   }
 
   [data-testid="stHorizontalBlock"]:has(.app-pane) > div {
-    height: 34rem;
+    height: 32rem !important;
+    min-height: 32rem !important;
+    max-height: 32rem !important;
     min-width: 0;
     display: flex !important;
     flex-direction: column;
@@ -2866,7 +2885,7 @@ body:has(.app-chat-pane) [class*="st-key-tour_prep"] {
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-chat-pane) > div:last-child > [data-testid="stVerticalBlock"] {
-  padding: 0.85rem 1rem 0.75rem !important;
+  padding: 0 !important;
   flex-wrap: nowrap !important;
   height: auto !important;
   min-height: 0 !important;
@@ -3144,8 +3163,16 @@ details.app-source-more summary::-webkit-details-marker {
   overflow: visible !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-chat-pane) > div:last-child {
+[data-testid="stHorizontalBlock"]:has(.app-pane) {
   position: relative !important;
+  overflow: visible !important;
+  margin-bottom: 4rem !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child,
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child > [data-testid="stVerticalBlock"] {
+  position: static !important;
+  overflow: visible !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-chat-pane) > div:last-child > [data-testid="stVerticalBlock"] > :has([class*="st-key-act_"]) {
@@ -3158,18 +3185,19 @@ details.app-source-more summary::-webkit-details-marker {
   overflow: visible !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-chat-pane) [class*="st-key-act_"]:has(.app-action-live) {
+[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-act_"]:has(.app-action-live) {
   position: static !important;
   width: auto !important;
   height: auto !important;
   margin: 0 !important;
+  overflow: visible !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-chat-pane) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_"] {
+[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_"] {
   position: absolute !important;
-  right: 1rem !important;
-  bottom: 0.85rem !important;
-  top: auto !important;
+  top: calc(100% + 14px) !important;
+  right: 0 !important;
+  bottom: auto !important;
   left: auto !important;
   width: auto !important;
   height: auto !important;
@@ -3341,17 +3369,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
-  position: relative;
-}
-
-[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-step_next_story"] {
-  position: absolute !important;
-  right: 1rem;
-  bottom: 0.85rem;
-  width: auto !important;
-  z-index: 3;
-  align-self: flex-end !important;
-  margin-top: 0 !important;
+  position: static;
 }
 
 [class*="st-key-step_next_story"] button,
