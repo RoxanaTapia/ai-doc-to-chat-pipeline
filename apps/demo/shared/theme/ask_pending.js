@@ -322,7 +322,7 @@
     if (event.defaultPrevented) return;
     const t = event.target;
     if (isChipButton(t)) {
-      if (t.closest && t.closest('[class*="st-key-tour_chat"]')) return;
+      if (t.closest && t.closest('[class*="st-key-chat_frame"]')) return;
       noteAskStart(questionText(t));
       markPending();
       return;

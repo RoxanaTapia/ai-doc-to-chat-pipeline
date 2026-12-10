@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import re
 import threading
 import time
 
@@ -11,29 +12,32 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from answer.attempt import start_or_resume_attempt
 from answer.busy_screen import TypingLine
-from answer.cite import append_chat_message, render_answer_card, save_answer_and_repaint
+from answer.cite import append_chat_message, save_answer_and_repaint
+from answer.cite.answer_text import display_answer_parts, sources_the_answer_uses
+from answer.cite.sources_panel import highlighted_quote_html, source_chip_label
+from answer.cite.timing import answer_timing_line
 from answer.look_up import look_up
 from document.page import render_document
 from document.viewer import render_pdf_viewer
 from question.form import finish_ask
 from question.queue import queue_question, user_turn_open
 from setup.session_keys import (
-    DEVELOPER_MODE,
     DOC_STATUS,
     INDEXED_DOC_STATS,
     MESSAGES,
     QUEUED_QUESTION,
-    UPLOADED_PDF_BYTES,
     YOUR_TURN_FLOOR,
 )
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_copy import YOUR_TURN_CHIPS
+from shared.page_copy import YOUR_TURN_CHIPS, checked_all_pages_note, visitor_not_found
 
 from .actions import pin_actions
 
 _MODEL = "Claude · only the relevant passages go to the AI"
 _WAIT = "Looking through the document…"
+_CHIP_SEND = "chat_chip_send"
+_BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 
 
 def render_scripted_chat(
@@ -59,7 +63,6 @@ def render_scripted_chat(
         suggestions=False,
         field_key=field_key,
         scripted=question,
-        empty=intro,
     )
     if sent:
         queue_question(st.session_state, question)
@@ -73,8 +76,12 @@ def render_open_chat(
     show_sidebar: bool,
     step: int,
 ) -> None:
-    """Your turn. Suggestions live in the empty frame, then stay gone."""
+    """Your turn. A chip uses the same queue as Send."""
     _settle_status()
+    chip = str(st.session_state.pop(_CHIP_SEND, "") or "").strip()
+    if chip:
+        queue_question(st.session_state, chip)
+        st.rerun()
     floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
     pending = _pending(None, floor=floor)
     sent = _paint_pane(
@@ -86,7 +93,6 @@ def render_open_chat(
         suggestions=True,
         field_key="your_box",
         scripted=None,
-        empty="Type your question, or try one of these",
     )
     if sent:
         queue_question(st.session_state, sent)
@@ -147,7 +153,6 @@ def _paint_pane(
     suggestions: bool,
     field_key: str,
     scripted: str | None,
-    empty: str | None,
 ) -> str | None:
     """Right pane: one framed chat, the model line, then the continue button."""
     left, right = st.columns([5, 6], gap="medium")
@@ -171,10 +176,11 @@ def _paint_pane(
             _paint_transcript(
                 turns,
                 pending,
-                empty=empty if quiet else None,
-                suggestions=suggestions and quiet,
+                suggestion=scripted if scripted and quiet else None,
             )
             sent = _input_row(field_key, scripted=scripted)
+            if suggestions:
+                _paint_chips()
         note = f'<p class="app-chat-model">{html.escape(_MODEL)}</p>'
         if tip:
             note += f'<p class="app-chat-tip">{html.escape(tip)}</p>'
@@ -186,64 +192,141 @@ def _paint_transcript(
     turns: list[tuple[str, dict]],
     pending: str | None,
     *,
-    empty: str | None,
-    suggestions: bool,
+    suggestion: str | None,
 ) -> None:
-    """User bubbles on the right, answer cards on the left, oldest first."""
+    """User bubbles on the right, answer bubbles on the left, oldest first."""
     count = len(turns) + (1 if pending else 0)
     phase = "wait" if pending else "done"
-    with st.container(height=240, border=False, key="tour_chat"):
+    with st.container(border=False, key="tour_chat"):
         st.markdown(
-            f'<div class="app-chat" data-chat-count="{count}" data-chat-phase="{phase}" hidden></div>',
+            (
+                f'<div class="app-chat" data-chat-count="{count}" '
+                f'data-chat-phase="{phase}" hidden></div>'
+            ),
             unsafe_allow_html=True,
         )
-        if not turns and not pending:
-            if empty:
-                st.markdown(
-                    f'<p class="app-chat-empty">{html.escape(empty)}</p>',
-                    unsafe_allow_html=True,
-                )
-            if suggestions:
-                for step in YOUR_TURN_CHIPS:
-                    st.button(
-                        step["label"],
-                        key=f"chip_{step['label']}",
-                        on_click=queue_question,
-                        args=(st.session_state, step["question"]),
-                    )
+        if suggestion:
+            safe = html.escape(suggestion)
+            st.markdown(
+                '<p class="app-suggest-label">Try this question</p>'
+                f'<div class="app-suggest-card">{safe}</div>',
+                unsafe_allow_html=True,
+            )
             return
         for question, message in turns:
             st.markdown(_bubble(question), unsafe_allow_html=True)
-            _paint_card(question, message)
+            st.markdown(_answer_bubble(question, message), unsafe_allow_html=True)
         if pending:
             st.markdown(_bubble(pending), unsafe_allow_html=True)
             st.markdown(
                 f'<div class="app-chat-wait" role="status">{html.escape(_WAIT)}</div>',
                 unsafe_allow_html=True,
             )
-        st.markdown('<div class="app-chat-spacer" aria-hidden="true"></div>', unsafe_allow_html=True)
 
 
-def _paint_card(question: str, message: dict) -> None:
-    """Answer, page badge, quote, then the timing line. The question is not repeated."""
+def _paint_chips() -> None:
+    """The same questions a visitor can type. Each chip queues one send."""
+    with st.container(key="suggest_chips"):
+        for step in YOUR_TURN_CHIPS:
+            st.button(
+                step["label"],
+                key=f"chip_{step['label']}",
+                on_click=_stage_chip,
+                args=(step["question"],),
+            )
+
+
+def _stage_chip(question: str) -> None:
+    """Hold the chip until the next run, then Send's queue takes it."""
+    st.session_state[_CHIP_SEND] = question
+
+
+def _answer_bubble(question: str, message: dict) -> str:
+    """One white bubble: lead, body, page pill, then source and timing once."""
+    answer = str(message.get("content") or "")
+    sources = list(message.get("sources") or [])
     stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    render_answer_card(
-        question=question,
-        answer=str(message.get("content") or ""),
-        sources=list(message.get("sources") or []),
-        refusal=message.get("refusal"),
-        expanded=True,
-        timing=message.get("timing"),
-        developer_mode=bool(st.session_state.get(DEVELOPER_MODE)),
-        page_count=int(stats.get("text_pages") or stats.get("pages") or 0),
-        any_blank_pages=int(stats.get("blank_pages") or 0) > 0,
-        pdf_bytes=st.session_state.get(UPLOADED_PDF_BYTES),
-        card_key=str(message.get("paint_id") or question),
-        show_question=False,
-        page_jump=True,
-        meta_last=True,
-        compact_quote=True,
+    page_count = int(stats.get("text_pages") or stats.get("pages") or 0)
+    blank = int(stats.get("blank_pages") or 0) > 0
+    not_found = visitor_not_found(answer, question, refusal=bool(message.get("refusal")))
+    shown = [] if not_found else sources_the_answer_uses(sources, answer)
+    quote = (shown[0].get("preview") if shown else "") or ""
+    _, body = display_answer_parts(answer, quote)
+    if not_found:
+        body = not_found
+    parts = [_body_html(body)]
+    if shown:
+        page = html.escape(str(shown[0].get("page") or ""), quote=True)
+        label = html.escape(source_chip_label(shown[0]))
+        parts.append(
+            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
+        )
+    parts.append(_foot_html(question, message, shown, page_count, blank, bool(not_found)))
+    return f'<div class="app-answer-bubble">{"".join(parts)}</div>'
+
+
+def _body_html(body: str) -> str:
+    """Bold the short first line. Bullets only when the text is already a list."""
+    blocks = [part.strip() for part in re.split(r"\n\s*\n", (body or "").strip()) if part.strip()]
+    if not blocks:
+        return ""
+    html_parts: list[str] = []
+    rest = blocks
+    first_lines = [line.strip() for line in blocks[0].splitlines() if line.strip()]
+    if len(blocks) > 1 and len(first_lines) == 1 and not _BULLET_RE.match(first_lines[0]):
+        html_parts.append(f'<p class="app-answer-bubble__lead">{html.escape(first_lines[0])}</p>')
+        rest = blocks[1:]
+    for block in rest:
+        html_parts.append(_block_html(block))
+    return "".join(html_parts)
+
+
+def _block_html(block: str) -> str:
+    lines = [line.strip() for line in block.splitlines() if line.strip()]
+    items = [_BULLET_RE.match(line) for line in lines]
+    if lines and all(items):
+        lis = "".join(f"<li>{html.escape(match.group(1))}</li>" for match in items if match)
+        return f'<ul class="app-answer-bubble__list">{lis}</ul>'
+    return "".join(f"<p>{html.escape(line)}</p>" for line in lines)
+
+
+def _foot_html(
+    question: str,
+    message: dict,
+    shown: list[dict],
+    page_count: int,
+    blank: bool,
+    refusal: bool,
+) -> str:
+    """Show source, when there is a passage, and this answer's timing once."""
+    caption = answer_timing_line(message.get("timing"), developer_mode=False)
+    safe_q = html.escape(question, quote=True)
+    timing = (
+        f'<span class="app-answer-foot__dot" aria-hidden="true">·</span>'
+        f'<span class="app-timing--chat" data-ask-timing="1" data-ask-question="{safe_q}">'
+        f"{html.escape(caption)}</span>"
+        if caption
+        else ""
     )
+    if shown:
+        quote = highlighted_quote_html(
+            shown[0].get("preview") or "",
+            str(message.get("content") or ""),
+        )
+        return (
+            '<div class="app-answer-foot">'
+            '<details class="app-source-more"><summary>Show source</summary>'
+            f'<blockquote class="app-inline-quote">{quote}</blockquote></details>'
+            f"{timing}</div>"
+        )
+    note = html.escape(checked_all_pages_note(page_count, any_blank=blank)) if refusal else ""
+    if note:
+        return (
+            '<div class="app-answer-foot">'
+            f'<span class="app-answer-foot__note">{note}</span>'
+            f"{timing}</div>"
+        )
+    return f'<div class="app-answer-foot">{timing}</div>' if timing else ""
 
 
 def _input_row(field_key: str, *, scripted: str | None) -> str | None:
