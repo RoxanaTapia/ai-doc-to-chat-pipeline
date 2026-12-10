@@ -4231,16 +4231,16 @@ details.app-source-more summary::-webkit-details-marker {
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  container-type: size;
-  container-name: story-panel;
+  overflow: visible;
 }
 
 .app-hero {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   flex: 0 0 auto;
+  overflow: visible;
   max-width: 40rem;
-  padding: 30px 1.35rem 0;
+  padding: 30px 1.35rem 18px;
 }
 
 .app-hero__frame {
@@ -4287,11 +4287,19 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-hero__lead {
+  display: block !important;
+  height: auto !important;
+  max-height: none !important;
   margin: 0;
   max-width: none;
+  overflow: visible !important;
   color: #5c7384;
   font-size: 1rem;
   line-height: 1.45;
+  white-space: normal !important;
+  text-overflow: unset !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
 }
 
 
