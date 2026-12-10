@@ -3811,6 +3811,15 @@ details.app-source-more summary::-webkit-details-marker {
   transition: none !important;
 }
 
+/* The column cards are not themselves stale. A previous step's row stays
+   mounted under the new one until the script run finishes, so hide a pane
+   row once every element inside it is stale. */
+[data-testid="stHorizontalBlock"]:has(.app-pane):has([data-stale="true"]):not(
+    :has([data-testid="stElementContainer"]:not([data-stale="true"]))
+  ) {
+  display: none !important;
+}
+
 .app-guide__brand {
   display: flex;
   align-items: center;
@@ -4046,6 +4055,20 @@ details.app-source-more summary::-webkit-details-marker {
   height: auto !important;
   max-height: none !important;
   overflow: visible !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
+  gap: 0 !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stMarkdownContainer"]:has(.app-hero__art) p:has(img) {
+  margin: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  line-height: 0 !important;
+  overflow: visible !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"] {
@@ -4080,21 +4103,25 @@ details.app-source-more summary::-webkit-details-marker {
   position: absolute !important;
   right: 0;
   bottom: 0;
-  width: 52%;
-  height: 31%;
-  object-fit: contain;
+  width: 100%;
+  height: 68%;
+  object-fit: cover;
   object-position: right bottom;
   pointer-events: none;
   z-index: 0;
-  -webkit-mask-image: linear-gradient(to top, #000 78%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 68%, transparent 100%);
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
+  padding: 0 !important;
 }
 
 .app-hero {
   position: relative;
   z-index: 1;
-  max-width: 36rem;
-  padding: 1.75rem 1.5rem 0;
+  max-width: 34rem;
+  padding: 30px 1.35rem 0;
 }
 
 .app-hero__kicker {

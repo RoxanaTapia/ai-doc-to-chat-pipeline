@@ -29,12 +29,12 @@ def render_story_step() -> None:
     _paint_hero_image()
 
     def _body() -> None:
-        st.markdown('<div class="app-story" hidden></div>', unsafe_allow_html=True)
         title = html.escape(CLIENT_COPY["hero_title"])
         title = title.replace("(an NDA)", "<em>(an NDA)</em>")
         art = _hero_src()
         image = f'<img class="app-hero__art" alt="" src="{art}">' if art else ""
         st.markdown(
+            '<div class="app-story" hidden></div>'
             f"{image}"
             '<div class="app-hero">'
             f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
