@@ -34,8 +34,8 @@ from shared.page_copy import YOUR_TURN_CHIPS, checked_all_pages_note, visitor_no
 
 from .actions import pin_actions
 
-_MODEL = "Claude · only the relevant passages go to the AI"
 _WAIT = "Looking through the document…"
+_EMPTY_YOURS = "Type your question, or try one of these"
 _CHIP_SEND = "chat_chip_send"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 
@@ -63,6 +63,7 @@ def render_scripted_chat(
         suggestions=False,
         field_key=field_key,
         scripted=question,
+        empty=intro,
     )
     if sent:
         queue_question(st.session_state, question)
@@ -93,6 +94,7 @@ def render_open_chat(
         suggestions=True,
         field_key="your_box",
         scripted=None,
+        empty=_EMPTY_YOURS,
     )
     if sent:
         queue_question(st.session_state, sent)
@@ -153,8 +155,9 @@ def _paint_pane(
     suggestions: bool,
     field_key: str,
     scripted: str | None,
+    empty: str,
 ) -> str | None:
-    """Right pane: one framed chat, the model line, then the continue button."""
+    """Right pane: one chat card, the tip, then the continue button."""
     left, right = st.columns([5, 6], gap="medium")
     with left:
         render_pdf_viewer()
@@ -165,34 +168,82 @@ def _paint_pane(
             unsafe_allow_html=True,
         )
         pin_actions(step)
-        if title:
-            st.markdown('<div class="app-your-turn" hidden></div>', unsafe_allow_html=True)
-            st.title(title)
+        del title
         quiet = not turns and not pending
         with st.container(key="chat_frame"):
-            st.markdown('<div class="app-chat-frame" hidden></div>', unsafe_allow_html=True)
-            if scripted and quiet:
-                st.markdown('<div class="app-send-glow" hidden></div>', unsafe_allow_html=True)
-            _paint_transcript(
-                turns,
-                pending,
-                suggestion=scripted if scripted and quiet else None,
+            st.markdown(
+                _frame_head(quiet=quiet, pulse=bool(scripted and quiet)),
+                unsafe_allow_html=True,
             )
+            if quiet:
+                _paint_empty(empty)
+                if suggestions:
+                    _paint_chips()
+            else:
+                _paint_transcript(turns, pending)
             sent = _input_row(field_key, scripted=scripted)
-            if suggestions:
+            if suggestions and not quiet:
                 _paint_chips()
-        note = f'<p class="app-chat-model">{html.escape(_MODEL)}</p>'
+            st.markdown(_frame_foot(), unsafe_allow_html=True)
         if tip:
-            note += f'<p class="app-chat-tip">{html.escape(tip)}</p>'
-        st.markdown(note, unsafe_allow_html=True)
+            st.markdown(
+                f'<p class="app-chat-tip">{html.escape(tip)}</p>',
+                unsafe_allow_html=True,
+            )
     return sent
+
+
+def _frame_head(*, quiet: bool, pulse: bool) -> str:
+    """Title row. The document icon shows the page pane."""
+    quiet_mark = '<div class="app-chat-quiet" hidden></div>' if quiet else ""
+    pulse_mark = '<div class="app-send-glow" hidden></div>' if pulse else ""
+    return (
+        f"{quiet_mark}{pulse_mark}"
+        '<div class="app-chat-head">'
+        '<span class="app-chat-head__mark" aria-hidden="true">'
+        '<svg viewBox="0 0 24 24" width="16" height="16">'
+        '<path fill="#fff" d="M5 6.2A2.2 2.2 0 0 1 7.2 4h9.6A2.2 2.2 0 0 1 19 6.2v7.1a2.2 2.2 0 0 1-2.2 2.2H9.2L5.6 19v-12.8z"/>'
+        "</svg></span>"
+        '<span class="app-chat-head__title">Document Chat</span>'
+        '<button type="button" class="app-doc-toggle" aria-label="Show the document">'
+        '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
+        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" '
+        'd="M7 3.5h6.5L18 8v11.2a1.3 1.3 0 0 1-1.3 1.3H7.3A1.3 1.3 0 0 1 6 19.2V4.8A1.3 1.3 0 0 1 7.3 3.5z"/>'
+        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" d="M13.2 3.8V8H17.4"/>'
+        "</svg></button></div>"
+    )
+
+
+def _frame_foot() -> str:
+    """Model line inside the card, under a hairline."""
+    return (
+        '<div class="app-chat-foot">'
+        '<span class="app-chat-foot__spark" aria-hidden="true">'
+        '<svg viewBox="0 0 16 16" width="14" height="14">'
+        '<path fill="#14A3A3" d="M8 0.6 9.3 6.7 15.4 8 9.3 9.3 8 15.4 6.7 9.3 0.6 8 6.7 6.7z"/>'
+        "</svg></span>"
+        '<span class="app-chat-foot__name">Claude</span>'
+        '<span class="app-chat-foot__dot" aria-hidden="true">·</span>'
+        '<span class="app-chat-foot__note">only the relevant passages go to the AI</span>'
+        "</div>"
+    )
+
+
+def _paint_empty(line: str) -> None:
+    """Centered prompt. The question itself stays in the input."""
+    with st.container(border=False, key="tour_chat"):
+        st.markdown(
+            '<div class="app-chat" data-chat-count="0" data-chat-phase="done" hidden></div>'
+            '<div class="app-chat-empty">'
+            '<span class="app-chat-empty__icon" aria-hidden="true">?</span>'
+            f"<p>{html.escape(line)}</p></div>",
+            unsafe_allow_html=True,
+        )
 
 
 def _paint_transcript(
     turns: list[tuple[str, dict]],
     pending: str | None,
-    *,
-    suggestion: str | None,
 ) -> None:
     """User bubbles on the right, answer bubbles on the left, oldest first."""
     count = len(turns) + (1 if pending else 0)
@@ -205,14 +256,6 @@ def _paint_transcript(
             ),
             unsafe_allow_html=True,
         )
-        if suggestion:
-            safe = html.escape(suggestion)
-            st.markdown(
-                '<p class="app-suggest-label">Try this question</p>'
-                f'<div class="app-suggest-card">{safe}</div>',
-                unsafe_allow_html=True,
-            )
-            return
         for question, message in turns:
             st.markdown(_bubble(question), unsafe_allow_html=True)
             st.markdown(_answer_bubble(question, message), unsafe_allow_html=True)
@@ -330,27 +373,23 @@ def _foot_html(
 
 
 def _input_row(field_key: str, *, scripted: str | None) -> str | None:
-    """The question and Send on one row. A scripted step keeps its own words."""
+    """One field. Send sits inside it and uses the form submit."""
     form_key = f"chat_form_{field_key}"
     if scripted:
         st.session_state[field_key] = scripted
     with st.form(form_key, border=False, clear_on_submit=scripted is None):
-        field, button = st.columns([6, 1.25], gap="small")
-        with field:
-            text = st.text_input(
-                "Question",
-                key=field_key,
-                label_visibility="collapsed",
-                disabled=scripted is not None,
-                placeholder="Ask about this document",
-            )
-        with button:
-            sent = st.form_submit_button(
-                "Send",
-                type="primary",
-                disabled=scripted is not None and _has_reply(scripted, 0),
-                use_container_width=True,
-            )
+        text = st.text_input(
+            "Question",
+            key=field_key,
+            label_visibility="collapsed",
+            disabled=scripted is not None,
+            placeholder="Ask about this document",
+        )
+        sent = st.form_submit_button(
+            "Send",
+            type="primary",
+            disabled=scripted is not None and _has_reply(scripted, 0),
+        )
     if not sent:
         return None
     if scripted:

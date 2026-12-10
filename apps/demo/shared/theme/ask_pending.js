@@ -397,6 +397,14 @@
     }
     mark();
   }, true);
+  document.addEventListener("click", (event) => {
+    const toggle = event.target && event.target.closest && event.target.closest(".app-doc-toggle");
+    if (!toggle) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const open = document.body.classList.toggle("app-doc-open");
+    toggle.setAttribute("aria-pressed", open ? "true" : "false");
+  }, true);
   document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", closeSheetOnEsc, true);
