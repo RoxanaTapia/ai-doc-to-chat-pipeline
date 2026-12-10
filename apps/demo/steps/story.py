@@ -8,14 +8,15 @@ from pathlib import Path
 import streamlit as st
 
 from shared.page_copy import CLIENT_COPY
+from shared.theme import STATIC_URL
 
 from .actions import pin_actions
-from .panes import clear_highlight, render_split
+from .highlight import clear_highlight
+from .panes import render_split
 from .state import STORY
 
 _HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
-# baseUrlPath is "app". Streamlit serves apps/demo/static at /app/static under that.
-_HERO_URL = "/app/app/static/tour-hero-bg.jpg"
+_HERO_URL = f"{STATIC_URL}tour-hero-bg.jpg"
 
 
 def render_story_step() -> None:

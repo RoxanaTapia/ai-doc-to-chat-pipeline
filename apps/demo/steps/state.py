@@ -7,6 +7,7 @@ import streamlit as st
 from setup.session_keys import (
     ASK_BOX,
     ASK_INFLIGHT,
+    BENEFITS_PLAYED,
     DEMO_ADVANCE,
     DEMO_FINISHED,
     DEMO_FURTHEST,
@@ -14,11 +15,12 @@ from setup.session_keys import (
     EMPTY_ASK_HINT,
     LAST_QUEUED_QUESTION,
     MESSAGES,
-    OPEN_PAGE_PREVIEW,
     PAGE_CHECKED,
     QUEUED_QUESTION,
     YOUR_TURN_FLOOR,
 )
+
+from .highlight import clear_highlight
 
 STORY = 1
 ASK = 2
@@ -85,14 +87,10 @@ def reset_tour() -> None:
     st.session_state[PAGE_CHECKED] = False
     st.session_state[ASK_BOX] = ""
     st.session_state[EMPTY_ASK_HINT] = False
-    st.session_state.pop("your_turn_latest", None)
-    st.session_state.pop("benefits_played", None)
+    st.session_state.pop(BENEFITS_PLAYED, None)
     _clear_passage()
 
 
 def _clear_passage() -> None:
     """Page 1, with no highlight and no open sheet."""
-    st.session_state["highlight_cleared"] = True
-    st.session_state["cited_page_number"] = None
-    st.session_state["cited_page_quote"] = ""
-    st.session_state[OPEN_PAGE_PREVIEW] = None
+    clear_highlight(close_sheet=True)

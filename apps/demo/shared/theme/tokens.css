@@ -1,0 +1,55 @@
+/* Color, space, and the shared card height. */
+:root {
+    --app-bg: #f5f7f8;
+    --app-ink: #0f2a44;
+    --app-slate: #3d5166;
+    --app-muted: #5c6b7a;
+    --app-line: #d5dee6;
+    --app-panel: #ffffff;
+    --app-paper: #f5f7f8;
+    --app-accent: #14a3a3;
+    --app-accent-hover: #0f7f80;
+    --app-accent-ink: #ffffff;
+    --app-accent-soft: rgba(20, 163, 163, 0.12);
+    --app-warn: #6b5330;
+    --app-warn-bg: #fbf6ee;
+    --app-err: #8f1d3a;
+    --app-err-bg: #fdecef;
+    --app-ok: #2f6b4f;
+    --app-ok-bg: #eaf6ef;
+    --app-radius: 18px;
+    --app-space: 8px;
+    --app-shadow: 0 10px 30px rgba(28, 16, 36, 0.08);
+    --app-header-min-height: 2.75rem;
+    /* Header, stepper, the Next row, and the footer. 800px viewport keeps a 512px card. */
+    --tour-card-h: clamp(512px, calc(100vh - 288px), 720px);
+    --app-status-line: 1.5rem;
+    --tour-navy: #0f2a44;
+  --tour-slate: #5c7384;
+  --tour-white: #fff;
+  --tour-gap-sm: 0.5rem;
+  --tour-gap: 0.875rem;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    --app-bg: #14061f;
+    --app-ink: #fff7f4;
+    --app-slate: #f3cfe2;
+    --app-muted: #f3cfe2;
+    --app-line: rgba(255, 247, 244, 0.2);
+    --app-panel: #2a103c;
+    --app-paper: #14061f;
+    --app-accent: #14a3a3;
+    --app-accent-hover: #861043;
+    --app-accent-ink: #ffffff;
+    --app-accent-soft: rgba(255, 208, 166, 0.16);
+    --app-warn: #ffb39a;
+    --app-warn-bg: #3a1a2c;
+    --app-err: #ffb4c4;
+    --app-err-bg: #3a1520;
+    --app-ok: #c9f0d8;
+    --app-ok-bg: #1a3328;
+    --app-shadow: 0 10px 30px rgba(8, 2, 16, 0.28);
+    color-scheme: dark;
+}

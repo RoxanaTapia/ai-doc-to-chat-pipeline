@@ -54,6 +54,12 @@ DEMO_FURTHEST = "demo_furthest"
 DEMO_ADVANCE = "demo_advance"
 YOUR_TURN_FLOOR = "your_turn_floor"
 DEMO_FINISHED = "demo_finished"
+HIGHLIGHT_CLEARED = "highlight_cleared"
+CITED_PAGE_NUMBER = "cited_page_number"
+CITED_PAGE_QUOTE = "cited_page_quote"
+CITED_PAGE_ANSWER = "cited_page_answer"
+BENEFITS_PLAYED = "benefits_played"
+CHAT_TIP_CLOSED = "chat_tip_closed"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
@@ -94,6 +100,12 @@ __all__ = [
     "DEMO_STEP",
     "DEMO_FURTHEST",
     "DEMO_ADVANCE",
+    "HIGHLIGHT_CLEARED",
+    "CITED_PAGE_NUMBER",
+    "CITED_PAGE_QUOTE",
+    "CITED_PAGE_ANSWER",
+    "BENEFITS_PLAYED",
+    "CHAT_TIP_CLOSED",
     "OWN_PDF_MODE",
     "QUEUED_QUESTION",
     "RETRIEVAL_STRATEGY",

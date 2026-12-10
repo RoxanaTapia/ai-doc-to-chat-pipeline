@@ -9,7 +9,14 @@ from paths import repo_root
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
-ASK_JS = DEMO_DIR / "shared" / "theme" / "ask_pending.js"
+
+
+def _ask_js() -> str:
+    from shared.theme import ask_pending_source
+
+    return ask_pending_source()
+
+
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
 
@@ -26,7 +33,7 @@ def test_pending_script_leaves_the_first_load_alone() -> None:
 
 
 def test_ask_pending_js_guards_and_failsafe() -> None:
-    js = ASK_JS.read_text(encoding="utf-8")
+    js = _ask_js()
     # A raw '<' inside the payload starts an HTML tag and DOMPurify drops the script.
     assert "<" not in js
     assert "__appAskBootBound" in js

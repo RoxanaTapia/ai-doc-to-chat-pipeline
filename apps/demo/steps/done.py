@@ -7,6 +7,7 @@ import html
 import streamlit as st
 
 from document.page import render_document
+from setup.session_keys import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from shared.page_copy import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL
 
@@ -24,7 +25,7 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     # Read before the left card sets the flag, so both panes fade on the first open.
-    play = not st.session_state.get("benefits_played")
+    play = not st.session_state.get(BENEFITS_PLAYED)
 
     def _body() -> None:
         st.markdown('<div class="app-close-fill" hidden></div>', unsafe_allow_html=True)

@@ -1,4 +1,4 @@
-"""Shared, page chrome: paint the hero, privacy badge, booking line, case end, and footers."""
+"""Shared, page chrome: privacy, booking, and the footer."""
 
 from __future__ import annotations
 
@@ -8,86 +8,20 @@ from collections.abc import Mapping
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES, PAGE_CHECKED
 from shared.page_copy import (
     BOOKING_PAGE_URL,
     CASE_URL,
     CLIENT_COPY,
     PORTFOLIO_URL,
-    PROGRESS_STEPS,
     booking_cta,
     hosted_model_menu,
     privacy_line_for_provider,
-    progress_marks,
     should_show_booking,
-    walkthrough_score,
 )
 from shared.theme import inject_theme
 
 
-def render_client_hero(*, hide_sidebar: bool = True) -> None:
-    """The stepper, then a calm scene with one small page drawing.
-
-    Story: the visitor sees the four steps and the Friday NDA before any control.
-    Steps: inject styles, paint the stepper, then the scene beside the drawing.
-    Downstream: the viewer and the chat sit under this block.
-    """
-    _inject_demo_styles(hide_sidebar=hide_sidebar)
-    render_progress()
-    picture, words = st.columns([1, 2.4], gap="medium")
-    with picture:
-        st.markdown(_STORY_PICTURE, unsafe_allow_html=True)
-    with words:
-        st.markdown(
-            f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
-            unsafe_allow_html=True,
-        )
-        # st.title is the h1 the boot stylesheet waits for before it shows the chips.
-        st.title(CLIENT_COPY["hero_title"])
-        st.markdown(
-            f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
-            unsafe_allow_html=True,
-        )
-
-
-def render_progress() -> None:
-    """Four labels that stay put. Checks and the highlight move.
-
-    Story: the visitor can see the whole path without the page swapping.
-    Steps: read what this session has done, then paint one list.
-    Downstream: opening a cited page and asking the uncovered question update it.
-    """
-    # Step 1: marks from the transcript and the page the visitor opened.
-    marks = progress_marks(
-        st.session_state.get(MESSAGES),
-        page_checked=bool(st.session_state.get(PAGE_CHECKED)),
-    )
-    items = []
-    for label, mark in zip(PROGRESS_STEPS, marks, strict=True):
-        items.append(f'<li class="app-step is-{mark}">{html.escape(label, quote=False)}</li>')
-    st.markdown(
-        f'<ol class="app-progress" aria-label="Progress">{"".join(items)}</ol>',
-        unsafe_allow_html=True,
-    )
-
-
-_STORY_PICTURE = """
-<div class="app-story-pic" aria-hidden="true">
-  <svg viewBox="0 0 120 150" width="120" height="150">
-    <rect x="8" y="6" width="104" height="138" rx="6" fill="#ffffff" stroke="#e4dbe8"/>
-    <rect x="20" y="22" width="64" height="6" rx="2" fill="#d9cfe0"/>
-    <rect x="20" y="36" width="80" height="4" rx="2" fill="#efe8f2"/>
-    <rect x="20" y="46" width="72" height="4" rx="2" fill="#efe8f2"/>
-    <rect x="18" y="60" width="84" height="22" rx="3" fill="#ffe9a8"/>
-    <rect x="20" y="92" width="76" height="4" rx="2" fill="#efe8f2"/>
-    <rect x="20" y="102" width="60" height="4" rx="2" fill="#efe8f2"/>
-    <rect x="20" y="118" width="28" height="8" rx="2" fill="#f3e8f6"/>
-  </svg>
-</div>
-"""
-
-
-def _inject_demo_styles(*, hide_sidebar: bool) -> None:
+def inject_demo_styles(*, hide_sidebar: bool) -> None:
     """Load the shared theme and ask-pending client before the hero paints."""
     inject_theme(hide_sidebar=hide_sidebar, busy_label=CLIENT_COPY["doc_answering"])
 
@@ -139,42 +73,6 @@ def render_booking_cta(url: str | None = None) -> None:
     st.markdown(
         f'<p class="app-booking">{prompt} {action_html}</p>',
         unsafe_allow_html=True,
-    )
-
-
-def render_case_end(messages: list[dict] | None) -> None:
-    """Close the sample story in the same block as the page links.
-
-    Story: the walkthrough and the footer were two places for the same links.
-    Steps: one section holds the tally and the footer, with Book a call once
-    and Back to portfolio in that footer.
-    Downstream: the footer painter skips itself once this section is on screen.
-    """
-    score = walkthrough_score(messages)
-    if not score:
-        return
-    st.markdown(
-        merged_walkthrough_html(score),
-        unsafe_allow_html=True,
-    )
-
-
-def merged_walkthrough_html(score: str) -> str:
-    """Walkthrough tally plus the kit footer. Book a call appears once."""
-    safe_score = html.escape(score)
-    footer = client_footer_html()
-    portfolio = html.escape(PORTFOLIO_URL, quote=True)
-    back = (
-        f'<span aria-hidden="true">·</span>\n    <a href="{portfolio}">Back to portfolio</a>\n    '
-    )
-    footer = footer.replace("Book a call</a>\n", "Book a call</a>\n    " + back, 1)
-    return (
-        '<section class="app-end">'
-        '<p class="app-end__kicker">Sample walkthrough</p>'
-        f'<p class="app-end__score">{safe_score}</p>'
-        f'<p class="app-end__invite">{html.escape(CLIENT_COPY["tour_invite"])}</p>'
-        f"{footer}"
-        "</section>"
     )
 
 
@@ -231,27 +129,6 @@ def paint_client_footer() -> None:
     Downstream: opening Privacy uses a dialog, so the page does not grow.
     """
     st.markdown(client_footer_html(), unsafe_allow_html=True)
-
-
-def render_side_card() -> None:
-    """A quiet card with one outline link to the existing booking page.
-
-    Story: after the chat, one next step for the visitor's own documents.
-    Steps: paint the sentence, then the link that the footer already uses.
-    Downstream: Ask stays the only filled button.
-    """
-    # Step 1: the calendar link already used by the site footer.
-    href = html.escape(BOOKING_PAGE_URL, quote=True)
-    prompt = html.escape(CLIENT_COPY["side_card_prompt"])
-    action = html.escape(CLIENT_COPY["side_card_action"])
-    st.markdown(
-        '<aside class="app-side-card">'
-        f"<p>{prompt}</p>"
-        f'<a class="app-side-card__link" href="{href}" target="_blank" '
-        f'rel="noopener noreferrer">{action}</a>'
-        "</aside>",
-        unsafe_allow_html=True,
-    )
 
 
 def client_footer_html() -> str:

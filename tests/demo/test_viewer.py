@@ -67,7 +67,9 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     assert merged.count("Privacy") == 0
     assert "Sample walkthrough" not in merged
     assert "Built by Roxana Tapia" in merged
-    js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
+    from shared.theme import ask_pending_source
+
+    js = ask_pending_source()
     assert "closeSheetOnEsc" in js
     assert "openPdfInNewTab" in js
     assert "window.scrollBy" not in js

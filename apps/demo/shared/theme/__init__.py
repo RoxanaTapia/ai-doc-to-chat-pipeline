@@ -1,8 +1,8 @@
 """Shared, theme: load the demo CSS and the ask-pending client into the page.
 
 Kit tokens, light and dark, keyed on data-theme. The boot patch sets that
-attribute before first paint. Ask-pending CSS lives in theme.css and loads with
-the theme. Busy copy is supplied at inject time via ``--app-doc-answering``.
+attribute before first paint. Ask-pending CSS lives in the theme files and
+loads with them. Busy copy is supplied at inject time via ``--app-doc-answering``.
 
 The stylesheet, the client script, and the hero image are static files. The
 page only receives the short links, so a rerun does not send them again.
@@ -18,11 +18,22 @@ import streamlit as st
 _THEME_DIR = Path(__file__).resolve().parent
 _DEMO_DIR = _THEME_DIR.parents[1]
 _STATIC_DIR = _DEMO_DIR / "static"
-_ASK_PENDING_JS = _THEME_DIR / "ask_pending.js"
-_THEME_CSS = (_THEME_DIR / "theme.css").read_text(encoding="utf-8")
+# One stylesheet, split by area. Order is the cascade: later files win.
+_THEME_PARTS = ("tokens.css", "layout.css", "story.css", "chat.css", "lets-talk.css")
+_THEME_CSS = "\n".join((_THEME_DIR / name).read_text(encoding="utf-8") for name in _THEME_PARTS)
+# One client script. The parts share one closure and stay in this order.
+_JS_PARTS = ("busy.js", "viewer.js", "form.js", "scroll.js", "pulses.js", "footer.js")
+
+
+def ask_pending_source() -> str:
+    """The ask-pending client, joined from the part files."""
+    client = _THEME_DIR / "client"
+    return "".join((client / name).read_text(encoding="utf-8") for name in _JS_PARTS)
+
+
 _HIDE_SIDEBAR_CSS = (_THEME_DIR / "hide_sidebar.css").read_text(encoding="utf-8")
 # baseUrlPath is "app", and Streamlit serves ./static under /app/static.
-_STATIC_URL = "/app/app/static/"
+STATIC_URL = "/app/app/static/"
 _FONT = (
     "https://fonts.googleapis.com/css2?family=Fraunces:"
     "ital,opsz,wght@0,9..144,400;1,9..144,400&display=swap"
@@ -39,10 +50,7 @@ def _publish_static() -> None:
         return
     _STATIC_DIR.mkdir(exist_ok=True)
     (_STATIC_DIR / "demo-theme.css").write_text(_THEME_CSS, encoding="utf-8")
-    (_STATIC_DIR / "ask_pending.js").write_text(
-        _ASK_PENDING_JS.read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
+    (_STATIC_DIR / "ask_pending.js").write_text(ask_pending_source(), encoding="utf-8")
     _published = True
 
 
@@ -67,8 +75,8 @@ def inject_ask_pending_client(*, root_css: str = "", hide_css: str = "") -> None
     payload = json.dumps(
         {
             "font": _FONT,
-            "theme": f"{_STATIC_URL}demo-theme.css",
-            "js": f"{_STATIC_URL}ask_pending.js",
+            "theme": f"{STATIC_URL}demo-theme.css",
+            "js": f"{STATIC_URL}ask_pending.js",
             "root": root_css,
             "hide": hide_css,
         }
