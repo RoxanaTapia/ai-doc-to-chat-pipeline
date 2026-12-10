@@ -170,13 +170,9 @@ def render_benefits() -> None:
   <ul class="app-benefits__list">
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
-            d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
-          <rect x="9.2" y="10.2" width="5.6" height="4.4" rx="0.8" fill="none"
-            stroke="currentColor" stroke-width="1.4"/>
-          <path d="M10.4 10.2V9a1.6 1.6 0 0 1 3.2 0v1.2" fill="none"
-            stroke="currentColor" stroke-width="1.4"/>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+          <path d="m9 12 2 2 4-4"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
@@ -186,12 +182,11 @@ def render_benefits() -> None:
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <path fill="none" stroke="currentColor" stroke-width="1.6"
-            d="M7 3.5h6.2L18 8.2V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7.5 3.5z"/>
-          <circle cx="11" cy="13" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M12.7 14.7 15 17" fill="none" stroke="currentColor" stroke-width="1.5"
-            stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2v4a2 2 0 0 0 2 2h4"/>
+          <path d="M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3"/>
+          <path d="m9 18-1.5-1.5"/>
+          <circle cx="5" cy="14" r="3"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
@@ -201,11 +196,16 @@ def render_benefits() -> None:
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
-            d="M9 5.2a3.2 3.2 0 0 1 3-2 3.2 3.2 0 0 1 3 2.2 3.4 3.4 0 0 1 2.4 2.6 3.2 3.2 0 0 1 .2 4.2 3.4 3.4 0 0 1-2.2 2.8 3.2 3.2 0 0 1-3.4 2.4 3.2 3.2 0 0 1-3.4-2.2A3.4 3.4 0 0 1 6.2 12a3.2 3.2 0 0 1 .4-4.2A3.4 3.4 0 0 1 9 5.2z"/>
-          <path d="M10 12.2h4M12 10.2v4" fill="none" stroke="currentColor" stroke-width="1.4"
-            stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>
+          <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>
+          <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>
+          <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/>
+          <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/>
+          <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/>
+          <path d="M19.938 10.5a4 4 0 0 1 .585.396"/>
+          <path d="M6 18a4 4 0 0 1-1.967-.516"/>
+          <path d="M19.967 17.484A4 4 0 0 1 18 18"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
@@ -215,12 +215,13 @@ def render_benefits() -> None:
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18">
-          <circle cx="10.5" cy="10.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M13.6 13.6 18 18" fill="none" stroke="currentColor" stroke-width="1.6"
-            stroke-linecap="round"/>
-          <path d="M16.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5.5-1.3z"
-            fill="currentColor"/>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+          <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="m16 16-1.9-1.9"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
@@ -230,11 +231,9 @@ def render_benefits() -> None:
     </li>
   </ul>
   <p class="app-benefits__foot">
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
-        d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
-      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
-        stroke-linejoin="round" d="M8.8 12.1 11 14.2 15.3 9.6"/>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+      <path d="m9 12 2 2 4-4"/>
     </svg>
     <span>
       <strong>Built with care. Designed for trust.</strong>

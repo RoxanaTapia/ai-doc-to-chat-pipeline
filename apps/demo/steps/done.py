@@ -51,16 +51,16 @@ def _paint_card() -> None:
         '<div class="app-close__actions">'
         f'<a class="app-close__book" href="{booking}" target="_blank" '
         'rel="noopener noreferrer">'
-        '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
-        '<rect x="4" y="5.5" width="16" height="14" rx="2" fill="none" '
-        'stroke="currentColor" stroke-width="1.6"/>'
-        '<path d="M4 9.5h16M8 3.8v3.2M16 3.8v3.2" fill="none" '
-        'stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M8 2v4"/><path d="M16 2v4"/>'
+        '<rect width="18" height="18" x="3" y="4" rx="2"/>'
+        '<path d="M3 10h18"/>'
         "</svg>Book a call</a>"
         f'<a class="app-close__work" href="{portfolio}">See my work'
-        '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
-        '<path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" '
-        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'
         "</svg></a>"
         "</div>"
         f'<form class="app-close__form" data-close-form data-mail="{email}" novalidate>'
@@ -70,17 +70,16 @@ def _paint_card() -> None:
         '<input name="email" type="email" autocomplete="email" '
         'placeholder="you@company.com"></label>'
         '<label class="app-close__field"><span>Message</span>'
-        '<textarea name="message" rows="2" '
+        '<textarea name="message" rows="1" '
         'placeholder="What would you like to do with your documents?"></textarea></label>'
         '<p class="app-close__hint" hidden>Add your name, email, and a message.</p>'
         '<button class="app-close__send" type="submit">Send →</button>'
         "</form>"
         '<p class="app-close__trust">'
-        '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">'
-        '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" '
-        'd="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>'
-        '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
-        'stroke-linejoin="round" d="M8.8 12.1 11 14.2 15.3 9.6"/>'
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" '
+        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'
+        '<path d="m9 12 2 2 4-4"/>'
         "</svg>"
         "<span>Your message goes straight to my inbox.</span>"
         "</p>"
