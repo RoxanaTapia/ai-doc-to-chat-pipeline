@@ -3932,7 +3932,7 @@ details.app-source-more summary::-webkit-details-marker {
   padding: 0 !important;
   max-width: 8.4em;
   color: #0f2a44;
-  font-size: clamp(28px, 8.2cqi, 46px) !important;
+  font-size: clamp(26px, 7cqi, 36px) !important;
   line-height: 1.08 !important;
   font-weight: 400 !important;
 }
@@ -4040,8 +4040,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits .app-guide__tile {
-  width: 60px !important;
-  height: 60px !important;
+  width: 52px !important;
+  height: 52px !important;
   padding: 0 !important;
   border-radius: 999px;
   background: #e4f6f2;
@@ -4051,8 +4051,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits .app-guide__tile svg {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 .app-guide .app-guide__title {
@@ -4082,7 +4082,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits__rule {
-  margin: 8px 0 14px !important;
+  margin: 8px 0 6px !important;
 }
 
 .app-benefits__list {
@@ -4453,7 +4453,7 @@ details.app-source-more summary::-webkit-details-marker {
   padding: 0 !important;
   max-width: 460px;
   color: #fff;
-  font-size: clamp(28px, 6.8cqi, 44px) !important;
+  font-size: clamp(26px, 5.2cqi, 34px) !important;
   line-height: 1.08 !important;
   font-weight: 400 !important;
 }
@@ -4599,7 +4599,7 @@ details.app-source-more summary::-webkit-details-marker {
 /* Let's talk: a left-aligned column, with the spare card height in the gaps. */
 .app-benefits {
   align-items: flex-start;
-  padding: 12px 32px 10px !important;
+  padding: 8px 32px 22px !important;
 }
 
 .app-benefits__headline,
@@ -4623,6 +4623,17 @@ details.app-source-more summary::-webkit-details-marker {
 .app-benefits__list li {
   padding: 0;
   border: none;
+  align-items: center;
+}
+
+.app-benefits__copy strong {
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.app-benefits__copy span {
+  font-size: 13px;
+  line-height: 1.25;
 }
 
 .app-benefits__list li + li {
@@ -4632,9 +4643,9 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits__sep {
-  flex: 0 0 10px;
-  min-height: 10px;
-  max-height: 10px;
+  flex: 0 0 26px;
+  min-height: 26px;
+  max-height: 26px;
   display: flex !important;
   align-items: center;
   padding: 0 !important;
@@ -4654,14 +4665,14 @@ details.app-source-more summary::-webkit-details-marker {
   width: auto;
   max-width: 440px;
   margin: auto 0 0;
-  padding-top: 10px;
+  padding-top: 0;
   justify-content: center;
   text-align: left;
 }
 
 .app-close {
   align-items: center;
-  padding: 18px 48px 12px;
+  padding: 16px 48px 20px;
 }
 
 .app-close__eye,
