@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES
+from setup.session_keys import MESSAGES, YOUR_TURN_FLOOR
 from shared.page_copy import STARTER_CHIPS, answered_questions
 
 from .state import ASK, DONE, STORY, TRY, YOURS, go_to
@@ -40,7 +40,15 @@ def pin_actions(step: int) -> None:
         disabled=not fee_done,
         hint=None if fee_done else "Ask first to continue",
     )
-    _hold(step == YOURS, "Finish tour →", "step_finish", lambda: go_to(DONE))
+    yours_done = _yours_has_answer()
+    _hold(
+        step == YOURS,
+        "Finish tour →",
+        "step_finish",
+        lambda: go_to(DONE),
+        disabled=not yours_done,
+        hint=None if yours_done else "Ask a question first",
+    )
 
 
 def _hold(
@@ -66,6 +74,17 @@ def _hold(
             disabled=disabled,
             help=hint,
         )
+
+
+def _yours_has_answer() -> bool:
+    """True once Your turn has at least one answer. Earlier steps do not count."""
+    if YOUR_TURN_FLOOR not in st.session_state:
+        return False
+    floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
+    for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
+        if message.get("role") == "assistant" and str(message.get("content") or "").strip():
+            return True
+    return False
 
 
 def _leave_step(action: Callable[[], None]) -> None:

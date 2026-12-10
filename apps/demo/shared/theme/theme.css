@@ -3294,10 +3294,59 @@ details.app-source-more summary::-webkit-details-marker {
   letter-spacing: 0.06em;
 }
 
-.app-answer-bubble__lead {
-  margin: 0 0 0.35rem;
-  font-weight: 700;
-  color: #0f2a44;
+.app-answer-bubble p.app-answer-bubble__lead {
+  margin: 0 0 0.4rem;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  color: #0f2a44 !important;
+}
+
+.app-answer-bubble p.app-answer-bubble__rest {
+  margin: 0 0 0.45rem;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.55 !important;
+  color: #5c7384 !important;
+}
+
+.app-answer-bubble__rest--clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.app-answer-rest:has(.app-answer-more[open]) .app-answer-bubble__rest--clamp {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.app-answer-more {
+  margin: 0 0 0.45rem;
+}
+
+.app-answer-more summary {
+  color: #149a96;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.app-answer-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-answer-more[open] summary {
+  font-size: 0;
+}
+
+.app-answer-more[open] summary::after {
+  content: "Show less";
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .app-answer-bubble p {
@@ -3405,7 +3454,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 [class*="st-key-step_next_ask"] button:disabled,
-[class*="st-key-step_next_try"] button:disabled {
+[class*="st-key-step_next_try"] button:disabled,
+[class*="st-key-step_finish"] button:disabled {
   background: #14a3a3 !important;
   color: #fff !important;
   border: none !important;
@@ -3918,10 +3968,21 @@ details.app-source-more summary::-webkit-details-marker {
 
 .app-guide {
   flex: 1 1 auto !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   height: 100% !important;
-  padding: 30px 1.35rem 1.15rem !important;
+  padding: 32px 1.35rem 1.15rem !important;
   box-sizing: border-box;
+}
+
+.app-guide .app-guide__rule {
+  width: 100%;
+  height: 1px;
+  margin: 0.7rem 0 0.85rem;
+  background: #e3ecec;
+}
+
+.app-guide__headline {
+  margin: 0;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stElementContainer"]:has(.app-guide),
@@ -4237,7 +4298,7 @@ details.app-source-more summary::-webkit-details-marker {
   flex: 0 0 auto;
   overflow: visible;
   max-width: 560px;
-  padding: 30px 1.35rem 18px;
+  padding: 32px 1.35rem 0;
 }
 
 .app-hero__frame {
@@ -4246,7 +4307,8 @@ details.app-source-more summary::-webkit-details-marker {
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 62%;
+  height: 48%;
+  margin: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
@@ -4258,11 +4320,9 @@ details.app-source-more summary::-webkit-details-marker {
 .app-hero__art {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: right bottom;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 56px);
-  mask-image: linear-gradient(to bottom, transparent, #000 56px);
 }
 
 @container hero-art (max-height: 140px) {
@@ -4370,10 +4430,11 @@ details.app-source-more summary::-webkit-details-marker {
 
 .app-close__eye-rule {
   display: block;
-  width: 1.7rem;
+  width: 100%;
+  max-width: 460px;
   height: 2px;
   margin: 0.35rem 0 0.55rem;
-  background: #b7efe4;
+  background: linear-gradient(#b7efe4, #b7efe4) left center / 1.7rem 2px no-repeat;
 }
 
 .app-close h2 {
@@ -4593,6 +4654,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__eye,
+.app-close__eye-rule,
 .app-close h2,
 .app-close [data-testid="stHeadingWithActionElements"],
 .app-close > p,

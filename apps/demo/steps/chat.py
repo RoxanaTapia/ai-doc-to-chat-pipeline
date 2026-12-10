@@ -45,6 +45,10 @@ _WAIT = "Reading the document"
 _EMPTY_YOURS = "Type your question about the document"
 _TIP_CLOSED = "chat_tip_closed"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
+_ABBREV_RE = re.compile(
+    r"(?i)^(?:e\.g|i\.e|sec|mr|mrs|ms|dr|no|fig|vs|etc|approx|jr|sr|st)\.$"
+)
+_REST_CLAMP = 180
 
 
 def render_scripted_chat(
@@ -437,19 +441,75 @@ def _answer_bubble(question: str, message: dict) -> str:
 
 
 def _body_html(body: str) -> str:
-    """Bold the short first line. Bullets only when the text is already a list."""
+    """First sentence is the lead. The rest stays smaller, clamped when it is long."""
     blocks = [part.strip() for part in re.split(r"\n\s*\n", (body or "").strip()) if part.strip()]
     if not blocks:
         return ""
-    html_parts: list[str] = []
-    rest = blocks
-    first_lines = [line.strip() for line in blocks[0].splitlines() if line.strip()]
-    if len(blocks) > 1 and len(first_lines) == 1 and not _BULLET_RE.match(first_lines[0]):
-        html_parts.append(f'<p class="app-answer-bubble__lead">{html.escape(first_lines[0])}</p>')
-        rest = blocks[1:]
-    for block in rest:
-        html_parts.append(_block_html(block))
-    return "".join(html_parts)
+    if all(_is_bullet_block(block) for block in blocks):
+        return "".join(_block_html(block) for block in blocks)
+    prose = " ".join(block for block in blocks if not _is_bullet_block(block))
+    lead, rest = _lead_and_rest(prose)
+    parts: list[str] = []
+    if lead:
+        parts.append(f'<p class="app-answer-bubble__lead">{html.escape(lead)}</p>')
+    if rest:
+        parts.append(_rest_html(rest))
+    parts.extend(_block_html(block) for block in blocks if _is_bullet_block(block))
+    return "".join(parts)
+
+
+def _is_bullet_block(text: str) -> bool:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return bool(lines) and all(_BULLET_RE.match(line) for line in lines)
+
+
+def _lead_and_rest(text: str) -> tuple[str, str]:
+    """Split after the first real sentence. Skip abbreviations and decimals."""
+    raw = " ".join((text or "").split())
+    if not raw:
+        return "", ""
+    for index, char in enumerate(raw):
+        if char not in ".!?":
+            continue
+        if char == "." and _is_decimal(raw, index):
+            continue
+        if char == "." and _is_abbrev(raw, index):
+            continue
+        rest = raw[index + 1 :]
+        if not rest.strip():
+            return raw, ""
+        if re.match(r"\s+\S", rest) and rest.lstrip()[:1].isupper():
+            return raw[: index + 1].strip(), rest.strip()
+    return raw, ""
+
+
+def _is_decimal(text: str, index: int) -> bool:
+    return (
+        index > 0
+        and index + 1 < len(text)
+        and text[index - 1].isdigit()
+        and text[index + 1].isdigit()
+    )
+
+
+def _is_abbrev(text: str, index: int) -> bool:
+    start = index
+    while start > 0 and (text[start - 1].isalpha() or text[start - 1] == "."):
+        start -= 1
+    return _ABBREV_RE.match(text[start : index + 1]) is not None
+
+
+def _rest_html(rest: str) -> str:
+    """Clamp a long remainder. Show more opens in the page, with no rerun."""
+    safe = html.escape(rest)
+    if len(rest) <= _REST_CLAMP:
+        return f'<p class="app-answer-bubble__rest">{safe}</p>'
+    return (
+        '<div class="app-answer-rest">'
+        f'<p class="app-answer-bubble__rest app-answer-bubble__rest--clamp">{safe}</p>'
+        '<details class="app-answer-more"><summary>Show more</summary></details>'
+        "</div>"
+    )
 
 
 def _block_html(block: str) -> str:
