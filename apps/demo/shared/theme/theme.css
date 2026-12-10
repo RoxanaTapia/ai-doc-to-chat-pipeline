@@ -557,7 +557,10 @@ body.app-ask-pending:has(.app-script-settled) .app-status::before {
 }
 
 body.app-ask-pending .app-status::before {
-  content: none;
+  content: var(--app-doc-answering);
+  font-size: 0.95rem;
+  line-height: 1.5rem;
+  color: var(--app-slate);
 }
 
 /* Streamlit marks element containers stale on rerun (opacity 1s ease-in, 0.5s delay).

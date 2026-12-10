@@ -45,9 +45,7 @@ _WAIT = "Reading the document"
 _EMPTY_YOURS = "Type your own question below"
 _TIP_CLOSED = "chat_tip_closed"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
-_ABBREV_RE = re.compile(
-    r"(?i)^(?:e\.g|i\.e|sec|mr|mrs|ms|dr|no|fig|vs|etc|approx|jr|sr|st)\.$"
-)
+_ABBREV_RE = re.compile(r"(?i)^(?:e\.g|i\.e|sec|mr|mrs|ms|dr|no|fig|vs|etc|approx|jr|sr|st)\.$")
 _REST_CLAMP = 180
 
 
@@ -254,8 +252,7 @@ def _paint_pane(
         render_pdf_viewer()
     with right:
         st.markdown(
-            '<div class="app-pane-right" hidden></div>'
-            '<div class="app-chat-pane" hidden></div>',
+            '<div class="app-pane-right" hidden></div><div class="app-chat-pane" hidden></div>',
             unsafe_allow_html=True,
         )
         pin_actions(step)
@@ -285,7 +282,8 @@ def _bulb() -> str:
         '<path fill="none" stroke="#14A3A3" stroke-width="1.6" stroke-linecap="round" '
         'd="M9.2 18h5.6M10.2 21h3.6"/>'
         '<path fill="none" stroke="#14A3A3" stroke-width="1.6" '
-        'd="M12 3.2a5.6 5.6 0 0 0-3 10.2c.5.4.8 1 .8 1.6v1.2h4.4v-1.2c0-.6.3-1.2.8-1.6A5.6 5.6 0 0 0 12 3.2z"/>'
+        'd="M12 3.2a5.6 5.6 0 0 0-3 10.2c.5.4.8 1 .8 1.6v1.2h4.4'
+        'v-1.2c0-.6.3-1.2.8-1.6A5.6 5.6 0 0 0 12 3.2z"/>'
         "</svg>"
     )
 
@@ -301,8 +299,7 @@ def _paint_tip(tip: str) -> None:
         return
     with st.container(key="chat_tip"):
         st.markdown(
-            '<div class="app-tipbar">'
-            f"{_bulb()}<p>{html.escape(tip)}</p></div>",
+            f'<div class="app-tipbar">{_bulb()}<p>{html.escape(tip)}</p></div>',
             unsafe_allow_html=True,
         )
         st.button("×", key="chat_tip_close", on_click=_close_tip)
@@ -317,7 +314,8 @@ def _frame_head(*, quiet: bool, pulse: bool) -> str:
         '<div class="app-chat-head">'
         '<span class="app-chat-head__mark" aria-hidden="true">'
         '<svg viewBox="0 0 24 24" width="15" height="15">'
-        '<path fill="#fff" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4H7.4C6.6 20.8 6 20.2 6 19.4V4.6C6 3.8 6.6 3.2 7.4 3.2z"/>'
+        '<path fill="#fff" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4'
+        'H7.4C6.6 20.8 6 20.2 6 19.4V4.6C6 3.8 6.6 3.2 7.4 3.2z"/>'
         '<path fill="#14A3A3" d="M13 3.4V8h4.6"/>'
         "</svg></span>"
         '<div class="app-chat-head__main">'
@@ -343,7 +341,8 @@ def _frame_foot() -> str:
         '<div class="app-chat-foot">'
         '<span class="app-chat-foot__lead">'
         '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
-        '<rect x="5" y="11" width="14" height="9" rx="1.6" fill="none" stroke="#5c7384" stroke-width="1.6"/>'
+        '<rect x="5" y="11" width="14" height="9" rx="1.6" fill="none" '
+        'stroke="#5c7384" stroke-width="1.6"/>'
         '<path fill="none" stroke="#5c7384" stroke-width="1.6" d="M8 11V8a4 4 0 0 1 8 0v3"/>'
         "</svg>"
         "<span>Documents stay private · only relevant passages go to the AI</span>"
@@ -352,12 +351,16 @@ def _frame_foot() -> str:
         "<summary>"
         f"{_spark()}<span>Claude</span>"
         '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">'
-        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" stroke-linecap="round" d="M4 6l4 4 4-4"/>'
+        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" '
+        'stroke-linecap="round" d="M4 6l4 4 4-4"/>'
         "</svg></summary>"
         '<div class="app-model__menu" role="listbox" aria-label="Model">'
-        '<p class="is-on" role="option" aria-selected="true">Claude <span aria-hidden="true">✓</span></p>'
-        '<p class="is-off" role="option" aria-disabled="true">OpenAI <span>available on request</span></p>'
-        '<p class="is-off" role="option" aria-disabled="true">Grok <span>available on request</span></p>'
+        '<p class="is-on" role="option" aria-selected="true">'
+        'Claude <span aria-hidden="true">✓</span></p>'
+        '<p class="is-off" role="option" aria-disabled="true">'
+        "OpenAI <span>available on request</span></p>"
+        '<p class="is-off" role="option" aria-disabled="true">'
+        "Grok <span>available on request</span></p>"
         "</div></details></div>"
     )
 
@@ -398,7 +401,7 @@ def _paint_transcript(
                 '<div class="app-typing" role="status">'
                 '<span class="app-typing__dots" aria-hidden="true">'
                 "<span></span><span></span><span></span></span>"
-                f"<span class=\"app-typing__label\">{html.escape(_WAIT)}</span>"
+                f'<span class="app-typing__label">{html.escape(_WAIT)}</span>'
                 "</div>",
                 unsafe_allow_html=True,
             )

@@ -406,7 +406,7 @@
     if (event.isComposing || event.keyCode === 229) return;
     const t = event.target;
     if (!isAskInput(t)) return;
-    if (t.closest && t.closest('[class*="chat_form_"]')) return;
+    if (t.closest && t.closest('[class*="chat_form_"], [data-testid="stForm"]')) return;
     if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
     if (!((t.value || "").trim())) return;
     noteAskStart((t.value || "").trim());

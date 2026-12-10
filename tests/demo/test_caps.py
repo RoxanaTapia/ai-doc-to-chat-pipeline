@@ -288,12 +288,20 @@ def _button_keys(at) -> set[str]:
 
 
 def _ask(at, question: str) -> None:
-    if not getattr(at, "text_input", None):
+    step = 1
+    try:
+        step = int(at.session_state["demo_step"])
+    except (KeyError, TypeError, ValueError):
+        step = 1
+    if step != 4:
         at.session_state["demo_step"] = 4
         at.session_state["demo_furthest"] = 4
         at.run(timeout=60)
-    at.text_input[0].input(question)
-    at.button(ASK_KEY).click()
+    for box in at.text_input:
+        if getattr(box, "key", None) == "your_box":
+            box.set_value(question)
+            break
+    at.button("FormSubmitter:chat_form_your_box-Send").click()
     at.run(timeout=60)
 
 
@@ -322,12 +330,10 @@ def test_visitor_sees_sample_only_until_upload_is_enabled(stub_env, monkeypatch)
     assert not opened.exception
     opened.button("step_next_story").click()
     opened.run(timeout=60)
-    assert "own_pdf_toggle" in _button_keys(opened)
-    opened.button("own_pdf_toggle").click()
-    opened.run(timeout=60)
-    assert not opened.exception
-    blob = _visible_text(opened)
-    assert "PDFs up to 10 MB." in blob
+    # The guided tour stays on the sample. The flag still opens upload controls.
+    assert "own_pdf_toggle" not in _button_keys(opened)
+    assert upload_controls_open(operator=False) is True
+    assert "10 MB" in CLIENT_COPY["upload_limit_hint"].format(limit=upload_limit_label())
 
 
 def test_hourly_cap_blocks_the_next_model_call_and_ignores_guard(

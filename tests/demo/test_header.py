@@ -6,7 +6,6 @@ import session_page as page
 from session_page import (
     ASK_KEY,
     DEMO_DIR,
-    TERM_CHIP_KEY,
 )
 
 
@@ -30,16 +29,13 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
     page.open_questions(at)
-    assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert "Your document stays private." in page.markdown_blob(at)
-    assert "Only the passages needed go to the AI, never the whole file." in page.markdown_blob(at)
+    assert page.suggestions_visible(at)
+    assert "Documents stay private" in page.markdown_blob(at)
 
-    at.button(TERM_CHIP_KEY).click()
-    at.run(timeout=30)
+    page.ask(at, "Which law applies?")
     assert not at.exception
     assert "app-doc-flat" in page.markdown_blob(at)
-    assert TERM_CHIP_KEY in page.chip_button_keys(at)
-    assert len(page.chip_button_keys(at)) == 3
+    assert page.suggestions_visible(at)
     messages = page.session_get(at, "messages") or []
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert assistants and "Spain." in (assistants[0].get("content") or "")

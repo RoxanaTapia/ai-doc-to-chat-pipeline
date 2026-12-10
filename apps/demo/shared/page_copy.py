@@ -15,9 +15,7 @@ CLIENT_COPY = {
     "hero_title": (
         "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
     ),
-    "hero_lead": (
-        "Get the answers you care about in seconds, with the page that proves each one."
-    ),
+    "hero_lead": ("Get the answers you care about in seconds, with the page that proves each one."),
     "privacy_lead": "Your document stays private.",
     "privacy_one_liner": "Only the passages needed go to the AI, never the whole file.",
     "privacy_summary_hosted": (

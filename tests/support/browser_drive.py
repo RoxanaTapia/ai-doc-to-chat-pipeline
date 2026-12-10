@@ -46,7 +46,15 @@ STUB_ENV = {
 def ensure_streamlit_unpatched() -> None:
     """Strip any leftover first-load patch so #207 is proven on a stock install."""
     index = Path(st.__file__).resolve().parent / "static" / "index.html"
-    text = index.read_text(encoding="utf-8")
+    original = index.read_text(encoding="utf-8")
+    text = re.sub(
+        r"<!-- ai-doc-boot -->.*?<!-- /ai-doc-boot -->\s*",
+        "",
+        original,
+        flags=re.DOTALL,
+    )
+    if text != original:
+        index.write_text(text, encoding="utf-8")
     if "ai-doc-boot" in text:
         text = re.sub(
             r"<!-- ai-doc-boot -->\s*<style>.*?</style>\s*",
@@ -169,7 +177,7 @@ def wait_ready(page, expect, timeout_ms: int = 60000) -> None:
         base = page.url.split("?", 1)[0]
         page.goto(base + "?tour=open", wait_until="domcontentloaded")
     page.get_by_placeholder(READY_HINT).first.wait_for(state="visible", timeout=timeout_ms)
-    expect(page.get_by_role("button", name="Ask", exact=True)).to_be_enabled(timeout=timeout_ms)
+    expect(page.get_by_role("button", name="Send", exact=True)).to_be_enabled(timeout=timeout_ms)
 
 
 def pending(page) -> bool:
@@ -183,7 +191,7 @@ def ask_done_id(page) -> str:
 
 
 def finished_cards(page) -> int:
-    return page.locator('[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"]').count()
+    return page.locator(".app-answer-bubble").count()
 
 
 def busy_in_status_row(page) -> dict:
@@ -225,23 +233,19 @@ def busy_in_status_row(page) -> dict:
 
 
 def ask_and_wait(page, expect, question: str, *, expect_text: str, min_cards: int) -> None:
+    """Type into Your turn and click Send. The answer shows up in a bubble."""
     box = page.get_by_placeholder(READY_HINT).first
-    ask = page.get_by_role("button", name="Ask", exact=True)
+    send = page.get_by_role("button", name="Send", exact=True)
     box.click()
     box.fill(question)
-    expect(ask).to_be_enabled()
-    before = ask_done_id(page)
-    ask.click()
+    expect(send).to_be_enabled()
+    before = finished_cards(page)
+    send.click()
     page.wait_for_function(
         """([before, minCards, expectText]) => {
-          const done = document.getElementById('app-ask-done');
-          const id = done ? done.getAttribute('data-ask-id') : '0';
-          if (id === before) return false;
-          if (document.body.classList.contains('app-ask-pending')) return false;
-          const cards = document.querySelectorAll(
-            '[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"]'
-          );
-          if (cards.length < minCards) return false;
+          if (document.querySelector('.app-typing')) return false;
+          const cards = document.querySelectorAll('.app-answer-bubble');
+          if (cards.length < Math.max(minCards, before + 1)) return false;
           return (document.body.innerText || '').includes(expectText);
         }""",
         arg=[before, min_cards, expect_text],

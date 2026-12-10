@@ -241,8 +241,7 @@ def _render_page_badge(source: dict, *, key: str, page_jump: bool = False) -> No
         page = html.escape(str(source.get("page") or ""), quote=True)
         label = html.escape(source_chip_label(source))
         st.markdown(
-            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">'
-            f"{label}</button>",
+            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>',
             unsafe_allow_html=True,
         )
         return

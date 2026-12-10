@@ -81,8 +81,7 @@ def test_long_first_sentence_stays_in_the_body() -> None:
     assert "The list follows." in body
     assert "..." not in body
     assert "…" not in body
-    assert "-webkit-line-clamp" not in _THEME_CSS
-    assert "line-clamp:" not in _THEME_CSS
+    assert "app-answer-bubble__rest--clamp" in _THEME_CSS
     assert (
         ".app-answer-headline"
         not in (

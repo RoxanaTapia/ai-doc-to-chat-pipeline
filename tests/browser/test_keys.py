@@ -29,7 +29,7 @@ def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
             assert not drive.pending(page)
             assert drive.finished_cards(page) == cards_before
 
-            page.get_by_role("button", name="Ask", exact=True).click()
+            page.get_by_role("button", name="Send", exact=True).click()
             page.wait_for_timeout(400)
             assert not drive.pending(page)
             assert drive.finished_cards(page) == cards_before
@@ -48,8 +48,8 @@ def test_right_click_ask_does_not_mark_pending() -> None:
 
             box = page.get_by_placeholder(READY_HINT).first
             box.fill(LAW_QUESTION)
-            ask = page.get_by_role("button", name="Ask", exact=True)
-            ask.click(button="right")
+            send = page.get_by_role("button", name="Send", exact=True)
+            send.click(button="right")
             page.wait_for_timeout(400)
             assert not drive.pending(page)
             browser.close()

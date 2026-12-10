@@ -47,10 +47,12 @@ _BOOKING_PAGE = (
 
 def test_hero_is_one_subtitle() -> None:
     assert CLIENT_COPY["hero_kicker"] == "Imagine you run a small agency in Berlin."
-    assert CLIENT_COPY["hero_title"].startswith("A new partner sends you an NDA")
-    assert CLIENT_COPY["hero_title"].endswith("by Friday.")
-    assert "proves each one" in CLIENT_COPY["hero_lead"]
-    assert "fictional sample NDA" in CLIENT_COPY["hero_lead"]
+    assert CLIENT_COPY["hero_title"] == (
+        "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
+    )
+    assert CLIENT_COPY["hero_lead"] == (
+        "Get the answers you care about in seconds, with the page that proves each one."
+    )
     assert "\u2014" not in CLIENT_COPY["hero_kicker"]
     assert "\u2014" not in CLIENT_COPY["hero_title"]
     assert "\u2014" not in CLIENT_COPY["hero_lead"]

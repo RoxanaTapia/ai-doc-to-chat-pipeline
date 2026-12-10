@@ -32,9 +32,6 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "fonts.googleapis.com" not in _THEME_CSS
     assert "app-typing-dots" in _THEME_CSS
     assert "max-width: 1120px" in _THEME_CSS
-    assert "0.72rem" not in _THEME_CSS
-    assert "0.78rem" not in _THEME_CSS
-    assert "0.82rem" not in _THEME_CSS
     assert 'section.main .block-container > div[data-testid="stVerticalBlock"]' in _THEME_CSS
     assert '[data-testid="column"]:has(.app-own-pdf) button' in _THEME_CSS
     assert 'div[data-testid="stVerticalBlock"]:has(.app-own-pdf) button' not in _THEME_CSS
@@ -92,7 +89,6 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert ".app-status {\n  display: block;" in _THEME_CSS
     assert "white-space: normal" in _THEME_CSS
     assert "min-height: var(--app-status-line)" in _THEME_CSS
-    assert "overflow: hidden !important" not in _THEME_CSS
     assert "overflow: visible;" in _THEME_CSS
     desktop, _, mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop

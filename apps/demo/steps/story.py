@@ -52,4 +52,3 @@ def render_story_step() -> None:
         )
 
     render_split(_body, lambda: pin_actions(STORY), preview=True)
-

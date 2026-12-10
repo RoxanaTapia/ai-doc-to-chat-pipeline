@@ -14,7 +14,10 @@ TERM_QUESTION = STARTER_CHIPS[0]["question"]
 LAW_QUESTION = STARTER_CHIPS[1]["question"]
 FEE_QUESTION = STARTER_CHIPS[2]["question"]
 ASK_KEY = "ask_submit"
+SEND_KEY = "FormSubmitter:chat_form_your_box-Send"
+SCRIPTED_SEND_KEY = "FormSubmitter:chat_form_ask_box_script-Send"
 TERM_CHIP_KEY = f"chip_{YOUR_TURN_CHIPS[0]['label']}"
+SUGGESTION_LABEL = YOUR_TURN_CHIPS[0]["label"]
 
 
 def session_get(at, key, default=None):
@@ -24,15 +27,23 @@ def session_get(at, key, default=None):
         return default
 
 
+def _plain(text: str) -> str:
+    return text.replace("&#x27;", "'").replace("&amp;", "&")
+
+
 def card_questions(at) -> list[str]:
     """Questions on open cards, plus the one-line row of a collapsed turn."""
     found: list[str] = []
     for block in at.markdown:
         value = block.value or ""
+        if 'class="app-you-ask__q"' in value:
+            text = value.split('class="app-you-ask__q">', 1)[1].split("</p>", 1)[0]
+            found.append(_plain(text))
+            continue
         if 'class="app-answer-q' not in value:
             continue
         text = value.split(">", 1)[-1].rsplit("<", 1)[0]
-        found.append(text.replace("&#x27;", "'"))
+        found.append(_plain(text))
     for expander in getattr(at, "expander", []) or []:
         label = str(getattr(expander, "label", "") or "").replace("&#x27;", "'")
         question = label.split(" · ", 1)[0].strip()
@@ -55,12 +66,25 @@ def open_questions(at) -> None:
     at.run(timeout=30)
 
 
+def _text_input(at, key: str):
+    for box in at.text_input:
+        if getattr(box, "key", None) == key:
+            return box
+    raise KeyError(key)
+
+
 def ask(at, question: str) -> None:
-    if not getattr(at, "text_input", None):
+    """Type on Your turn and send once. The tour has no chip buttons."""
+    if session_get(at, "demo_step") != 4:
         open_questions(at)
-    at.text_input[0].input(question)
-    at.button(ASK_KEY).click()
+    _text_input(at, "your_box").set_value(question)
+    at.button(SEND_KEY).click()
     at.run(timeout=30)
+
+
+def suggestions_visible(at) -> bool:
+    blob = markdown_blob(at)
+    return "Suggested questions" in blob and SUGGESTION_LABEL in blob
 
 
 def chip_button_keys(at) -> set[str]:

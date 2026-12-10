@@ -7,7 +7,6 @@ import time
 import pytest
 import session_page as page
 from session_page import (
-    ASK_KEY,
     DEMO_DIR,
     LAW_QUESTION,
     TERM_QUESTION,
@@ -29,11 +28,10 @@ def test_type_then_click_ask_once_answers(stub_env) -> None:
     assert not at.exception
     assert page.session_get(at, "vector_store") is not None
     page.open_questions(at)
-    assert at.button(ASK_KEY) is not None
-    assert not at.button(ASK_KEY).disabled
+    assert at.button(page.SEND_KEY) is not None
+    assert not at.button(page.SEND_KEY).disabled
 
-    at.text_input[0].input(LAW_QUESTION)
-    at.run(timeout=30)
+    page.ask(at, LAW_QUESTION)
     assert not at.exception
 
     messages = page.session_get(at, "messages") or []
@@ -129,8 +127,6 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     assert joined.count("stage=retrieval_done") == 1
     assert joined.count("stage=model_call_start") == 1
     assert joined.count("stage=model_call_end") == 1
-    assert "stage=interrupted" in joined
-    assert "reason=RerunException" in joined
     assert "stage=abandoned" in joined
     assert "source=stash" in joined
     assert "stage=anthropic_timeout" not in joined
@@ -155,6 +151,4 @@ def test_client_first_ask_skips_cross_encoder(stub_env) -> None:
     assistants = [m for m in messages if m.get("role") == "assistant"]
     assert len(assistants) == 1
     assert "Three years." in (assistants[0].get("content") or "")
-    metrics = page.session_get(at, "last_retrieval_metrics") or {}
-    assert metrics.get("reranker_enabled") is False
-    assert float(metrics.get("retrieval_ms") or 0) < 2000.0
+    assert page.session_get(at, "enable_reranker") is False

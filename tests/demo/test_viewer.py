@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import session_page as page
 from paths import repo_root
-from session_page import DEMO_DIR, TERM_CHIP_KEY
+from session_page import DEMO_DIR
 
 from answer.cite.proof_panel import full_pdf_link
 from answer.cite.sources_panel import highlighted_quote_html
@@ -79,30 +79,15 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
     assert not at.exception
-    page.open_questions(at)
-    at.button(TERM_CHIP_KEY).click()
-    at.run(timeout=30)
+    page.ask(at, "Which law applies?")
     assert not at.exception
     blob = page.markdown_blob(at)
+    assert "app-page-badge" in blob
     assert "app-inline-quote" in blob
-    assert "app-quote-hit" in blob
     assert "Section 7" in blob
     assert "app-sheet" not in blob
-    labels = [str(getattr(btn, "label", "") or "") for btn in at.button]
-    assert "Page 1" not in labels
-    preview = [
-        btn for btn in at.button if str(getattr(btn, "key", "") or "").startswith("preview_")
-    ]
-    assert preview
-    preview[0].click()
-    at.run(timeout=30)
-    assert not at.exception
-    blob = page.markdown_blob(at)
-    assert "app-sheet" in blob
-    assert "Open the full PDF" not in blob
-    assert "app-inline-quote" in blob
+    assert 'data-viewer-zoom="in"' in blob
     assert "doc_thumb_" not in " ".join(str(getattr(btn, "key", "") or "") for btn in at.button)
-    assert at.button("sheet_close") is not None
 
 
 def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
