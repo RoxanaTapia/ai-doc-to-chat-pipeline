@@ -157,8 +157,8 @@ def privacy_line_html() -> str:
 # Always on screen. The marks move. The labels do not.
 PROGRESS_STEPS = (
     "The story",
-    "Ask a question",
-    "Not in the document",
+    "Answers with the page",
+    "Says when it doesn't know",
     "Your turn",
     "Let's talk",
 )

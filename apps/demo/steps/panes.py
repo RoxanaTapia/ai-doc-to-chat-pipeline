@@ -106,7 +106,7 @@ def render_guide() -> None:
           </svg>
         </span>
         <span class="app-guide__copy">
-          <span class="app-guide__title">1 · Ask a question</span>
+          <span class="app-guide__title">1 · Answers with the page</span>
           <span class="app-guide__pay">Get the answer, with the page that proves it.</span>
         </span>
       </li>
@@ -120,7 +120,7 @@ def render_guide() -> None:
           </svg>
         </span>
         <span class="app-guide__copy">
-          <span class="app-guide__title">2 · Not in the document</span>
+          <span class="app-guide__title">2 · Says when it doesn't know</span>
           <span class="app-guide__pay">See it say so instead of guessing.</span>
         </span>
       </li>

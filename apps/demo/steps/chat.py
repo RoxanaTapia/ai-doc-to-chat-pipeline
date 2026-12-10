@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import os
 import re
 import threading
 import time
@@ -34,7 +35,7 @@ from shared.page_copy import YOUR_TURN_CHIPS, checked_all_pages_note, visitor_no
 
 from .actions import pin_actions
 
-_WAIT = "Looking through the document…"
+_WAIT = "Reading the document"
 _EMPTY_YOURS = "Type your question about the document"
 _TIP_CLOSED = "chat_tip_closed"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
@@ -114,6 +115,9 @@ def run_lookup(
     if not _still_open(question, floor):
         finish_ask(question)
         return
+    # The smoke server holds this beat so the typing bubble can be measured.
+    if os.getenv("DEMO_HOLD_WAIT") == "1":
+        time.sleep(0.6)
     with st.container(key="tour_prep"):
         doc = render_document(settings=settings, show_sidebar=show_sidebar)
         if not doc.chat_ready:
@@ -301,7 +305,11 @@ def _paint_transcript(
         if pending:
             st.markdown(_bubble(pending), unsafe_allow_html=True)
             st.markdown(
-                f'<div class="app-chat-wait" role="status">{html.escape(_WAIT)}</div>',
+                '<div class="app-typing" role="status">'
+                '<span class="app-typing__dots" aria-hidden="true">'
+                "<span></span><span></span><span></span></span>"
+                f"<span class=\"app-typing__label\">{html.escape(_WAIT)}</span>"
+                "</div>",
                 unsafe_allow_html=True,
             )
 
