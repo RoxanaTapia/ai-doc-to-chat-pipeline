@@ -12,7 +12,7 @@ from .chat import render_scripted_chat
 from .panes import cite_question
 from .state import ASK
 
-_INTRO = "Try the question below."
+_INTRO = "Ask something the document answers."
 _TIP = "Tip: click the page reference anytime to jump back to the source."
 
 
