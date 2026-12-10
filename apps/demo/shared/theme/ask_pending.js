@@ -402,8 +402,11 @@
     if (!toggle) return;
     event.preventDefault();
     event.stopPropagation();
-    const open = document.body.classList.toggle("app-doc-open");
-    toggle.setAttribute("aria-pressed", open ? "true" : "false");
+    const pane = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!pane) return;
+    pane.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!pane.hasAttribute("tabindex")) pane.setAttribute("tabindex", "-1");
+    pane.focus();
   }, true);
   document.addEventListener("click", openPdfInNewTab, true);
   document.addEventListener("click", onClick, true);
