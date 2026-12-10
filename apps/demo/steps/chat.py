@@ -215,7 +215,7 @@ def _paint_tip(tip: str) -> None:
 
 
 def _frame_head(*, quiet: bool, pulse: bool) -> str:
-    """Title row. The document icon focuses the page pane."""
+    """Title row. The document stays in the pane beside the chat."""
     quiet_mark = '<div class="app-chat-quiet" hidden></div>' if quiet else ""
     pulse_mark = '<div class="app-send-glow" hidden></div>' if pulse else ""
     return (
@@ -228,12 +228,7 @@ def _frame_head(*, quiet: bool, pulse: bool) -> str:
         "</svg></span>"
         '<div class="app-chat-head__main">'
         '<span class="app-chat-head__title">Document Chat</span></div>'
-        '<button type="button" class="app-doc-toggle" aria-label="Show the document">'
-        '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
-        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" '
-        'd="M7 3.5h6.5L18 8v11.2a1.3 1.3 0 0 1-1.3 1.3H7.3A1.3 1.3 0 0 1 6 19.2V4.8A1.3 1.3 0 0 1 7.3 3.5z"/>'
-        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" d="M13.2 3.8V8H17.4"/>'
-        "</svg></button></div>"
+        "</div>"
     )
 
 

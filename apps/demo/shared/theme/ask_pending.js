@@ -299,6 +299,68 @@
     const next = direction === "in" ? Math.min(2.2, current + 0.2) : Math.max(0.6, current - 0.2);
     scroller.dataset.zoom = String(next);
     scroller.style.setProperty("--viewer-zoom", String(next));
+    paintViewerChrome();
+  };
+
+  const viewerPages = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return [];
+    return Array.prototype.slice.call(scroller.querySelectorAll(".app-viewer__page"));
+  };
+
+  const viewerPageIndex = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const pages = viewerPages();
+    if (!scroller || !pages.length) return 0;
+    const edge = scroller.getBoundingClientRect().top + 24;
+    let best = 0;
+    let bestGap = 100000;
+    pages.forEach((node, index) => {
+      const gap = Math.abs(node.getBoundingClientRect().top - edge);
+      if (bestGap - gap > 0) {
+        bestGap = gap;
+        best = index;
+      }
+    });
+    return best;
+  };
+
+  const paintViewerChrome = () => {
+    const pages = viewerPages();
+    const label = document.querySelector("[data-viewer-page-label]");
+    if (label && pages.length) {
+      const nextLabel = String(viewerPageIndex() + 1) + " / " + String(pages.length);
+      if (label.textContent !== nextLabel) label.textContent = nextLabel;
+    }
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const zoom = document.querySelector("[data-viewer-zoom-label]");
+    if (!scroller || !zoom) return;
+    const current = Number(scroller.dataset.zoom || "1");
+    const zoomText = String(Math.round(current * 100)) + "%";
+    if (zoom.textContent !== zoomText) zoom.textContent = zoomText;
+  };
+
+  const moveViewerPage = (direction) => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    const pages = viewerPages();
+    if (!scroller || !pages.length) return;
+    let index = viewerPageIndex();
+    if (direction === "next") index = Math.min(pages.length - 1, index + 1);
+    if (direction === "prev") index = Math.max(0, index - 1);
+    const node = pages[index];
+    const top = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop = scroller.scrollTop + top - 8;
+    paintViewerChrome();
+  };
+
+  const bindViewerChrome = () => {
+    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
+    if (!scroller) return;
+    if (scroller.dataset.viewerBound !== "1") {
+      scroller.dataset.viewerBound = "1";
+      scroller.addEventListener("scroll", paintViewerChrome, { passive: true });
+    }
+    paintViewerChrome();
   };
 
   const isChipButton = (el) => {
@@ -353,9 +415,15 @@
 
   document.addEventListener("click", (event) => {
     const zoom = event.target && event.target.closest && event.target.closest("[data-viewer-zoom]");
-    if (!zoom) return;
+    if (zoom) {
+      event.preventDefault();
+      zoomViewer(zoom.getAttribute("data-viewer-zoom"));
+      return;
+    }
+    const move = event.target && event.target.closest && event.target.closest("[data-viewer-move]");
+    if (!move) return;
     event.preventDefault();
-    zoomViewer(zoom.getAttribute("data-viewer-zoom"));
+    moveViewerPage(move.getAttribute("data-viewer-move"));
   }, true);
   const closeMailHref = (form) => {
     const name = ((form.querySelector("[name=name]") || {}).value || "").trim();
@@ -496,6 +564,7 @@
     bindPageScroll();
     scrollCitedPage();
     bindYourTurnChat();
+    bindViewerChrome();
     if (!answerReady()) return;
     // Drop the busy line in the same frame as the cards, not when the marker first changes.
     scheduleClear();

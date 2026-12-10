@@ -19,13 +19,13 @@ def render_pdf_viewer(*, note: str | None = None) -> None:
     Downstream: the browser script scrolls this pane and scales it.
     """
     pdf_bytes = st.session_state.get(UPLOADED_PDF_BYTES) or b""
-    # Step 1: title and zoom share one line.
-    _paint_viewer_title(note=note)
+    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
+    count = int(stats.get("pages") or 0) or 3
+    # Step 1: title, then only the controls that scroll or zoom.
+    _paint_viewer_title(note=note, pages=count if pdf_bytes else 0)
     if not pdf_bytes:
         return
     page_number, quote, answer = _open_passage()
-    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    count = int(stats.get("pages") or 0) or 3
     # Step 2: one image per page. The cited page carries the highlight.
     with st.container(key="pdf_scroll"):
         for number in range(1, count + 1):
@@ -49,20 +49,35 @@ def render_pdf_viewer(*, note: str | None = None) -> None:
             st.image(painted.png, width="stretch")
 
 
-def _paint_viewer_title(*, note: str | None) -> None:
-    """Title and zoom on one line above the pages."""
+def _paint_viewer_title(*, note: str | None, pages: int) -> None:
+    """Title row, then page and zoom controls that the page script handles."""
     note_html = ""
     if note:
         note_html = f'<p class="app-search-note">{html.escape(note)}</p>'
+    tools = ""
+    if pages:
+        tools = (
+            '<div class="app-viewer-tools">'
+            f'<span class="app-viewer-page" data-viewer-page-label>1 / {pages}</span>'
+            '<button type="button" data-viewer-move="prev" aria-label="Previous page">‹</button>'
+            '<button type="button" data-viewer-move="next" aria-label="Next page">›</button>'
+            '<span class="app-viewer-tools__gap"></span>'
+            '<button type="button" data-viewer-zoom="out" aria-label="Zoom out">−</button>'
+            '<span class="app-viewer-zoom" data-viewer-zoom-label>100%</span>'
+            '<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>'
+            "</div>"
+        )
     st.markdown(
         '<div class="app-pane" hidden></div>'
         '<div class="app-pane__head app-doc-flat">'
+        '<span class="app-doc-head__mark" aria-hidden="true">'
+        '<svg viewBox="0 0 24 24" width="18" height="18">'
+        '<path fill="none" stroke="#14A3A3" stroke-width="1.6" '
+        'd="M7 3.5h6.5L18 8v11.2a1.3 1.3 0 0 1-1.3 1.3H7.3A1.3 1.3 0 0 1 6 19.2V4.8A1.3 1.3 0 0 1 7.3 3.5z"/>'
+        '<path fill="none" stroke="#14A3A3" stroke-width="1.6" d="M13.2 3.8V8H17.4"/>'
+        "</svg></span>"
         f'<p class="app-doc-flat__title">{html.escape(SAMPLE_DOCUMENT_TITLE)}</p>'
-        '<div class="app-viewer-tools">'
-        '<button type="button" data-viewer-zoom="out" aria-label="Zoom out">−</button>'
-        '<button type="button" data-viewer-zoom="in" aria-label="Zoom in">+</button>'
-        "</div>"
-        f"</div>{note_html}",
+        f"</div>{tools}{note_html}",
         unsafe_allow_html=True,
     )
 
