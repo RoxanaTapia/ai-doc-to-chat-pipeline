@@ -44,16 +44,24 @@ def _paint_card() -> None:
     email = html.escape(CONTACT_EMAIL, quote=True)
     st.markdown(
         '<aside class="app-close">'
-        '<div class="app-close__grid">'
-        '<div class="app-close__copy">'
         '<p class="app-close__eye">Curious?</p>'
+        '<span class="app-close__eye-rule" aria-hidden="true"></span>'
         "<h2>Want this for your documents?</h2>"
         "<p>A short call is enough to see if this fits the files you already have.</p>"
         '<div class="app-close__actions">'
         f'<a class="app-close__book" href="{booking}" target="_blank" '
-        'rel="noopener noreferrer">Book a call</a>'
-        f'<a class="app-close__work" href="{portfolio}">See my work</a>'
-        "</div>"
+        'rel="noopener noreferrer">'
+        '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
+        '<rect x="4" y="5.5" width="16" height="14" rx="2" fill="none" '
+        'stroke="currentColor" stroke-width="1.6"/>'
+        '<path d="M4 9.5h16M8 3.8v3.2M16 3.8v3.2" fill="none" '
+        'stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+        "</svg>Book a call</a>"
+        f'<a class="app-close__work" href="{portfolio}">See my work'
+        '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
+        '<path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        "</svg></a>"
         "</div>"
         f'<form class="app-close__form" data-close-form data-mail="{email}" novalidate>'
         '<label class="app-close__field"><span>Name</span>'
@@ -62,12 +70,20 @@ def _paint_card() -> None:
         '<input name="email" type="email" autocomplete="email" '
         'placeholder="you@company.com"></label>'
         '<label class="app-close__field"><span>Message</span>'
-        '<textarea name="message" rows="3" '
+        '<textarea name="message" rows="2" '
         'placeholder="What would you like to do with your documents?"></textarea></label>'
         '<p class="app-close__hint" hidden>Add your name, email, and a message.</p>'
         '<button class="app-close__send" type="submit">Send →</button>'
         "</form>"
-        "</div>"
+        '<p class="app-close__trust">'
+        '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">'
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" '
+        'd="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>'
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+        'stroke-linejoin="round" d="M8.8 12.1 11 14.2 15.3 9.6"/>'
+        "</svg>"
+        "<span>Your message goes straight to my inbox.</span>"
+        "</p>"
         "</aside>",
         unsafe_allow_html=True,
     )

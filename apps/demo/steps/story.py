@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import html
+from pathlib import Path
 
 import streamlit as st
 
@@ -11,6 +13,8 @@ from shared.page_copy import CLIENT_COPY
 from .actions import pin_actions
 from .panes import clear_highlight, render_split
 from .state import STORY
+
+_HERO = Path(__file__).resolve().parents[1] / "assets" / "tour-hero-bg.jpg"
 
 
 def render_story_step() -> None:
@@ -22,17 +26,31 @@ def render_story_step() -> None:
     """
     clear_highlight(close_sheet=True)
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    _paint_hero_image()
 
     def _body() -> None:
         st.markdown('<div class="app-story" hidden></div>', unsafe_allow_html=True)
+        title = html.escape(CLIENT_COPY["hero_title"])
+        title = title.replace("(an NDA)", "<em>(an NDA)</em>")
         st.markdown(
-            f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>',
-            unsafe_allow_html=True,
-        )
-        st.title(CLIENT_COPY["hero_title"])
-        st.markdown(
-            f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>',
+            '<div class="app-hero">'
+            f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
+            f'<h2 class="app-hero__title">{title}</h2>'
+            '<span class="app-hero__rule" aria-hidden="true"></span>'
+            f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>'
+            "</div>",
             unsafe_allow_html=True,
         )
 
     render_split(_body, lambda: pin_actions(STORY), preview=True)
+
+
+def _paint_hero_image() -> None:
+    """Point the right panel at the committed illustration."""
+    if not _HERO.is_file():
+        return
+    encoded = base64.b64encode(_HERO.read_bytes()).decode("ascii")
+    st.markdown(
+        f'<style>:root {{ --tour-hero: url("data:image/jpeg;base64,{encoded}"); }}</style>',
+        unsafe_allow_html=True,
+    )

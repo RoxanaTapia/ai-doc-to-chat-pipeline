@@ -3787,3 +3787,364 @@ details.app-source-more summary::-webkit-details-marker {
   height: auto !important;
   min-height: 2.9rem !important;
 }
+
+[class*="st-key-chat_frame"] [data-testid="InputInstructions"] {
+  display: none !important;
+}
+
+.app-serif,
+.app-guide__headline,
+.app-benefits__headline,
+.app-hero__title,
+.app-close h2 {
+  font-family: Fraunces, "Iowan Old Style", Georgia, serif !important;
+  font-weight: 560 !important;
+  letter-spacing: -0.02em;
+}
+
+.app-guide__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #14a3a3;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.app-guide__rule,
+.app-benefits__rule,
+.app-hero__rule {
+  display: block;
+  width: 100%;
+  height: 1px;
+  margin: 0.7rem 0 0.9rem;
+  background: #e3ecec;
+}
+
+.app-hero__rule,
+.app-benefits__rule {
+  width: 2.4rem;
+  height: 2px;
+  margin: 0.7rem 0 0.75rem;
+  background: #14a3a3;
+}
+
+.app-guide__headline,
+.app-benefits__headline {
+  margin: 0;
+  color: #0f2a44;
+  font-size: 1.7rem;
+  line-height: 1.12;
+}
+
+.app-guide__sub,
+.app-benefits__sub {
+  margin: 0.55rem 0 0;
+  color: #5c7384;
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.app-guide .app-guide__list {
+  position: relative;
+  gap: 0.85rem;
+  margin-top: 0.85rem;
+}
+
+.app-guide .app-guide__list::before {
+  content: "";
+  position: absolute;
+  left: 1.15rem;
+  top: 1.2rem;
+  bottom: 1.2rem;
+  width: 1px;
+  background: #d5e6e6;
+}
+
+.app-guide .app-guide__tile,
+.app-benefits .app-guide__tile {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 999px;
+  background: #e7f6f4;
+  color: #149a96;
+  position: relative;
+  z-index: 1;
+}
+
+.app-guide .app-guide__title,
+.app-benefits__list strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f2a44;
+}
+
+.app-guide .app-guide__pay,
+.app-benefits__copy span {
+  color: #5c7384;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  font-weight: 450;
+}
+
+.app-benefits__list {
+  gap: 0;
+  margin-top: 0.55rem;
+}
+
+.app-benefits__list li + li {
+  border-top: 1px solid #e6eeee;
+  margin-top: 0.18rem;
+  padding-top: 0.18rem;
+}
+
+.app-benefits {
+  padding-bottom: 0.55rem !important;
+}
+
+.app-benefits__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.05rem 0 0;
+  color: #149a96;
+}
+
+.app-benefits__foot strong {
+  display: block;
+  color: #149a96;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.app-benefits__foot span span {
+  display: block;
+  color: #5c7384;
+  font-size: 0.88rem;
+  font-weight: 450;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) {
+  margin-bottom: 0.5rem !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
+  position: relative !important;
+  overflow: hidden !important;
+  background-color: #e7f3f3 !important;
+  background-image: var(--tour-hero) !important;
+  background-size: cover !important;
+  background-position: center bottom !important;
+  background-repeat: no-repeat !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stElementContainer"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdown"],
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdownContainer"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"] {
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_next_story"] {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 1.15rem !important;
+  right: 1.15rem !important;
+  left: auto !important;
+  z-index: 6;
+}
+
+.app-hero {
+  max-width: 28rem;
+  padding: 1.35rem 1.35rem 0;
+}
+
+.app-hero__kicker {
+  margin: 0 0 0.55rem;
+  color: #5c7384;
+  font-size: 0.95rem;
+}
+
+.app-hero__title {
+  margin: 0;
+  color: #0f2a44;
+  font-size: 1.85rem;
+  line-height: 1.18;
+}
+
+.app-hero__title em {
+  font-style: italic;
+  font-weight: 520;
+}
+
+.app-hero__lead {
+  margin: 0;
+  max-width: 26rem;
+  color: #5c7384;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+[class*="st-key-step_next_story"] button {
+  border-radius: 12px !important;
+  padding: 0.72rem 1.25rem !important;
+  font-size: 1rem !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-close-fill) > div:last-child {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(165deg, #0c3a46 0%, #0f5560 55%, #126e68 100%) !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-close-fill) [class*="st-key-pane_scroll"] {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+.app-close {
+  padding: 0.55rem 0.9rem 0.1rem;
+}
+
+.app-close__eye {
+  margin: 0;
+  color: #b7efe4;
+  letter-spacing: 0.16em;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.app-close__eye-rule {
+  display: block;
+  width: 1.7rem;
+  height: 2px;
+  margin: 0.25rem 0 0.4rem;
+  background: #b7efe4;
+}
+
+.app-close h2 {
+  margin: 0 0 0.3rem;
+  color: #fff;
+  font-size: 1.55rem;
+  line-height: 1.12;
+}
+
+.app-close > p {
+  margin: 0 0 0.75rem;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.app-close__actions {
+  margin: 0 0 0.45rem;
+  gap: 0.6rem;
+}
+
+.app-close__book,
+.app-close__work {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+
+.app-close__book {
+  background: #b7efe4;
+  color: #0e3a40 !important;
+}
+
+.app-close__work {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: #fff !important;
+}
+
+.app-close__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  margin: 0;
+  padding: 0.4rem 0.5rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(6, 28, 36, 0.22);
+}
+
+.app-close__field span {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.app-close__field input,
+.app-close__field textarea {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  padding: 0.3rem 0.5rem;
+}
+
+.app-close__field input::placeholder,
+.app-close__field textarea::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.app-close__field textarea {
+  min-height: 2rem;
+}
+
+.app-close__send {
+  align-self: stretch;
+  width: 100%;
+  margin-top: 0.15rem;
+  border: none;
+  border-radius: 10px;
+  background: #b7efe4;
+  color: #0e3a40;
+  font-weight: 700;
+  padding: 0.42rem 0.8rem;
+}
+
+.app-close__trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0 !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 0.8rem !important;
+}
+
+[class*="st-key-tour_restart_btn"] {
+  top: 0.7rem;
+  right: 0.85rem;
+}
+
+[class*="st-key-tour_restart_btn"] button {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 0.78rem !important;
+}

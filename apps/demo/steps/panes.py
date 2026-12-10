@@ -94,51 +94,61 @@ def render_guide() -> None:
         """
 <div class="app-pane" hidden></div>
 <div class="app-guide">
-  <div class="app-guide__top">
-    <p class="app-guide__heading">What you'll do in this tour</p>
-    <ol class="app-guide__list">
-      <li>
-        <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24">
-            <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M16 16l4 4" fill="none" stroke="currentColor"
-              stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="app-guide__copy">
-          <span class="app-guide__title">1 · Answers with the page</span>
-          <span class="app-guide__pay">Get the answer, with the page that proves it.</span>
-        </span>
-      </li>
-      <li>
-        <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24">
-            <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
-              stroke="currentColor" stroke-width="1.8"/>
-            <path d="M9 12h6" fill="none" stroke="currentColor"
-              stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="app-guide__copy">
-          <span class="app-guide__title">2 · Says when it doesn't know</span>
-          <span class="app-guide__pay">See it say so instead of guessing.</span>
-        </span>
-      </li>
-      <li>
-        <span class="app-guide__tile" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="24" height="24">
-            <circle cx="12" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M6 19c1.2-2.4 3.2-3.6 6-3.6S16.8 16.6 18 19" fill="none"
-              stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="app-guide__copy">
-          <span class="app-guide__title">3 · Your turn</span>
-          <span class="app-guide__pay">Ask anything about the sample NDA.</span>
-        </span>
-      </li>
-    </ol>
-  </div>
+  <p class="app-guide__brand">
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path fill="none" stroke="#14a3a3" stroke-width="1.6"
+        d="M7 3.5h6.2L18 8.2V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7.5 3.5z"/>
+      <path fill="none" stroke="#14a3a3" stroke-width="1.6" d="M13 3.6V8h4.4"/>
+    </svg>
+    <span>Document Chat Tour</span>
+  </p>
+  <span class="app-guide__rule" aria-hidden="true"></span>
+  <h2 class="app-guide__headline">What you'll do in this tour</h2>
+  <p class="app-guide__sub">A short walk through the sample NDA.</p>
+  <ol class="app-guide__list">
+    <li>
+      <span class="app-guide__tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+            d="M6 7.2A3.2 3.2 0 0 1 9.2 4h5.6A3.2 3.2 0 0 1 18 7.2v5.1a3.2 3.2 0 0 1-3.2 3.2H10l-3.4 2.4V15.5A3.2 3.2 0 0 1 6 12.3V7.2z"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+            d="M10.1 9a1.8 1.8 0 1 1 2.4 1.7c-.4.2-.7.6-.7 1"/>
+          <circle cx="11.8" cy="13.5" r=".7" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="app-guide__copy">
+        <span class="app-guide__title">Answers with the page</span>
+        <span class="app-guide__pay">Ask about the NDA and get a clear answer with the page and section that support it.</span>
+      </span>
+    </li>
+    <li>
+      <span class="app-guide__tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+            d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+            stroke-linejoin="round" d="M8.8 12.1 11 14.2 15.3 9.6"/>
+        </svg>
+      </span>
+      <span class="app-guide__copy">
+        <span class="app-guide__title">Says when it doesn't know</span>
+        <span class="app-guide__pay">If the answer isn't in the document, it says so instead of guessing.</span>
+      </span>
+    </li>
+    <li>
+      <span class="app-guide__tile" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <circle cx="12" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+            d="M6.5 18.5c.8-2.6 2.8-3.8 5.5-3.8s4.7 1.2 5.5 3.8"/>
+        </svg>
+      </span>
+      <span class="app-guide__copy">
+        <span class="app-guide__title">Your turn</span>
+        <span class="app-guide__pay">Ask your own questions about the sample NDA.</span>
+      </span>
+    </li>
+  </ol>
 </div>
 """,
         unsafe_allow_html=True,
@@ -154,64 +164,83 @@ def render_benefits() -> None:
         f"""
 <div class="app-pane" hidden></div>
 <div class="app-benefits{motion}">
-  <p class="app-guide__heading">What you saw, and the engine behind it</p>
+  <h2 class="app-benefits__headline">What you saw, and the engine behind it</h2>
+  <span class="app-benefits__rule" aria-hidden="true"></span>
+  <p class="app-benefits__sub">Four things this walkthrough is built on.</p>
   <ul class="app-benefits__list">
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26">
-          <rect x="6" y="10" width="12" height="9" rx="1.6" fill="none"
-            stroke="currentColor" stroke-width="1.7"/>
-          <path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none"
-            stroke="currentColor" stroke-width="1.7"/>
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+            d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
+          <rect x="9.2" y="10.2" width="5.6" height="4.4" rx="0.8" fill="none"
+            stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10.4 10.2V9a1.6 1.6 0 0 1 3.2 0v1.2" fill="none"
+            stroke="currentColor" stroke-width="1.4"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
         <strong>Private by design</strong>
-        <span>Only needed passages are sent.</span>
+        <span>Only the passages needed for an answer are sent to the AI model.</span>
       </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26">
-          <rect x="6" y="4" width="12" height="16" rx="1.6" fill="none"
-            stroke="currentColor" stroke-width="1.7"/>
-          <path d="M9 9h6M9 13h4" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="none" stroke="currentColor" stroke-width="1.6"
+            d="M7 3.5h6.2L18 8.2V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7.5 3.5z"/>
+          <circle cx="11" cy="13" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M12.7 14.7 15 17" fill="none" stroke="currentColor" stroke-width="1.5"
+            stroke-linecap="round"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
         <strong>Answers with the page</strong>
-        <span>Check the page yourself.</span>
+        <span>Every answer points to the page and section, so you can check it.</span>
       </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26">
-          <rect x="5" y="7" width="14" height="10" rx="2" fill="none"
-            stroke="currentColor" stroke-width="1.7"/>
-          <path d="M9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+            d="M9 5.2a3.2 3.2 0 0 1 3-2 3.2 3.2 0 0 1 3 2.2 3.4 3.4 0 0 1 2.4 2.6 3.2 3.2 0 0 1 .2 4.2 3.4 3.4 0 0 1-2.2 2.8 3.2 3.2 0 0 1-3.4 2.4 3.2 3.2 0 0 1-3.4-2.2A3.4 3.4 0 0 1 6.2 12a3.2 3.2 0 0 1 .4-4.2A3.4 3.4 0 0 1 9 5.2z"/>
+          <path d="M10 12.2h4M12 10.2v4" fill="none" stroke="currentColor" stroke-width="1.4"
+            stroke-linecap="round"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
         <strong>Your choice of model</strong>
-        <span>Claude, or another on request.</span>
+        <span>Claude by default. OpenAI or Grok on request.</span>
       </span>
     </li>
     <li>
       <span class="app-guide__tile" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="26" height="26">
-          <path d="M8 8l-3 4 3 4M16 8l3 4-3 4" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M13 6l-2 12" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round"/>
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <circle cx="10.5" cy="10.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M13.6 13.6 18 18" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round"/>
+          <path d="M16.2 5.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5.5-1.3z"
+            fill="currentColor"/>
         </svg>
       </span>
       <span class="app-benefits__copy">
         <strong>Own search engine</strong>
-        <span>FAISS + BM25, merged by rank fusion.</span>
+        <span>Keyword and meaning search combined, built for your documents.</span>
       </span>
     </li>
   </ul>
+  <p class="app-benefits__foot">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+        d="M12 3.5 18.5 6v5.2c0 3.6-2.6 6.4-6.5 8.3-3.9-1.9-6.5-4.7-6.5-8.3V6L12 3.5z"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+        stroke-linejoin="round" d="M8.8 12.1 11 14.2 15.3 9.6"/>
+    </svg>
+    <span>
+      <strong>Built with care. Designed for trust.</strong>
+      <span>Your documents, your rules.</span>
+    </span>
+  </p>
 </div>
 """,
         unsafe_allow_html=True,
