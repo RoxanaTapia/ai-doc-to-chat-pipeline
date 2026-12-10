@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ai_doc.rag.answer.checks import visitor_refusal_answer
 from ai_doc.rag.retrieve.sections import extract_target_section
@@ -88,6 +89,14 @@ def _reply_timing(look_up: LookUp, *, total_ms: float) -> dict[str, float] | Non
     return timing_payload if total_ms > 0 else None
 
 
+def _rerun_after_answer() -> None:
+    """Repaint the pane that asked. A full run still reruns the whole page."""
+    ctx = get_script_run_ctx()
+    if ctx is not None and ctx.fragment_ids_this_run:
+        st.rerun(scope="fragment")
+    st.rerun()
+
+
 def _store_failure(
     question: str,
     *,
@@ -108,7 +117,7 @@ def _store_failure(
     typing.typing_slot.empty()
     typing.timer_placeholder.empty()
     paint_status(slots.status, "error", status_text)
-    st.rerun()
+    _rerun_after_answer()
 
 
 def _record_generation_error(exc: BaseException) -> str:
@@ -151,7 +160,7 @@ def _store_answer(
     typing.timer_placeholder.empty()
     # Keep doc_status "answering" across this rerun. Painting "ready" here
     # cleared the busy line before the idle run could paint the new card.
-    st.rerun()
+    _rerun_after_answer()
 
 
 def _reply_for(

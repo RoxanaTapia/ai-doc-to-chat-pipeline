@@ -2426,16 +2426,6 @@ body.app-ask-pending .app-search-note {
   overflow: visible !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-step_next_story"] {
-  align-self: flex-start;
-  margin-top: 0.85rem;
-}
-
-[class*="st-key-step_next_story"] button {
-  font-size: 1.05rem !important;
-  padding: 0.7rem 1.25rem !important;
-  border-radius: 999px !important;
-}
 
 .stApp:has(.app-story) [data-testid="stHeading"] {
   position: static !important;
@@ -3823,9 +3813,12 @@ details.app-source-more summary::-webkit-details-marker {
   letter-spacing: -0.02em;
 }
 
-[data-testid="stMain"] [data-stale="true"] {
-  opacity: 0 !important;
+/* A rerun marks the previous elements stale and fades them. Keep them painted.
+   The rule below still drops a pane row that is entirely stale during a step change. */
+[data-stale="true"] {
+  opacity: 1 !important;
   transition: none !important;
+  animation: none !important;
 }
 
 /* The column cards are not themselves stale. A previous step's row stays
@@ -4055,7 +4048,38 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) {
-  margin-bottom: 0.5rem !important;
+  margin-bottom: 4rem !important;
+}
+
+[class*="st-key-pane_row"] {
+  position: relative !important;
+  margin-bottom: 4rem !important;
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+[class*="st-key-pane_row"] [data-testid="stHorizontalBlock"]:has(.app-pane) {
+  margin-bottom: 0 !important;
+}
+
+[class*="st-key-pane_row"] [class*="st-key-act_"] {
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+[class*="st-key-pane_row"] [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_"] {
+  position: absolute !important;
+  top: calc(100% + 14px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  z-index: 6;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child > [data-testid="stVerticalBlock"],
@@ -4066,9 +4090,25 @@ details.app-source-more summary::-webkit-details-marker {
 
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
   position: relative !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   background-color: #eef6f6 !important;
   background-image: none !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-hero-ready) > div:last-child::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 86%;
+  background: url("/app/app/static/tour-hero-bg.jpg") right bottom / cover no-repeat;
+  pointer-events: none;
+  z-index: 0;
+  border-bottom-left-radius: 16px;
+  border-bottom-right-radius: 16px;
+  -webkit-mask-image: linear-gradient(to top, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 58%, transparent 100%);
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"],
@@ -4109,9 +4149,9 @@ details.app-source-more summary::-webkit-details-marker {
 
 [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_next_story"] {
   position: absolute !important;
-  top: auto !important;
-  bottom: 1.15rem !important;
-  right: 1.15rem !important;
+  top: calc(100% + 14px) !important;
+  right: 0 !important;
+  bottom: auto !important;
   left: auto !important;
   z-index: 6;
 }
@@ -4126,20 +4166,6 @@ details.app-source-more summary::-webkit-details-marker {
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdownContainer"],
 [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
   position: static !important;
-}
-
-.app-hero__art {
-  position: absolute !important;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 68%;
-  object-fit: cover;
-  object-position: right bottom;
-  pointer-events: none;
-  z-index: 0;
-  -webkit-mask-image: linear-gradient(to top, #000 68%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 68%, transparent 100%);
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
@@ -4180,13 +4206,6 @@ details.app-source-more summary::-webkit-details-marker {
   line-height: 1.45;
 }
 
-[class*="st-key-step_next_story"] button {
-  border-radius: 10px !important;
-  min-height: 48px !important;
-  height: 48px !important;
-  padding: 0 1.2rem !important;
-  font-size: 16px !important;
-}
 
 [data-testid="stHorizontalBlock"]:has(.app-close-fill) > div:last-child {
   position: relative !important;

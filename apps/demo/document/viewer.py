@@ -11,6 +11,7 @@ from setup.session_keys import INDEXED_DOC_STATS, PAGE_CHECKED, UPLOADED_PDF_BYT
 from shared.page_copy import SAMPLE_DOCUMENT_TITLE
 
 
+@st.fragment(key="doc_viewer")
 def render_pdf_viewer(*, note: str | None = None) -> None:
     """Every page of the sample, with zoom controls and the open passage marked.
 

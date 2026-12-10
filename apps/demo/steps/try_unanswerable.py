@@ -32,4 +32,5 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         intro=_INTRO,
         tip=None,
         field_key="try_box_script",
+        highlight="clear",
     )

@@ -56,4 +56,19 @@ def _hold(
     with st.container(key=f"act_{key}"):
         mark = "app-action-hold" if not show else "app-action-live"
         st.markdown(f'<div class="{mark}" hidden></div>', unsafe_allow_html=True)
-        st.button(label, key=key, type="primary", on_click=action, disabled=disabled, help=hint)
+        # A step change has to rerun the whole page, even from inside a fragment.
+        st.button(
+            label,
+            key=key,
+            type="primary",
+            on_click=_leave_step,
+            args=(action,),
+            disabled=disabled,
+            help=hint,
+        )
+
+
+def _leave_step(action: Callable[[], None]) -> None:
+    """Apply the step change, then rerun the whole page."""
+    action()
+    st.rerun()

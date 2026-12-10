@@ -31,9 +31,15 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_copy import YOUR_TURN_CHIPS, checked_all_pages_note, visitor_not_found
+from shared.page_copy import (
+    YOUR_TURN_CHIPS,
+    answered_questions,
+    checked_all_pages_note,
+    visitor_not_found,
+)
 
 from .actions import pin_actions
+from .panes import cite_question, clear_highlight
 
 _WAIT = "Reading the document"
 _EMPTY_YOURS = "Type your question about the document"
@@ -50,26 +56,23 @@ def render_scripted_chat(
     intro: str,
     tip: str | None,
     field_key: str,
+    highlight: str = "cite",
 ) -> None:
     """One prefilled question. Send is the only way to ask it."""
     _settle_status()
-    pending = _pending(question, floor=0)
-    turns = [pair for pair in _pairs(0) if pair[0] == question][-1:]
-    sent = _paint_pane(
-        step=step,
-        title=None,
-        turns=turns,
-        pending=pending,
-        tip=tip if turns and not pending else None,
-        suggestions=False,
-        field_key=field_key,
-        scripted=question,
-        empty=intro,
-    )
-    if sent:
-        queue_question(st.session_state, question)
-        st.rerun()
-    run_lookup(settings=settings, show_sidebar=show_sidebar, only=question, floor=0)
+    with st.container(key="pane_row"):
+        _tour_panes(
+            settings=settings,
+            show_sidebar=show_sidebar,
+            step=step,
+            field_key=field_key,
+            scripted=question,
+            intro=intro,
+            tip=tip,
+            suggestions=False,
+            floor=0,
+            highlight=highlight,
+        )
 
 
 def render_open_chat(
@@ -81,22 +84,107 @@ def render_open_chat(
     """Your turn. Suggestions are a list, not buttons."""
     _settle_status()
     floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
-    pending = _pending(None, floor=floor)
+    with st.container(key="pane_row"):
+        _tour_panes(
+            settings=settings,
+            show_sidebar=show_sidebar,
+            step=step,
+            field_key="your_box",
+            scripted=None,
+            intro=_EMPTY_YOURS,
+            tip=None,
+            suggestions=True,
+            floor=floor,
+            highlight="latest",
+        )
+
+
+@st.fragment(key="tour_panes")
+def _tour_panes(
+    *,
+    settings: DemoSettings,
+    show_sidebar: bool,
+    step: int,
+    field_key: str,
+    scripted: str | None,
+    intro: str,
+    tip: str | None,
+    suggestions: bool,
+    floor: int,
+    highlight: str,
+) -> None:
+    """The two panes. A click here reruns this fragment, not the whole page.
+
+    Next stays outside, so a step change still reruns the script.
+    """
+    _sync_page(highlight, scripted or "", floor)
+    pending = _pending(scripted, floor=floor)
+    if scripted:
+        turns = [pair for pair in _pairs(0) if pair[0] == scripted][-1:]
+    else:
+        turns = _pairs(floor)
     sent = _paint_pane(
         step=step,
-        title="Your turn",
-        turns=_pairs(floor),
+        turns=turns,
         pending=pending,
-        tip=None,
-        suggestions=True,
-        field_key="your_box",
-        scripted=None,
-        empty=_EMPTY_YOURS,
+        tip=tip if turns and not pending else None,
+        suggestions=suggestions,
+        field_key=field_key,
+        scripted=scripted,
+        empty=intro,
     )
     if sent:
         queue_question(st.session_state, sent)
-        st.rerun()
-    run_lookup(settings=settings, show_sidebar=show_sidebar, only=None, floor=floor)
+        _rerun_fragment_or_app()
+    run_lookup(settings=settings, show_sidebar=show_sidebar, only=scripted, floor=floor)
+
+
+def _rerun_fragment_or_app() -> None:
+    """Stay inside the pane fragment. A full script run still reruns the page."""
+    ctx = get_script_run_ctx()
+    if ctx is not None and ctx.fragment_ids_this_run:
+        st.rerun(scope="fragment")
+    st.rerun()
+
+
+def _sync_page(highlight: str, question: str, floor: int) -> None:
+    """Mark the cited page before the viewer paints, including on a fragment rerun."""
+    if highlight == "clear":
+        clear_highlight(close_sheet=True)
+        return
+    if highlight == "latest":
+        _highlight_latest(floor)
+        return
+    if question and question in answered_questions(st.session_state.get(MESSAGES)):
+        cite_question(question)
+        return
+    cite_question("")
+
+
+def _highlight_latest(floor: int) -> None:
+    """Highlight the latest open-chat answer. A refusal clears the mark."""
+    from setup.session_keys import OPEN_PAGE_PREVIEW
+
+    question = ""
+    latest: dict | None = None
+    for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
+        if message.get("role") == "user":
+            question = str(message.get("content") or "")
+            continue
+        if message.get("role") != "assistant":
+            continue
+        latest = message
+        del question
+    if latest is None or not list(latest.get("sources") or []):
+        clear_highlight(close_sheet=True)
+        return
+    source = list(latest.get("sources") or [])[0]
+    st.session_state["highlight_cleared"] = False
+    st.session_state["cited_page_number"] = source.get("page")
+    quote = source.get("quote") or source.get("preview") or ""
+    st.session_state["cited_page_quote"] = quote
+    st.session_state["cited_page_answer"] = str(latest.get("content") or "")
+    st.session_state[OPEN_PAGE_PREVIEW] = None
 
 
 def run_lookup(
@@ -148,7 +236,6 @@ def run_lookup(
 def _paint_pane(
     *,
     step: int,
-    title: str | None,
     turns: list[tuple[str, dict]],
     pending: str | None,
     tip: str | None,
@@ -157,7 +244,7 @@ def _paint_pane(
     scripted: str | None,
     empty: str,
 ) -> str | None:
-    """Right pane: one chat card, the tip, then the continue button."""
+    """Right pane: one chat card, the tip, and the model menu. Next sits under the row."""
     left, right = st.columns([5, 6], gap="medium")
     with left:
         render_pdf_viewer()
@@ -168,7 +255,6 @@ def _paint_pane(
             unsafe_allow_html=True,
         )
         pin_actions(step)
-        del title
         quiet = not turns and not pending
         with st.container(key="chat_frame"):
             st.markdown(

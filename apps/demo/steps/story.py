@@ -14,8 +14,6 @@ from .panes import clear_highlight, render_split
 from .state import STORY
 
 _HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
-# baseUrlPath is "app". Streamlit serves apps/demo/static at /app/static under that.
-_HERO_URL = "/app/app/static/tour-hero-bg.jpg"
 
 
 def render_story_step() -> None:
@@ -32,12 +30,9 @@ def render_story_step() -> None:
     def _body() -> None:
         title = html.escape(CLIENT_COPY["hero_title"])
         title = title.replace("(an NDA)", "<em>(an NDA)</em>")
-        image = (
-            f'<img class="app-hero__art" alt="" src="{_HERO_URL}">' if _HERO.is_file() else ""
-        )
+        ready = " app-hero-ready" if _HERO.is_file() else ""
         st.markdown(
-            '<div class="app-story" hidden></div>'
-            f"{image}"
+            f'<div class="app-story{ready}" hidden></div>'
             '<div class="app-hero">'
             f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
             f'<h2 class="app-hero__title">{title}</h2>'
