@@ -42,7 +42,7 @@ from .actions import pin_actions
 from .panes import cite_question, clear_highlight
 
 _WAIT = "Reading the document"
-_EMPTY_YOURS = "Type your question about the document"
+_EMPTY_YOURS = "Type your own question below"
 _TIP_CLOSED = "chat_tip_closed"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 _ABBREV_RE = re.compile(
@@ -268,7 +268,7 @@ def _paint_pane(
             if tip:
                 _paint_tip(tip)
             if quiet:
-                _paint_empty(empty)
+                _paint_empty(empty, near_input=scripted is None)
             else:
                 _paint_transcript(turns, pending)
             if suggestions:
@@ -362,14 +362,14 @@ def _frame_foot() -> str:
     )
 
 
-def _paint_empty(line: str) -> None:
-    """Centered prompt. The question itself stays in the input."""
+def _paint_empty(line: str, *, near_input: bool = False) -> None:
+    """Centered prompt. Your turn sits the line just above the field."""
+    klass = "app-chat-empty app-chat-empty--ask" if near_input else "app-chat-empty"
+    mark = "" if near_input else '<span class="app-chat-empty__icon" aria-hidden="true">?</span>'
     with st.container(border=False, key="tour_chat"):
         st.markdown(
             '<div class="app-chat" data-chat-count="0" data-chat-phase="done" hidden></div>'
-            '<div class="app-chat-empty">'
-            '<span class="app-chat-empty__icon" aria-hidden="true">?</span>'
-            f"<p>{html.escape(line)}</p></div>",
+            f'<div class="{klass}">{mark}<p>{html.escape(line)}</p></div>',
             unsafe_allow_html=True,
         )
 

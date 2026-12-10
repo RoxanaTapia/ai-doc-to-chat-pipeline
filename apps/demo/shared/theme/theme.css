@@ -3120,6 +3120,11 @@ body:has(.app-chat-pane) [class*="st-key-tour_prep"] {
   animation: app-send-pulse 1.8s ease-in-out infinite;
 }
 
+[class*="st-key-chat_frame"] [data-testid="stFormSubmitButton"] button.app-pulse-off {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
 @keyframes app-send-pulse {
   0%,
   100% {
@@ -3445,22 +3450,54 @@ details.app-source-more summary::-webkit-details-marker {
 [class*="st-key-step_next_ask"] button,
 [class*="st-key-step_next_try"] button,
 [class*="st-key-step_finish"] button {
-  background: #14a3a3 !important;
+  background: #c2410c !important;
   color: #fff !important;
   border: none !important;
   border-radius: 999px !important;
   font-weight: 700 !important;
+  font-size: 16px !important;
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 0.65rem 1.3rem !important;
+  box-shadow: none !important;
+}
+
+[class*="st-key-step_next_story"] button:not(:disabled),
+[class*="st-key-step_next_ask"] button:not(:disabled),
+[class*="st-key-step_next_try"] button:not(:disabled),
+[class*="st-key-step_finish"] button:not(:disabled) {
+  animation: app-next-pulse 1.8s ease-in-out infinite;
+}
+
+[class*="st-key-step_next_ask"] button:disabled,
+[class*="st-key-step_next_try"] button:disabled,
+[class*="st-key-step_finish"] button:disabled,
+[class*="st-key-step_next_story"] button.app-pulse-off,
+[class*="st-key-step_next_ask"] button.app-pulse-off,
+[class*="st-key-step_next_try"] button.app-pulse-off,
+[class*="st-key-step_finish"] button.app-pulse-off {
+  animation: none !important;
   box-shadow: none !important;
 }
 
 [class*="st-key-step_next_ask"] button:disabled,
 [class*="st-key-step_next_try"] button:disabled,
 [class*="st-key-step_finish"] button:disabled {
-  background: #14a3a3 !important;
+  background: #c2410c !important;
   color: #fff !important;
   border: none !important;
   opacity: 0.45 !important;
   cursor: not-allowed !important;
+}
+
+@keyframes app-next-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(194, 65, 12, 0);
+  }
 }
 
 .app-chat-head {
@@ -3600,6 +3637,19 @@ details.app-source-more summary::-webkit-details-marker {
   position: relative !important;
   height: 100% !important;
   min-height: 0 !important;
+}
+
+.app-chat-empty--ask {
+  top: auto;
+  bottom: 0.15rem;
+  transform: translate(-50%, 0);
+  gap: 0;
+}
+
+.app-chat-empty--ask p {
+  color: #0f2a44;
+  font-size: 0.98rem;
+  font-weight: 600;
 }
 
 .app-chat-empty p {
@@ -3929,7 +3979,7 @@ details.app-source-more summary::-webkit-details-marker {
 
 .app-benefits__headline {
   margin: 0;
-  padding: 0 !important;
+  padding: 3px 0 0 !important;
   max-width: 8.4em;
   color: #0f2a44;
   font-size: clamp(26px, 7cqi, 36px) !important;
@@ -4304,10 +4354,10 @@ details.app-source-more summary::-webkit-details-marker {
 .app-hero__frame {
   position: absolute;
   right: 0;
-  bottom: -36px;
+  bottom: -27px;
   left: auto;
-  width: 520px;
-  height: 390px;
+  width: 494px;
+  height: 370px;
   margin: 0;
   z-index: 0;
   pointer-events: none;
@@ -4330,9 +4380,9 @@ details.app-source-more summary::-webkit-details-marker {
   }
 
   .app-hero__frame {
-    width: 560px;
-    height: 420px;
-    bottom: -40px;
+    width: 534px;
+    height: 400px;
+    bottom: -29px;
   }
 }
 
@@ -4466,7 +4516,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__actions {
-  margin: 0.85rem 0 0;
+  margin: 0.5rem 0 0;
   gap: 0.65rem;
   flex-wrap: nowrap;
 }
@@ -4599,7 +4649,7 @@ details.app-source-more summary::-webkit-details-marker {
 /* Let's talk: a left-aligned column, with the spare card height in the gaps. */
 .app-benefits {
   align-items: flex-start;
-  padding: 8px 32px 22px !important;
+  padding: 44px 32px 14px !important;
 }
 
 .app-benefits__headline,
@@ -4643,9 +4693,9 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits__sep {
-  flex: 0 0 26px;
-  min-height: 26px;
-  max-height: 26px;
+  flex: 0 0 16px;
+  min-height: 16px;
+  max-height: 16px;
   display: flex !important;
   align-items: center;
   padding: 0 !important;
@@ -4672,7 +4722,7 @@ details.app-source-more summary::-webkit-details-marker {
 
 .app-close {
   align-items: center;
-  padding: 16px 48px 20px;
+  padding: 44px 48px 12px;
 }
 
 .app-close__eye,
@@ -4693,8 +4743,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__form {
-  gap: 14px;
-  margin-top: 0.85rem;
+  gap: 10px;
+  margin-top: 0.5rem;
 }
 
 @container tour-pane (min-height: 600px) {
@@ -4739,6 +4789,76 @@ details.app-source-more summary::-webkit-details-marker {
   .app-close__form {
     gap: 12px;
     margin-top: 1.35rem;
+  }
+}
+
+[class*="st-key-your_box"] input.app-await-type {
+  animation: app-input-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes app-input-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(194, 65, 12, 0);
+  }
+}
+
+.app-close__send.is-hint {
+  animation: app-form-hint 2.4s ease-in-out infinite;
+}
+
+.app-close__send.is-ready {
+  animation: app-form-ready 1.4s ease-in-out infinite;
+}
+
+@keyframes app-form-hint {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(183, 239, 228, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(183, 239, 228, 0);
+  }
+}
+
+@keyframes app-form-ready {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(183, 239, 228, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(183, 239, 228, 0);
+  }
+}
+
+[class*="st-key-chat_frame"] [data-testid="stFormSubmitButton"] button.app-send-live {
+  animation: app-send-pulse 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="st-key-step_next_story"] button,
+  [class*="st-key-step_next_ask"] button,
+  [class*="st-key-step_next_try"] button,
+  [class*="st-key-step_finish"] button,
+  [class*="st-key-your_box"] input.app-await-type,
+  .app-close__send.is-hint,
+  .app-close__send.is-ready,
+  [class*="st-key-chat_frame"] [data-testid="stFormSubmitButton"] button.app-send-live {
+    animation: none !important;
+  }
+
+  [class*="st-key-step_next_story"] button:not(:disabled),
+  [class*="st-key-step_next_ask"] button:not(:disabled),
+  [class*="st-key-step_next_try"] button:not(:disabled),
+  [class*="st-key-step_finish"] button:not(:disabled) {
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.45) !important;
+  }
+
+  [class*="st-key-your_box"] input.app-await-type {
+    box-shadow: 0 0 0 3px rgba(194, 65, 12, 0.4) !important;
   }
 }
 
