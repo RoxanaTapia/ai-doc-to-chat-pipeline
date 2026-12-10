@@ -61,7 +61,7 @@ def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> Non
     assert "Exit demo" not in blob
     assert "/invite/exit" not in blob
     assert "sample-nda.pdf" not in blob
-    assert blob.count("data-ask-timing") >= 1
+    assert "app-page-badge" in blob
 
 
 def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
