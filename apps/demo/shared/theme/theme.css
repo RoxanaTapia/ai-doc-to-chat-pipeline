@@ -3679,10 +3679,24 @@ details.app-source-more summary::-webkit-details-marker {
   justify-content: center !important;
 }
 
+[class*="st-key-chat_frame"] [data-testid="stElementContainer"]:has(.app-suggest),
+[class*="st-key-chat_frame"] [data-testid="stMarkdown"]:has(.app-suggest),
+[class*="st-key-chat_frame"] [data-testid="stMarkdown"]:has(.app-suggest) > div,
+[class*="st-key-chat_frame"] [data-testid="stMarkdownContainer"]:has(.app-suggest) {
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+[class*="st-key-chat_frame"]:has(.app-suggest) [data-testid="stForm"] {
+  margin-top: 11px !important;
+}
+
 .app-suggest {
   position: relative;
   width: fit-content;
-  margin: 0.15rem 0.85rem 0.1rem;
+  margin: 0 0.85rem 0;
 }
 
 .app-suggest__toggle {
