@@ -23,10 +23,12 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: the footer keeps the same booking link.
     """
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    # Read before the left card sets the flag, so both panes fade on the first open.
+    play = not st.session_state.get("benefits_played")
 
     def _body() -> None:
         st.markdown('<div class="app-close-fill" hidden></div>', unsafe_allow_html=True)
-        _paint_card()
+        _paint_card(play=play)
 
     def _actions() -> None:
         st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
@@ -37,13 +39,14 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         render_document(settings=settings, show_sidebar=show_sidebar)
 
 
-def _paint_card() -> None:
+def _paint_card(*, play: bool) -> None:
     """Two columns on the gradient. Each field is its own filled box."""
     booking = html.escape(BOOKING_PAGE_URL, quote=True)
     portfolio = html.escape(PORTFOLIO_URL, quote=True)
     email = html.escape(CONTACT_EMAIL, quote=True)
+    motion = " app-close--play" if play else ""
     st.markdown(
-        '<aside class="app-close">'
+        f'<aside class="app-close{motion}">'
         '<p class="app-close__eye">Curious?</p>'
         '<span class="app-close__eye-rule" aria-hidden="true"></span>'
         "<h2>Want this for your documents?</h2>"
@@ -70,7 +73,7 @@ def _paint_card() -> None:
         '<input name="email" type="email" autocomplete="email" '
         'placeholder="you@company.com"></label>'
         '<label class="app-close__field"><span>Message</span>'
-        '<textarea name="message" rows="1" '
+        '<textarea name="message" rows="3" '
         'placeholder="What would you like to do with your documents?"></textarea></label>'
         '<p class="app-close__hint" hidden>Add your name, email, and a message.</p>'
         '<button class="app-close__send" type="submit">Send →</button>'

@@ -2574,7 +2574,7 @@ body.app-ask-pending .app-search-note {
 }
 
 .app-benefits__list li span {
-  padding-top: 0.35rem;
+  padding-top: 0;
 }
 
 [class*="st-key-tour_restart"]:has(.app-action-hold) {
@@ -2726,8 +2726,8 @@ body:has(.app-chat-pane) [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
 .app-benefits__copy {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding-top: 0.15rem;
+  gap: 0.12rem;
+  padding-top: 0;
 }
 
 .app-benefits__copy strong {
@@ -2764,20 +2764,28 @@ body:has(.app-chat-pane) [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
   }
 }
 
+.app-benefits--play .app-benefits__headline,
+.app-benefits--play .app-benefits__sub,
+.app-benefits--play .app-benefits__rule,
+.app-benefits--play .app-benefits__foot,
+.app-close--play {
+  animation: app-fade-up 720ms ease both;
+}
+
 .app-benefits--play .app-benefits__list li {
-  animation: app-fade-up 400ms ease both;
+  animation: app-fade-up 700ms ease both;
 }
 
 .app-benefits--play .app-benefits__list li:nth-child(2) {
-  animation-delay: 150ms;
+  animation-delay: 90ms;
 }
 
 .app-benefits--play .app-benefits__list li:nth-child(3) {
-  animation-delay: 300ms;
+  animation-delay: 180ms;
 }
 
 .app-benefits--play .app-benefits__list li:nth-child(4) {
-  animation-delay: 450ms;
+  animation-delay: 270ms;
 }
 
 .app-benefits .app-guide__heading {
@@ -2792,7 +2800,12 @@ body:has(.app-chat-pane) [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-benefits--play .app-benefits__list li {
+  .app-benefits--play .app-benefits__headline,
+  .app-benefits--play .app-benefits__sub,
+  .app-benefits--play .app-benefits__rule,
+  .app-benefits--play .app-benefits__foot,
+  .app-benefits--play .app-benefits__list li,
+  .app-close--play {
     animation: none;
     opacity: 1;
     transform: none;
@@ -3800,7 +3813,11 @@ details.app-source-more summary::-webkit-details-marker {
 .app-guide__headline,
 .app-benefits__headline,
 .app-hero__title,
-.app-close h2 {
+.app-close h2,
+.app-doc-flat__title,
+.app-pane__head .app-doc-flat__title,
+.app-chat-head__title,
+.app-chat-empty p {
   font-family: Fraunces, "Iowan Old Style", Georgia, serif !important;
   font-weight: 400 !important;
   letter-spacing: -0.02em;
@@ -3927,8 +3944,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits .app-guide__tile {
-  width: 52px !important;
-  height: 52px !important;
+  width: 60px !important;
+  height: 60px !important;
   padding: 0 !important;
   border-radius: 999px;
   background: #e4f6f2;
@@ -3938,8 +3955,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits .app-guide__tile svg {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 
 .app-guide .app-guide__title {
@@ -3968,27 +3985,37 @@ details.app-source-more summary::-webkit-details-marker {
   font-weight: 400;
 }
 
+.app-benefits__rule {
+  margin: 8px 0 8px !important;
+}
+
 .app-benefits__list {
   flex: 1 1 auto;
-  justify-content: space-evenly;
+  justify-content: space-between;
   gap: 0;
-  margin-top: 0.35rem;
+  margin: 0;
+  min-height: 0;
 }
 
 .app-benefits__list li {
   align-items: center;
+  padding: 10px 0;
 }
 
 .app-benefits__list li + li {
   border-top: 1px solid #e6eeee;
   margin-top: 0;
-  padding-top: 0.15rem;
+  padding-top: 10px;
 }
 
 .app-benefits {
-  height: 100% !important;
-  padding: 1.35rem 1.4rem 1rem !important;
+  height: 32rem !important;
+  max-height: 32rem;
+  min-height: 0;
+  padding: 16px 1.4rem 14px !important;
   box-sizing: border-box;
+  justify-content: flex-start;
+  overflow: hidden;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-benefits) > div:first-child [data-testid="stVerticalBlock"],
@@ -3997,7 +4024,9 @@ details.app-source-more summary::-webkit-details-marker {
   height: 100% !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-benefits) [class*="st-key-pane_scroll"] {
+[data-testid="stHorizontalBlock"]:has(.app-benefits) [class*="st-key-pane_scroll"],
+[data-testid="stHorizontalBlock"]:has(.app-benefits) [data-testid="stMarkdown"]:has(.app-benefits),
+[data-testid="stElementContainer"]:has(.app-benefits) {
   height: 100% !important;
   max-height: none !important;
   flex: 1 1 auto !important;
@@ -4007,7 +4036,7 @@ details.app-source-more summary::-webkit-details-marker {
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
-  margin: 0.35rem 0 0;
+  margin: 4px 0 0;
   color: #0d6a64;
 }
 
@@ -4192,7 +4221,7 @@ details.app-source-more summary::-webkit-details-marker {
 .app-close {
   box-sizing: border-box;
   height: 100%;
-  padding: 40px;
+  padding: 36px 40px 28px;
   display: flex;
   flex-direction: column;
 }
@@ -4210,12 +4239,12 @@ details.app-source-more summary::-webkit-details-marker {
   display: block;
   width: 1.7rem;
   height: 2px;
-  margin: 0.28rem 0 0.45rem;
+  margin: 0.35rem 0 0.55rem;
   background: #b7efe4;
 }
 
 .app-close h2 {
-  margin: 0 0 0.3rem;
+  margin: 0 0 0.35rem;
   padding: 0 !important;
   color: #fff;
   font-size: 40px !important;
@@ -4224,14 +4253,14 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close > p {
-  margin: 0 0 0.5rem;
+  margin: 0;
   color: rgba(255, 255, 255, 0.88);
   font-size: 0.95rem;
   line-height: 1.35;
 }
 
 .app-close__actions {
-  margin: 0 0 0.5rem;
+  margin: 0.7rem 0 0;
   gap: 0.65rem;
   flex-wrap: nowrap;
 }
@@ -4270,7 +4299,7 @@ details.app-source-more summary::-webkit-details-marker {
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
-  margin: 0;
+  margin: 0.75rem 0 0;
   padding: 0.45rem 0.55rem 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 12px;
@@ -4313,8 +4342,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__field textarea {
-  min-height: 1.15rem;
-  height: 1.15rem;
+  min-height: 2.45rem;
+  height: 2.45rem;
   resize: none;
 }
 
@@ -4337,7 +4366,7 @@ details.app-source-more summary::-webkit-details-marker {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  margin: 0.35rem 0 0 !important;
+  margin: auto 0 0 !important;
   color: rgba(255, 255, 255, 0.78) !important;
   font-size: 0.8rem !important;
 }

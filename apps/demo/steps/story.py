@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import html
 from pathlib import Path
 
@@ -14,7 +13,9 @@ from .actions import pin_actions
 from .panes import clear_highlight, render_split
 from .state import STORY
 
-_HERO = Path(__file__).resolve().parents[1] / "assets" / "tour-hero-bg.jpg"
+_HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
+# baseUrlPath is "app". Streamlit serves apps/demo/static at /app/static under that.
+_HERO_URL = "/app/app/static/tour-hero-bg.jpg"
 
 
 def render_story_step() -> None:
@@ -31,8 +32,9 @@ def render_story_step() -> None:
     def _body() -> None:
         title = html.escape(CLIENT_COPY["hero_title"])
         title = title.replace("(an NDA)", "<em>(an NDA)</em>")
-        art = _hero_src()
-        image = f'<img class="app-hero__art" alt="" src="{art}">' if art else ""
+        image = (
+            f'<img class="app-hero__art" alt="" src="{_HERO_URL}">' if _HERO.is_file() else ""
+        )
         st.markdown(
             '<div class="app-story" hidden></div>'
             f"{image}"
@@ -48,16 +50,8 @@ def render_story_step() -> None:
     render_split(_body, lambda: pin_actions(STORY), preview=True)
 
 
-def _hero_src() -> str:
-    """A data URL for the committed illustration, or empty when the file is missing."""
-    if not _HERO.is_file():
-        return ""
-    encoded = base64.b64encode(_HERO.read_bytes()).decode("ascii")
-    return f"data:image/jpeg;base64,{encoded}"
-
-
 def _paint_hero_image() -> None:
     """Keep a CSS hook so the panel background stays a flat field behind the image."""
-    if not _hero_src():
+    if not _HERO.is_file():
         return
     st.markdown('<div class="app-hero-ready" hidden></div>', unsafe_allow_html=True)
