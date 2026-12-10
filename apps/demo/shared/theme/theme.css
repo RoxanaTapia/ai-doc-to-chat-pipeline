@@ -4297,32 +4297,43 @@ details.app-source-more summary::-webkit-details-marker {
   z-index: 2;
   flex: 0 0 auto;
   overflow: visible;
-  max-width: 560px;
+  max-width: 480px;
   padding: 32px 1.35rem 0;
 }
 
 .app-hero__frame {
   position: absolute;
-  left: 0;
   right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 48%;
+  bottom: -36px;
+  left: auto;
+  width: 520px;
+  height: 390px;
   margin: 0;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
 }
 
 .app-hero__art {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: fill;
   object-position: right bottom;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 42px);
+  mask-image: linear-gradient(to bottom, transparent, #000 42px);
+}
+
+@container tour-pane (min-width: 660px) {
+  .app-hero {
+    max-width: 640px;
+  }
+
+  .app-hero__frame {
+    width: 560px;
+    height: 420px;
+    bottom: -40px;
+  }
 }
 
 @container hero-art (max-height: 140px) {
@@ -4438,7 +4449,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close h2 {
-  margin: 0 0 0.55rem;
+  margin: 0 0 0.7rem;
   padding: 0 !important;
   max-width: 460px;
   color: #fff;
@@ -4455,7 +4466,7 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__actions {
-  margin: 0.7rem 0 0;
+  margin: 0.85rem 0 0;
   gap: 0.65rem;
   flex-wrap: nowrap;
 }
@@ -4493,8 +4504,8 @@ details.app-source-more summary::-webkit-details-marker {
 .app-close__form {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  margin: 0.75rem 0 0;
+  gap: 14px;
+  margin: 0.85rem 0 0;
   padding: 0.45rem 0.55rem 0.5rem;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 12px;
@@ -4588,7 +4599,7 @@ details.app-source-more summary::-webkit-details-marker {
 /* Let's talk: a left-aligned column, with the spare card height in the gaps. */
 .app-benefits {
   align-items: flex-start;
-  padding: 20px 48px 20px !important;
+  padding: 12px 32px 10px !important;
 }
 
 .app-benefits__headline,
@@ -4596,11 +4607,11 @@ details.app-source-more summary::-webkit-details-marker {
 .app-benefits__list,
 .app-benefits__foot {
   width: 100%;
-  max-width: 440px;
+  max-width: none;
 }
 
 .app-benefits__sub {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
 }
 
 .app-benefits__list {
@@ -4621,9 +4632,9 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-benefits__sep {
-  flex: 0 0 6px;
-  min-height: 6px;
-  max-height: 6px;
+  flex: 0 0 10px;
+  min-height: 10px;
+  max-height: 10px;
   display: flex !important;
   align-items: center;
   padding: 0 !important;
@@ -4650,7 +4661,7 @@ details.app-source-more summary::-webkit-details-marker {
 
 .app-close {
   align-items: center;
-  padding: 32px 48px 28px;
+  padding: 18px 48px 12px;
 }
 
 .app-close__eye,
@@ -4671,7 +4682,8 @@ details.app-source-more summary::-webkit-details-marker {
 }
 
 .app-close__form {
-  gap: 12px;
+  gap: 14px;
+  margin-top: 0.85rem;
 }
 
 @container tour-pane (min-height: 600px) {
