@@ -36,6 +36,7 @@ from .actions import pin_actions
 
 _WAIT = "Looking through the document…"
 _EMPTY_YOURS = "Type your question about the document"
+_TIP_CLOSED = "chat_tip_closed"
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 
 
@@ -167,9 +168,11 @@ def _paint_pane(
         quiet = not turns and not pending
         with st.container(key="chat_frame"):
             st.markdown(
-                _frame_head(quiet=quiet, pulse=bool(scripted and quiet), tip=tip),
+                _frame_head(quiet=quiet, pulse=bool(scripted and quiet)),
                 unsafe_allow_html=True,
             )
+            if tip:
+                _paint_tip(tip)
             if quiet:
                 _paint_empty(empty)
             else:
@@ -193,23 +196,38 @@ def _bulb() -> str:
     )
 
 
-def _frame_head(*, quiet: bool, pulse: bool, tip: str | None) -> str:
+def _close_tip() -> None:
+    """Hide the tip for this visit. This is not a question."""
+    st.session_state[_TIP_CLOSED] = True
+
+
+def _paint_tip(tip: str) -> None:
+    """A bar under the header. Closing it only sets a session flag."""
+    if st.session_state.get(_TIP_CLOSED):
+        return
+    with st.container(key="chat_tip"):
+        st.markdown(
+            '<div class="app-tipbar">'
+            f"{_bulb()}<p>{html.escape(tip)}</p></div>",
+            unsafe_allow_html=True,
+        )
+        st.button("×", key="chat_tip_close", on_click=_close_tip)
+
+
+def _frame_head(*, quiet: bool, pulse: bool) -> str:
     """Title row. The document icon focuses the page pane."""
     quiet_mark = '<div class="app-chat-quiet" hidden></div>' if quiet else ""
     pulse_mark = '<div class="app-send-glow" hidden></div>' if pulse else ""
-    tip_html = ""
-    if tip:
-        tip_html = f'<p class="app-chat-head__tip">{_bulb()}{html.escape(tip)}</p>'
     return (
         f"{quiet_mark}{pulse_mark}"
         '<div class="app-chat-head">'
         '<span class="app-chat-head__mark" aria-hidden="true">'
-        '<svg viewBox="0 0 24 24" width="16" height="16">'
-        '<path fill="#fff" d="M5 6.2A2.2 2.2 0 0 1 7.2 4h9.6A2.2 2.2 0 0 1 19 6.2v7.1a2.2 2.2 0 0 1-2.2 2.2H9.2L5.6 19v-12.8z"/>'
+        '<svg viewBox="0 0 24 24" width="15" height="15">'
+        '<path fill="#fff" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4H7.4C6.6 20.8 6 20.2 6 19.4V4.6C6 3.8 6.6 3.2 7.4 3.2z"/>'
+        '<path fill="#14A3A3" d="M13 3.4V8h4.6"/>'
         "</svg></span>"
         '<div class="app-chat-head__main">'
-        '<span class="app-chat-head__title">Document Chat</span>'
-        f"{tip_html}</div>"
+        '<span class="app-chat-head__title">Document Chat</span></div>'
         '<button type="button" class="app-doc-toggle" aria-label="Show the document">'
         '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
         '<path fill="none" stroke="#0F2A44" stroke-width="1.6" '
@@ -219,23 +237,39 @@ def _frame_head(*, quiet: bool, pulse: bool, tip: str | None) -> str:
     )
 
 
-def _frame_foot() -> str:
-    """Model line inside the card, under a hairline."""
+def _spark() -> str:
+    """A small teal starburst."""
     return (
-        '<div class="app-chat-foot">'
-        '<span class="app-chat-foot__lead">'
-        '<span class="app-chat-foot__spark" aria-hidden="true">'
-        '<svg viewBox="0 0 16 16" width="14" height="14">'
+        '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
         '<g fill="none" stroke="#14A3A3" stroke-width="1.35" stroke-linecap="round">'
         '<path d="M8 1.1v3.1M8 11.8v3.1M1.1 8h3.1M11.8 8h3.1"/>'
         '<path d="M3.1 3.1l2.2 2.2M10.7 10.7l2.2 2.2M12.9 3.1l-2.2 2.2M5.3 10.7l-2.2 2.2"/>'
-        "</g></svg></span>"
-        '<span class="app-chat-foot__name">Claude</span>'
-        '<span class="app-chat-foot__dot" aria-hidden="true">·</span>'
-        '<span class="app-chat-foot__note">only the relevant passages go to the AI</span>'
+        "</g></svg>"
+    )
+
+
+def _frame_foot() -> str:
+    """Privacy on the left, a display-only model menu on the right."""
+    return (
+        '<div class="app-chat-foot">'
+        '<span class="app-chat-foot__lead">'
+        '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
+        '<rect x="5" y="11" width="14" height="9" rx="1.6" fill="none" stroke="#5c7384" stroke-width="1.6"/>'
+        '<path fill="none" stroke="#5c7384" stroke-width="1.6" d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+        "</svg>"
+        "<span>Documents stay private · only relevant passages go to the AI</span>"
         "</span>"
-        '<span class="app-chat-foot__also">Also available: OpenAI, Grok</span>'
-        "</div>"
+        '<details class="app-model">'
+        "<summary>"
+        f"{_spark()}<span>Claude</span>"
+        '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">'
+        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" stroke-linecap="round" d="M4 6l4 4 4-4"/>'
+        "</svg></summary>"
+        '<div class="app-model__menu" role="listbox" aria-label="Model">'
+        '<p class="is-on" role="option" aria-selected="true">Claude <span aria-hidden="true">✓</span></p>'
+        '<p class="is-off" role="option" aria-disabled="true">OpenAI <span>available on request</span></p>'
+        '<p class="is-off" role="option" aria-disabled="true">Grok <span>available on request</span></p>'
+        "</div></details></div>"
     )
 
 
