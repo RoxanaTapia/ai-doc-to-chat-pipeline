@@ -54,22 +54,23 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
         if show_sidebar or request_is_operator():
             render_document(settings=settings, show_sidebar=show_sidebar)
         render_story_step()
-        return
     # Step 2: the question, then the answer on the cited page.
-    if step == ASK:
+    elif step == ASK:
         render_ask_step(settings=settings, show_sidebar=show_sidebar)
-        return
     # Step 3: the off-topic question, then the honest miss.
-    if step == TRY:
+    elif step == TRY:
         render_try_step(settings=settings, show_sidebar=show_sidebar)
-        return
     # Step 4: the tool, left open.
-    if step == YOURS:
+    elif step == YOURS:
         render_your_turn(settings=settings, show_sidebar=show_sidebar)
-        return
     # Step 5: the close.
-    if step == DONE:
+    elif step == DONE:
         render_done_step(settings=settings, show_sidebar=show_sidebar)
+    # After the cards, so a step change can wait until they have painted.
+    st.markdown(
+        f'<div class="app-step-painted" data-step-painted="{step}" hidden></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_stepper() -> None:

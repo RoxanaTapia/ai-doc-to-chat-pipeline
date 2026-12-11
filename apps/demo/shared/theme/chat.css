@@ -1123,6 +1123,15 @@ details.app-source-more summary::-webkit-details-marker {
     display: none !important;
 }
 
+/* The painted mark is a signal for the step hold. It must not add a row. */
+[data-testid="stElementContainer"]:has(.app-step-painted) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
 .app-guide__brand {
     display: flex;
     align-items: center;

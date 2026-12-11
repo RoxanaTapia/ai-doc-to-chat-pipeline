@@ -121,12 +121,21 @@
     });
   };
 
+  // The step hold is a clone. A cited page inside it is not the live document.
+  const liveNode = (selector) => {
+    const nodes = document.querySelectorAll(selector);
+    for (const node of nodes) {
+      if (!node.closest("#app-step-hold")) return node;
+    }
+    return null;
+  };
+
   // Move the PDF pane only. scrollIntoView would jump the chat and leave a gap.
   const scrollCitedPage = () => {
-    const scroller = document.querySelector('[class*="st-key-pdf_scroll"]');
-    const stamp = document.querySelector("[data-tour-step]");
+    const scroller = liveNode('[class*="st-key-pdf_scroll"]');
+    const stamp = liveNode("[data-tour-step]");
     const step = stamp ? stamp.getAttribute("data-tour-step") : "";
-    const marked = document.querySelector(".app-viewer__page.is-cited, [data-pdf-page].is-cited");
+    const marked = liveNode(".app-viewer__page.is-cited, [data-pdf-page].is-cited");
     if (!scroller) return;
     if (step !== window.__tourStep) {
       window.__tourStep = step;
