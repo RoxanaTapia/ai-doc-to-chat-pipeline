@@ -87,7 +87,9 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "Claude" not in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
-    theme = (DEMO_DIR / "shared" / "theme" / "theme.css").read_text(encoding="utf-8")
+    from shared.theme import _THEME_CSS
+
+    theme = _THEME_CSS
     assert "footer.dk-footer" in theme
     assert "visibility: visible !important" in theme
     assert "padding: 6px 16px !important" in theme

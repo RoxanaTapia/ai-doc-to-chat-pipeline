@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import html
-import os
 
 import streamlit as st
 
 from answer.cite import seed_capture_storyboard
 from document.page import render_document
+from setup.dev_switches import open_your_turn_for_stub
+from setup.session_keys import BENEFITS_PLAYED
 from setup.settings import DemoSettings
-from shared.page_chrome import _inject_demo_styles, request_is_operator
+from shared.page_chrome import inject_demo_styles, request_is_operator
 from shared.page_copy import PROGRESS_STEPS
 
 from .ask import render_ask_step
@@ -23,7 +24,6 @@ from .state import (
     YOURS,
     current_step,
     furthest_step,
-    go_to,
     reopen,
 )
 from .story import render_story_step
@@ -38,10 +38,10 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Steps: the story, the question on its page, then the question the sample cannot answer.
     Downstream: each step file paints only its own content.
     """
-    _open_tool_for_stub_tests()
+    open_your_turn_for_stub()
     if current_step() != DONE:
-        st.session_state.pop("benefits_played", None)
-    _inject_demo_styles(hide_sidebar=not show_sidebar)
+        st.session_state.pop(BENEFITS_PLAYED, None)
+    inject_demo_styles(hide_sidebar=not show_sidebar)
     seed_capture_storyboard()
     _render_stepper()
     step = current_step()
@@ -54,32 +54,23 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
         if show_sidebar or request_is_operator():
             render_document(settings=settings, show_sidebar=show_sidebar)
         render_story_step()
-        return
     # Step 2: the question, then the answer on the cited page.
-    if step == ASK:
+    elif step == ASK:
         render_ask_step(settings=settings, show_sidebar=show_sidebar)
-        return
-    # Step 3: the off-topic question, then Your turn.
-    if step == TRY:
+    # Step 3: the off-topic question, then the honest miss.
+    elif step == TRY:
         render_try_step(settings=settings, show_sidebar=show_sidebar)
-        return
-    # Step 5: the tool, left open.
-    if step == YOURS:
+    # Step 4: the tool, left open.
+    elif step == YOURS:
         render_your_turn(settings=settings, show_sidebar=show_sidebar)
-        return
-    # Step 6: the close.
-    if step == DONE:
+    # Step 5: the close.
+    elif step == DONE:
         render_done_step(settings=settings, show_sidebar=show_sidebar)
-
-
-def _open_tool_for_stub_tests() -> None:
-    """A stub run may open Your turn with ``?tour=open``. Visitors never send that."""
-    if os.getenv("DEMO_STUB_LLM") != "1":
-        return
-    if st.query_params.get("tour") != "open":
-        return
-    if current_step() < YOURS:
-        go_to(YOURS)
+    # After the cards, so a step change can wait until they have painted.
+    st.markdown(
+        f'<div class="app-step-painted" data-step-painted="{step}" hidden></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_stepper() -> None:

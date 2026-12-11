@@ -10,6 +10,7 @@ from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficien
 from answer.cite.proof_panel import render_page_sheet
 from answer.dev_panels import render_eval_context_panel, render_source_checklist
 from document.status import document_is_indexed, paint_status, ready_message
+from setup.dev_switches import storyboard_requested
 from setup.session_keys import (
     ANSWER_HISTORY_CLEARED,
     ASK_PAINT_ID,
@@ -21,7 +22,7 @@ from setup.session_keys import (
     MESSAGES,
     UPLOADED_PDF_BYTES,
 )
-from setup.settings import MAX_CHAT_MESSAGES, env_bool, load_demo_settings
+from setup.settings import MAX_CHAT_MESSAGES, load_demo_settings
 from shared.page_chrome import render_booking_cta
 from shared.page_copy import STARTER_CHIPS, booking_url
 
@@ -41,8 +42,8 @@ class CardPage:
 
 
 def seed_capture_storyboard() -> None:
-    """Paint the walkthrough answers for stills. Off unless DEMO_CAPTURE_STORYBOARD is set."""
-    if not env_bool("DEMO_CAPTURE_STORYBOARD", False):
+    """Paint the walkthrough answers for stills. Off unless the capture switch is set."""
+    if not storyboard_requested():
         return
     if st.session_state[MESSAGES] or not document_is_indexed():
         return

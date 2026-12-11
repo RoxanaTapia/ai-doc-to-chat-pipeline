@@ -16,7 +16,7 @@ def pin_actions(step: int) -> None:
     """Every step button exists on every run. Only the current one is shown.
 
     Story: a click has to land on a button that is still in the page.
-    Steps: hide the other buttons, and keep Start over until the close.
+    Steps: hide the other buttons. Restart tour lives on the close.
     Downstream: the visible button is the one for this step.
     """
     asked = answered_questions(st.session_state.get(MESSAGES))

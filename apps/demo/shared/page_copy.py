@@ -227,12 +227,6 @@ _HOSTED_VENDORS = {
 }
 
 
-def next_tour_step(messages: list[dict] | None) -> dict[str, str] | None:
-    """The one tour step still waiting, or None when the three are done."""
-    left = remaining_starter_chips(messages)
-    return left[0] if left else None
-
-
 def privacy_summary_for_provider(provider: str) -> str:
     """One short line under the scripted Ask button. The dialog has the rest."""
     name = (provider or "").strip().lower()
@@ -347,61 +341,6 @@ def sample_document_line(pages: int) -> str:
     if pages > 0:
         return CLIENT_COPY["doc_ready"].format(pages=pages)
     return SAMPLE_DOCUMENT_TITLE
-
-
-def walkthrough_score(messages: list[dict] | None) -> str | None:
-    """End-card line. Numbers are this sample walkthrough, not a general claim."""
-    tally = walkthrough_tally(messages)
-    if tally is None:
-        return None
-    return (
-        f"{tally['questions']} questions · {tally['sources']} sources · {tally['honest']} honest no"
-    )
-
-
-def walkthrough_tally(messages: list[dict] | None) -> dict[str, int] | None:
-    """Counts for the sample end card, or None until all three starter questions have answers."""
-    from ai_doc.rag.answer.checks import is_insufficient_answer
-
-    wanted = [chip["question"] for chip in STARTER_CHIPS]
-    found: dict[str, dict] = {}
-    for user, assistant in _walkthrough_pairs(messages):
-        question = ((user or {}).get("content") or "").strip()
-        if question in wanted:
-            found[question] = assistant
-    if any(question not in found for question in wanted):
-        return None
-    honest = 0
-    sources = 0
-    for question in wanted:
-        assistant = found[question]
-        answer = assistant.get("content") or ""
-        refusal = bool(assistant.get("refusal")) or is_insufficient_answer(answer, question)
-        if refusal:
-            honest += 1
-        if refusal or assistant.get("sources"):
-            sources += 1
-    return {"questions": len(wanted), "sources": sources, "honest": honest}
-
-
-def _walkthrough_pairs(messages: list[dict] | None) -> list[tuple[dict | None, dict]]:
-    """Group the transcript into question and answer pairs for the end card."""
-    pairs: list[tuple[dict | None, dict]] = []
-    pending: dict | None = None
-    for message in messages or []:
-        if message.get("role") == "user":
-            pending = message
-            continue
-        if message.get("role") == "assistant":
-            pairs.append((pending, message))
-            pending = None
-    return pairs
-
-
-def remaining_starter_chips(messages: list[dict] | None) -> list[dict[str, str]]:
-    """Starter questions the visitor has not asked yet."""
-    done = answered_questions(messages)
-    return [chip for chip in STARTER_CHIPS if chip["question"] not in done]
 
 
 def answered_questions(messages: list[dict] | None) -> set[str]:

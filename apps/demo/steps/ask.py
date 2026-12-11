@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES
 from setup.settings import DemoSettings
-from shared.page_copy import STARTER_CHIPS, answered_questions
+from shared.page_copy import STARTER_CHIPS
 
 from .chat import render_scripted_chat
-from .panes import cite_question
 from .state import ASK
 
 _INTRO = "Ask something the document answers."
@@ -24,11 +22,6 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: Next opens the question the sample does not answer.
     """
     question = STARTER_CHIPS[0]["question"]
-    answered = question in answered_questions(st.session_state.get(MESSAGES))
-    if answered:
-        cite_question(question)
-    else:
-        cite_question("")
     st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
     render_scripted_chat(
         settings=settings,

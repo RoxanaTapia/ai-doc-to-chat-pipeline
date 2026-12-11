@@ -63,53 +63,19 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
         'div[data-testid="stVerticalBlock"]:has(.app-ask-mark) [data-testid="InputInstructions"]'
     ) in _THEME_CSS
     assert "max-width: 28rem" not in _THEME_CSS
-    assert ".app-lock__line" in _THEME_CSS
     assert ".app-toolbar-mark" in _THEME_CSS
     assert "--app-header-min-height" in _THEME_CSS
     assert "--app-status-line: 1.5rem" in _THEME_CSS
-    assert "opening the note must not grow the header row" in _THEME_CSS
-    assert "Anchored to the lock summary" in _THEME_CSS
-    assert "--app-lock-note-clearance" in _THEME_CSS
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) {\n'
-        "  margin-bottom: var(--app-lock-note-clearance);\n"
-        "}"
-    ) in _THEME_CSS
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) .app-lock {\n'
-        "  position: relative !important;\n"
-        "}"
-    ) in _THEME_CSS
-    assert "flex-wrap: nowrap !important" in _THEME_CSS
+    assert ".app-lock" not in _THEME_CSS
+    assert "flex-wrap: nowrap" in _THEME_CSS
     assert "@media (max-width: 40rem)" in _THEME_CSS
-    assert ".app-lock__line {\n  position: absolute;" in _THEME_CSS
-    assert "max-width: min(22rem, calc(100vw - 2rem))" in _THEME_CSS
-    assert "position: static !important" in _THEME_CSS
     assert "text-overflow: ellipsis" not in _THEME_CSS
-    assert ".app-status {\n  display: block;" in _THEME_CSS
+    assert ".app-status" in _THEME_CSS
     assert "white-space: normal" in _THEME_CSS
     assert "min-height: var(--app-status-line)" in _THEME_CSS
-    assert "overflow: visible;" in _THEME_CSS
-    desktop, _, mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
+    assert "overflow: visible" in _THEME_CSS
+    desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    assert "margin-bottom: var(--app-lock-note-clearance)" in desktop
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) .app-lock {\n'
-        "  position: relative !important;\n"
-        "}"
-    ) in desktop
-    assert ".app-lock[open] {\n    display: block;\n    width: 100%;\n  }" in mobile
-    assert "position: static;" in mobile
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) .app-lock {\n'
-        "    position: static !important;\n"
-        "  }"
-    ) in mobile
-    assert "flex: 1 1 100% !important" in mobile
-    assert "never an overlay that covers status / own-PDF" in mobile
-    assert (
-        '[data-testid="stHorizontalBlock"]:has(.app-lock[open]) {\n    margin-bottom: 0;\n  }'
-    ) in mobile
     text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
@@ -248,10 +214,10 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
 
 def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
-    from shared.theme import _THEME_CSS
+    from shared.theme import _THEME_CSS, ask_pending_source
 
     theme = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
-    ask_js = (DEMO_DIR / "shared" / "theme" / "ask_pending.js").read_text(encoding="utf-8")
+    ask_js = ask_pending_source()
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS
     assert "unsafe_allow_javascript=True" in theme

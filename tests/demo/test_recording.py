@@ -18,7 +18,13 @@ from shared.theme import _THEME_CSS
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
-ASK_JS = DEMO_DIR / "shared" / "theme" / "ask_pending.js"
+
+
+def _ask_js() -> str:
+    from shared.theme import ask_pending_source
+
+    return ask_pending_source()
+
 
 CONFIDENTIAL = (
     '"Confidential Information" means any information disclosed by the Disclosing '
@@ -99,7 +105,7 @@ def test_long_first_sentence_stays_in_the_body() -> None:
 
 def test_live_timing_matches_caption_and_page_badge_case() -> None:
     """The browser line uses the server caption, and both paint like the PAGE badge."""
-    js = ASK_JS.read_text(encoding="utf-8")
+    js = _ask_js()
     assert 'return "Answered in " + shown + "s";' in js
     assert "answered in " not in js
     assert 'unit.className = "app-timing__unit"' in js

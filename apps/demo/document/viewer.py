@@ -7,7 +7,15 @@ import html
 import streamlit as st
 
 from document.preview import painted_page
-from setup.session_keys import INDEXED_DOC_STATS, PAGE_CHECKED, UPLOADED_PDF_BYTES
+from setup.session_keys import (
+    CITED_PAGE_ANSWER,
+    CITED_PAGE_NUMBER,
+    CITED_PAGE_QUOTE,
+    HIGHLIGHT_CLEARED,
+    INDEXED_DOC_STATS,
+    PAGE_CHECKED,
+    UPLOADED_PDF_BYTES,
+)
 from shared.page_copy import SAMPLE_DOCUMENT_TITLE
 
 
@@ -90,14 +98,14 @@ def _open_passage() -> tuple[int | None, str, str]:
 
     found = _sheet_request()
     if found is None:
-        if st.session_state.get("highlight_cleared"):
+        if st.session_state.get(HIGHLIGHT_CLEARED):
             return None, "", ""
-        number = st.session_state.get("cited_page_number")
-        quote = str(st.session_state.get("cited_page_quote") or "")
+        number = st.session_state.get(CITED_PAGE_NUMBER)
+        quote = str(st.session_state.get(CITED_PAGE_QUOTE) or "")
         if not number:
             return None, "", ""
         try:
-            return int(number), quote, str(st.session_state.get("cited_page_answer") or "")
+            return int(number), quote, str(st.session_state.get(CITED_PAGE_ANSWER) or "")
         except (TypeError, ValueError):
             return None, "", ""
     page_number, quote, answer = found
