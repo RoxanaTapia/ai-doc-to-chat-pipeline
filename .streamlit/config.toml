@@ -18,7 +18,7 @@ gatherUsageStats = false
 [theme]
 # Light tokens from the shared demo kit. Dark mode is data-theme, set before paint.
 # backgroundColor is the page. secondary stays white so inputs and chips stay lifted.
-# Boot CSS, not secondaryBackgroundColor, stops a white flash. Dark uses #14061f there.
+# Boot CSS, not secondaryBackgroundColor, stops a white flash. Dark uses #0e1a24 there.
 primaryColor = "#14a3a3"
 backgroundColor = "#f5f7f8"
 secondaryBackgroundColor = "#ffffff"

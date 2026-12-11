@@ -18,8 +18,8 @@
   display: block;
   width: 100%;
   color: var(--tour-navy);
-  font-size: clamp(32px, 9.6cqi, 52px) !important;
-  line-height: 1.08 !important;
+  font-size: var(--type-headline) !important;
+  line-height: var(--type-headline-line) !important;
   font-weight: 400 !important;
 }
 
@@ -28,14 +28,14 @@
     padding: 3px 0 0 !important;
     max-width: 8.4em;
     color: var(--tour-navy);
-    font-size: clamp(26px, 7cqi, 36px) !important;
-    line-height: 1.08 !important;
+    font-size: var(--type-headline) !important;
+    line-height: var(--type-headline-line) !important;
     font-weight: 400 !important;
 }
 
 .app-benefits__headline [data-heading-text], .app-close h2 [data-heading-text] {
     display: block;
-    line-height: 1.08 !important;
+    line-height: var(--type-headline-line) !important;
 }
 
 .app-benefits__headline [data-testid="stHeaderActionElements"], .app-close h2 [data-testid="stHeaderActionElements"] {
@@ -150,8 +150,8 @@
 
 .app-guide .app-guide__pay {
   color: var(--tour-slate);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
   font-weight: 400;
 }
 
@@ -254,7 +254,7 @@
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
   position: relative !important;
   overflow: visible !important;
-  background-color: #eef6f6 !important;
+  background-color: var(--app-card-soft) !important;
   background-image: none !important;
 }
 
@@ -395,8 +395,8 @@
 .app-hero__title {
     margin: 0;
     color: var(--tour-navy);
-    font-size: clamp(28px, 7.4cqi, 44px) !important;
-    line-height: 1.12 !important;
+    font-size: var(--type-headline) !important;
+    line-height: var(--type-headline-line) !important;
     font-weight: 400 !important;
 }
 
@@ -495,8 +495,8 @@
   padding: 0 !important;
   max-width: 460px;
   color: var(--tour-white);
-  font-size: clamp(26px, 5.2cqi, 34px) !important;
-  line-height: 1.08 !important;
+  font-size: var(--type-headline) !important;
+  line-height: var(--type-headline-line) !important;
   font-weight: 400 !important;
 }
 

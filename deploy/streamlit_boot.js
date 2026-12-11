@@ -144,3 +144,72 @@
     window.requestAnimationFrame(tick);
   }
 })();
+
+/* Light and dark pill. Same cookie as the kit, without the auto menu. */
+(function () {
+  var COOKIE = "rt_theme";
+  var STORAGE = "theme";
+
+  function domain() {
+    var host = location.hostname || "";
+    var suffix = ".roxanatapia.dev";
+    if (host === "roxanatapia.dev") return "; Domain=.roxanatapia.dev";
+    if (host.length > suffix.length && host.slice(host.length - suffix.length) === suffix) {
+      return "; Domain=.roxanatapia.dev";
+    }
+    return "";
+  }
+
+  function remember(picked) {
+    try {
+      localStorage.setItem(STORAGE, picked);
+    } catch (e) {}
+    var secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie =
+      COOKIE +
+      "=" +
+      encodeURIComponent(picked) +
+      "; Path=/; Max-Age=31536000; SameSite=Lax" +
+      domain() +
+      secure;
+  }
+
+  function label(picked) {
+    return picked === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  }
+
+  function paint(picked, store) {
+    var theme = picked === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme-choice", theme);
+    if (store) remember(theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0e1a24" : "#e7eef2");
+    var btn = document.getElementById("theme-toggle");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    btn.setAttribute("aria-label", label(theme));
+  }
+
+  function current() {
+    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function bind() {
+    var btn = document.getElementById("theme-toggle");
+    if (!btn || btn.getAttribute("data-pill") === "true") return;
+    btn.setAttribute("data-pill", "true");
+    paint(current(), false);
+    btn.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      paint(current() === "dark" ? "light" : "dark", true);
+    });
+  }
+
+  bind();
+  window.setTimeout(function () {
+    bind();
+    paint(current(), false);
+  }, 0);
+})();

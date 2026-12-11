@@ -19,7 +19,7 @@ from setup.settings import APP_ROOT, CONFIG_PATH, load_demo_settings
 from setup.sidebar import render_client_footer, run_setup
 from steps.flow import render_guided_demo
 
-_FAVICON = Path(__file__).resolve().parents[2] / "vendor" / "demo-kit" / "favicon-32.png"
+_FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon-32.png"
 st.set_page_config(
     page_title="Ask your document",
     page_icon=str(_FAVICON),

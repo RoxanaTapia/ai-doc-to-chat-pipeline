@@ -92,8 +92,10 @@ def test_client_footer_is_the_kit_footer() -> None:
     theme = _THEME_CSS
     assert "footer.dk-footer" in theme
     assert "visibility: visible !important" in theme
-    assert "padding: 6px 16px !important" in theme
     assert "text-decoration: none !important" in theme
+    assert "dk-footer-care" in html
+    assert "--type-small" in theme
+    assert "--app-card-shadow" in theme
     app = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
     assert "page_icon=str(_FAVICON)" in app
     assert 'vendor" / "demo-kit" / "favicon-32.png"' in app or "favicon-32.png" in app

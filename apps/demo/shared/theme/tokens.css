@@ -1,12 +1,16 @@
-/* Color, space, and the shared card height. */
+/* Color, type, space, and the shared card. Light and dark both live here. */
 :root {
-    --app-bg: #f5f7f8;
+    --app-bg: #e7eef2;
     --app-ink: #0f2a44;
     --app-slate: #3d5166;
-    --app-muted: #5c6b7a;
+    --app-muted: #3e5163;
     --app-line: #d5dee6;
     --app-panel: #ffffff;
     --app-paper: #f5f7f8;
+    --app-card: #ffffff;
+    --app-card-soft: #eef6f6;
+    --app-card-line: rgba(15, 42, 68, 0.08);
+    --app-card-shadow: 0 2px 8px rgba(15, 42, 68, 0.06);
     --app-accent: #14a3a3;
     --app-accent-hover: #0f7f80;
     --app-accent-ink: #ffffff;
@@ -21,35 +25,55 @@
     --app-space: 8px;
     --app-shadow: 0 10px 30px rgba(28, 16, 36, 0.08);
     --app-header-min-height: 2.75rem;
+    --app-chrome-gap: 12px;
+    --app-step-bg: #e4eaee;
+    --app-step-done-bg: #d7f3f3;
+    --app-step-muted: #4d6272;
+    --app-close-start: #0c3a46;
     /* Header, stepper, the Next row, and the footer. 800px viewport keeps a 512px card. */
     --tour-card-h: clamp(512px, calc(100vh - 288px), 720px);
     --app-status-line: 1.5rem;
     --tour-navy: #0f2a44;
-  --tour-slate: #5c7384;
-  --tour-white: #fff;
-  --tour-gap-sm: 0.5rem;
-  --tour-gap: 0.875rem;
-  color-scheme: light;
+    --tour-slate: #3f5566;
+    --tour-white: #fff;
+    --tour-gap-sm: 0.5rem;
+    --tour-gap: 0.875rem;
+    /* Headlines stay inside the card. Small text stays readable. */
+    --type-headline: clamp(1.45rem, 4.4cqi, 1.75rem);
+    --type-headline-line: 1.2;
+    --type-small: 0.875rem;
+    --type-small-line: 1.45;
+    --type-fine: 0.8125rem;
+    color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-    --app-bg: #14061f;
-    --app-ink: #fff7f4;
-    --app-slate: #f3cfe2;
-    --app-muted: #f3cfe2;
-    --app-line: rgba(255, 247, 244, 0.2);
-    --app-panel: #2a103c;
-    --app-paper: #14061f;
+    --app-bg: #0e1a24;
+    --app-ink: #f4f8f8;
+    --app-slate: #d5e0e6;
+    --app-muted: #c5d3db;
+    --app-line: rgba(244, 248, 248, 0.16);
+    --app-panel: #172833;
+    --app-paper: #12202b;
+    --app-card: #172833;
+    --app-card-soft: #1b3040;
+    --app-card-line: rgba(244, 248, 248, 0.12);
+    --app-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     --app-accent: #14a3a3;
-    --app-accent-hover: #861043;
+    --app-accent-hover: #3ec4c0;
     --app-accent-ink: #ffffff;
-    --app-accent-soft: rgba(255, 208, 166, 0.16);
-    --app-warn: #ffb39a;
-    --app-warn-bg: #3a1a2c;
+    --app-accent-soft: rgba(20, 163, 163, 0.22);
+    --app-warn: #ffd7a8;
+    --app-warn-bg: #3a2a18;
     --app-err: #ffb4c4;
     --app-err-bg: #3a1520;
     --app-ok: #c9f0d8;
-    --app-ok-bg: #1a3328;
-    --app-shadow: 0 10px 30px rgba(8, 2, 16, 0.28);
+    --app-ok-bg: #163028;
+    --app-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --app-step-bg: #243846;
+    --app-step-done-bg: #1a3c40;
+    --app-step-muted: #c5d3db;
+    --tour-navy: #f4f8f8;
+    --tour-slate: #c5d3db;
     color-scheme: dark;
 }

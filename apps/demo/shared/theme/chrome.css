@@ -1,0 +1,361 @@
+/* Header, footer, type, and the dark surfaces those tokens drive. */
+html,
+body {
+    background: var(--app-bg) !important;
+}
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+section.main {
+    background: var(--app-bg) !important;
+    color: var(--app-ink);
+}
+
+.app-guide__headline,
+.app-benefits__headline,
+.app-hero__title,
+.app-close h2 {
+    font-size: var(--type-headline) !important;
+    line-height: var(--type-headline-line) !important;
+}
+
+.app-guide__sub,
+.app-guide .app-guide__pay,
+.app-benefits__copy span,
+.dk-note,
+footer.dk-footer,
+footer.dk-footer .dk-footer-slot,
+.dk-footer-care {
+    font-size: var(--type-small);
+    line-height: var(--type-small-line);
+}
+
+.app-step,
+[class*="st-key-step_back_"] button {
+    font-size: var(--type-fine) !important;
+}
+
+.app-step,
+.app-step.is-waiting {
+    background: var(--app-step-bg);
+    color: var(--app-step-muted);
+}
+
+[class*="st-key-step_back_"] button {
+    background: var(--app-step-done-bg) !important;
+    color: var(--app-ink) !important;
+}
+
+[class*="st-key-step_back_"] [data-testid="stBaseButton-primary"] {
+    background: var(--app-accent) !important;
+    color: var(--tour-white) !important;
+}
+
+/* Floating header card. */
+.dk-header {
+    position: fixed !important;
+    top: var(--app-chrome-gap);
+    left: var(--app-chrome-gap);
+    right: var(--app-chrome-gap);
+    width: auto !important;
+    z-index: 1000000 !important;
+    background: var(--app-card) !important;
+    border: 1px solid var(--app-card-line) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--app-card-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.dk-header .dk-bar {
+    height: auto;
+    min-height: 3.5rem;
+    max-width: none;
+    padding: 0.55rem 0.85rem 0.55rem 0.75rem;
+}
+
+.dk-header .dk-brand {
+    gap: 0.75rem;
+}
+
+.dk-header .dk-mark {
+    width: 36px;
+    height: 36px;
+    filter: none;
+}
+
+.dk-header .dk-wordmark {
+    gap: 0.45rem;
+    min-height: 0;
+    font-size: 1.05rem;
+    color: var(--app-ink);
+}
+
+.dk-header .dk-wordmark-name,
+.dk-header .dk-wordmark:hover .dk-wordmark-name {
+    color: var(--app-ink) !important;
+}
+
+.dk-header .dk-wordmark-dev,
+.dk-header .dk-wordmark:hover .dk-wordmark-dev {
+    color: var(--app-accent) !important;
+}
+
+.dk-header .dk-divider {
+    height: 28px;
+    background: var(--app-line);
+}
+
+.dk-header .dk-titles {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.dk-header .dk-product {
+    color: var(--app-slate);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+.dk-header .dk-note {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    color: var(--app-muted);
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.dk-header .dk-tools {
+    gap: 0.75rem;
+}
+
+.theme-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--app-muted);
+}
+
+.theme-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 3.85rem;
+    height: 2rem;
+    padding: 0.2rem 0.35rem;
+    border: 1px solid var(--app-line);
+    border-radius: 999px;
+    background: var(--app-paper);
+    color: var(--app-slate);
+    cursor: pointer;
+}
+
+.theme-pill:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+
+.theme-sun,
+.theme-moon {
+    display: block;
+    flex: 0 0 auto;
+}
+
+.theme-knob {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: var(--app-accent);
+}
+
+html[data-theme="dark"] .theme-pill {
+    flex-direction: row-reverse;
+}
+
+html[data-theme="dark"] .theme-moon {
+    color: var(--app-accent);
+}
+
+html:not([data-operator="true"]) .dk-header .dk-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.85rem !important;
+    border: 1px solid var(--app-line) !important;
+    border-radius: 12px !important;
+    background: var(--app-card) !important;
+    color: var(--app-ink) !important;
+    font-size: var(--type-small) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+html:not([data-operator="true"]) .dk-header .dk-exit:hover {
+    border-color: var(--app-accent) !important;
+    color: var(--app-ink) !important;
+    background: var(--app-card) !important;
+}
+
+html[data-operator="true"] .dk-header .dk-exit {
+    background: var(--app-accent) !important;
+    border-color: transparent !important;
+    color: var(--app-accent-ink) !important;
+}
+
+html[data-operator="true"] .dk-exit-arrow {
+    display: none;
+}
+
+/* Matching footer card. */
+footer.dk-footer {
+    position: fixed !important;
+    left: var(--app-chrome-gap) !important;
+    right: var(--app-chrome-gap) !important;
+    bottom: 10px !important;
+    width: auto !important;
+    margin: 0 !important;
+    background: var(--app-card) !important;
+    border: 1px solid var(--app-card-line) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--app-card-shadow) !important;
+    color: var(--app-ink);
+}
+
+footer.dk-footer .dk-footer-slot {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center;
+    gap: 1rem;
+    width: 100% !important;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0.7rem 1.05rem !important;
+    text-align: left;
+}
+
+.dk-footer-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    min-width: 0;
+}
+
+.dk-dot {
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--app-accent);
+    flex: 0 0 auto;
+}
+
+footer.dk-footer .dk-footer-slot a {
+    color: var(--app-ink) !important;
+    font-weight: 550;
+}
+
+footer.dk-footer .dk-footer-slot a:hover {
+    color: var(--app-accent) !important;
+}
+
+.dk-footer-care {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--app-slate);
+    white-space: nowrap;
+}
+
+.dk-heart {
+    color: var(--app-accent);
+    flex: 0 0 auto;
+}
+
+/* Tour cards share the header shadow. */
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div {
+    background: var(--app-card);
+    border: 1px solid var(--app-card-line);
+    box-shadow: var(--app-card-shadow);
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-pane):not(:has(.app-close-fill)) > div:last-child,
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
+    background: var(--app-card-soft) !important;
+    background-color: var(--app-card-soft) !important;
+}
+
+html[data-theme="dark"] [class*="st-key-chat_frame"] [data-testid="stTextInput"] input,
+html[data-theme="dark"] [class*="st-key-chat_frame"] [data-testid="stTextInput"] input:disabled,
+html[data-theme="dark"] [data-testid="stTextArea"] textarea {
+    background: var(--app-card) !important;
+    color: var(--app-ink) !important;
+    -webkit-text-fill-color: var(--app-ink) !important;
+    border-color: var(--app-card-line) !important;
+}
+
+html[data-theme="dark"] .app-guide .app-guide__tile,
+html[data-theme="dark"] .app-benefits .app-guide__tile {
+    background: var(--app-accent-soft);
+    color: #8ee0d6;
+}
+
+html[data-theme="dark"] .app-benefits__foot,
+html[data-theme="dark"] .app-benefits__foot strong {
+    color: #8ee0d6;
+}
+
+html[data-theme="dark"] [class*="st-key-pdf_scroll"] {
+    background: var(--app-bg);
+}
+
+html[data-theme="dark"] .app-guide__rule,
+html[data-theme="dark"] .app-hero__rule,
+html[data-theme="dark"] .app-benefits__rule,
+html[data-theme="dark"] .app-guide .app-guide__list::before {
+    background: var(--app-line);
+}
+
+@media (max-width: 520px) {
+    .dk-header .dk-bar {
+        flex-wrap: wrap;
+        row-gap: 0.15rem;
+    }
+
+    .dk-header .dk-brand {
+        flex-wrap: wrap;
+    }
+
+    .dk-header .dk-divider {
+        display: none;
+    }
+
+    .dk-header .dk-titles {
+        flex: 1 0 100%;
+    }
+
+    .dk-header .dk-note {
+        display: none;
+    }
+}
+
+@media (max-width: 52rem) {
+    .dk-footer-care span {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-pill {
+        transition: none;
+    }
+}

@@ -2,42 +2,35 @@
       <div class="dk-bar">
         <div class="dk-brand">
           <a class="dk-wordmark" href="https://roxanatapia.dev/">
-            <img class="dk-mark" src="__KIT__/favicon.svg" alt="" width="16" height="16" />
+            <img class="dk-mark" src="/app/app/static/brand/mark.png" alt="" width="36" height="36" />
             <span class="dk-wordmark-name">RoxanaTapia<span class="dk-wordmark-dev">.dev</span></span>
           </a>
           <span class="dk-divider" aria-hidden="true"></span>
-          <span class="dk-product">Ask your document</span>
+          <span class="dk-titles">
+            <span class="dk-product">Ask your document</span>
+            <span class="dk-note">Portfolio demo · fictional business · sample data</span>
+          </span>
         </div>
         <div class="dk-tools">
-          <div class="theme-menu">
-            <button type="button" class="theme-toggle" id="theme-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" aria-label="Auto">
-              <svg class="theme-icon theme-icon-auto" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8M12 15.5V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <svg class="theme-icon theme-icon-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-              <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.6A7.4 7.4 0 0 1 9.4 4 7.2 7.2 0 1 0 20 14.6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <div class="theme-switch">
+            <button type="button" class="theme-pill" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
+              <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M12 3.5v1.8M12 18.7V20.5M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M18 6l-1.3 1.3M7.3 16.7 6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span class="theme-knob" aria-hidden="true"></span>
             </button>
-            <div class="theme-dropdown" id="theme-menu" role="menu" aria-labelledby="theme-toggle" hidden>
-              <button type="button" class="theme-option" role="menuitemradio" data-set-theme="auto" aria-checked="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="11" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8M12 15.5V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <span class="theme-option-copy">
-                  <span>Auto</span>
-                  <span class="theme-hint">Same as this device</span>
-                </span>
-              </button>
-              <button type="button" class="theme-option" role="menuitemradio" data-set-theme="light" aria-checked="false">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                <span>Light</span>
-              </button>
-              <button type="button" class="theme-option" role="menuitemradio" data-set-theme="dark" aria-checked="false">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.6A7.4 7.4 0 0 1 9.4 4 7.2 7.2 0 1 0 20 14.6Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-                <span>Dark</span>
-              </button>
-            </div>
+            <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M16.5 14.2A5.6 5.6 0 0 1 9.8 6.2 5.4 5.4 0 1 0 16.5 14.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            </svg>
           </div>
           <a class="dk-exit" id="demo-exit" href="https://roxanatapia.dev/">
             <span class="dk-exit-visitor">Back to portfolio</span>
             <span class="dk-exit-ops">Log out</span>
+            <svg class="dk-exit-arrow" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+              <path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
           </a>
         </div>
       </div>
-      <p class="dk-note">Portfolio demo · fictional business · sample data</p>
     </header>
