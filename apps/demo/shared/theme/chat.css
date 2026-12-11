@@ -549,6 +549,13 @@ details.app-source-more summary::-webkit-details-marker {
     letter-spacing: 0.06em;
 }
 
+html[data-theme="dark"] .app-answer-bubble .app-page-badge {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--app-accent) !important;
+    border-color: var(--app-accent) !important;
+}
+
 .app-answer-bubble p.app-answer-bubble__lead {
     margin: 0 0 0.4rem;
     font-size: 17px !important;

@@ -293,6 +293,7 @@ footer.dk-footer .dk-footer-slot a:hover {
     background-color: var(--app-card-soft) !important;
 }
 
+html[data-theme="dark"] [class*="st-key-chat_frame"] [data-testid="stTextInputRootElement"],
 html[data-theme="dark"] [class*="st-key-chat_frame"] [data-testid="stTextInput"] input,
 html[data-theme="dark"] [class*="st-key-chat_frame"] [data-testid="stTextInput"] input:disabled,
 html[data-theme="dark"] [data-testid="stTextArea"] textarea {
