@@ -139,7 +139,8 @@ def client_footer_html() -> str:
     heart = (
         '<svg class="dk-heart" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
         '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" '
-        'd="M12 19.2s-6.4-4-6.4-8.1A3.5 3.5 0 0 1 12 8.2a3.5 3.5 0 0 1 6.4 2.9c0 4.1-6.4 8.1-6.4 8.1z"/>'
+        'd="M12 19.2s-6.4-4-6.4-8.1A3.5 3.5 0 0 1 12 8.2a3.5 3.5 0 0 1 6.4 2.9'
+        'c0 4.1-6.4 8.1-6.4 8.1z"/>'
         "</svg>"
     )
     return f"""

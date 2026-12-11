@@ -326,21 +326,18 @@ html[data-theme="dark"] .app-guide .app-guide__list::before {
 }
 
 @media (max-width: 520px) {
-    .dk-header .dk-bar {
-        flex-wrap: wrap;
-        row-gap: 0.15rem;
-    }
-
-    .dk-header .dk-brand {
-        flex-wrap: wrap;
-    }
-
-    .dk-header .dk-divider {
-        display: none;
-    }
-
     .dk-header .dk-titles {
-        flex: 1 0 100%;
+        grid-area: product;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dk-header .dk-product {
+        display: block;
+        max-width: 100%;
+        overflow: visible;
+        text-overflow: unset;
+        white-space: normal;
     }
 
     .dk-header .dk-note {
