@@ -145,7 +145,8 @@
   }
 })();
 
-/* Light and dark pill. Same cookie as the kit, without the auto menu. */
+/* Light and dark pill. Same cookie and localStorage key as the home page.
+   Nothing saved stays light. A saved auto keeps following this device. */
 (function () {
   var COOKIE = "rt_theme";
   var STORAGE = "theme";
@@ -158,6 +159,46 @@
       return "; Domain=.roxanatapia.dev";
     }
     return "";
+  }
+
+  function readCookie(name) {
+    var all = document.cookie ? document.cookie.split(";") : [];
+    var i, item, eq, key, raw;
+    for (i = 0; i < all.length; i++) {
+      item = all[i];
+      while (item.charAt(0) === " ") item = item.slice(1);
+      eq = item.indexOf("=");
+      key = eq === -1 ? item : item.slice(0, eq);
+      if (key !== name) continue;
+      raw = eq === -1 ? "" : item.slice(eq + 1);
+      try {
+        return decodeURIComponent(raw);
+      } catch (e) {
+        return raw;
+      }
+    }
+    return null;
+  }
+
+  function saved() {
+    var fromCookie = readCookie(COOKIE);
+    if (fromCookie === "dark" || fromCookie === "light" || fromCookie === "auto") return fromCookie;
+    try {
+      var stored = localStorage.getItem(STORAGE);
+      if (stored === "dark" || stored === "light" || stored === "auto") return stored;
+    } catch (e) {}
+    var attr = document.documentElement.getAttribute("data-theme-choice");
+    if (attr === "dark" || attr === "light" || attr === "auto") return attr;
+    return null;
+  }
+
+  function deviceTheme() {
+    var painted = document.documentElement.getAttribute("data-theme");
+    if (painted === "dark" || painted === "light") return painted;
+    try {
+      if (window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    } catch (e) {}
+    return "light";
   }
 
   function remember(picked) {
@@ -178,11 +219,10 @@
     return picked === "dark" ? "Switch to light theme" : "Switch to dark theme";
   }
 
-  function paint(picked, store) {
-    var theme = picked === "dark" ? "dark" : "light";
+  function applyTheme(theme, choice, store) {
     document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.setAttribute("data-theme-choice", theme);
-    if (store) remember(theme);
+    document.documentElement.setAttribute("data-theme-choice", choice);
+    if (store) remember(choice);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "dark" ? "#0e1a24" : "#e7eef2");
     var btn = document.getElementById("theme-toggle");
@@ -191,25 +231,38 @@
     btn.setAttribute("aria-label", label(theme));
   }
 
-  function current() {
-    return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  function showSaved() {
+    var choice = saved();
+    if (choice === "auto") {
+      applyTheme(deviceTheme(), "auto", false);
+      return;
+    }
+    applyTheme(choice === "dark" ? "dark" : "light", choice === "dark" ? "dark" : "light", false);
   }
 
   function bind() {
     var btn = document.getElementById("theme-toggle");
     if (!btn || btn.getAttribute("data-pill") === "true") return;
     btn.setAttribute("data-pill", "true");
-    paint(current(), false);
+    showSaved();
     btn.addEventListener("click", function (event) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      paint(current() === "dark" ? "light" : "dark", true);
+      var showing = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      var next = showing === "dark" ? "light" : "dark";
+      applyTheme(next, next, true);
     });
   }
 
   bind();
-  window.setTimeout(function () {
-    bind();
-    paint(current(), false);
-  }, 0);
+  showSaved();
+  // theme.js paints this same button on DOMContentLoaded. Correct the pill after that.
+  function correctAfterKit() {
+    window.setTimeout(showSaved, 0);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", correctAfterKit);
+  } else {
+    correctAfterKit();
+  }
 })();

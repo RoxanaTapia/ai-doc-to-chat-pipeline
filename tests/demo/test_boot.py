@@ -189,6 +189,29 @@ def test_ops_hook_rewrites_only_operator_index(tmp_path: Path) -> None:
     asyncio.run(_check())
 
 
+def test_unsaved_theme_defaults_to_light() -> None:
+    """No saved choice is light. A saved auto still follows the device."""
+    init = (PROJECT_ROOT / "vendor" / "demo-kit" / "theme-init.js").read_text(encoding="utf-8")
+    menu = (PROJECT_ROOT / "vendor" / "demo-kit" / "theme.js").read_text(encoding="utf-8")
+    boot = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
+
+    assert "Default is light" in init
+    assert '? stored : "light"' in init
+    assert '? stored : "auto"' not in init
+    assert "(prefers-color-scheme: dark)" in init
+    assert 'fromCookie === "auto"' in init
+    assert 'return "light";' in menu
+    assert 'return "auto";' not in menu
+
+    # The sun/pill/moon control uses the same keys and does not rewrite auto.
+    assert 'var COOKIE = "rt_theme"' in boot
+    assert 'var STORAGE = "theme"' in boot
+    assert "function readCookie" in boot
+    assert "localStorage.getItem(STORAGE)" in boot
+    assert 'if (choice === "auto")' in boot
+    assert "localStorage.setItem(STORAGE, picked)" in boot
+
+
 def test_vendored_demo_kit_matches_sums() -> None:
     import subprocess
 

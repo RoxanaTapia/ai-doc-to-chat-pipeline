@@ -1,5 +1,6 @@
-/* Apply a saved theme before the first paint. Default is Auto.
-   Read the rt_theme cookie first, then localStorage (same key as the home page). */
+/* Apply a saved theme before the first paint. Default is light.
+   Read the rt_theme cookie first, then localStorage (same key as the home page).
+   A saved auto still follows this device. Nothing saved stays light. */
 (function () {
   var COOKIE = "rt_theme";
   var STORAGE = "theme";
@@ -42,7 +43,7 @@
   }
 
   var stored = saved();
-  var choice = stored === "dark" || stored === "light" || stored === "auto" ? stored : "auto";
+  var choice = stored === "dark" || stored === "light" || stored === "auto" ? stored : "light";
   var theme = resolved(choice);
   document.documentElement.setAttribute("data-theme-choice", choice);
   document.documentElement.setAttribute("data-theme", theme);
