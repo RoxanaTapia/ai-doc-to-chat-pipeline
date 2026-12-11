@@ -109,7 +109,7 @@ For an operator session, add the flag on the root element: `<html lang="en" data
 
 ## Theme
 
-`theme-init.js` reads the `rt_theme` cookie first, then `localStorage` key `theme`, then Auto. Auto follows `prefers-color-scheme`. It sets `data-theme` and `theme-color` before first paint (`#f8f4f9` light, `#14061f` dark).
+`theme-init.js` reads the `rt_theme` cookie first, then `localStorage` key `theme`. Nothing saved stays light, including on a dark device. A saved `auto` follows `prefers-color-scheme`. It sets `data-theme` and `theme-color` before first paint (`#f8f4f9` light, `#14061f` dark).
 
 `theme.js` is the same menu as the home page: one icon, then Auto, Light, and Dark. A choice is written back to the cookie and to `localStorage`. On `roxanatapia.dev` and its subdomains the cookie uses `Domain=.roxanatapia.dev` so those hosts can share it. Other hosts keep a host-only cookie.
 

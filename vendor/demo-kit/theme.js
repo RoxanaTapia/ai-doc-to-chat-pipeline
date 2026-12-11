@@ -1,5 +1,6 @@
 /* Theme menu. Auto follows this device. The choice is remembered here.
-   Cookie rt_theme wins, then localStorage key "theme" (same key as the home page). */
+   Cookie rt_theme wins, then localStorage key "theme" (same key as the home page).
+   Nothing saved stays light. */
 (function () {
   var COOKIE = "rt_theme";
   var STORAGE = "theme";
@@ -56,7 +57,7 @@
       var stored = localStorage.getItem(STORAGE);
       if (stored === "light" || stored === "dark" || stored === "auto") return stored;
     } catch (e) {}
-    return "auto";
+    return "light";
   }
 
   function resolved(next) {

@@ -440,12 +440,22 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
             browser.close()
 
 
-def _dark_rgb(color: str) -> bool:
+def _rgb(color: str) -> tuple[int, int, int] | None:
     match = re.match(r"rgba?\((\d+),\s*(\d+),\s*(\d+)", color.strip())
     if not match:
-        return False
-    red, green, blue = (int(part) for part in match.groups())
-    return red == 14 and green == 26 and blue == 36
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def _dark_rgb(color: str) -> bool:
+    return _rgb(color) == (14, 26, 36)
+
+
+def _light_boot_rgb(color: str) -> bool:
+    return _rgb(color) == (245, 247, 248)
+
+
+_PILL_READY = "() => document.getElementById('theme-toggle')?.getAttribute('data-pill') === 'true'"
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
@@ -469,6 +479,69 @@ def test_dark_first_load_has_no_white_flash() -> None:
             assert not result.get("timedOut"), result
             theme = page.evaluate("document.documentElement.getAttribute('data-theme')")
             assert theme == "dark"
+            browser.close()
+
+
+@pytest.mark.usefixtures("_production_boot_patch")
+def test_unsaved_theme_stays_light_on_a_dark_device() -> None:
+    """A first visit stays light on a dark device, and the pill shows light."""
+    sync_playwright, _expect = _import_playwright()
+    with _streamlit_server() as url:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(
+                viewport={"width": 1280, "height": 800},
+                color_scheme="dark",
+            )
+            page.goto(url, wait_until="commit")
+            result = _sample_first_paint(page, max_ms=15000)
+            assert result.get("sawBoot"), result
+            assert _light_boot_rgb(str(result.get("bootBg") or "")), result
+            assert not _dark_rgb(str(result.get("bootBg") or "")), result
+            page.wait_for_function(_PILL_READY)
+            state = page.evaluate(
+                """() => ({
+                  theme: document.documentElement.getAttribute('data-theme'),
+                  choice: document.documentElement.getAttribute('data-theme-choice'),
+                  pressed: document.getElementById('theme-toggle').getAttribute('aria-pressed'),
+                  label: document.getElementById('theme-toggle').getAttribute('aria-label'),
+                })"""
+            )
+            assert state["theme"] == "light", state
+            assert state["choice"] == "light", state
+            assert state["pressed"] == "false", state
+            assert state["label"] == "Switch to dark theme", state
+            browser.close()
+
+
+@pytest.mark.usefixtures("_production_boot_patch")
+def test_saved_auto_follows_the_device_and_stays_saved() -> None:
+    """A saved auto follows a dark device and is not rewritten to dark."""
+    sync_playwright, _expect = _import_playwright()
+    with _streamlit_server() as url:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True)
+            page = browser.new_page(
+                viewport={"width": 1280, "height": 800},
+                color_scheme="dark",
+            )
+            page.add_init_script("localStorage.setItem('theme', 'auto');")
+            page.goto(url, wait_until="load")
+            page.wait_for_function(_PILL_READY)
+            state = page.evaluate(
+                """() => ({
+                  theme: document.documentElement.getAttribute('data-theme'),
+                  choice: document.documentElement.getAttribute('data-theme-choice'),
+                  pressed: document.getElementById('theme-toggle').getAttribute('aria-pressed'),
+                  stored: localStorage.getItem('theme'),
+                  cookie: document.cookie,
+                })"""
+            )
+            assert state["theme"] == "dark", state
+            assert state["choice"] == "auto", state
+            assert state["pressed"] == "true", state
+            assert state["stored"] == "auto", state
+            assert "rt_theme=auto" in state["cookie"], state
             browser.close()
 
 
