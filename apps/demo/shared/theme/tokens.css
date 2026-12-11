@@ -41,6 +41,7 @@
     /* Headlines stay inside the card. Small text stays readable. */
     --type-headline: clamp(1.45rem, 4.4cqi, 1.75rem);
     --type-headline-line: 1.2;
+    --type-wordmark: 0.95rem;
     --type-small: 0.875rem;
     --type-small-line: 1.45;
     --type-fine: 0.8125rem;

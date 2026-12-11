@@ -733,10 +733,10 @@ details.app-source-more summary::-webkit-details-marker {
   gap: 0.45rem;
   margin: 0;
   padding: 0.45rem 2rem 0.45rem 0.7rem;
-  background: #f3f4f6;
-  border: 1px solid #e6e8ec;
+  background: var(--app-paper);
+  border: 1px solid var(--app-line);
   border-radius: 8px;
-  color: var(--tour-slate);
+  color: var(--app-ink);
   font-size: 0.85rem;
   line-height: 1.35;
   box-sizing: border-box;

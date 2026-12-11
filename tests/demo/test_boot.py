@@ -41,7 +41,7 @@ def test_boot_script_is_injected_once(tmp_path: Path) -> None:
     assert 'href="/app/demo-kit/demo-kit.css"' in text
     assert 'class="dk-header"' in text
     assert "Ask your document" in text
-    assert "Portfolio demo · fictional business · sample data" in text
+    assert "Portfolio demo · fictional business · sample data" not in text
     assert "Back to portfolio" in text
     assert "Log out" in text
     assert 'id="demo-exit"' in text

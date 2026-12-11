@@ -42,9 +42,15 @@ img.dk-mark {
   filter: none !important;
 }
 
+.dk-wordmark {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
 .dk-wordmark-dev,
 .dk-wordmark:hover .dk-wordmark-dev {
   color: #14a3a3 !important;
+  font-weight: 500;
 }
 
 .dk-wordmark-name,
