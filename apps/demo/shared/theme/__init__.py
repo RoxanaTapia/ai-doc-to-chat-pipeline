@@ -19,7 +19,7 @@ _THEME_DIR = Path(__file__).resolve().parent
 _DEMO_DIR = _THEME_DIR.parents[1]
 _STATIC_DIR = _DEMO_DIR / "static"
 # One stylesheet, split by area. Order is the cascade: later files win.
-_THEME_PARTS = ("tokens.css", "layout.css", "story.css", "chat.css", "lets-talk.css")
+_THEME_PARTS = ("tokens.css", "layout.css", "story.css", "chat.css", "lets-talk.css", "chrome.css")
 _THEME_CSS = "\n".join((_THEME_DIR / name).read_text(encoding="utf-8") for name in _THEME_PARTS)
 # One client script. The parts share one closure and stay in this order.
 _JS_PARTS = ("busy.js", "viewer.js", "form.js", "scroll.js", "pulses.js", "footer.js")

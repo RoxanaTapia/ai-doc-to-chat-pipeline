@@ -183,8 +183,8 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert "Reading the contract" in patcher
     assert '[data-testid="stSkeleton"]' in boot_css
     assert "opacity: 0 !important" in boot_css
-    assert "background: #f8f4f9" in boot_css
-    assert "#14061f" in boot_css
+    assert "background: #e7eef2" in boot_css
+    assert "#0e1a24" in boot_css
     assert 'html[data-theme="dark"]' in boot_css
     assert (
         'font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;'
@@ -193,8 +193,8 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert "IBM Plex" not in boot_css
     assert "fonts.googleapis.com" not in boot_css
     assert "color: #0f2a44" in boot_css
-    assert "background: #14061f" in boot_css
-    assert "color: #f7a8c6" in boot_css
+    assert "background: #0e1a24" in boot_css
+    assert "color: #f4f8f8" in boot_css
     # Gate must ship in index.html — theme CSS arrives too late to prevent a flash.
     assert "visibility: hidden" in boot_css
     assert 'body:has([data-testid="stHeading"] h1)' in boot_css

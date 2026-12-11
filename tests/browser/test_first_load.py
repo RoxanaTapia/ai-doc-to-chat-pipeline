@@ -445,12 +445,12 @@ def _dark_rgb(color: str) -> bool:
     if not match:
         return False
     red, green, blue = (int(part) for part in match.groups())
-    return red == 20 and green == 6 and blue == 31
+    return red == 14 and green == 26 and blue == 36
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_dark_first_load_has_no_white_flash() -> None:
-    """Saved dark theme paints #14061f before the shell, with no white frame."""
+    """Saved dark theme paints the dark page before the shell, with no white frame."""
     sync_playwright, _expect = _import_playwright()
     with _streamlit_server() as url:
         with sync_playwright() as playwright:

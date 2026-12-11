@@ -1,17 +1,17 @@
 /* First paint before any Streamlit/Python CSS. Reading line, then skeletons. */
 html, body {
-  background: #f8f4f9 !important;
+  background: #e7eef2 !important;
   margin: 0;
 }
 
 html[data-theme="dark"],
 html[data-theme="dark"] body {
-  background: #14061f !important;
+  background: #0e1a24 !important;
 }
 
 html[data-theme="light"],
 html[data-theme="light"] body {
-  background: #f8f4f9 !important;
+  background: #e7eef2 !important;
 }
 
 /* The kit sheet sets body to a flex column. Streamlit needs a normal block. */
@@ -21,22 +21,46 @@ body {
 
 .dk-header {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 12px;
+  left: 12px;
+  right: 12px;
   z-index: 1000000;
-  background: rgba(245, 247, 248, 0.94) !important;
-  border-bottom: 1px solid #d5dee6 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 42, 68, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 8px rgba(15, 42, 68, 0.06) !important;
+}
+
+html[data-theme="dark"] .dk-header {
+  background: #172833 !important;
+  border-color: rgba(244, 248, 248, 0.12) !important;
 }
 
 img.dk-mark {
-  filter: hue-rotate(155deg) saturate(1.5) brightness(0.8) !important;
+  width: 36px;
+  height: 36px;
+  filter: none !important;
+}
+
+.dk-wordmark {
+  font-size: 0.95rem;
+  font-weight: 500;
 }
 
 .dk-wordmark-dev,
-.dk-wordmark:hover .dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-dev {
+  color: #14a3a3 !important;
+  font-weight: 500;
+}
+
+.dk-wordmark-name,
 .dk-wordmark:hover .dk-wordmark-name {
   color: #0f2a44 !important;
+}
+
+html[data-theme="dark"] .dk-wordmark-name,
+html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-name {
+  color: #f4f8f8 !important;
 }
 
 #app-boot {
@@ -58,8 +82,8 @@ img.dk-mark {
 }
 
 html[data-theme="dark"] #app-boot {
-  background: #14061f;
-  color: #f7a8c6;
+  background: #0e1a24;
+  color: #f4f8f8;
 }
 
 html[data-theme="light"] #app-boot {
@@ -108,13 +132,14 @@ section.main .block-container {
 }
 
 @media (prefers-color-scheme: dark) {
-  html, body {
-    background: #14061f !important;
+  html:not([data-theme="light"]),
+  html:not([data-theme="light"]) body {
+    background: #0e1a24 !important;
   }
 
-  #app-boot {
-    background: #14061f;
-    color: #f7a8c6;
+  html:not([data-theme="light"]) #app-boot {
+    background: #0e1a24;
+    color: #f4f8f8;
   }
 }
 

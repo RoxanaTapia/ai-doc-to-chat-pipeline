@@ -52,9 +52,9 @@ def _brand_head(prefix: str, css: str) -> str:
     return (
         f"{MARKER}\n"
         '<meta name="theme-color" content="#f8f4f9" />\n'
-        f'<link rel="icon" href="{prefix}/favicon.svg" type="image/svg+xml" />\n'
-        f'<link rel="icon" href="{prefix}/favicon-32.png" type="image/png" sizes="32x32" />\n'
-        f'<link rel="apple-touch-icon" href="{prefix}/apple-touch-icon.png" />\n'
+        '<link rel="icon" href="/app/app/static/brand/favicon-32.png" '
+        'type="image/png" sizes="32x32" />\n'
+        '<link rel="apple-touch-icon" href="/app/app/static/brand/apple-touch-icon.png" />\n'
         f'<link rel="preload" href="{prefix}/fonts/plus-jakarta-sans-latin.woff2" '
         'as="font" type="font/woff2" />\n'
         f'<link rel="preload" href="{prefix}/fonts/bricolage-grotesque-latin.woff2" '

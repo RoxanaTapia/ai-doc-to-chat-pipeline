@@ -136,15 +136,25 @@ def client_footer_html() -> str:
     portfolio = html.escape(PORTFOLIO_URL, quote=True)
     case = html.escape(CASE_URL, quote=True)
     booking = html.escape(BOOKING_PAGE_URL, quote=True)
+    heart = (
+        '<svg class="dk-heart" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">'
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" '
+        'd="M12 19.2s-6.4-4-6.4-8.1A3.5 3.5 0 0 1 12 8.2a3.5 3.5 0 0 1 6.4 2.9'
+        'c0 4.1-6.4 8.1-6.4 8.1z"/>'
+        "</svg>"
+    )
     return f"""
 <footer class="dk-footer">
   <div class="dk-footer-slot">
-    <a href="{portfolio}">Built by Roxana Tapia</a>
-    <span aria-hidden="true">&nbsp;·&nbsp;</span>
-    <a href="{case}">How it's built</a>
-    <span aria-hidden="true">&nbsp;·&nbsp;</span>
-    <a class="app-footer-book" href="{booking}"
-       target="_blank" rel="noopener noreferrer">Book a call</a>
+    <div class="dk-footer-links">
+      <a href="{portfolio}">Built by Roxana Tapia</a>
+      <span class="dk-dot" aria-hidden="true"></span>
+      <a href="{case}">How it's built</a>
+      <span class="dk-dot" aria-hidden="true"></span>
+      <a class="app-footer-book" href="{booking}"
+         target="_blank" rel="noopener noreferrer">Book a call</a>
+    </div>
+    <p class="dk-footer-care">{heart}<span>Made with care</span></p>
   </div>
 </footer>
 """
