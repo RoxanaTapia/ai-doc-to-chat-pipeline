@@ -803,14 +803,14 @@ footer {
     width: 100%;
     min-height: 3.1rem;
     margin: 0;
-    background: #e4eaee;
+    background: #EEF1F5;
     border-radius: 0;
     padding: 0.4rem 0.85rem 0.4rem 1.15rem;
     font-size: 0.74rem;
     line-height: 1.15;
     font-weight: 500;
     white-space: nowrap;
-    color: #8aa0b0;
+    color: #475569;
     border: none;
     box-shadow: none;
     clip-path: polygon(
@@ -837,8 +837,8 @@ footer {
 }
 
 .app-step.is-waiting {
-    background: #e4eaee;
-    color: #8aa0b0;
+    background: #EEF1F5;
+    color: #475569;
     box-shadow: none;
     cursor: default;
 }
@@ -873,7 +873,7 @@ footer {
   justify-content: flex-start !important;
   text-align: left !important;
   padding: 0.4rem 0.85rem 0.4rem 1.15rem !important;
-  background: #d7f3f3 !important;
+  background: #FCE6E3 !important;
   color: var(--app-ink) !important;
   border: none !important;
   border-radius: 0 !important;
@@ -908,7 +908,7 @@ footer {
     min-height: 0;
     max-height: none;
     overflow: auto;
-    background: #eef1f4;
+    background: #EEF1F5;
     border: none;
     border-radius: 0;
     padding: 0.85rem 0.7rem 1rem;
@@ -939,7 +939,7 @@ footer {
 }
 
 .app-model__select option:disabled {
-    color: #9a8aa3;
+    color: #475569;
 }
 
 .app-empty-hint {
@@ -1099,7 +1099,7 @@ footer {
     gap: 0.3rem;
     margin: 0;
     padding: 0.3rem 0.7rem;
-    border-bottom: 1px solid #e6eeee;
+    border-bottom: 1px solid #F1DEDA;
     color: var(--tour-slate);
     font-size: 0.82rem;
     box-sizing: border-box;
@@ -1213,7 +1213,7 @@ footer.dk-footer .dk-footer-slot {
     flex: 0 0 2.75rem;
     box-sizing: border-box;
     white-space: nowrap;
-    border-bottom: 1px solid #e6eeee;
+    border-bottom: 1px solid #F1DEDA;
 }
 
 .app-pane__head--spacer {
@@ -1313,7 +1313,7 @@ footer.dk-footer .dk-footer-slot {
     height: 0.55rem;
     margin: 0.55rem 0;
     border-radius: 3px;
-    background: #e7eef2;
+    background: #F1DEDA;
 }
 
 .app-reel__page span.is-hit {

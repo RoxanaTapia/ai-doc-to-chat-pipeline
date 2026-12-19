@@ -1,6 +1,6 @@
-/* Theme menu. Auto follows this device. The choice is remembered here.
-   Cookie rt_theme wins, then localStorage key "theme" (same key as the home page).
-   Nothing saved stays light. */
+/* Theme menu. Auto follows this device when that choice was saved.
+   With no saved choice the page stays light. The choice is remembered here.
+   Cookie rt_theme wins, then localStorage key "theme" (same key as the home page). */
 (function () {
   var COOKIE = "rt_theme";
   var STORAGE = "theme";
@@ -90,7 +90,7 @@
       document.documentElement.setAttribute("data-theme", theme);
       remember(picked);
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", theme === "dark" ? "#14061f" : "#f8f4f9");
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#0E1A24" : "#FDF8F7");
       var options = document.querySelectorAll("[data-set-theme]");
       Array.prototype.forEach.call(options, function (el) {
         el.setAttribute("aria-checked", el.getAttribute("data-set-theme") === picked ? "true" : "false");

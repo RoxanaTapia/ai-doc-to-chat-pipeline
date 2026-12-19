@@ -452,7 +452,7 @@ def _dark_rgb(color: str) -> bool:
 
 
 def _light_boot_rgb(color: str) -> bool:
-    return _rgb(color) == (245, 247, 248)
+    return _rgb(color) == (253, 248, 247)
 
 
 _PILL_READY = "() => document.getElementById('theme-toggle')?.getAttribute('data-pill') === 'true'"

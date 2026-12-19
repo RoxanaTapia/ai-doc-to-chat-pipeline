@@ -37,7 +37,8 @@ def test_boot_script_is_injected_once(tmp_path: Path) -> None:
     assert 'href="/app/app/static/brand/favicon-32.png"' in text
     assert 'href="/app/app/static/brand/apple-touch-icon.png"' in text
     assert "plus-jakarta-sans-latin.woff2" in text
-    assert "bricolage-grotesque-latin.woff2" in text
+    assert "bricolage-grotesque-latin.woff2" not in text
+    assert 'content="#FDF8F7"' in text
     assert 'href="/app/demo-kit/demo-kit.css"' in text
     assert 'class="dk-header"' in text
     assert "Ask your document" in text
@@ -101,10 +102,11 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     assert "prefers-reduced-motion" in css
     assert "app-boot-dots" in css
     assert "animation: none" in css
-    assert "#0f2a44" in css
-    assert "#e7eef2" in css
+    assert "#0F2A44" in css
+    assert "#FDF8F7" in css
     assert "#f4f8f8" in css
-    assert "#0e1a24" in css
+    assert "#0E1A24" in css
+    assert "#C23E4B" in css
     assert "prefers-color-scheme: dark" in css
     assert 'class="app-boot__dots"' in patcher
     assert 'class="app-boot__label"' in patcher
