@@ -1,10 +1,8 @@
 # Demo kit
 
-Shared look for this demo. The files live at `vendor/demo-kit/`. Do not load any file from another origin, so the demo needs no CSP change.
+Shared look for the portfolio demos. Copy this folder into a demo repo. Do not load any file from another origin, so the demo needs no CSP change.
 
-`VERSION` is the contract pin. CI requires it to read `2`. Bump it only when the contract of this folder changes (new required markup, a renamed hook, a different cookie).
-
-`SHA256SUMS` is the byte pin. CI runs `sh vendor/demo-kit/check-hash.sh`, which fails if a file in this folder changed and the sums were not refreshed.
+`VERSION` is the pin. It is `2` until the contract of this folder changes. `SHA256SUMS` is the byte check, the same idea as `scripts/sync-shared.sh` plus `cmp` in CI: the demo fails if a copied file was edited or left out.
 
 ## Files
 
@@ -17,15 +15,15 @@ Shared look for this demo. The files live at `vendor/demo-kit/`. Do not load any
 | `ops-heartbeat.js` | Operator session ping. Optional. Quiet unless the operator flag is set |
 | `preview.html` | Header, buttons, card, and chips in either theme |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | Same mark as the home page |
-| `fonts/` | Plus Jakarta Sans and Bricolage Grotesque, with the OFL text |
+| `fonts/` | Plus Jakarta Sans, with the OFL text |
 
 Font URLs in the CSS are relative to `demo-kit.css`, so they keep working wherever you put the folder.
 
 ## Header
 
-The bar is 56px on a wide screen, sticky, translucent, with a blur. On the left: the framed R, the RoxanaTapia.dev wordmark, a divider, and the product-name slot (`.dk-product`). On the right: the theme menu and one quiet link. The link reads Back to portfolio and opens https://roxanatapia.dev in the same tab. Set `data-operator="true"` on `<html>` and it reads Log out, and `theme.js` points it at `/ops/logout`.
+The bar is 56px on a wide screen, sticky, translucent, with a blur. On the left: the framed R, the RoxanaTapia.dev wordmark, a divider, and the product-name slot (`.dk-product`). On the right: the theme menu and one pill. The pill reads Exit demo. Set `data-operator="true"` on `<html>` and it reads Log out, and `theme.js` points it at `/ops/logout`.
 
-On a phone (about 520px and narrower) the product name moves to its own line under the wordmark, so a name such as Receipt Intelligence or Ask your document stays whole. The theme control and the Back to portfolio link stay together on the first row.
+On a phone (about 520px and narrower) the product name moves to its own line under the wordmark, so a name such as Receipt Intelligence or Ask your document stays whole. The theme control and the Exit demo pill stay together on the first row.
 
 Leave `.dk-product` empty (no spaces) when a page has no product name. The divider hides with it.
 
@@ -40,7 +38,7 @@ Paths below are for a page that is not inside this folder. `preview.html` uses b
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f8f4f9" />
+    <meta name="theme-color" content="#FDF8F7" />
     <link rel="icon" href="/demo-kit/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/demo-kit/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/demo-kit/apple-touch-icon.png" />
@@ -83,8 +81,8 @@ Paths below are for a page that is not inside this folder. `preview.html` uses b
               </button>
             </div>
           </div>
-          <a class="dk-exit" id="demo-exit" href="https://roxanatapia.dev/">
-            <span class="dk-exit-visitor">Back to portfolio</span>
+          <a class="btn btn-primary dk-exit" id="demo-exit" href="https://roxanatapia.dev/">
+            <span class="dk-exit-visitor">Exit demo</span>
             <span class="dk-exit-ops">Log out</span>
           </a>
         </div>
@@ -109,7 +107,7 @@ For an operator session, add the flag on the root element: `<html lang="en" data
 
 ## Theme
 
-`theme-init.js` reads the `rt_theme` cookie first, then `localStorage` key `theme`. Nothing saved stays light, including on a dark device. A saved `auto` follows `prefers-color-scheme`. It sets `data-theme` and `theme-color` before first paint (`#f8f4f9` light, `#14061f` dark).
+`theme-init.js` reads the `rt_theme` cookie first, then `localStorage` key `theme`. With no saved choice it sets light before first paint, even when the device prefers dark. A saved Auto choice follows `prefers-color-scheme`. It sets `data-theme` and `theme-color` before first paint (`#FDF8F7` light, `#0E1A24` dark).
 
 `theme.js` is the same menu as the home page: one icon, then Auto, Light, and Dark. A choice is written back to the cookie and to `localStorage`. On `roxanatapia.dev` and its subdomains the cookie uses `Domain=.roxanatapia.dev` so those hosts can share it. Other hosts keep a host-only cookie.
 
@@ -122,29 +120,37 @@ All of this is off under `prefers-reduced-motion: reduce`.
 - `[data-count-up="12480"]` counts up with `Intl.NumberFormat` for the page language.
 - Choosing a theme uses a short view transition when the browser has one.
 
-## Update
+## Vendor
 
-This folder is the copy the demo uses. When a newer kit is published upstream, replace the files here and keep the folder name `vendor/demo-kit/`. Then regenerate `SHA256SUMS` and commit it with the files. Leave `VERSION` at `2` unless the contract changed.
+Copy `sites/shared/demo-kit/` into the demo repo. Keep the folder together. Record the git SHA you copied and the `VERSION` string.
 
-From `vendor/demo-kit/`:
+In the demo CI, from the copied folder:
 
 ```bash
+sha256sum --quiet -c SHA256SUMS
+test "$(cat VERSION)" = "2"
+```
+
+`check-hash.sh` runs the sum check. That is the demo-side match for `scripts/sync-shared.sh`: this repo owns the canonical files, the demo proves its copy still matches.
+
+After you change the kit in this repo, refresh the sums from the repo root, then commit `SHA256SUMS` with the change. Bump `VERSION` when the contract changes (new required markup, a renamed hook, a different cookie).
+
+```bash
+cd sites/shared/demo-kit
 find . -type f ! -name SHA256SUMS -print | LC_ALL=C sort | sed 's|^\./||' > /tmp/demo-kit-files.txt
 : > /tmp/demo-kit-sums.txt
 while IFS= read -r file; do
   sha256sum "$file" >> /tmp/demo-kit-sums.txt
 done < /tmp/demo-kit-files.txt
 mv /tmp/demo-kit-sums.txt SHA256SUMS
-sh check-hash.sh
-test "$(cat VERSION)" = "2"
 ```
 
 ## Preview
 
-From `vendor/demo-kit/`:
+From the repo root:
 
 ```bash
 python3 -m http.server 8765
 ```
 
-Open `http://127.0.0.1:8765/preview.html`. Use the theme menu for light and dark.
+Open `http://127.0.0.1:8765/sites/shared/demo-kit/preview.html`. Use the theme menu for light and dark.

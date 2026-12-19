@@ -70,7 +70,7 @@ def _frame_head(*, quiet: bool, pulse: bool) -> str:
         '<svg viewBox="0 0 24 24" width="15" height="15">'
         '<path fill="#fff" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4'
         'H7.4C6.6 20.8 6 20.2 6 19.4V4.6C6 3.8 6.6 3.2 7.4 3.2z"/>'
-        '<path fill="#14A3A3" d="M13 3.4V8h4.6"/>'
+        '<path fill="#C23E4B" d="M13 3.4V8h4.6"/>'
         "</svg></span>"
         '<div class="app-chat-head__main">'
         '<span class="app-chat-head__title">Document Chat</span></div>'

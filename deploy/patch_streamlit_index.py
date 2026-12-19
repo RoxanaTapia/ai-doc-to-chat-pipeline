@@ -51,13 +51,11 @@ def _brand_early(prefix: str) -> str:
 def _brand_head(prefix: str, css: str) -> str:
     return (
         f"{MARKER}\n"
-        '<meta name="theme-color" content="#f8f4f9" />\n'
+        '<meta name="theme-color" content="#FDF8F7" />\n'
         '<link rel="icon" href="/app/app/static/brand/favicon-32.png" '
         'type="image/png" sizes="32x32" />\n'
         '<link rel="apple-touch-icon" href="/app/app/static/brand/apple-touch-icon.png" />\n'
         f'<link rel="preload" href="{prefix}/fonts/plus-jakarta-sans-latin.woff2" '
-        'as="font" type="font/woff2" />\n'
-        f'<link rel="preload" href="{prefix}/fonts/bricolage-grotesque-latin.woff2" '
         'as="font" type="font/woff2" />\n'
         f'<link rel="stylesheet" href="{prefix}/demo-kit.css" />\n'
         f"<style>\n{css.rstrip()}\n</style>\n"

@@ -1,14 +1,11 @@
-/* Shared look for portfolio demos. This copy lives at vendor/demo-kit/.
+/* Shared look for portfolio demos. Vendored with the rest of this folder.
    Do not load it from another origin.
 
-   Light and dark tokens, spacing, radius, focus, and buttons are this
-   vendored sheet. VERSION and SHA256SUMS pin the folder. CI runs
-   check-hash.sh.
+   Light and dark tokens, spacing, radius, focus, and buttons follow the
+   shared visitor sheet.
 
-   Plus Jakarta Sans is SIL OFL 1.1 (Tokotype). UI text.
-   Bricolage Grotesque is SIL OFL 1.1 (Atelier Triay). Wordmark only, weight 600.
-   The wordmark file is subset to the letters in RoxanaTapia, so ".dev"
-   falls through to Plus Jakarta. License text: fonts/OFL.txt and fonts/bricolage-OFL.txt.
+   Plus Jakarta Sans is SIL OFL 1.1 (Tokotype). UI text and the wordmark
+   (Bold, weight 700). License text: fonts/OFL.txt
 */
 
 @font-face {
@@ -22,34 +19,45 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-@font-face {
-  font-family: "Bricolage Grotesque";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
-  unicode-range: U+0020, U+0052, U+0054, U+0061, U+0069, U+006E, U+006F, U+0070, U+0078;
-}
-
 :root {
-  --color-bg: #f8f4f9;
-  --color-bg-raise: #ffffff;
-  --color-surface: #ffffff;
-  --color-card: #ffffff;
-  --color-text: #1c1024;
-  --color-muted: #5c4a66;
-  --color-border: #e4d6ea;
-  --color-accent: #9d174d;
-  --color-accent-hover: #7f1239;
-  --color-accent-press: #6e0d38;
-  --color-on-accent: #ffffff;
-  --color-accent-soft: rgba(157, 23, 77, 0.08);
-  --color-coral: #9d174d;
-  --color-danger: #8f1d3a;
-  --color-ink: #1c1024;
-  --color-pink: #f7a8c6;
-  --focus-ring: 3px solid #6b1d4f;
+  --color-accent: #C23E4B;
+  --color-accent-hover: #A3313D;
+  --color-accent-press: #8A2833;
+  --color-accent-decor: #F06E6E;
+  --color-navy: #0F2A44;
+  --color-muted: #475569;
+  --color-background: #FDF8F7;
+  --color-surface: #FFFFFF;
+  --color-tint: #FCE6E3;
+  --color-line: #F1DEDA;
+  --color-success: #166534;
+  --color-success-bg: #E8F5EC;
+  --color-neutral: #475569;
+  --color-neutral-bg: #EEF1F5;
+  --color-danger: #9B2C2C;
+  --color-on-accent: #FFFFFF;
+  --color-bg: #FDF8F7;
+  --color-bg-raise: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-text: #0F2A44;
+  --color-border: #F1DEDA;
+  --color-ink: #0F2A44;
+  --color-accent-soft: #FCE6E3;
+  --color-coral: #C23E4B;
+  --color-error: #9B2C2C;
+  --focus-ring: 3px solid #C23E4B;
   --focus: var(--focus-ring);
+  --shadow: 0 10px 30px rgba(15, 42, 68, 0.08);
+  --shadow-hover: 0 16px 36px rgba(15, 42, 68, 0.12);
+  color-scheme: light;
+  --font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --wordmark-font: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --wordmark-weight: 700;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 
   --space-1: 8px;
   --space-2: 16px;
@@ -62,37 +70,43 @@
 
   --radius: 18px;
   --radius-pill: 999px;
-  --shadow: 0 10px 30px rgba(28, 16, 36, 0.08);
-  --font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --wordmark-font: "Bricolage Grotesque", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --tap-min: 44px;
   --focus-offset: 3px;
   --page-pad: clamp(12px, 4vw, 40px);
   --content: min(68rem, 100%);
   --header-bar: 56px;
-  color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #14061f;
-  --color-bg-raise: #2a103c;
-  --color-surface: #2a103c;
-  --color-card: #2a103c;
-  --color-text: #fff7f4;
-  --color-muted: #f3cfe2;
-  --color-border: rgba(255, 247, 244, 0.2);
-  --color-accent: #a3134e;
-  --color-accent-hover: #861043;
-  --color-accent-press: #6e0d38;
-  --color-on-accent: #ffffff;
-  --color-accent-soft: rgba(255, 208, 166, 0.16);
-  --color-coral: #ffb39a;
-  --color-danger: #8f1d3a;
-  --color-ink: #1c1024;
-  --color-pink: #f7a8c6;
-  --focus-ring: 3px solid #ffb39a;
+  --color-accent: #C23E4B;
+  --color-accent-hover: #A3313D;
+  --color-accent-press: #8A2833;
+  --color-accent-decor: #F06E6E;
+  --color-navy: #0E1A24;
+  --color-muted: #C5D3DB;
+  --color-background: #0E1A24;
+  --color-surface: #172833;
+  --color-tint: #3A2428;
+  --color-line: rgba(244, 248, 248, 0.16);
+  --color-success: #C9F0D8;
+  --color-success-bg: #163028;
+  --color-neutral: #C5D3DB;
+  --color-neutral-bg: #243846;
+  --color-danger: #FFB4C4;
+  --color-on-accent: #FFFFFF;
+  --color-bg: #0E1A24;
+  --color-bg-raise: #12202B;
+  --color-card: #172833;
+  --color-text: #F4F8F8;
+  --color-border: rgba(244, 248, 248, 0.16);
+  --color-ink: #0E1A24;
+  --color-accent-soft: rgba(240, 110, 110, 0.18);
+  --color-coral: #F06E6E;
+  --color-error: #FFB4C4;
+  --focus-ring: 3px solid #F06E6E;
   --focus: var(--focus-ring);
-  --shadow: 0 10px 30px rgba(8, 2, 16, 0.28);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.40);
+  --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.50);
   color-scheme: dark;
 }
 
@@ -123,9 +137,9 @@ body {
 
 :root[data-theme="dark"] body {
   background-image:
-    radial-gradient(900px 520px at 100% -10%, rgba(255, 122, 74, 0.38), transparent 58%),
-    radial-gradient(720px 480px at -12% 8%, rgba(219, 39, 119, 0.32), transparent 52%),
-    radial-gradient(680px 420px at 70% 110%, rgba(157, 23, 77, 0.28), transparent 55%);
+    radial-gradient(900px 520px at 100% -10%, color-mix(in srgb, var(--color-accent-decor) 28%, transparent), transparent 58%),
+    radial-gradient(720px 480px at -12% 8%, color-mix(in srgb, var(--color-navy) 55%, transparent), transparent 52%),
+    radial-gradient(680px 420px at 70% 110%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 55%);
 }
 
 body::before {
@@ -135,7 +149,7 @@ body::before {
   z-index: 0;
   pointer-events: none;
   opacity: 0;
-  background-image: radial-gradient(rgba(255, 247, 244, 0.22) 0.65px, transparent 0.7px);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-text) 22%, transparent) 0.65px, transparent 0.7px);
   background-size: 3px 3px;
 }
 
@@ -183,15 +197,15 @@ main {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(248, 244, 249, 0.92);
-  border-bottom: 1px solid #e4d6ea;
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  border-bottom: 1px solid var(--color-border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
 :root[data-theme="dark"] .dk-header {
-  background: rgba(20, 6, 31, 0.88);
-  border-bottom-color: rgba(255, 247, 244, 0.12);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  border-bottom-color: var(--color-border);
 }
 
 .dk-bar {
@@ -223,7 +237,7 @@ main {
   min-height: var(--tap-min);
   color: var(--color-text);
   font-family: var(--wordmark-font);
-  font-weight: 600;
+  font-weight: var(--wordmark-weight);
   font-size: 18px;
   font-synthesis: none;
   letter-spacing: -0.03em;
@@ -253,27 +267,27 @@ main {
 }
 
 .dk-wordmark-dev {
-  color: #9d174d;
+  color: var(--color-accent);
 }
 
 :root[data-theme="dark"] .dk-wordmark-dev {
-  color: #f7a8c6;
+  color: var(--color-coral);
 }
 
 .dk-wordmark:hover .dk-wordmark-name {
-  color: #9d174d;
+  color: var(--color-accent);
 }
 
 :root[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-name {
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .dk-wordmark:hover .dk-wordmark-dev {
-  color: #9d174d;
+  color: var(--color-accent);
 }
 
 :root[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
-  color: #ffffff;
+  color: var(--color-text);
 }
 
 .dk-divider {
@@ -374,7 +388,7 @@ main {
   border: 1px solid var(--color-border);
   border-radius: 16px;
   background: var(--color-bg-raise);
-  box-shadow: 0 12px 32px rgba(28, 16, 36, 0.16);
+  box-shadow: var(--shadow);
 }
 
 :root[data-theme="dark"] .theme-dropdown {
@@ -423,11 +437,11 @@ main {
 }
 
 .theme-option[aria-checked="true"] {
-  background: rgba(157, 23, 77, 0.12);
+  background: var(--color-accent-soft);
 }
 
 :root[data-theme="dark"] .theme-option[aria-checked="true"] {
-  background: rgba(255, 208, 166, 0.16);
+  background: var(--color-accent-soft);
 }
 
 .btn {
@@ -482,41 +496,9 @@ main {
 }
 
 .dk-exit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   min-height: 40px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-muted);
-  font-family: var(--font);
-  font-size: 0.9rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.dk-exit:hover {
-  color: #9d174d;
-}
-
-:root[data-theme="dark"] .dk-exit:hover {
-  color: #f7a8c6;
-}
-
-html[data-operator="true"] .dk-exit {
   padding: 0 14px;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-html[data-operator="true"] .dk-exit:hover {
-  background: var(--color-accent-hover);
-  color: var(--color-on-accent);
+  font-size: 0.9rem;
 }
 
 .dk-exit-ops {
@@ -601,14 +583,14 @@ html[data-operator="true"] .dk-exit-ops {
 }
 
 .dk-source.dk-sweep {
-  background-image: linear-gradient(90deg, transparent, rgba(157, 23, 77, 0.22), transparent);
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent);
   background-repeat: no-repeat;
   background-size: 40% 100%;
   background-position: 160% 0;
 }
 
 :root[data-theme="dark"] .dk-source.dk-sweep {
-  background-image: linear-gradient(90deg, transparent, rgba(255, 179, 154, 0.4), transparent);
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-coral) 40%, transparent), transparent);
 }
 
 .dk-chips {
@@ -625,17 +607,17 @@ html[data-operator="true"] .dk-exit-ops {
   align-items: center;
   min-height: 28px;
   padding: 2px 10px;
-  border: 1px solid #e4d6ea;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  color: #6b1d4f;
+  color: var(--color-accent);
   font-size: 0.8rem;
   font-weight: 650;
   line-height: 1.3;
 }
 
 :root[data-theme="dark"] .dk-chips li {
-  border-color: rgba(255, 247, 244, 0.28);
-  color: #f7a8c6;
+  border-color: var(--color-border);
+  color: var(--color-coral);
 }
 
 .dk-footer {
@@ -661,11 +643,11 @@ html[data-operator="true"] .dk-exit-ops {
 }
 
 .dk-footer-slot a:hover {
-  color: #9d174d;
+  color: var(--color-accent);
 }
 
 :root[data-theme="dark"] .dk-footer-slot a:hover {
-  color: #f7a8c6;
+  color: var(--color-coral);
 }
 
 :focus-visible {
@@ -674,8 +656,8 @@ html[data-operator="true"] .dk-exit-ops {
 }
 
 ::selection {
-  background: #a3134e;
-  color: #ffffff;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 [hidden] {
@@ -735,19 +717,14 @@ html[data-operator="true"] .dk-exit-ops {
   }
 
   .dk-exit {
-    padding: 0;
-    font-size: 0.88rem;
-  }
-
-  html[data-operator="true"] .dk-exit {
     padding: 0 12px;
+    font-size: 0.88rem;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .btn,
   .dk-wordmark,
-  .dk-exit,
   .theme-toggle,
   .theme-option,
   .dk-footer-slot a {
@@ -838,8 +815,8 @@ html[data-operator="true"] .dk-exit-ops {
 
 @media print {
   body {
-    background: #fff;
-    color: #1c1024;
+    background: var(--color-surface);
+    color: var(--color-ink);
   }
 
   body::before,
@@ -848,6 +825,6 @@ html[data-operator="true"] .dk-exit-ops {
   }
 
   .btn {
-    border: 1px solid #1c1024;
+    border: 1px solid var(--color-ink);
   }
 }

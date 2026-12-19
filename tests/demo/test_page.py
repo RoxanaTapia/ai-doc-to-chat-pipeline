@@ -24,8 +24,12 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert '[data-testid="stSidebar"]' in _HIDE_SIDEBAR_CSS
-    assert "--app-accent: #14a3a3" in _THEME_CSS
-    assert "--app-ink: #0f2a44" in _THEME_CSS
+    assert "--app-accent: #C23E4B" in _THEME_CSS
+    assert "--app-ink: #0F2A44" in _THEME_CSS
+    assert "#14a3a3" not in _THEME_CSS
+    assert "#0f7f80" not in _THEME_CSS
+    assert "Bricolage" not in _THEME_CSS
+    assert "--wordmark-weight: 700" in _THEME_CSS
     assert 'data-theme="dark"' in _THEME_CSS
     assert "Plus Jakarta Sans" in _THEME_CSS
     assert "IBM Plex" not in _THEME_CSS
@@ -164,10 +168,10 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     assert "gatherUsageStats = false" in text
     # Page colour for chrome; keep secondary white so inputs stay contrasted.
     # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
-    assert 'backgroundColor = "#f5f7f8"' in text
-    assert 'secondaryBackgroundColor = "#ffffff"' in text
-    assert 'primaryColor = "#14a3a3"' in text
-    assert 'textColor = "#1c1024"' in text
+    assert 'backgroundColor = "#FDF8F7"' in text
+    assert 'secondaryBackgroundColor = "#FFFFFF"' in text
+    assert 'primaryColor = "#C23E4B"' in text
+    assert 'textColor = "#0F2A44"' in text
     assert 'font = "Plus Jakarta Sans"' in text
     assert "/app/demo-kit/fonts/plus-jakarta-sans-latin.woff2" in text
     assert "fonts.googleapis.com" not in text
@@ -183,8 +187,8 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert "Reading the contract" in patcher
     assert '[data-testid="stSkeleton"]' in boot_css
     assert "opacity: 0 !important" in boot_css
-    assert "background: #e7eef2" in boot_css
-    assert "#0e1a24" in boot_css
+    assert "background: #FDF8F7" in boot_css
+    assert "#0E1A24" in boot_css
     assert 'html[data-theme="dark"]' in boot_css
     assert (
         'font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;'
@@ -192,9 +196,11 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     )
     assert "IBM Plex" not in boot_css
     assert "fonts.googleapis.com" not in boot_css
-    assert "color: #0f2a44" in boot_css
-    assert "background: #0e1a24" in boot_css
+    assert "color: #0F2A44" in boot_css
+    assert "background: #0E1A24" in boot_css
     assert "color: #f4f8f8" in boot_css
+    assert "#C23E4B" in boot_css
+    assert "font-weight: 700" in boot_css
     # Gate must ship in index.html — theme CSS arrives too late to prevent a flash.
     assert "visibility: hidden" in boot_css
     assert 'body:has([data-testid="stHeading"] h1)' in boot_css

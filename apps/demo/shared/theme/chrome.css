@@ -87,8 +87,9 @@ footer.dk-footer .dk-footer-slot,
 .dk-header .dk-wordmark {
     gap: 0.35rem;
     min-height: 0;
+    font-family: var(--wordmark-font);
     font-size: var(--type-wordmark);
-    font-weight: 500;
+    font-weight: var(--wordmark-weight);
     color: var(--app-ink);
 }
 
@@ -306,12 +307,12 @@ html[data-theme="dark"] [data-testid="stTextArea"] textarea {
 html[data-theme="dark"] .app-guide .app-guide__tile,
 html[data-theme="dark"] .app-benefits .app-guide__tile {
     background: var(--app-accent-soft);
-    color: #8ee0d6;
+    color: #F06E6E;
 }
 
 html[data-theme="dark"] .app-benefits__foot,
 html[data-theme="dark"] .app-benefits__foot strong {
-    color: #8ee0d6;
+    color: #F06E6E;
 }
 
 html[data-theme="dark"] [class*="st-key-pdf_scroll"] {
