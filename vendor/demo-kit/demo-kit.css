@@ -278,6 +278,10 @@ main {
   flex: 0 0 auto;
 }
 
+:root[data-theme="dark"] .dk-mark {
+  filter: brightness(0) invert(0.96);
+}
+
 .dk-wordmark-name {
   display: block;
   min-width: 0;
@@ -293,11 +297,11 @@ main {
 }
 
 .dk-wordmark-dev {
-  color: var(--color-accent);
+  color: var(--color-eyebrow);
 }
 
 :root[data-theme="dark"] .dk-wordmark-dev {
-  color: var(--color-coral);
+  color: var(--color-eyebrow);
 }
 
 .dk-wordmark:hover .dk-wordmark-name {
