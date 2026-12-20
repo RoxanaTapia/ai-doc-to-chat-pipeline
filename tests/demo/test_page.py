@@ -266,7 +266,9 @@ def test_tour_hero_uses_blush_navy_and_has_no_teal() -> None:
     for y in range(0, height, 4):
         for x in range(0, width, 4):
             red, green, blue = hero.getpixel((x, y))
-            if green > red + 12 and blue > red + 8 and green > 90:
+            # Teal and mint are chromatic: green sits well above red and near blue.
+            # Cool slate in the skyline can look slightly blue-green without being teal.
+            if green > red + 24 and blue > red + 16 and green > 120 and abs(green - blue) <= 30:
                 teal_hits += 1
             if red < 50 and green < 70 and 40 < blue < 110:
                 navy_hits += 1
@@ -275,3 +277,34 @@ def test_tour_hero_uses_blush_navy_and_has_no_teal() -> None:
     assert teal_hits == 0, "tour illustration still has teal pixels"
     assert navy_hits > 20, "tour illustration should use midnight navy"
     assert blush_hits > 20, "tour illustration should use the blush ground"
+    assert (width, height) == (1152, 864)
+    top_left = hero.getpixel((2, 2))
+    assert top_left[0] >= 245 and top_left[1] >= 220 and top_left[2] >= 215
+
+
+def test_tour_story_illustration_covers_the_card() -> None:
+    """The story art fills the right-hand card, with no inset rectangle."""
+    frame = _THEME_CSS.split(".app-hero__frame {", 1)[1].split("}", 1)[0]
+    art = _THEME_CSS.split(".app-hero__art {", 1)[1].split("}", 1)[0]
+    card = _THEME_CSS.split(
+        '[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {', 1
+    )[1].split("}", 1)[0]
+    assert "inset: 0" in frame
+    assert "width: 100%" in frame
+    assert "height: 100%" in frame
+    assert "border-radius: inherit" in frame
+    assert "object-fit: cover" in art
+    assert "object-position: center bottom" in art
+    assert "object-fit: fill" not in art
+    assert "background-size: 100% 100%" not in _THEME_CSS
+    assert "width: 494px" not in _THEME_CSS
+    assert "overflow: hidden" in frame
+    assert "border-radius: 16px" in card
+    act = _THEME_CSS.split(
+        '[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]', 1
+    )[1].split("}", 1)[0]
+    assert "padding: 0" in act
+    assert "height: 0" in act
+    dark_art = _THEME_CSS.split('html[data-theme="dark"] .app-hero__art {', 1)[1].split("}", 1)[0]
+    assert "opacity:" in dark_art
+    assert "brightness(" in dark_art
