@@ -39,8 +39,10 @@ html[data-theme="dark"] .dk-header {
 img.dk-mark {
   width: 36px;
   height: 36px;
-  filter: none !important;
+  filter: none;
 }
+
+html[data-theme="dark"] img.dk-mark, :root[data-theme="dark"] .dk-mark { filter: brightness(0) invert(0.96) !important; }
 
 .dk-wordmark {
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
