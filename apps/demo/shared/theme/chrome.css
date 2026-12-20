@@ -48,7 +48,7 @@ footer.dk-footer .dk-footer-slot,
 
 [class*="st-key-step_back_"] [data-testid="stBaseButton-primary"] {
     background: var(--app-accent) !important;
-    color: var(--tour-white) !important;
+    color: var(--app-accent-ink) !important;
 }
 
 /* Floating header card. */
@@ -307,12 +307,12 @@ html[data-theme="dark"] [data-testid="stTextArea"] textarea {
 html[data-theme="dark"] .app-guide .app-guide__tile,
 html[data-theme="dark"] .app-benefits .app-guide__tile {
     background: var(--app-accent-soft);
-    color: #F06E6E;
+    color: #F4B6AA;
 }
 
 html[data-theme="dark"] .app-benefits__foot,
 html[data-theme="dark"] .app-benefits__foot strong {
-    color: #F06E6E;
+    color: #F4B6AA;
 }
 
 html[data-theme="dark"] [class*="st-key-pdf_scroll"] {

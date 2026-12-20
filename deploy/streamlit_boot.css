@@ -6,7 +6,7 @@ html, body {
 
 html[data-theme="dark"],
 html[data-theme="dark"] body {
-  background: #0E1A24 !important;
+  background: #0E1629 !important;
 }
 
 html[data-theme="light"],
@@ -26,14 +26,14 @@ body {
   right: 12px;
   z-index: 1000000;
   background: #ffffff !important;
-  border: 1px solid rgba(15, 42, 68, 0.08) !important;
+  border: 1px solid rgba(16, 30, 64, 0.08) !important;
   border-radius: 16px !important;
-  box-shadow: 0 2px 8px rgba(15, 42, 68, 0.06) !important;
+  box-shadow: 0 2px 8px rgba(16, 30, 64, 0.06) !important;
 }
 
 html[data-theme="dark"] .dk-header {
-  background: #172833 !important;
-  border-color: rgba(244, 248, 248, 0.12) !important;
+  background: #16223C !important;
+  border-color: rgba(251, 245, 242, 0.12) !important;
 }
 
 img.dk-mark {
@@ -50,23 +50,23 @@ img.dk-mark {
 
 .dk-wordmark-dev,
 .dk-wordmark:hover .dk-wordmark-dev {
-  color: #C23E4B !important;
+  color: #101E40 !important;
   font-weight: 700;
 }
 
 .dk-wordmark-name,
 .dk-wordmark:hover .dk-wordmark-name {
-  color: #0F2A44 !important;
+  color: #101E40 !important;
 }
 
 html[data-theme="dark"] .dk-wordmark-name,
 html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-name {
-  color: #f4f8f8 !important;
+  color: #FBF5F2 !important;
 }
 
 html[data-theme="dark"] .dk-wordmark-dev,
 html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
-  color: #F06E6E !important;
+  color: #F4B6AA !important;
 }
 
 #app-boot {
@@ -79,7 +79,7 @@ html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
   justify-content: center;
   gap: 0.85rem;
   background: #FDF8F7;
-  color: #0F2A44;
+  color: #101E40;
   /* Plus Jakarta wins over any later first-paint family that is not !important. */
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;
   font-size: 1.05rem;
@@ -88,13 +88,13 @@ html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
 }
 
 html[data-theme="dark"] #app-boot {
-  background: #0E1A24;
-  color: #f4f8f8;
+  background: #0E1629;
+  color: #FBF5F2;
 }
 
 html[data-theme="light"] #app-boot {
   background: #FDF8F7;
-  color: #0F2A44;
+  color: #101E40;
 }
 
 /* Clear the fixed brand bar before the Python theme arrives. */
@@ -140,12 +140,12 @@ section.main .block-container {
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]),
   html:not([data-theme="light"]) body {
-    background: #0E1A24 !important;
+    background: #0E1629 !important;
   }
 
   html:not([data-theme="light"]) #app-boot {
-    background: #0E1A24;
-    color: #f4f8f8;
+    background: #0E1629;
+    color: #FBF5F2;
   }
 }
 

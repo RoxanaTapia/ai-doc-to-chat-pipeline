@@ -448,7 +448,7 @@ def _rgb(color: str) -> tuple[int, int, int] | None:
 
 
 def _dark_rgb(color: str) -> bool:
-    return _rgb(color) == (14, 26, 36)
+    return _rgb(color) == (14, 22, 41)
 
 
 def _light_boot_rgb(color: str) -> bool:

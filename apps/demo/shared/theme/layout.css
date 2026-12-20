@@ -810,7 +810,7 @@ footer {
     line-height: 1.15;
     font-weight: 500;
     white-space: nowrap;
-    color: #475569;
+    color: #525B6E;
     border: none;
     box-shadow: none;
     clip-path: polygon(
@@ -838,7 +838,7 @@ footer {
 
 .app-step.is-waiting {
     background: #EEF1F5;
-    color: #475569;
+    color: #525B6E;
     box-shadow: none;
     cursor: default;
 }
@@ -887,7 +887,7 @@ footer {
 
 [class*="st-key-step_back_"] [data-testid="stBaseButton-primary"] {
     background: var(--app-accent) !important;
-    color: var(--tour-white) !important;
+    color: var(--app-accent-ink) !important;
 }
 
 .app-step.is-done::before {
@@ -919,7 +919,7 @@ footer {
   width: 92% !important;
   margin: 0 auto 0.9rem !important;
   background: var(--app-card);
-  box-shadow: 0 8px 22px rgba(15, 42, 68, 0.12);
+  box-shadow: 0 8px 22px rgba(16, 30, 64, 0.12);
   border-radius: 2px;
 }
 
@@ -939,7 +939,7 @@ footer {
 }
 
 .app-model__select option:disabled {
-    color: #475569;
+    color: #525B6E;
 }
 
 .app-empty-hint {
@@ -977,7 +977,7 @@ footer {
         background: var(--app-card);
         border: none;
         border-radius: 16px;
-        box-shadow: 0 10px 28px rgba(15, 42, 68, 0.08);
+        box-shadow: 0 10px 28px rgba(16, 30, 64, 0.08);
         box-sizing: border-box;
         overflow: hidden;
       
@@ -1026,7 +1026,7 @@ footer {
         overflow: hidden;
         border: none;
         border-radius: 16px !important;
-        box-shadow: 0 8px 22px rgba(15, 42, 68, 0.08);
+        box-shadow: 0 8px 22px rgba(16, 30, 64, 0.08);
       
   }
 
@@ -1074,7 +1074,7 @@ footer {
 /* One filled style for the step buttons. Quiet controls stay outlined. */
 [data-testid="stBaseButton-primary"] {
     background-color: var(--app-accent) !important;
-    color: var(--tour-white) !important;
+    color: var(--app-accent-ink) !important;
     border: none !important;
     border-radius: 12px !important;
 }
@@ -1099,7 +1099,7 @@ footer {
     gap: 0.3rem;
     margin: 0;
     padding: 0.3rem 0.7rem;
-    border-bottom: 1px solid #F1DEDA;
+    border-bottom: 1px solid #F0DFDC;
     color: var(--tour-slate);
     font-size: 0.82rem;
     box-sizing: border-box;
@@ -1119,6 +1119,7 @@ footer {
 .app-doc-head__mark {
     display: inline-flex;
     flex: 0 0 auto;
+    color: var(--app-accent);
 }
 
 .app-viewer-tools button {
@@ -1213,7 +1214,7 @@ footer.dk-footer .dk-footer-slot {
     flex: 0 0 2.75rem;
     box-sizing: border-box;
     white-space: nowrap;
-    border-bottom: 1px solid #F1DEDA;
+    border-bottom: 1px solid #F0DFDC;
 }
 
 .app-pane__head--spacer {
@@ -1313,7 +1314,7 @@ footer.dk-footer .dk-footer-slot {
     height: 0.55rem;
     margin: 0.55rem 0;
     border-radius: 3px;
-    background: #F1DEDA;
+    background: #F0DFDC;
 }
 
 .app-reel__page span.is-hit {

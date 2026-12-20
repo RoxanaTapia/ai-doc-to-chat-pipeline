@@ -102,11 +102,12 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     assert "prefers-reduced-motion" in css
     assert "app-boot-dots" in css
     assert "animation: none" in css
-    assert "#0F2A44" in css
+    assert "#101E40" in css
     assert "#FDF8F7" in css
-    assert "#f4f8f8" in css
-    assert "#0E1A24" in css
-    assert "#C23E4B" in css
+    assert "#FBF5F2" in css
+    assert "#0E1629" in css
+    assert "#C23E4B" not in css
+    assert "#0E1A24" not in css
     assert "prefers-color-scheme: dark" in css
     assert 'class="app-boot__dots"' in patcher
     assert 'class="app-boot__label"' in patcher

@@ -68,9 +68,9 @@ def _frame_head(*, quiet: bool, pulse: bool) -> str:
         '<div class="app-chat-head">'
         '<span class="app-chat-head__mark" aria-hidden="true">'
         '<svg viewBox="0 0 24 24" width="15" height="15">'
-        '<path fill="#fff" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4'
+        '<path fill="currentColor" d="M7 3.2h6.2L18 8v11.4c0 .8-.6 1.4-1.4 1.4'
         'H7.4C6.6 20.8 6 20.2 6 19.4V4.6C6 3.8 6.6 3.2 7.4 3.2z"/>'
-        '<path fill="#C23E4B" d="M13 3.4V8h4.6"/>'
+        '<path fill="var(--app-accent)" d="M13 3.4V8h4.6"/>'
         "</svg></span>"
         '<div class="app-chat-head__main">'
         '<span class="app-chat-head__title">Document Chat</span></div>'
@@ -92,8 +92,8 @@ def _frame_foot() -> str:
         '<span class="app-chat-foot__lead">'
         '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
         '<rect x="5" y="11" width="14" height="9" rx="1.6" fill="none" '
-        'stroke="#5c7384" stroke-width="1.6"/>'
-        '<path fill="none" stroke="#5c7384" stroke-width="1.6" d="M8 11V8a4 4 0 0 1 8 0v3"/>'
+        'stroke="#525B6E" stroke-width="1.6"/>'
+        '<path fill="none" stroke="#525B6E" stroke-width="1.6" d="M8 11V8a4 4 0 0 1 8 0v3"/>'
         "</svg>"
         "<span>Documents stay private · only relevant passages go to the AI</span>"
         "</span>"
@@ -101,7 +101,7 @@ def _frame_foot() -> str:
         "<summary>"
         f"{spark()}<span>{current}</span>"
         '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">'
-        '<path fill="none" stroke="#0F2A44" stroke-width="1.6" '
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" '
         'stroke-linecap="round" d="M4 6l4 4 4-4"/>'
         "</svg></summary>"
         '<div class="app-model__menu" role="listbox" aria-label="Model">'
