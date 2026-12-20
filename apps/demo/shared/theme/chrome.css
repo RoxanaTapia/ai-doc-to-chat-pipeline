@@ -319,9 +319,21 @@ html[data-theme="dark"] [class*="st-key-pdf_scroll"] {
     background: var(--app-bg);
 }
 
+html[data-theme="dark"] .app-hero-stack::before {
+    height: 74%;
+    background: linear-gradient(
+        to bottom,
+        rgba(22, 28, 46, 0.92) 0%,
+        rgba(22, 28, 46, 0.74) 58%,
+        rgba(22, 28, 46, 0) 100%
+    );
+}
+
 html[data-theme="dark"] .app-hero__art {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 28%, #000 62%);
-    mask-image: linear-gradient(to bottom, transparent 0%, transparent 28%, #000 62%);
+    opacity: 0.62;
+    filter: brightness(0.68) saturate(0.78);
+    -webkit-mask-image: none;
+    mask-image: none;
 }
 
 html[data-theme="dark"] .app-hero__frame::after {
@@ -329,7 +341,9 @@ html[data-theme="dark"] .app-hero__frame::after {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to bottom, var(--app-card-soft) 0%, transparent 48%);
+    border-radius: inherit;
+    background:
+        linear-gradient(to bottom, rgba(18, 24, 40, 0.55) 0%, rgba(18, 24, 40, 0.22) 42%, rgba(14, 22, 41, 0.38) 100%);
 }
 
 html[data-theme="dark"] .app-guide__rule,

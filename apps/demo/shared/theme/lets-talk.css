@@ -254,6 +254,7 @@
 [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
   position: relative !important;
   overflow: visible !important;
+  border-radius: 16px;
   background-color: var(--app-card-soft) !important;
   background-image: none !important;
 }
@@ -337,7 +338,23 @@
     flex-direction: column;
     min-height: 0;
     height: 100%;
-    overflow: visible;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.app-hero-stack::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 74%;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 240, 237, 0.97) 0%,
+        rgba(255, 240, 237, 0.9) 58%,
+        rgba(255, 240, 237, 0) 100%
+    );
 }
 
 .app-hero {
@@ -351,37 +368,31 @@
 
 .app-hero__frame {
     position: absolute;
-    right: 0;
-    bottom: -27px;
-    left: auto;
-    width: 494px;
-    height: 370px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    border-radius: inherit;
 }
 
 .app-hero__art {
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-    object-position: right bottom;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center bottom !important;
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 42px);
-    mask-image: linear-gradient(to bottom, transparent, #000 42px);
+    border-radius: inherit;
 }
 
 @container tour-pane (min-width: 660px) {
   .app-hero {
         max-width: 640px;
-      
-  }
-
-  .app-hero__frame {
-        width: 534px;
-        height: 400px;
-        bottom: -29px;
       
   }
 }
