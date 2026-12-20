@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 from pathlib import Path
 
@@ -16,7 +17,18 @@ from .panes import render_split
 from .state import STORY
 
 _HERO = Path(__file__).resolve().parents[1] / "static" / "tour-hero-bg.jpg"
-_HERO_URL = f"{STATIC_URL}tour-hero-bg.jpg"
+
+
+def _hero_url(path: Path = _HERO) -> str:
+    """Hero image URL. A short content hash busts caches when the file exists."""
+    url = f"{STATIC_URL}tour-hero-bg.jpg"
+    if not path.is_file():
+        return url
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
+    return f"{url}?v={digest}"
+
+
+_HERO_URL = _hero_url()
 
 
 def render_story_step() -> None:
