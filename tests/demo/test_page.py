@@ -308,3 +308,27 @@ def test_tour_story_illustration_covers_the_card() -> None:
     dark_art = _THEME_CSS.split('html[data-theme="dark"] .app-hero__art {', 1)[1].split("}", 1)[0]
     assert "opacity:" in dark_art
     assert "brightness(" in dark_art
+
+
+def test_story_hero_url_includes_content_hash(stub_env) -> None:
+    import hashlib
+    import re
+
+    import session_page as page
+    from streamlit.testing.v1 import AppTest
+
+    from steps.story import _HERO, _HERO_URL, _hero_url
+
+    digest = hashlib.sha256(_HERO.read_bytes()).hexdigest()[:10]
+    assert re.fullmatch(r"[0-9a-f]{10}", digest)
+    expected = f"tour-hero-bg.jpg?v={digest}"
+    assert _HERO_URL.endswith(expected)
+    missing = DEMO_DIR / "static" / "missing-tour-hero-bg.jpg"
+    assert _hero_url(missing) == _HERO_URL.split("?", 1)[0]
+
+    at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
+    at.run(timeout=30)
+    assert not at.exception
+    blob = page.markdown_blob(at)
+    assert 'class="app-hero__art"' in blob
+    assert expected in blob
