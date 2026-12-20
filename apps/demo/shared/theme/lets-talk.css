@@ -303,11 +303,23 @@
     display: flex !important;
 }
 
-[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"] {
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stLayoutWrapper"]:has([class*="st-key-act_"]) {
     height: 0 !important;
     min-height: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
+    border: none !important;
+}
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stLayoutWrapper"]:has([class*="st-key-pane_scroll"]),
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] [data-testid="stElementContainer"] {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
 }
 
 [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_next_story"] {

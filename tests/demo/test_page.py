@@ -300,6 +300,11 @@ def test_tour_story_illustration_covers_the_card() -> None:
     assert "width: 494px" not in _THEME_CSS
     assert "overflow: hidden" in frame
     assert "border-radius: 16px" in card
+    act = _THEME_CSS.split(
+        '[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]', 1
+    )[1].split("}", 1)[0]
+    assert "padding: 0" in act
+    assert "height: 0" in act
     dark_art = _THEME_CSS.split('html[data-theme="dark"] .app-hero__art {', 1)[1].split("}", 1)[0]
     assert "opacity:" in dark_art
     assert "brightness(" in dark_art
