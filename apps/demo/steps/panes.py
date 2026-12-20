@@ -58,10 +58,10 @@ def render_guide() -> None:
 <div class="app-guide">
   <p class="app-guide__brand">
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path fill="none" stroke="#C23E4B" stroke-width="1.6"
+      <path fill="none" stroke="currentColor" stroke-width="1.6"
         d="M7 3.5h6.2L18 8.2V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5
           A1.5 1.5 0 0 1 7.5 3.5z"/>
-      <path fill="none" stroke="#C23E4B" stroke-width="1.6" d="M13 3.6V8h4.4"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.6" d="M13 3.6V8h4.4"/>
     </svg>
     <span>Document Chat Tour</span>
   </p>

@@ -224,7 +224,7 @@
     document.documentElement.setAttribute("data-theme-choice", choice);
     if (store) remember(choice);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", theme === "dark" ? "#0E1A24" : "#FDF8F7");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#0E1629" : "#FDF8F7");
     var btn = document.getElementById("theme-toggle");
     if (!btn) return;
     btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");

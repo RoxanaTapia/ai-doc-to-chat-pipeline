@@ -81,10 +81,10 @@ def _paint_viewer_title(*, note: str | None, pages: int) -> None:
         '<div class="app-pane__head app-doc-flat">'
         '<span class="app-doc-head__mark" aria-hidden="true">'
         '<svg viewBox="0 0 24 24" width="18" height="18">'
-        '<path fill="none" stroke="#C23E4B" stroke-width="1.6" '
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" '
         'd="M7 3.5h6.5L18 8v11.2a1.3 1.3 0 0 1-1.3 1.3H7.3'
         'A1.3 1.3 0 0 1 6 19.2V4.8A1.3 1.3 0 0 1 7.3 3.5z"/>'
-        '<path fill="none" stroke="#C23E4B" stroke-width="1.6" d="M13.2 3.8V8H17.4"/>'
+        '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M13.2 3.8V8H17.4"/>'
         "</svg></span>"
         f'<p class="app-doc-flat__title">{html.escape(SAMPLE_DOCUMENT_TITLE)}</p>'
         f"</div>{tools}{note_html}",

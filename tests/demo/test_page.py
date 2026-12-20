@@ -24,10 +24,17 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert '[data-testid="stSidebar"]' in _HIDE_SIDEBAR_CSS
-    assert "--app-accent: #C23E4B" in _THEME_CSS
-    assert "--app-ink: #0F2A44" in _THEME_CSS
+    assert "--app-accent: #101E40" in _THEME_CSS
+    assert "--app-ink: #101E40" in _THEME_CSS
+    assert "--color-cta: #101E40" in _THEME_CSS
+    assert "--color-on-cta: #FFFFFF" in _THEME_CSS
     assert "#14a3a3" not in _THEME_CSS
     assert "#0f7f80" not in _THEME_CSS
+    assert "#C23E4B" not in _THEME_CSS
+    assert "#c2410c" not in _THEME_CSS
+    assert "183, 239, 228" not in _THEME_CSS
+    assert "background: var(--color-cta)" in _THEME_CSS
+    assert "color: var(--color-on-cta)" in _THEME_CSS
     assert "Bricolage" not in _THEME_CSS
     assert "--wordmark-weight: 700" in _THEME_CSS
     assert 'data-theme="dark"' in _THEME_CSS
@@ -170,8 +177,8 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
     assert 'backgroundColor = "#FDF8F7"' in text
     assert 'secondaryBackgroundColor = "#FFFFFF"' in text
-    assert 'primaryColor = "#C23E4B"' in text
-    assert 'textColor = "#0F2A44"' in text
+    assert 'primaryColor = "#101E40"' in text
+    assert 'textColor = "#101E40"' in text
     assert 'font = "Plus Jakarta Sans"' in text
     assert "/app/demo-kit/fonts/plus-jakarta-sans-latin.woff2" in text
     assert "fonts.googleapis.com" not in text
@@ -188,7 +195,7 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert '[data-testid="stSkeleton"]' in boot_css
     assert "opacity: 0 !important" in boot_css
     assert "background: #FDF8F7" in boot_css
-    assert "#0E1A24" in boot_css
+    assert "#0E1629" in boot_css
     assert 'html[data-theme="dark"]' in boot_css
     assert (
         'font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;'
@@ -196,10 +203,12 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     )
     assert "IBM Plex" not in boot_css
     assert "fonts.googleapis.com" not in boot_css
-    assert "color: #0F2A44" in boot_css
-    assert "background: #0E1A24" in boot_css
-    assert "color: #f4f8f8" in boot_css
-    assert "#C23E4B" in boot_css
+    assert "color: #101E40" in boot_css
+    assert "background: #0E1629" in boot_css
+    assert "color: #FBF5F2" in boot_css
+    assert "#101E40" in boot_css
+    assert "#C23E4B" not in boot_css
+    assert "#0E1A24" not in boot_css
     assert "font-weight: 700" in boot_css
     # Gate must ship in index.html — theme CSS arrives too late to prevent a flash.
     assert "visibility: hidden" in boot_css
@@ -244,3 +253,25 @@ def test_readme_hero_shows_the_answer_and_the_marked_page() -> None:
             if red > 220 and green > 180 and blue < 120:
                 highlight_hits += 1
     assert highlight_hits > 8, "hero should show the marked passage"
+
+
+def test_tour_hero_uses_blush_navy_and_has_no_teal() -> None:
+    from PIL import Image
+
+    hero = Image.open(DEMO_DIR / "static" / "tour-hero-bg.jpg").convert("RGB")
+    teal_hits = 0
+    navy_hits = 0
+    blush_hits = 0
+    width, height = hero.size
+    for y in range(0, height, 4):
+        for x in range(0, width, 4):
+            red, green, blue = hero.getpixel((x, y))
+            if green > red + 12 and blue > red + 8 and green > 90:
+                teal_hits += 1
+            if red < 50 and green < 70 and 40 < blue < 110:
+                navy_hits += 1
+            if red > 230 and green > 220 and blue > 215 and red >= green:
+                blush_hits += 1
+    assert teal_hits == 0, "tour illustration still has teal pixels"
+    assert navy_hits > 20, "tour illustration should use midnight navy"
+    assert blush_hits > 20, "tour illustration should use the blush ground"
