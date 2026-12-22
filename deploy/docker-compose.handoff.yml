@@ -1,0 +1,28 @@
+# Standalone client handoff. This file does not join a shared edge network
+# and does not publish anything except the app port.
+# From the repo root:
+#   cp .env.example .env
+#   docker compose --env-file .env -f deploy/docker-compose.handoff.yml up --build -d
+# Checklist: docs/client-handoff.md
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file:
+      - path: ../.env
+        required: false
+    ports:
+      - "8501:8501"
+    environment:
+      PYTHONPATH: /app/src:/app/apps/demo
+      USE_DUMMY_GENERATOR: ${USE_DUMMY_GENERATOR:-false}
+      STREAMLIT_SERVER_FILE_WATCHER_TYPE: none
+      TOKENIZERS_PARALLELISM: "false"
+      APP_ALLOW_DEV_TOGGLE: "false"
+      APP_PRESENTATION_MODE: client
+      # A client handoff needs the file picker so a visitor can load their PDFs.
+      DEMO_ALLOW_UPLOAD: ${DEMO_ALLOW_UPLOAD:-true}
+      STREAMLIT_SERVER_MAX_UPLOAD_SIZE: ${DEMO_UPLOAD_MAX_MB:-10}
+    restart: unless-stopped
