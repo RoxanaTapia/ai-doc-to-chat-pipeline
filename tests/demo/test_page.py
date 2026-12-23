@@ -134,7 +134,9 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "\u2014" not in text
     script = (PROJECT_ROOT / "docs" / "product" / "demo-script.md").read_text(encoding="utf-8")
     assert "deleted right after processing" not in script
-    assert "tap a starter question" in script
+    assert "Request an invite" not in script
+    assert "The live demo is open" in script
+    assert "tap a starter question" in script.lower()
     assert "Answers stay on your server." not in script
     assert "stay on the server" not in script.lower()
     assert "offline" not in script.lower()

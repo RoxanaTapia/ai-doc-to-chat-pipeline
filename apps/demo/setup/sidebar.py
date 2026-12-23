@@ -88,7 +88,7 @@ def render_sidebar(
         return False
     # Step 1: pitch and the way out.
     render_sidebar_pitch()
-    st.sidebar.link_button("Exit demo", "/invite/exit")
+    st.sidebar.link_button("Exit demo", "/")
     if toggle_allowed() or st.session_state[DEVELOPER_MODE]:
         st.sidebar.divider()
     # Step 2: the opt-in presentation toggle.
