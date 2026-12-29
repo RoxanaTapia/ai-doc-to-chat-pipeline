@@ -242,18 +242,18 @@ def test_booking_cta_hides_when_blank(monkeypatch) -> None:
     assert booking_url("") == ""
     assert booking_url("  ") == ""
 
-    filled = booking_cta("https://www.upwork.com/freelancers/roxanadev")
-    assert filled["href"] == "https://www.upwork.com/freelancers/roxanadev"
+    filled = booking_cta("https://www.upwork.com/freelancers/~0198a95f67e66da023")
+    assert filled["href"] == "https://www.upwork.com/freelancers/~0198a95f67e66da023"
     assert filled["prompt"] == "Want this on your documents?"
     assert filled["action"] == "Message me on Upwork."
-    assert should_show_booking("https://www.upwork.com/freelancers/roxanadev")
-    monkeypatch.setenv(BOOKING_URL_ENV, "https://www.upwork.com/freelancers/roxanadev")
-    assert booking_url() == "https://www.upwork.com/freelancers/roxanadev"
+    assert should_show_booking("https://www.upwork.com/freelancers/~0198a95f67e66da023")
+    monkeypatch.setenv(BOOKING_URL_ENV, "https://www.upwork.com/freelancers/~0198a95f67e66da023")
+    assert booking_url() == "https://www.upwork.com/freelancers/~0198a95f67e66da023"
 
 
 def test_booking_env_is_documented() -> None:
     example = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8")
-    assert "DEMO_BOOKING_URL=https://www.upwork.com/freelancers/roxanadev" in example
+    assert "DEMO_BOOKING_URL=https://www.upwork.com/freelancers/~0198a95f67e66da023" in example
     assert "cal.com" not in example.lower()
     assert "calendar" not in example.lower()
 
