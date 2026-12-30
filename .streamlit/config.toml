@@ -1,14 +1,13 @@
 [server]
-# Docker has no hot-reload; disable watcher to avoid probing transformers submodules
-# that optionally import torchvision (not installed — not needed for embeddings).
+# Docker has no hot reload. The watcher stays off so it does not probe optional imports.
 fileWatcherType = "none"
-# Served under /app; the site root is handled separately.
+# Served under /app. The site root is handled separately.
 baseUrlPath = "app"
 # Hero image and the demo stylesheet are files, not inlined on each run.
 enableStaticServing = true
 
 [client]
-# Private pilot: no "Ask ChatGPT" / Google links on errors; keep messages user-safe.
+# Error pages hide extra links. Details show the error type only.
 showErrorLinks = false
 showErrorDetails = "type"
 
