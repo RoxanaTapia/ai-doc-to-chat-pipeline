@@ -21,22 +21,42 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """The left pane is three promises. The right pane is the contact close.
 
     Story: the visitor has seen the sample and can book a call or write.
-    Steps: the gradient fills the pane, then the two columns.
+    Steps: mark the later step, read the fade, paint the two panes, then keep the document ready.
     Downstream: the footer keeps the same booking link.
     """
+    # Step 1: the later-step mark.
     mark_later_step()
-    # Read before the left card sets the flag, so both panes fade on the first open.
-    play = not st.session_state.get(BENEFITS_PLAYED)
+    # Step 2: read before the left card sets the flag, so both panes fade on the first open.
+    play = _close_fade_plays()
+    # Step 3: the promises on the left, the close card on the right.
+    _paint_close(play=play)
+    # Step 4: the document stays ready under the close.
+    _prep_document(settings=settings, show_sidebar=show_sidebar)
+
+
+def _close_fade_plays() -> bool:
+    """True on the first open of Done in this visit."""
+    return not st.session_state.get(BENEFITS_PLAYED)
+
+
+def _paint_close(*, play: bool) -> None:
+    """The two close panes. Restart tour sits with the pinned actions."""
 
     def _body() -> None:
         st.markdown('<div class="app-close-fill" hidden></div>', unsafe_allow_html=True)
         _paint_card(play=play)
 
-    def _actions() -> None:
-        st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
-        pin_actions(DONE)
+    render_split(_body, _close_actions, paint_left=render_benefits)
 
-    render_split(_body, _actions, paint_left=render_benefits)
+
+def _close_actions() -> None:
+    """Restart tour, then the hidden step buttons."""
+    st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
+    pin_actions(DONE)
+
+
+def _prep_document(*, settings: DemoSettings, show_sidebar: bool) -> None:
+    """Keep the document ready under the close, in the same hidden prep container."""
     with st.container(key="tour_prep"):
         render_document(settings=settings, show_sidebar=show_sidebar)
 
@@ -53,7 +73,7 @@ def _paint_card(*, play: bool) -> None:
         '<span class="app-close__eye-rule" aria-hidden="true"></span>'
         "<h2>Want this for<br>your documents?</h2>"
         "<p>A short call is enough to see if this fits the files you already have.</p>"
-        f"{_close_actions(booking, portfolio)}"
+        f"{_close_links(booking, portfolio)}"
         f"{_close_form(email)}"
         f"{_close_trust()}"
         "</aside>",
@@ -61,7 +81,7 @@ def _paint_card(*, play: bool) -> None:
     )
 
 
-def _close_actions(booking: str, portfolio: str) -> str:
+def _close_links(booking: str, portfolio: str) -> str:
     """Book a call, then the portfolio link."""
     return (
         '<div class="app-close__actions">'

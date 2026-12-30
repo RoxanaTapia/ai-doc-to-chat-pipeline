@@ -1,6 +1,13 @@
-"""The chat shared by Ask, Not in the document, and Your turn."""
+"""The chat shared by Ask, Not in the document, and Your turn.
+
+Send queues the question and reruns this fragment. The next pass paints the
+waiting bubble, then looks the question up. The look-up stays last so a step
+change still reruns the whole page.
+"""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
@@ -13,6 +20,20 @@ from steps.chat.pane import paint_pane
 from steps.chat.turns import pairs, pending, settle_status, sync_page
 
 _EMPTY_YOURS = "Type your own question below"
+
+
+@dataclass(frozen=True)
+class PaneSpec:
+    """One chat pane: the step, the field, and how the transcript is sliced."""
+
+    step: int  # which tour step owns this pane
+    field_key: str  # Streamlit key of the question box
+    scripted: str | None  # the prepared question, or None on Your turn
+    intro: str  # empty-pane line
+    tip: str | None  # tip under the header, once an answer is on screen
+    suggestions: bool  # Your turn shows the suggestion list
+    floor: int  # transcript index where this pane starts
+    highlight: str  # cite, clear, or latest
 
 
 def render_scripted_chat(
@@ -29,23 +50,24 @@ def render_scripted_chat(
     """One prefilled question. Send is the only way to ask it.
 
     Story: the visitor sends the one question this step prepared.
-    Steps: settle the status line, then paint the two panes.
+    Steps: settle the status line, build the pane, then paint it.
     Downstream: Next stays outside the pane fragment.
     """
+    # Step 1: drop a leftover answering line.
     settle_status()
-    with st.container(key="pane_row"):
-        _tour_panes(
-            settings=settings,
-            show_sidebar=show_sidebar,
-            step=step,
-            field_key=field_key,
-            scripted=question,
-            intro=intro,
-            tip=tip,
-            suggestions=False,
-            floor=0,
-            highlight=highlight,
-        )
+    # Step 2: the prepared question, with no suggestion list.
+    spec = PaneSpec(
+        step=step,
+        field_key=field_key,
+        scripted=question,
+        intro=intro,
+        tip=tip,
+        suggestions=False,
+        floor=0,
+        highlight=highlight,
+    )
+    # Step 3: the two panes.
+    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
 
 
 def render_open_chat(
@@ -57,70 +79,74 @@ def render_open_chat(
     """Your turn. Suggestions are a list, not buttons.
 
     Story: the visitor asks their own question about the sample.
-    Steps: settle the status line, then paint the two panes from the floor.
+    Steps: settle the status line, build the pane from the floor, then paint it.
     Downstream: Finish tour opens the close.
     """
+    # Step 1: drop a leftover answering line.
     settle_status()
-    floor = int(st.session_state.get(YOUR_TURN_FLOOR) or 0)
+    # Step 2: only the questions asked after Your turn opened.
+    spec = PaneSpec(
+        step=step,
+        field_key="your_box",
+        scripted=None,
+        intro=_EMPTY_YOURS,
+        tip=None,
+        suggestions=True,
+        floor=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
+        highlight="latest",
+    )
+    # Step 3: the two panes.
+    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
+
+
+def _paint_row(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -> None:
+    """The pane row. The fragment inside it owns Send and the look-up."""
     with st.container(key="pane_row"):
-        _tour_panes(
-            settings=settings,
-            show_sidebar=show_sidebar,
-            step=step,
-            field_key="your_box",
-            scripted=None,
-            intro=_EMPTY_YOURS,
-            tip=None,
-            suggestions=True,
-            floor=floor,
-            highlight="latest",
-        )
+        _tour_panes(spec, settings=settings, show_sidebar=show_sidebar)
 
 
 @st.fragment(key="tour_panes")
-def _tour_panes(
-    *,
-    settings: DemoSettings,
-    show_sidebar: bool,
-    step: int,
-    field_key: str,
-    scripted: str | None,
-    intro: str,
-    tip: str | None,
-    suggestions: bool,
-    floor: int,
-    highlight: str,
-) -> None:
+def _tour_panes(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -> None:
     """The two panes. A click here reruns this fragment, not the whole page.
 
-    Story: the document stays on the left, and the chat stays on the right.
+    Story: Send queues the question and reruns this fragment. The next pass
+    paints the waiting bubble, then looks the question up.
     Steps: mark the page, paint the chat, queue a send, then look the question up.
     Downstream: Next stays outside, so a step change still reruns the script.
     """
     # Step 1: the cited page, before the viewer paints.
-    sync_page(highlight, scripted or "", floor)
-    waiting = pending(scripted, floor=floor)
+    sync_page(spec.highlight, spec.scripted or "", spec.floor)
+    waiting = pending(spec.scripted, floor=spec.floor)
     # Step 2: one scripted reply, or the open transcript after the floor.
-    if scripted:
-        turns = [pair for pair in pairs(0) if pair[0] == scripted][-1:]
-    else:
-        turns = pairs(floor)
+    turns = _pane_turns(spec)
     sent = paint_pane(
-        step=step,
+        step=spec.step,
         turns=turns,
         pending=waiting,
-        tip=tip if turns and not waiting else None,
-        suggestions=suggestions,
-        field_key=field_key,
-        scripted=scripted,
-        empty=intro,
+        tip=spec.tip if turns and not waiting else None,
+        suggestions=spec.suggestions,
+        field_key=spec.field_key,
+        scripted=spec.scripted,
+        empty=spec.intro,
     )
     # Step 3: Send queues the question and stays in this fragment.
     if sent:
         queue_question(st.session_state, sent)
         _rerun_fragment_or_app()
     # Step 4: the look-up, without painting any other step.
-    run_lookup(settings=settings, show_sidebar=show_sidebar, only=scripted, floor=floor)
+    run_lookup(
+        settings=settings,
+        show_sidebar=show_sidebar,
+        only=spec.scripted,
+        floor=spec.floor,
+    )
+
+
+def _pane_turns(spec: PaneSpec) -> list[tuple[str, dict]]:
+    """The replies this pane shows. A scripted step keeps only its own question."""
+    if spec.scripted:
+        return [pair for pair in pairs(0) if pair[0] == spec.scripted][-1:]
+    return pairs(spec.floor)
 
 
 def _rerun_fragment_or_app() -> None:

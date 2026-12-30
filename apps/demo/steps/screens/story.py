@@ -36,22 +36,31 @@ def render_story_step() -> None:
     """The scene and three steps. The document opens on the next step.
 
     Story: a partner needs an answer before Friday.
-    Steps: the rows sit in the left pane, the note sits in the right.
+    Steps: clear the page mark, mark the later step, then paint the two panes.
     Downstream: Start the tour opens the one ready-made question.
     """
+    # Step 1: page 1, with nothing marked.
     clear_highlight(close_sheet=True)
+    # Step 2: the later-step mark.
     mark_later_step()
+    # Step 3: the guide on the left, the scene on the right.
+    render_split(_paint_hero, _pin_story_actions, paint_left=render_guide)
 
-    def _body() -> None:
-        _paint_hero()
 
-    render_split(_body, lambda: pin_actions(STORY), paint_left=render_guide)
+def _pin_story_actions() -> None:
+    """Start the tour, pinned under the scene."""
+    pin_actions(STORY)
 
 
 def _paint_hero() -> None:
     """The kicker, the title, the lead, and the scene when the image is on disk."""
     title = html.escape(CLIENT_COPY["hero_title"])
     title = title.replace("(an NDA)", "<em>(an NDA)</em>")
+    st.markdown(_hero_html(title), unsafe_allow_html=True)
+
+
+def _hero_html(title: str) -> str:
+    """The story card. The image is left out when the file is missing."""
     art = ""
     if _HERO.is_file():
         art = (
@@ -59,7 +68,7 @@ def _paint_hero() -> None:
             f'<img class="app-hero__art" alt="" src="{_HERO_URL}">'
             "</div>"
         )
-    st.markdown(
+    return (
         '<div class="app-story app-hero-stack">'
         '<div class="app-hero">'
         f'<p class="app-hero__kicker">{html.escape(CLIENT_COPY["hero_kicker"])}</p>'
@@ -68,6 +77,5 @@ def _paint_hero() -> None:
         f'<p class="app-hero__lead">{html.escape(CLIENT_COPY["hero_lead"])}</p>'
         "</div>"
         f"{art}"
-        "</div>",
-        unsafe_allow_html=True,
+        "</div>"
     )

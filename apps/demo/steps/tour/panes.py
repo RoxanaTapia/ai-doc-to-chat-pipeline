@@ -21,7 +21,6 @@ def render_split(
     paint_action: Callable[[], None] | None = None,
     *,
     paint_left: Callable[[], None] | None = None,
-    note: str | None = None,
 ) -> None:
     """Two cards of one height. The document starts on step 2.
 
@@ -32,10 +31,7 @@ def render_split(
     # Step 1: the same two columns on every step.
     left, right = pane_columns()
     with left:
-        if paint_left is not None:
-            paint_left()
-        else:
-            render_pdf_viewer(note=note)
+        _paint_left(paint_left)
     with right:
         st.markdown('<div class="app-pane-right" hidden></div>', unsafe_allow_html=True)
         # Buttons first, so a rerun inside the body cannot drop the click.
@@ -44,3 +40,11 @@ def render_split(
             paint_action()
         with st.container(height=PANE_SCROLL_PX, border=False, key="pane_scroll"):
             paint_body()
+
+
+def _paint_left(paint_left: Callable[[], None] | None) -> None:
+    """The guide or the benefits on the left, or the document viewer."""
+    if paint_left is not None:
+        paint_left()
+        return
+    render_pdf_viewer()

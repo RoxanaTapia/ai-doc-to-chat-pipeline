@@ -49,19 +49,36 @@ def _setup_tour(*, show_sidebar: bool) -> None:
     # Step 1: a stub run may open Your turn.
     open_your_turn_for_stub()
     # Step 2: the close fade plays again unless this visit is already on Done.
-    if current_step() != DONE:
-        st.session_state.pop(BENEFITS_PLAYED, None)
+    _reset_close_fade()
     # Step 3: the page styles.
     inject_demo_styles(hide_sidebar=not show_sidebar)
     # Step 4: stills can paint canned answers.
     seed_capture_storyboard()
 
 
+def _reset_close_fade() -> None:
+    """The close fade plays again unless this visit is already on Done."""
+    if current_step() != DONE:
+        st.session_state.pop(BENEFITS_PLAYED, None)
+
+
 def _paint_story(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """The story. The document opens only for an operator."""
+    """The story. The document opens only for an operator.
+
+    Story: a visitor sees the scene. An operator can also open the document.
+    Steps: open the document when this visit may see it, then paint the story.
+    Downstream: Start the tour opens Ask.
+    """
+    # Step 1: an operator can open the document on the story.
+    _open_story_document(settings=settings, show_sidebar=show_sidebar)
+    # Step 2: the scene and the guide.
+    render_story_step()
+
+
+def _open_story_document(*, settings: DemoSettings, show_sidebar: bool) -> None:
+    """The document on the story, only for a developer or an operator."""
     if show_sidebar or request_is_operator():
         render_document(settings=settings, show_sidebar=show_sidebar)
-    render_story_step()
 
 
 _SCREENS = {

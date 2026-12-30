@@ -20,25 +20,19 @@ def pin_actions(step: int) -> None:
     Downstream: the visible button is the one for this step.
     """
     asked = answered_questions(st.session_state.get(MESSAGES))
-    term_done = STARTER_CHIPS[0]["question"] in asked
-    fee_done = STARTER_CHIPS[2]["question"] in asked
     # Step 1: every button, every run. A hidden one keeps the same child count.
     _hold(step == STORY, "Start the tour →", "step_next_story", lambda: go_to(ASK))
-    _hold(
-        step == ASK,
-        "Next →",
-        "step_next_ask",
-        lambda: go_to(TRY),
-        disabled=not term_done,
-        hint=None if term_done else "Ask first to continue",
+    _hold_next(
+        show=step == ASK,
+        key="step_next_ask",
+        done=STARTER_CHIPS[0]["question"] in asked,
+        go=TRY,
     )
-    _hold(
-        step == TRY,
-        "Next →",
-        "step_next_try",
-        lambda: go_to(YOURS),
-        disabled=not fee_done,
-        hint=None if fee_done else "Ask first to continue",
+    _hold_next(
+        show=step == TRY,
+        key="step_next_try",
+        done=STARTER_CHIPS[2]["question"] in asked,
+        go=YOURS,
     )
     yours_done = _yours_has_answer()
     _hold(
@@ -48,6 +42,18 @@ def pin_actions(step: int) -> None:
         lambda: go_to(DONE),
         disabled=not yours_done,
         hint=None if yours_done else "Ask a question first",
+    )
+
+
+def _hold_next(*, show: bool, key: str, done: bool, go: int) -> None:
+    """Next stays disabled until this step's question has an answer."""
+    _hold(
+        show,
+        "Next →",
+        key,
+        lambda: go_to(go),
+        disabled=not done,
+        hint=None if done else "Ask first to continue",
     )
 
 

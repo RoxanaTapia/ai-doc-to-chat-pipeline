@@ -1,4 +1,8 @@
-"""Look up the queued question without painting any other step."""
+"""Look up the queued question without painting any other step.
+
+Story: Send already queued the question on the previous fragment pass.
+This pass finds the page and writes the answer. The next paint shows the bubble.
+"""
 
 from __future__ import annotations
 
@@ -35,16 +39,36 @@ def run_lookup(
     Steps: skip a question that is not this pane's, then retrieve, then store the reply.
     Downstream: the next fragment pass paints the answer bubble.
     """
-    question = (st.session_state.get(QUEUED_QUESTION) or "").strip()
+    # Step 1: only the queued question this pane owns.
+    question = _queued_for_pane(only=only, floor=floor)
     if not question:
         return
+    # Step 2: the smoke server holds this beat so the typing bubble can be measured.
+    hold_scripted_wait()
+    # Step 3: retrieve and store, without painting any other step.
+    _look_up_and_store(question, settings=settings, show_sidebar=show_sidebar)
+
+
+def _queued_for_pane(*, only: str | None, floor: int) -> str | None:
+    """The queued question this pane should look up, or None to skip."""
+    question = (st.session_state.get(QUEUED_QUESTION) or "").strip()
+    if not question:
+        return None
     if only and question != only:
-        return
+        return None
     if not still_open(question, floor):
         finish_ask(question)
-        return
-    # The smoke server holds this beat so the typing bubble can be measured.
-    hold_scripted_wait()
+        return None
+    return question
+
+
+def _look_up_and_store(
+    question: str,
+    *,
+    settings: DemoSettings,
+    show_sidebar: bool,
+) -> None:
+    """Retrieve the page, then store the reply. The typing line covers the wait."""
     with st.container(key="tour_prep"):
         doc = render_document(settings=settings, show_sidebar=show_sidebar)
         if not doc.chat_ready:

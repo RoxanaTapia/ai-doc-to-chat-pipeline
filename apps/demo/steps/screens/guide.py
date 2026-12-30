@@ -6,9 +6,17 @@ import streamlit as st
 
 
 def render_guide() -> None:
-    """The left pane on the story. The three rows match the tour that follows."""
-    st.markdown(
-        """
+    """The left pane on the story. The three rows match the tour that follows.
+
+    Story: the visitor reads what the next three steps will show.
+    Steps: paint the still preview. Nothing here is clickable.
+    Downstream: Start the tour opens Ask.
+    """
+    # Step 1: the still preview.
+    st.markdown(_GUIDE_HTML, unsafe_allow_html=True)
+
+
+_GUIDE_HTML = """
 <div class="app-pane" hidden></div>
 <div class="app-guide">
   <p class="app-guide__brand">
@@ -71,6 +79,4 @@ def render_guide() -> None:
     </li>
   </ol>
 </div>
-""",
-        unsafe_allow_html=True,
-    )
+"""

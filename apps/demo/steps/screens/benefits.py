@@ -8,12 +8,28 @@ from setup.session_keys import BENEFITS_PLAYED
 
 
 def render_benefits() -> None:
-    """The left pane on Done. The fade plays once each time the visitor opens this step."""
+    """The left pane on Done. The fade plays once each time the visitor opens this step.
+
+    Story: four promises sit beside the close card.
+    Steps: remember that the fade has played, then paint the list.
+    Downstream: the close card reads the same flag before this pane sets it.
+    """
+    # Step 1: the fade plays once each time this step opens.
+    motion = _benefits_motion()
+    # Step 2: the four promises.
+    st.markdown(_benefits_html(motion), unsafe_allow_html=True)
+
+
+def _benefits_motion() -> str:
+    """The play class on the first open. Later opens stay still."""
     play = not st.session_state.get(BENEFITS_PLAYED)
     st.session_state[BENEFITS_PLAYED] = True
-    motion = " app-benefits--play" if play else ""
-    st.markdown(
-        f"""
+    return " app-benefits--play" if play else ""
+
+
+def _benefits_html(motion: str) -> str:
+    """The four promises. The HTML stays exact."""
+    return f"""
 <div class="app-pane" hidden></div>
 <div class="app-benefits{motion}">
   <h2 class="app-benefits__headline">What you saw, and the engine behind it</h2>
@@ -107,6 +123,4 @@ def render_benefits() -> None:
     </span>
   </p>
 </div>
-""",
-        unsafe_allow_html=True,
-    )
+"""

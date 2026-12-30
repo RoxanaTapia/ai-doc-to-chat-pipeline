@@ -39,21 +39,43 @@ def paint_pane(
             unsafe_allow_html=True,
         )
         pin_actions(step)
-        quiet = not turns and not pending
         # Step 2: one chat card.
-        with st.container(key="chat_frame"):
-            st.markdown(
-                frame_head(quiet=quiet, pulse=bool(scripted and quiet)),
-                unsafe_allow_html=True,
-            )
-            if tip:
-                paint_tip(tip)
-            if quiet:
-                paint_empty(empty, near_input=scripted is None)
-            else:
-                paint_transcript(turns, pending)
-            if suggestions:
-                paint_suggestions()
-            sent = input_row(field_key, scripted=scripted)
-            st.markdown(frame_foot(), unsafe_allow_html=True)
+        return _paint_chat_card(
+            turns=turns,
+            pending=pending,
+            tip=tip,
+            suggestions=suggestions,
+            field_key=field_key,
+            scripted=scripted,
+            empty=empty,
+        )
+
+
+def _paint_chat_card(
+    *,
+    turns: list[tuple[str, dict]],
+    pending: str | None,
+    tip: str | None,
+    suggestions: bool,
+    field_key: str,
+    scripted: str | None,
+    empty: str,
+) -> str | None:
+    """Header, body, suggestions, and the field. Send returns the question."""
+    quiet = not turns and not pending
+    with st.container(key="chat_frame"):
+        st.markdown(
+            frame_head(quiet=quiet, pulse=bool(scripted and quiet)),
+            unsafe_allow_html=True,
+        )
+        if tip:
+            paint_tip(tip)
+        if quiet:
+            paint_empty(empty, near_input=scripted is None)
+        else:
+            paint_transcript(turns, pending)
+        if suggestions:
+            paint_suggestions()
+        sent = input_row(field_key, scripted=scripted)
+        st.markdown(frame_foot(), unsafe_allow_html=True)
     return sent

@@ -27,6 +27,11 @@ def sync_page(highlight: str, question: str, floor: int) -> None:
     if highlight == "latest":
         highlight_latest(floor)
         return
+    _cite_scripted(question)
+
+
+def _cite_scripted(question: str) -> None:
+    """Mark the page for a scripted answer once that question has a reply."""
     if question and question in answered_questions(st.session_state.get(MESSAGES)):
         cite_question(question)
         return

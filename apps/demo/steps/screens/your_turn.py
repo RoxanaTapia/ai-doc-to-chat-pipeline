@@ -15,11 +15,14 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """A chat. Only Send, Enter, and a suggestion ask a question.
 
     Story: earlier tour answers stay out of this pane.
-    Steps: the transcript, the pinned input, then the suggestions.
+    Steps: remember the floor, mark the later step, then paint the open chat.
     Downstream: Finish tour opens the closing card.
     """
+    # Step 1: the first visit marks where the tour answers end.
     _remember_floor()
+    # Step 2: the later-step mark.
     mark_later_step()
+    # Step 3: the open chat.
     render_open_chat(settings=settings, show_sidebar=show_sidebar, step=YOURS)
 
 
