@@ -7,9 +7,8 @@ alwaysApply: false
 # Documentation
 
 - Plain words. No em dashes. Short sections, and relative links to files that exist.
-- The README is the only front page. It is written to a client visitor: what it does, how to try it, and why it can be trusted. Local run commands stay in that page.
-- Docs serve a client evaluating the pilot, or a client receiving the handoff. The try-it walkthrough lives in `docs/try/`. The sample NDA lives in `docs/product/`. The sample NDA PDF stays at `docs/product/sample-nda.pdf`. The client handoff checklist is `docs/client-handoff.md`.
-- Issues and pull requests use the short forms in `.github/`.
+- The README is the only front page. Where the other docs live is in [AGENTS.md](../../AGENTS.md).
+- Issues and pull requests use the forms in `.github/`. Process lives in [AGENTS.md](../../AGENTS.md).
 - Public writing leaves out prices, the hosting provider, server size, and private-repo links. The pilot address already in the README can stay.
 - Do not invent a number. A limit you state is the one in the code, the config, or `.env.example`.
 - No secrets, and no filled `.env`, in committed docs.

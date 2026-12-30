@@ -4,23 +4,24 @@ One sentence on what this pull request does. Use `Refs #N` when it does not fini
 
 ## 🎯 Why
 
-Why this change is needed.
+-
 
 ## 🛠️ What changed
 
 -
 
-## ✅ Checks
+## ⚠️ Behavior
 
-- [ ] The checks in AGENTS.md passed, or this change cannot affect them
+-
 
 ## 🚀 Deploy notes
 
 None.
 
-<details>
-<summary>📝 Notes</summary>
+## ✅ Checks
 
-Extra context that does not belong above.
+- [ ] The checks in AGENTS.md passed, or this change cannot affect them
 
-</details>
+## ⏭️ Later
+
+None.
