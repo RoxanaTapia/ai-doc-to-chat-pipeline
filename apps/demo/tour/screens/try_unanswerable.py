@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from setup.settings import DemoSettings
-from tour.chat.chat import ScriptedQuestion, render_scripted_chat
+from tour.chat.chat import render_scripted_chat
 from tour.chat.highlight import Highlight
+from tour.chat.pane_spec import ScriptedQuestion
 from tour.copy.sentences import STARTER_CHIPS
 from tour.page.markers import mark_later_step
 from tour.page.state import TRY

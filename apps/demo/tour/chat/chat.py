@@ -7,86 +7,19 @@ change still reruns the whole page.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ask.answer_once import queue_question
-from setup.session import YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.answer_queued import run_lookup
-from tour.chat.highlight import Highlight
 from tour.chat.pane import paint_pane
+from tour.chat.pane_spec import ALL_ANSWERS, PaneSpec, ScriptedQuestion
 from tour.chat.transcript import pairs, pending, settle_status, sync_page
 
-_EMPTY_YOURS = "Type your own question below"
-ALL_ANSWERS = 0
-YOUR_TURN_INPUT = "your_box"
 CHAT_ROW_KEY = "pane_row"
 LIVE_CHAT_FRAGMENT = "tour_panes"
 NO_PREPARED_QUESTION = ""
-
-
-@dataclass(frozen=True)
-class ScriptedQuestion:
-    """One prepared question: the text, the empty-pane line, and the field."""
-
-    question: str
-    empty_text: str
-    tip: str | None
-    input_key: str
-    highlight: Highlight = Highlight.CITE
-
-
-@dataclass(frozen=True)
-class PaneSpec:
-    """One pane spec is everything one chat pane needs to draw itself.
-
-    The three chat steps (Ask, Not in the document, Your turn) can share the
-    one live chat fragment because each step only fills this spec.
-    """
-
-    # Where
-    step: int
-    # What is asked
-    question: str | None
-    input_key: str
-    show_suggestions: bool
-    # Empty pane
-    empty_text: str
-    tip: str | None
-    # Which answers show
-    since: int
-    highlight: Highlight
-
-    @classmethod
-    def for_question(cls, script: ScriptedQuestion, step: int) -> PaneSpec:
-        """The pane for one prepared question."""
-        return cls(
-            step=step,
-            question=script.question,
-            input_key=script.input_key,
-            show_suggestions=False,
-            empty_text=script.empty_text,
-            tip=script.tip,
-            since=ALL_ANSWERS,
-            highlight=script.highlight,
-        )
-
-    @classmethod
-    def for_your_turn(cls, step: int) -> PaneSpec:
-        """The pane for Your turn, starting after the tour answers."""
-        return cls(
-            step=step,
-            question=None,
-            input_key=YOUR_TURN_INPUT,
-            show_suggestions=True,
-            empty_text=_EMPTY_YOURS,
-            tip=None,
-            since=int(st.session_state.get(YOUR_TURN_FLOOR) or ALL_ANSWERS),
-            highlight=Highlight.LATEST,
-        )
 
 
 def render_scripted_chat(
@@ -161,7 +94,7 @@ def _live_chat_pane(spec: PaneSpec, *, settings: DemoSettings) -> None:
     # Step 3: queue the question and rerun the fragment.
     _queue_send_and_rerun(sent)
     # Step 4: run the lookup.
-    _run_pane_lookup(spec, settings=settings)
+    run_lookup(spec, settings=settings)
 
 
 def _sync_cited_page(spec: PaneSpec) -> None:
@@ -192,15 +125,6 @@ def _queue_send_and_rerun(sent: str | None) -> None:
         return
     queue_question(st.session_state, sent)
     _rerun_fragment_or_page()
-
-
-def _run_pane_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
-    """Look up the queued question this pane owns."""
-    run_lookup(
-        settings=settings,
-        only_question=spec.question,
-        since=spec.since,
-    )
 
 
 def _answers_this_pane_shows(spec: PaneSpec) -> list[tuple[str, dict]]:

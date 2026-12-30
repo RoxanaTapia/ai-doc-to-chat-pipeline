@@ -77,7 +77,7 @@ def format_elapsed_ms(elapsed_ms: float) -> str:
 
 @dataclass(frozen=True)
 class TypingLine:
-    """Placeholders under the question while the look-up runs."""
+    """Clock and cleanup slots for one look-up. The wait bubble is already painted."""
 
     timer_placeholder: DeltaGenerator
     typing_slot: DeltaGenerator
