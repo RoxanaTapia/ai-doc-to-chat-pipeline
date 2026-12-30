@@ -12,9 +12,9 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ai_doc.rag.answer.checks import visitor_refusal_answer
+from ask.answer_once import finish_ask
 from ask.generate import generation_failure_reason
 from ask.models import LookUp, PageSlots
-from ask.question import finish_ask
 from ask.timeout import AskTimeoutError
 from document.status import paint_status
 from setup.session import LAST_GENERATION_ERROR

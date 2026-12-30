@@ -1,11 +1,11 @@
 """Ask: what happens when a visitor asks a question.
 
 Flow, in order:
-1. question: queue one Send, start or resume the attempt, finish when the reply is stored
+1. answer_once: queue one Send, start or resume the attempt, one model call, finish
 2. look_up: retrieve the chunks, then generate the answer
 3. retrieve: search the document, or reuse the search a rerun already finished
 4. generate: context guard, usage cap, then one model call
-5. timeout, stage_log, and answer_once: keep that one look-up alive across Streamlit reruns
+5. timeout and stage_log: the look-up budget and one log line per stage
 
 Callers import the stage modules directly. This package does not re-export them.
 """

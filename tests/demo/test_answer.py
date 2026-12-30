@@ -60,7 +60,7 @@ def test_look_up_lives_beside_the_chat_step() -> None:
 
 def test_attempt_lives_beside_the_look_up() -> None:
     """Ask attempt lifecycle lives with the one-question flow."""
-    text = (DEMO_DIR / "ask" / "question.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "ask" / "answer_once.py").read_text(encoding="utf-8")
     assert "def start_or_resume_attempt(" in text
     assert "def ask_key_for(" in text
     assert "Story:" in text
