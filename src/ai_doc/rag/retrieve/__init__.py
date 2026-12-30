@@ -23,7 +23,7 @@ from .search import (
     sparse_candidates,
     word_search,
 )
-from .top_k import finalize_retrieval, keep_top_k
+from .top_k import keep_top_k
 
 __all__ = [
     "FinalizeResult",
@@ -38,7 +38,6 @@ __all__ = [
     "can_word_search",
     "distance_to_ui_similarity",
     "doc_key",
-    "finalize_retrieval",
     "find_candidates",
     "hybrid_search",
     "keep_top_k",

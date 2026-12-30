@@ -11,8 +11,9 @@ from answer.cite.answer_text import (
     sources_the_answer_uses,
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
-from document.preview import highlight_rects
-from shared.page_copy import CLIENT_COPY, sample_document_line
+from document.marks import highlight_rects
+from shared.page_copy import CLIENT_COPY
+from shared.page_lines import sample_document_line
 from shared.theme import _THEME_CSS
 
 PROJECT_ROOT = repo_root()
@@ -53,9 +54,10 @@ def test_sample_document_card_links_the_pdf() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
+    viewer = (DEMO_DIR / "document" / "viewer.py").read_text(encoding="utf-8")
     sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
     assert "sample_doc_chip" not in text
-    assert "app-doc-flat" in text
+    assert "app-doc-flat" in viewer
     assert 'key="page_sheet"' in sheet
     assert "doc_thumb_" not in sheet
 

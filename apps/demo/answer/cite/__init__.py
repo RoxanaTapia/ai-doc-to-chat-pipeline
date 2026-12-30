@@ -13,9 +13,6 @@ from .answer_text import (
 )
 from .cards import (
     append_chat_message,
-    keep_earlier_answers,
-    paint_idle_answers,
-    paint_one_question,
     render_generation_error_banner,
     seed_capture_storyboard,
 )
@@ -35,11 +32,8 @@ __all__ = [
     "dev_panel_title",
     "display_answer_parts",
     "format_elapsed_ms",
-    "keep_earlier_answers",
     "live_timing_html",
     "paired_turns",
-    "paint_idle_answers",
-    "paint_one_question",
     "question_preview",
     "render_answer_card",
     "render_generation_error_banner",

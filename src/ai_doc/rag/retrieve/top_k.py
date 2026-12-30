@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any
-
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.chunking.sections import limit_chunks_per_page
 from ai_doc.rag.config import RetrievalConfig
@@ -12,7 +9,6 @@ from ai_doc.rag.retrieve.context import dedupe_similar_chunks
 from ai_doc.rag.retrieve.sections import apply_section_aware_retrieval
 
 from .indexes import FinalizeResult
-from .rerank import rerank
 
 
 def keep_top_k(
@@ -66,31 +62,4 @@ def keep_top_k(
         ranked=pool[: config.top_k],
         mode=mode,
         warning=combined_warning,
-    )
-
-
-def finalize_retrieval(
-    query: str,
-    *,
-    candidate_pool: list[tuple[Chunk, float]],
-    mode: str,
-    enable_reranker: bool,
-    rerank_predict: Callable[[list[tuple[str, str]]], Any] | None,
-    config: RetrievalConfig,
-) -> FinalizeResult:
-    """Rerank, then keep top k. Thin wrapper; result matches the old one-shot path."""
-    reranked = rerank(
-        query,
-        candidate_pool=candidate_pool,
-        mode=mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=rerank_predict,
-        config=config,
-    )
-    return keep_top_k(
-        query,
-        pool=reranked.ranked,
-        mode=reranked.mode,
-        reranker_warning=reranked.warning,
-        config=config,
     )

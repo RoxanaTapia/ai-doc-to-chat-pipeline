@@ -9,7 +9,7 @@ from session_page import DEMO_DIR
 from answer.cite.proof_panel import full_pdf_link
 from answer.cite.sources_panel import highlighted_quote_html
 from shared.page_chrome import client_footer_html
-from shared.page_copy import visitor_dash
+from shared.page_lines import visitor_dash
 from shared.theme import _THEME_CSS
 
 PROJECT_ROOT = repo_root()

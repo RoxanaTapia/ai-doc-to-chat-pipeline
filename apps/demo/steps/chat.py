@@ -24,7 +24,7 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from shared.models import PageSlots
-from shared.page_copy import answered_questions
+from shared.page_lines import answered_questions
 
 from .chat_input import still_open
 from .chat_pane import paint_pane

@@ -127,7 +127,8 @@ def test_starter_chips_include_two_hits_and_one_miss() -> None:
 
 
 def test_privacy_line_follows_generator_without_overclaiming() -> None:
-    from shared.page_copy import CLIENT_COPY, privacy_line_for_provider
+    from shared.page_copy import CLIENT_COPY
+    from shared.page_lines import privacy_line_for_provider
 
     hosted = (
         "This chat stays in this browser session. "

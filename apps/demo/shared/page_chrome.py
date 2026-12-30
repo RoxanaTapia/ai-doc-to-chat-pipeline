@@ -13,11 +13,8 @@ from shared.page_copy import (
     CASE_URL,
     CLIENT_COPY,
     PORTFOLIO_URL,
-    booking_cta,
-    hosted_model_menu,
-    privacy_line_for_provider,
-    should_show_booking,
 )
+from shared.page_lines import hosted_model_menu, privacy_line_for_provider
 from shared.theme import inject_theme
 
 
@@ -53,27 +50,6 @@ def render_privacy_badge(provider: str, *, label: str | None = None) -> None:
 def _privacy_dialog(line: str) -> None:
     """The privacy note, over the page."""
     st.write(line)
-
-
-def render_booking_cta(url: str | None = None) -> None:
-    """One next-step line. Hidden entirely when DEMO_BOOKING_URL is blank."""
-    if not should_show_booking(url):
-        return
-    cta = booking_cta(url)
-    prompt = html.escape(str(cta["prompt"]))
-    action = html.escape(str(cta["action"]))
-    href = cta["href"]
-    if not href:
-        return
-    safe_href = html.escape(href, quote=True)
-    action_html = (
-        f'<a class="app-booking__link" href="{safe_href}" '
-        f'target="_blank" rel="noopener noreferrer">{action}</a>'
-    )
-    st.markdown(
-        f'<p class="app-booking">{prompt} {action_html}</p>',
-        unsafe_allow_html=True,
-    )
 
 
 def render_sidebar_pitch() -> None:

@@ -2,21 +2,16 @@
 
 Story: Ask can stop mid look-up with a BaseException that is not Exception.
 Steps: key the attempt, start or resume it, and log a stop that left it open.
-Downstream: flow.run_ask wraps the busy path in log_if_rerun_stops so a stop is
-logged once and the queued question stays put for the next pass.
+Downstream: the chat look-up starts or resumes the attempt, then stores the reply.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
-from streamlit.runtime.scriptrunner_utils.exceptions import RerunException, StopException
 
 from question.queue import note_started
-from setup.session_keys import ASK_INFLIGHT, QUEUED_QUESTION
+from setup.session_keys import ASK_INFLIGHT
 from shared.models import AskKey, AskStart
 from shared.runtime import current_generation, log_ask_stage, open_generation
 
@@ -43,25 +38,3 @@ def ask_key_for(question: str) -> AskKey:
     ctx = get_script_run_ctx()
     session_id = str(getattr(ctx, "session_id", "") or "")
     return session_id, (question or "").strip()
-
-
-@contextmanager
-def log_if_rerun_stops(question: str) -> Iterator[None]:
-    """Log a Streamlit stop that is not an Exception, then let the rerun proceed.
-
-    Story: ``RerunException`` and ``StopException`` inherit from BaseException,
-    so the look-up's ``except Exception`` handlers never see them and nothing is
-    logged unless this wrapper catches them.
-    Steps: run the body; on a stop, log only while the question is still in
-    flight or queued.
-    Downstream: ``st.rerun()`` after the reply is stored raises too; that pass
-    is the paint, and the question is no longer in flight, so it is not logged.
-    """
-    try:
-        yield
-    except (RerunException, StopException) as exc:
-        inflight = (st.session_state.get(ASK_INFLIGHT) or "").strip()
-        queued = (st.session_state.get(QUEUED_QUESTION) or "").strip()
-        if question and (inflight == question or queued == question):
-            log_ask_stage("interrupted", question=question, reason=type(exc).__name__)
-        raise

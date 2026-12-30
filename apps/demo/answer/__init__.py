@@ -1,5 +1,4 @@
-"""Phase D, answer: retrieve, generate, cite. Front door exposes answer_question only."""
+"""Phase D, answer: retrieve, generate, cite.
 
-from answer.flow import answer_question
-
-__all__ = ["answer_question"]
+Callers import the stage modules directly. This package does not re-export them.
+"""

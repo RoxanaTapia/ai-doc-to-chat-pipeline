@@ -25,37 +25,36 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
-    # Call order: form queues, retrieve and generate run, the busy screen clears the busy line.
+    # Call order: chat queues, retrieve and generate run, the reply clears the busy line.
     text = demo_text(
         "question/form.py",
+        "question/queue.py",
+        "steps/chat.py",
+        "steps/chat_input.py",
         "answer/retrieve/pipeline.py",
         "answer/retrieve/resources.py",
         "answer/retrieve/session.py",
         "answer/look_up.py",
         "answer/generate/generate_step.py",
-        "answer/flow.py",
-        "answer/busy_screen.py",
         "answer/cite/store_reply.py",
         "answer/cite/cards.py",
     )
-    assert "queued_question" in text
+    assert "QUEUED_QUESTION" in text
     assert "st.write_stream(" not in text
     assert "AskTimeoutError" in text
     assert "run_with_timeout" in text
     assert "_collect_generated_answer" in text
-    # finally still clears typing/timer so an uncaught error cannot leave them up.
+    # The stored reply still clears typing/timer so an uncaught error cannot leave them up.
     assert text.find("run_with_timeout") < text.find("typing_slot.empty()")
     assert text.find("_collect_generated_answer") < text.find("typing_slot.empty()")
-    assert 'paint_status(slots.status, "answering"' in text
-    assert 'id="app-ask-done"' in text
-    assert "ask_paint_id" in text
+    assert "ASK_PAINT_ID" in text
     assert "Looking through the document" in CLIENT_COPY["doc_answering"]
     assert CLIENT_COPY["doc_timeout"] == ("That took too long, so I stopped. Please ask again.")
 
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("answer/cite/store_reply.py", "answer/cite/cards.py")
+    text = demo_text("answer/cite/store_reply.py", "steps/chat.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -64,59 +63,30 @@ def test_followup_keeps_answering_until_cards_paint() -> None:
     ready_before_rerun = after_append.find('paint_status(status_slot, "ready"')
     rerun_at = after_append.find("_rerun_after_answer()")
     assert ready_before_rerun == -1 or ready_before_rerun > rerun_at
-    # Idle run releases answering only after answer cards are painted.
-    cards_at = text.find("with answers_slot.container()")
-    release_at = text.find('DOC_STATUS) == "answering"')
-    assert cards_at != -1 and release_at != -1 and cards_at < release_at
+    # The next idle pass drops answering only after the queued question is gone.
+    assert 'DOC_STATUS) != "answering"' in text
+    assert "QUEUED_QUESTION" in text
 
 
 def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
-    """Streamlit 1.54 paints 'Missing Submit Button' while a form hydrates."""
+    """The live chat queues from Send, and a second look-up does not start twice."""
     text = demo_text(
         "app.py",
         "question/form.py",
-        "answer/flow.py",
-        "answer/busy_screen.py",
+        "question/queue.py",
+        "steps/chat.py",
+        "steps/chat_input.py",
         "answer/cite/cards.py",
     )
-    assert "st.form(" not in text
-    assert "form_submit_button" not in text
-    assert 'key="ask_submit"' in text
     assert "pending_question" not in text
     assert "queued_question = chip" not in text
-    assert "def _on_chip_click" in text
-    assert "on_click=_on_chip_click" in text
-    assert "def _render_starter_chips" in text
-    assert "shell_ready: bool" in text
-    assert 'class="app-chips-reserve"' in text
-    assert "ASK_SHELL_EMITTED" in text
-    assert "slot = st.empty()" in text
-    assert "with slot.container()" in text
-    assert "should_show_starter_chips(" in text
-    assert "chat_ready=chat_ready" in text
-    assert "shell_ready=shell_was_ready" in text
-    assert "chip_slot = _render_starter_chips(" in text
-    assert "slots.chips.empty()" in text
-    assert "answers_slot = st.empty()" in text
-    assert "def keep_earlier_answers" in text
-    assert "keep_earlier_answers(slots.answers)" in text
-    assert "_clear_answer_history" not in text
-    assert "with answers_slot.container()" in text
-    assert text.find("chip_slot = _render_starter_chips") < text.find("slots.chips.empty()")
-    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(slots.answers)")
-    assert text.find("slots.chips.empty()") < text.find('paint_status(slots.status, "answering"')
-    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
-        'paint_status(slots.status, "answering"'
-    )
-    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
-        "with answers_slot.container()"
-    )
+    assert "def input_row" in text
+    assert "st.form_submit_button(" in text
+    assert "queue_question(st.session_state, sent)" in text
     assert "Press Enter to apply" not in text
-    assert "on_change=_on_ask_box_commit if chat_ready else None" in text
-    assert "_continue_queued_ask(queued_question)" in text
-    submit_at = text.find('key="ask_submit"')
-    continue_at = text.find("_continue_queued_ask(queued_question)")
-    assert submit_at != -1 and continue_at != -1 and submit_at < continue_at
+    send_at = text.find("st.form_submit_button(")
+    queue_at = text.find("queue_question(st.session_state, sent)")
+    assert send_at != -1 and queue_at != -1
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
@@ -233,25 +203,22 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     text = demo_text(
         "app.py",
         "question/form.py",
-        "answer/flow.py",
+        "steps/chat.py",
         "answer/attempt.py",
         "answer/generate/generate_step.py",
     )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text
-    assert 'log_ask_stage("interrupted"' in text
     assert 'log_ask_stage("abandoned"' in text
     assert "anthropic_call_start" in text
     assert "anthropic_call_end" in text
     assert "anthropic_timeout" in text
-    assert "RerunException" in text
-    assert "StopException" in text
 
 
-def test_ask_button_queues_through_the_same_callback_as_enter() -> None:
-    text = demo_text("question/form.py")
-    assert "def _on_ask_click" in text
-    assert "on_click=_on_ask_click if chat_ready else None" in text
-    assert "if submitted and _queue_question" not in text
-    assert "return queue_question(st.session_state, text)" in text
+def test_send_queues_the_question_once() -> None:
+    text = demo_text("steps/chat.py", "steps/chat_input.py", "question/queue.py")
+    assert "def input_row" in text
+    assert "st.form_submit_button(" in text
+    assert "queue_question(st.session_state, sent)" in text
+    assert "def queue_question(" in text
