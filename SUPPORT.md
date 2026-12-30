@@ -2,7 +2,7 @@
 
 Fixes ship on the latest minor of the `ai-doc` core. The Streamlit demo has no version of its own. It ships with the same tag.
 
-The current release is 1.0.0, tag `v1.0.0`. The 1.x line gets fixes. Older minors stay at the tag you already have.
+The current release is 2.0.0, tag `v2.0.0`. The 2.x line gets fixes. Older minors stay at the tag you already have.
 
 | Bump | Meaning |
 |------|---------|

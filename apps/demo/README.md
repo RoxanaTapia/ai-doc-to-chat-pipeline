@@ -1,6 +1,6 @@
 # Demo
 
-The Streamlit pilot. `app.py` is the short table of contents.
+The Streamlit pilot. `app.py` is the short table of contents. From the repo root, start it with `python deploy/start/warm_start.py`.
 
 Visit order:
 

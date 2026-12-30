@@ -72,7 +72,7 @@ import ai_doc.index
 import ai_doc.ingest
 import ai_doc.retrieve
 from ai_doc import generate_answer, generate_answer_stream, resolve_llm_provider_name
-assert ai_doc.__version__ == "1.0.0"
+assert ai_doc.__version__ == "2.0.0"
 assert callable(generate_answer)
 assert callable(generate_answer_stream)
 assert callable(resolve_llm_provider_name)
