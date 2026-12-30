@@ -14,9 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # First-paint boot loader, brand shell, and calm skeletons before any Python CSS.
 COPY vendor/demo-kit/ vendor/demo-kit/
-COPY deploy/streamlit_boot.css deploy/streamlit_boot.js deploy/patch_streamlit_index.py \
-    deploy/ai_doc_ops.py deploy/brand_header.html deploy/
-RUN python deploy/patch_streamlit_index.py
+COPY deploy/first_paint/ deploy/first_paint/
+COPY deploy/operator_mark/ deploy/operator_mark/
+RUN python deploy/first_paint/patch_index.py
 
 COPY configs/ configs/
 
@@ -38,7 +38,7 @@ RUN python -c "import yaml; from sentence_transformers import SentenceTransforme
 
 COPY src/ src/
 COPY apps/demo/ apps/demo/
-COPY deploy/warm_start.py deploy/warm_start.py
+COPY deploy/start/warm_start.py deploy/start/warm_start.py
 COPY .streamlit/config.toml .streamlit/
 # Walkthrough sample for sidebar download (no separate static host needed).
 COPY docs/product/sample-nda.pdf docs/product/sample-nda.pdf
@@ -46,4 +46,4 @@ COPY docs/product/sample-nda.pdf docs/product/sample-nda.pdf
 EXPOSE 8501
 
 # Warm the sample index in this process, then run apps/demo/app.py.
-CMD ["python", "deploy/warm_start.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["python", "deploy/start/warm_start.py", "--server.address=0.0.0.0", "--server.port=8501"]

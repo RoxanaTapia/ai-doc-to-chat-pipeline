@@ -18,12 +18,18 @@ def repo_root() -> Path:
 
 
 def load_deploy(name: str) -> ModuleType:
-    """Load deploy/<name>.py without adding that folder to sys.path."""
-    path = repo_root() / "deploy" / f"{name}.py"
-    spec = importlib.util.spec_from_file_location(name, path)
+    """Load deploy/<name>.py without adding that folder to sys.path.
+
+    ``name`` is a path under deploy/, such as ``first_paint/patch_index``.
+    """
+    relative = Path(name)
+    path = repo_root() / "deploy" / relative
+    if path.suffix != ".py":
+        path = path.with_suffix(".py")
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     if spec is None or spec.loader is None:
         raise ImportError(name)
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
+    sys.modules[path.stem] = module
     spec.loader.exec_module(module)
     return module

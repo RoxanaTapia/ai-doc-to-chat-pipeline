@@ -1,3 +1,5 @@
+/* First paint: hold the boot overlay until the ask shell, theme, and fonts are ready.
+   Then the same file binds the light and dark pill. Cookie and storage keys match the home page. */
 (() => {
   const boot = document.getElementById("app-boot");
   if (!boot) return;
@@ -19,53 +21,63 @@
     return cs.visibility !== "hidden" && cs.display !== "none" && parseFloat(cs.opacity || "1") > 0.01;
   };
 
-  const ready = () => {
-    const h1 = document.querySelector('[data-testid="stHeading"] h1, h1');
-    const input = document.querySelector('[data-testid="stTextInput"] input');
-    const status = document.querySelector(".app-status");
+  const storyReady = () => {
     const story = document.querySelector(
       '[class*="st-key-step_next_story"] button, button[class*="st-key-step_next_story"]'
     );
     const hero = document.querySelector(".app-hero__title");
+    const h1 = document.querySelector('[data-testid="stHeading"] h1, h1');
     if (story && hero && isVis(story) && isVis(hero)) return true;
     if (h1 && story && isVis(h1) && isVis(story)) return true;
+    return false;
+  };
+
+  const askShellReady = () => {
+    const h1 = document.querySelector('[data-testid="stHeading"] h1, h1');
+    const input = document.querySelector('[data-testid="stTextInput"] input');
+    const status = document.querySelector(".app-status");
     if (!h1 || !input) return false;
     const h1Box = h1.getBoundingClientRect();
     const inputBox = input.getBoundingClientRect();
     return h1Box.height > 0 && inputBox.height > 0 && (!!status || inputBox.width > 0);
   };
 
+  const ready = () => storyReady() || askShellReady();
+
   // Injected theme sets --app-bg; that means the stylesheet is in the DOM and applied.
   const themeApplied = () =>
     getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim() !== "";
 
+  const ERROR_SELECTORS = [
+    '[data-testid="stException"]',
+    '[data-testid="stAlert"]',
+    '[data-testid="stNotification"]',
+    '[data-testid="stConnectionStatus"]',
+    '[data-testid="stModal"]',
+    ".stException",
+    "[class*='stException']",
+  ];
+
+  const dialogLooksLikeError = (el) => {
+    if (!isVis(el)) return false;
+    const text = (el.innerText || "").toLowerCase();
+    return (
+      text.includes("connection error")
+      || text.includes("connecting")
+      || text.includes("script execution error")
+      || text.includes("exception")
+    );
+  };
+
   // Script exceptions, alerts, and the connection-error dialog must not stay covered.
   const hasErrorSurface = () => {
-    const selectors = [
-      '[data-testid="stException"]',
-      '[data-testid="stAlert"]',
-      '[data-testid="stNotification"]',
-      '[data-testid="stConnectionStatus"]',
-      '[data-testid="stModal"]',
-      ".stException",
-      "[class*='stException']",
-    ];
-    for (const sel of selectors) {
+    for (const sel of ERROR_SELECTORS) {
       const el = document.querySelector(sel);
       if (isVis(el)) return true;
     }
     const dialogs = document.querySelectorAll('[role="dialog"], [role="alertdialog"]');
     for (const el of dialogs) {
-      if (!isVis(el)) continue;
-      const text = (el.innerText || "").toLowerCase();
-      if (
-        text.includes("connection error")
-        || text.includes("connecting")
-        || text.includes("script execution error")
-        || text.includes("exception")
-      ) {
-        return true;
-      }
+      if (dialogLooksLikeError(el)) return true;
     }
     return false;
   };
@@ -76,26 +88,26 @@
     window.setTimeout(() => boot.setAttribute("hidden", ""), 180);
   };
 
+  const afterFonts = (next, started) => {
+    const fonts = document.fonts;
+    if (!fonts || !fonts.ready) {
+      next();
+      return;
+    }
+    let finished = false;
+    const once = () => {
+      if (finished) return;
+      finished = true;
+      next();
+    };
+    fonts.ready.then(once, once);
+    window.setTimeout(once, Math.max(0, THEME_GATE_MS - (performance.now() - started)));
+  };
+
   // After the ask shell is up: theme applied (or timeout) → fonts.ready → one frame.
   const settleThemeThenDismiss = () => {
     const started = performance.now();
     let settling = false;
-
-    const afterFonts = (next) => {
-      const fonts = document.fonts;
-      if (!fonts || !fonts.ready) {
-        next();
-        return;
-      }
-      let finished = false;
-      const once = () => {
-        if (finished) return;
-        finished = true;
-        next();
-      };
-      fonts.ready.then(once, once);
-      window.setTimeout(once, Math.max(0, THEME_GATE_MS - (performance.now() - started)));
-    };
 
     const poll = () => {
       if (boot.dataset.done === "1" || settling) return;
@@ -107,7 +119,7 @@
         settling = true;
         afterFonts(() => {
           window.requestAnimationFrame(() => dismiss());
-        });
+        }, started);
         return;
       }
       window.requestAnimationFrame(poll);
@@ -116,17 +128,21 @@
     poll();
   };
 
-  const started = performance.now();
-
-  const tick = () => {
-    if (boot.dataset.done === "1") return;
-    const elapsed = performance.now() - started;
+  const markSlow = (elapsed) => {
     const label = labelEl();
     if (elapsed >= SLOW_MS && label && label.textContent === BOOT_TEXT) {
       label.textContent = SLOW_TEXT;
       const dots = boot.querySelector(".app-boot__dots");
       if (dots) dots.setAttribute("hidden", "");
     }
+  };
+
+  const started = performance.now();
+
+  const tick = () => {
+    if (boot.dataset.done === "1") return;
+    const elapsed = performance.now() - started;
+    markSlow(elapsed);
     if (hasErrorSurface() || elapsed >= FAILSAFE_MS) {
       dismiss();
       return;

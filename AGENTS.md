@@ -23,7 +23,7 @@ One issue, one branch, one pull request.
 | [apps/demo/](apps/demo/) | Streamlit demo, the reference client |
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |
-| [deploy/](deploy/) | App image and Compose |
+| [deploy/](deploy/) | App image, Compose, first paint, operator mark, and warm start |
 | [docs/product/](docs/product/demo-script.md) | Try-it walkthrough and the sample PDFs |
 | [vendor/demo-kit/](vendor/demo-kit/) | Shared header, theme, icons, and fonts |
 | [.env.example](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |

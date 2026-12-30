@@ -22,9 +22,9 @@ DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
 def test_pending_script_leaves_the_first_load_alone() -> None:
     """First-load patch stays as on main; ask-pending must not be wired into it."""
-    boot_css = (DEPLOY_DIR / "streamlit_boot.css").read_text(encoding="utf-8")
-    boot_js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
-    patcher = (DEPLOY_DIR / "patch_streamlit_index.py").read_text(encoding="utf-8")
+    boot_css = (DEPLOY_DIR / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    boot_js = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
+    patcher = (DEPLOY_DIR / "first_paint" / "patch_index.py").read_text(encoding="utf-8")
     assert "app-ask-pending" not in boot_css
     assert "app-ask-pending" not in boot_js
     assert "ask_pending" not in patcher

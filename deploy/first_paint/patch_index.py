@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Inject the first-paint boot loader and the brand shell into Streamlit's index."""
+"""Patch Streamlit's index so first paint already has the brand shell and boot loader.
+
+Story: Streamlit's stock index paints a blank shell, then Python CSS arrives.
+This file writes the kit, the brand header, and the boot overlay into that index
+before the server starts.
+Steps: copy the kit, insert the markup once, then install the operator mark hook.
+Downstream: the Dockerfile runs this. Tests load it by path.
+"""
 
 from __future__ import annotations
 
@@ -12,9 +19,15 @@ MARKER = "<!-- ai-doc-boot -->"
 END_MARKER = "<!-- /ai-doc-boot -->"
 KIT_URL_PREFIX = "/app/demo-kit"
 HOOK_MARKER = "# ai-doc-ops-hook"
+OPS_MODULE = "operator_mark.py"
 _SHORTCUT_ICON = re.compile(
     r"[ \t]*<link rel=\"shortcut icon\" href=\"\./favicon\.png\"\s*/>\s*",
 )
+
+
+def _repo_root() -> Path:
+    """Directory that contains vendor/demo-kit, two levels above this file."""
+    return Path(__file__).resolve().parents[2]
 
 
 def _index_path() -> Path:
@@ -24,12 +37,12 @@ def _index_path() -> Path:
 
 
 def _kit_dir() -> Path:
-    return Path(__file__).resolve().parents[1] / "vendor" / "demo-kit"
+    return _repo_root() / "vendor" / "demo-kit"
 
 
-def _header_html(prefix: str) -> str:
+def _header_html() -> str:
     raw = (Path(__file__).resolve().parent / "brand_header.html").read_text(encoding="utf-8")
-    return raw.replace("__KIT__", prefix).strip()
+    return raw.strip()
 
 
 def _copy_kit(index: Path) -> None:
@@ -64,7 +77,7 @@ def _brand_head(prefix: str, css: str) -> str:
 
 
 def _brand_body(prefix: str, js: str) -> str:
-    header = _header_html(prefix)
+    header = _header_html()
     return (
         f"{MARKER}\n"
         f"{header}\n"
@@ -82,7 +95,13 @@ def _brand_body(prefix: str, js: str) -> str:
 
 
 def patch(index: Path, css: str, js: str, *, prefix: str = KIT_URL_PREFIX) -> bool:
-    """Insert boot and brand markup once. Returns True when the file changed."""
+    """Insert boot and brand markup once. Returns True when the file changed.
+
+    Story: a second run must leave an already patched index alone.
+    Steps: copy the kit, stop if the marker is present, then write head and body.
+    Downstream: main() and the first-load test call this.
+    """
+    # Step 1: the kit has to sit beside index.html before the tags point at it.
     _copy_kit(index)
     text = index.read_text(encoding="utf-8")
     if MARKER in text:
@@ -90,6 +109,7 @@ def patch(index: Path, css: str, js: str, *, prefix: str = KIT_URL_PREFIX) -> bo
     if "</head>" not in text or "<body>" not in text or "<head>" not in text:
         raise SystemExit(f"unexpected Streamlit index.html shape: {index}")
 
+    # Step 2: drop Streamlit's shortcut icon, then write the brand shell.
     text = _SHORTCUT_ICON.sub("", text)
     text = text.replace("<head>", "<head>\n" + _brand_early(prefix), 1)
     text = text.replace("</head>", _brand_head(prefix, css) + "</head>", 1)
@@ -115,7 +135,7 @@ def install_server_hook() -> bool:
 
     Steps
     -----
-    1. Copy ai_doc_ops.py into Streamlit's starlette package
+    1. Copy operator_mark.py into Streamlit's starlette package
     2. Append the wrap call once, at the bottom of the static routes module
 
     Downstream
@@ -125,8 +145,8 @@ def install_server_hook() -> bool:
     """
     # Step 1: The running server imports this copy, not the deploy/ source.
     server = _server_dir() / "starlette"
-    source = Path(__file__).resolve().parent / "ai_doc_ops.py"
-    target = server / "ai_doc_ops.py"
+    source = Path(__file__).resolve().parents[1] / "operator_mark" / OPS_MODULE
+    target = server / OPS_MODULE
     target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
     # Step 2: One assignment. A second run leaves the module alone.
     routes = server / "starlette_static_routes.py"
@@ -135,7 +155,7 @@ def install_server_hook() -> bool:
         return False
     snippet = (
         f"\n{HOOK_MARKER}\n"
-        "from streamlit.web.server.starlette.ai_doc_ops import wrap_static_handler"
+        "from streamlit.web.server.starlette.operator_mark import wrap_static_handler"
         " as _ai_doc_wrap_static\n"
         "\n"
         "create_streamlit_static_handler = "
@@ -146,11 +166,18 @@ def install_server_hook() -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Patch the installed index, then hook the operator mark.
+
+    Story: the image build needs both the first-paint markup and the operator hook.
+    Steps: read boot CSS and JS, patch the index, install the hook, print the result.
+    """
     args = list(argv if argv is not None else sys.argv[1:])
     here = Path(__file__).resolve().parent
-    css = (here / "streamlit_boot.css").read_text(encoding="utf-8")
-    js = (here / "streamlit_boot.js").read_text(encoding="utf-8")
+    # Step 1: boot files live next to this script.
+    css = (here / "boot.css").read_text(encoding="utf-8")
+    js = (here / "boot.js").read_text(encoding="utf-8")
     target = Path(args[0]) if args else _index_path()
+    # Step 2: patch once, then wrap the static handler.
     changed = patch(target, css, js)
     hooked = install_server_hook()
     print(f"{'patched' if changed else 'already-patched'}: {target}")

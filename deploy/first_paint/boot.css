@@ -1,4 +1,6 @@
-/* First paint before any Streamlit/Python CSS. Reading line, then skeletons. */
+/* First paint before any Streamlit or Python CSS. Reading line, then skeletons.
+   The kit sheet is already linked. These rules win on first paint so the brand
+   bar, the boot overlay, and hidden skeletons do not flash. */
 html, body {
   background: #FDF8F7 !important;
   margin: 0;
@@ -7,11 +9,6 @@ html, body {
 html[data-theme="dark"],
 html[data-theme="dark"] body {
   background: #0E1629 !important;
-}
-
-html[data-theme="light"],
-html[data-theme="light"] body {
-  background: #FDF8F7 !important;
 }
 
 /* The kit sheet sets body to a flex column. Streamlit needs a normal block. */
@@ -92,11 +89,6 @@ html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
 html[data-theme="dark"] #app-boot {
   background: #0E1629;
   color: #FBF5F2;
-}
-
-html[data-theme="light"] #app-boot {
-  background: #FDF8F7;
-  color: #101E40;
 }
 
 /* Clear the fixed brand bar before the Python theme arrives. */

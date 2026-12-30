@@ -9,8 +9,8 @@ from paths import load_deploy, repo_root
 PROJECT_ROOT = repo_root()
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
-_patch = load_deploy("patch_streamlit_index")
-_ops = load_deploy("ai_doc_ops")
+_patch = load_deploy("first_paint/patch_index")
+_ops = load_deploy("operator_mark/operator_mark")
 MARKER = _patch.MARKER
 patch = _patch.patch
 
@@ -64,7 +64,7 @@ def test_boot_script_is_injected_once(tmp_path: Path) -> None:
 
 def test_boot_js_fail_safes_and_slow_copy() -> None:
     """Overlay must not cover exceptions forever; cold starts keep a longer loader."""
-    js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
+    js = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
     assert 'BOOT_TEXT = "Reading the contract"' in js
     assert 'SLOW_TEXT = "Still starting up…"' in js
     assert "SLOW_MS = 8000" in js
@@ -82,9 +82,9 @@ def test_boot_js_fail_safes_and_slow_copy() -> None:
 
 def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     """Shell ready is not enough: hold until theme CSS applies, fonts settle, one frame."""
-    js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
-    css = (DEPLOY_DIR / "streamlit_boot.css").read_text(encoding="utf-8")
-    patcher = (DEPLOY_DIR / "patch_streamlit_index.py").read_text(encoding="utf-8")
+    js = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
+    css = (DEPLOY_DIR / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    patcher = (DEPLOY_DIR / "first_paint" / "patch_index.py").read_text(encoding="utf-8")
 
     assert "THEME_GATE_MS = 4000" in js
     assert "themeApplied" in js
@@ -116,7 +116,7 @@ def test_boot_js_dismiss_gate_waits_for_theme_fonts_and_frame() -> None:
     assert "install_server_hook" in patcher
     assert "starlette_static_routes.py" in patcher
     assert "wrap_static_handler" in patcher
-    ops = (DEPLOY_DIR / "ai_doc_ops.py").read_text(encoding="utf-8")
+    ops = (DEPLOY_DIR / "operator_mark" / "operator_mark.py").read_text(encoding="utf-8")
     assert 'OPS_HEADER = "X-Ops-Ok"' in ops
     assert "ops-heartbeat.js" in ops
     assert 'data-operator="true"' in ops
@@ -197,7 +197,7 @@ def test_unsaved_theme_defaults_to_light() -> None:
     """No saved choice is light. A saved auto still follows the device."""
     init = (PROJECT_ROOT / "vendor" / "demo-kit" / "theme-init.js").read_text(encoding="utf-8")
     menu = (PROJECT_ROOT / "vendor" / "demo-kit" / "theme.js").read_text(encoding="utf-8")
-    boot = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
+    boot = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
 
     assert "Default is light" in init
     assert '? stored : "light"' in init

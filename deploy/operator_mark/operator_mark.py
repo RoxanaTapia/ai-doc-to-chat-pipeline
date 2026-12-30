@@ -1,8 +1,10 @@
 """Mark an operator session on Streamlit's index before first paint.
 
-The edge sends ``X-Ops-Ok`` on the document request. Static ``index.html``
-cannot see that header, so the static-file handler rewrites the page:
-``data-operator="true"`` and the kit heartbeat script. Visitors are unchanged.
+Story: the edge sends X-Ops-Ok on the document request. Static index.html
+cannot see that header, so the static-file handler rewrites the page with
+data-operator="true" and the kit heartbeat script. Visitors stay unchanged.
+Steps: detect the header, rewrite the index bytes, give that page its own etag.
+Downstream: patch_index.py copies this file into Streamlit and wraps the handler.
 """
 
 from __future__ import annotations
@@ -18,30 +20,46 @@ HEARTBEAT_SRC = "/app/demo-kit/ops-heartbeat.js"
 
 
 def transform_index(raw: bytes, *, operator: bool, script_src: str = HEARTBEAT_SRC) -> bytes:
-    """Return index bytes, with the operator flag and heartbeat when requested."""
+    """Return index bytes, with the operator flag and heartbeat when requested.
+
+    Story: visitors keep the file as patched. An operator page needs the flag
+    and the heartbeat script, and a second pass must not add them twice.
+    Steps: leave visitors alone, set the flag, then add the script.
+    """
     if not operator:
         return raw
     text = raw.decode("utf-8")
+    # Step 1: the flag tells the kit CSS to show Log out.
     if 'data-operator="' not in text:
         text = text.replace("<html", '<html data-operator="true"', 1)
+    # Step 2: the heartbeat is the operator session mark.
     if "ops-heartbeat.js" not in text:
         tag = f'<script src="{script_src}"></script>\n'
         text = text.replace("</body>", f"{tag}</body>", 1)
     return text.encode("utf-8")
 
 
+def _header_name(item: Any) -> bytes:
+    """Starlette stores header names as lowercase bytes."""
+    key = item[0]
+    if isinstance(key, str):
+        return key.encode("latin-1")
+    return key
+
+
 def _request_is_operator(scope: Mapping[str, Any]) -> bool:
-    """True when the ASGI scope carries the operator header."""
+    """True when the ASGI scope carries the operator header.
+
+    Story: only a request with X-Ops-Ok is an operator visit.
+    Steps: read the header list, compare each name, stop at the first match.
+    """
     raw = scope.get("headers")
     if not isinstance(raw, list):
         return False
-    # Step 1: Starlette stores header names as lowercase bytes.
+    # Step 1: names arrive as lowercase bytes.
     wanted = b"x-ops-ok"
     for item in raw:
-        key = item[0]
-        if isinstance(key, str):
-            key = key.encode("latin-1")
-        if key.lower() == wanted:
+        if _header_name(item).lower() == wanted:
             return True
     return False
 
@@ -56,7 +74,11 @@ def _is_index_file(handler: Any, response: Any) -> bool:
 
 
 def _operator_etag(response: Any, body: bytes) -> str:
-    """An etag that cannot collide with the visitor index."""
+    """An etag that cannot collide with the visitor index.
+
+    Story: caches must not mix the visitor page and the operator page.
+    Steps: keep the file etag when there is one, otherwise hash the body, then mark it.
+    """
     headers = getattr(response, "headers", None)
     current = ""
     if headers is not None:
@@ -68,6 +90,17 @@ def _operator_etag(response: Any, body: bytes) -> str:
         return current + "-ops"
     digest = hashlib.sha256(body).hexdigest()[:16]
     return f'"{digest}-ops"'
+
+
+def _operator_headers(response: Any, body: bytes) -> dict[str, str]:
+    """Copy response headers, then set the operator length and etag."""
+    headers = {
+        key: value
+        for key, value in response.headers.items()
+        if key not in {"content-length", "content-type"}
+    }
+    headers["etag"] = _operator_etag(response, body)
+    return headers
 
 
 def _operator_index_response(handler: Any, response: Any, scope: Mapping[str, Any]) -> Any:
@@ -96,16 +129,10 @@ def _operator_index_response(handler: Any, response: Any, scope: Mapping[str, An
 
     raw = Path(os.path.realpath(response.path))
     body = transform_index(raw.read_bytes(), operator=True)
-    headers = {
-        key: value
-        for key, value in response.headers.items()
-        if key not in {"content-length", "content-type"}
-    }
-    headers["etag"] = _operator_etag(response, body)
     return Response(
         content=body,
         status_code=response.status_code,
-        headers=headers,
+        headers=_operator_headers(response, body),
         media_type="text/html",
     )
 
