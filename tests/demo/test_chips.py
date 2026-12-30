@@ -13,6 +13,7 @@ from tour.copy.page_copy import BOOKING_PAGE_URL, YOUR_TURN_CHIPS
 
 
 def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> None:
+    """Chips cite the page and refuse when the fee is missing."""
     # Given the sample NDA is loaded and the three starter chips are showing.
     # When each chip is tapped.
     # Then the term and the law cite a page, and the penalty fee is an honest miss.
@@ -96,6 +97,7 @@ def test_starter_chips_hidden_until_chat_ready(stub_env) -> None:
 
 
 def test_starter_chip_submits_and_answers(stub_env) -> None:
+    """Starter chip submits and answers."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

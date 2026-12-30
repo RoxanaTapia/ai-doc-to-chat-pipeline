@@ -11,6 +11,7 @@ from browser_drive import (
 
 
 def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
+    """Empty enter and empty click do not mark pending."""
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
         with sync_playwright() as playwright:
@@ -37,6 +38,7 @@ def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
 
 
 def test_right_click_ask_does_not_mark_pending() -> None:
+    """Right click ask does not mark pending."""
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
         with sync_playwright() as playwright:

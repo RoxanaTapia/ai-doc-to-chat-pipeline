@@ -55,6 +55,7 @@ def _stub_generator(_context: str, _query: str) -> str:
 
 
 def test_prompt_forbids_a_guess_when_the_penalty_is_missing() -> None:
+    """Prompt forbids a guess when the penalty is missing."""
     # Given the prompt the hosted model follows.
     # When the question is about a penalty the file does not state.
     # Then the prompt requires the refusal sentence and forbids a nearby guess.
@@ -66,6 +67,7 @@ def test_prompt_forbids_a_guess_when_the_penalty_is_missing() -> None:
 
 
 def test_answer_uses_the_refusal_sentence_when_the_penalty_is_missing() -> None:
+    """Answer uses the refusal sentence when the penalty is missing."""
     # Given nearby passages from the sample NDA.
     # When the model returns the refusal sentence for the penalty question.
     # Then the page shows no sources.
@@ -94,6 +96,7 @@ def test_answer_uses_the_refusal_sentence_when_the_penalty_is_missing() -> None:
 
 
 def test_answer_refuses_when_the_penalty_fee_is_not_in_the_document() -> None:
+    """Answer refuses when the penalty fee is not in the document."""
     # Given the sample NDA has no penalty fee.
     # When the model guesses, refuses, or quotes a nearby clause.
     # Then the visitor sees the refusal sentence and no sources.
@@ -128,6 +131,7 @@ def test_answer_refuses_when_the_penalty_fee_is_not_in_the_document() -> None:
 
 
 def test_sources_stay_on_page_two_when_the_term_answer_ends_with_unspecified() -> None:
+    """Sources stay on page two when the term answer ends with unspecified."""
     # Given the term clause is on page 2 of the sample NDA.
     # When the answer states the term and then says a date is not specified.
     # Then the source stays on that clause.
@@ -152,6 +156,7 @@ def test_sources_stay_on_page_two_when_the_term_answer_ends_with_unspecified() -
 
 
 def test_answer_cites_page_one_when_the_question_asks_who_the_parties_are() -> None:
+    """Answer cites page one when the question asks who the parties are."""
     # Given section 8 mentions "the parties" and the names are on page 1.
     # When the question asks who the parties are.
     # Then the source is page 1, not section 8.

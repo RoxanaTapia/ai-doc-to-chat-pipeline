@@ -18,7 +18,7 @@ from paths import repo_root
 
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.index.faiss_store import build as build_vector_store
-from ai_doc.rag.index.sample import embeddings_for, index_settings, sample_index_for
+from ai_doc.rag.index.sample import index_settings
 
 PROJECT_ROOT = repo_root()
 
@@ -63,7 +63,9 @@ def test_index_record_is_present():
         "Define the term Disclosing Party",
     ][i],
 )
-def test_index_matches_the_recorded_chunks(question_index: int):
+def test_index_matches_the_recorded_chunks(
+    question_index: int, sample_nda_index: dict, embedding_model
+):
     """Verify our FAISS store returns the same results as the recorded fixture.
 
     Story: build our store on sample NDA chunks, search with a recorded question,
@@ -71,12 +73,11 @@ def test_index_matches_the_recorded_chunks(question_index: int):
     Steps: 1 load fixture and chunks, 2 build our store, 3 search, 4 assert match.
     Downstream: runs in CI without langchain-community installed.
     """
-    # Step 1: load the fixture and sample chunks.
+    # Step 1: load the fixture and the session sample index.
     fixture = load_parity_fixture()
-    model_name, chunk_size, chunk_overlap, header_split = index_settings()
-    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
-    chunks = bundle["chunks"]
-    embeddings = embeddings_for(model_name)
+    model_name, _chunk_size, _chunk_overlap, _header_split = index_settings()
+    chunks = sample_nda_index["chunks"]
+    embeddings = embedding_model
 
     # Verify we're using the same embeddings as the fixture.
     assert model_name == fixture["embeddings_model"], (
@@ -121,18 +122,16 @@ def test_index_matches_the_recorded_chunks(question_index: int):
         )
 
 
-def test_index_searches_without_langchain():
+def test_index_searches_without_langchain(sample_nda_index: dict, embedding_model):
     """Verify our FAISS store works standalone.
 
     Story: after removal, the new store must still build, search, and return results.
     Steps: 1 load chunks, 2 build store, 3 search, 4 assert results shape and content.
     Downstream: CI runs this after langchain-community is uninstalled.
     """
-    # Step 1: load sample NDA chunks and embeddings.
-    model_name, chunk_size, chunk_overlap, header_split = index_settings()
-    bundle = sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
-    chunks = bundle["chunks"]
-    embeddings = embeddings_for(model_name)
+    # Step 1: load sample NDA chunks and the session embeddings.
+    chunks = sample_nda_index["chunks"]
+    embeddings = embedding_model
 
     # Step 2: build new custom store.
     store = build_vector_store(chunks, embeddings=embeddings)
@@ -152,15 +151,12 @@ def test_index_searches_without_langchain():
         assert "page" in doc.metadata, "Chunk metadata should have 'page' field"
 
 
-def test_index_rejects_an_empty_chunk_list():
+def test_index_rejects_an_empty_chunk_list(embedding_model):
     """Verify our FAISS store raises ValueError on empty chunk list.
 
     Story: building an index from no chunks is a usage error; fail fast.
     Steps: 1 get embeddings, 2 try to build from empty list, 3 assert ValueError.
     Downstream: index.py and callers rely on this error handling.
     """
-    model_name, _chunk_size, _chunk_overlap, _header_split = index_settings()
-    embeddings = embeddings_for(model_name)
-
     with pytest.raises(ValueError, match="Cannot build FAISS index from empty chunk list"):
-        build_vector_store([], embeddings=embeddings)
+        build_vector_store([], embeddings=embedding_model)

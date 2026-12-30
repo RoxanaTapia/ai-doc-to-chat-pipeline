@@ -6,6 +6,7 @@ import browser_drive as drive
 
 
 def test_tour_pulse_stops_on_click_and_the_page_does_not_scroll() -> None:
+    """Tour pulse stops on click and the page does not scroll."""
     drive.ensure_streamlit_unpatched()
     sync_playwright, _expect = drive.import_playwright()
     with drive.streamlit_server() as url:

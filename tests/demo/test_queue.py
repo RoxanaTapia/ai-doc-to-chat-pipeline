@@ -25,6 +25,7 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
+    """Ask path queues then generates without write stream."""
     # Call order: chat queues, retrieve and generate run, the reply clears the busy line.
     text = demo_text(
         "ask/answer_once.py",
@@ -92,6 +93,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
+    """Show page button label is in the sources panel."""
     text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
@@ -225,6 +227,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_send_queues_the_question_once() -> None:
+    """Send queues the question once."""
     text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "ask/answer_once.py")
     assert "def input_row" in text
     assert "st.form_submit_button(" in text

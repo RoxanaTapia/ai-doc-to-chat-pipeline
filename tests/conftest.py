@@ -9,6 +9,16 @@ from pathlib import Path
 
 import pytest
 
+# Tests that load MiniLM or build a real FAISS index. The fast local run skips them.
+_SLOW_FILES = frozenset(
+    {
+        "test_faiss.py",
+        "test_multi_pdf_handoff.py",
+    }
+)
+_SLOW_FIXTURES = frozenset({"sample_nda_index", "embedding_model"})
+_SLOW_TESTS = frozenset({"test_embeddings_match_the_recorded_vectors"})
+
 
 @pytest.fixture(autouse=True)
 def _isolate_demo_usage_caps(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -27,13 +37,26 @@ def _isolate_demo_usage_caps(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Mark browser tests as e2e and sample-document checks as quality."""
+    """Mark browser tests, sample-document checks, and tests that load the model."""
     for item in items:
         parts = set(item.path.parts)
         if "browser" in parts:
+            item.add_marker(pytest.mark.browser)
             item.add_marker(pytest.mark.e2e)
         if "quality" in parts:
             item.add_marker(pytest.mark.quality)
+        fixtures = set(getattr(item, "fixturenames", ()))
+        if item.path.name in _SLOW_FILES or item.name in _SLOW_TESTS or fixtures & _SLOW_FIXTURES:
+            item.add_marker(pytest.mark.slow)
+
+
+@pytest.fixture(scope="session")
+def embedding_model():
+    """MiniLM embeddings, loaded once for the session."""
+    from ai_doc.rag.index.sample import embeddings_for, index_settings
+
+    model_name, _chunk_size, _chunk_overlap, _header_split = index_settings()
+    return embeddings_for(model_name)
 
 
 @pytest.fixture(scope="session")

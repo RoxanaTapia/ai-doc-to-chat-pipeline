@@ -2,30 +2,10 @@
 
 import time
 
-import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
 import ai_doc.rag as rag
 import ai_doc.rag.answer.providers as providers
-
-
-@pytest.fixture(autouse=True)
-def _clear_llm_provider_env(monkeypatch) -> None:
-    """Keep provider selection tests independent of the host env. No live API calls."""
-    for name in (
-        "LLM_PROVIDER",
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_MODEL",
-        "OPENAI_API_KEY",
-        "OPENAI_MODEL",
-        "XAI_API_KEY",
-        "XAI_MODEL",
-        "DEMO_STUB_LLM",
-        "USE_DUMMY_GENERATOR",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    rag.load_generation_config.cache_clear()
-
 
 _SAMPLE_SETTINGS = {
     "anthropic_model": "claude-haiku-4-5-20251001",
@@ -40,6 +20,7 @@ _SAMPLE_SETTINGS = {
 
 
 def test_generate_answer_stream_dummy_yields_placeholder() -> None:
+    """Generate answer stream dummy yields placeholder."""
     chunks = list(
         rag.generate_answer_stream(
             context="Section A says notice period is 30 days.",
@@ -53,6 +34,7 @@ def test_generate_answer_stream_dummy_yields_placeholder() -> None:
 
 
 def test_stub_llm_streams_canned_answer_token_by_token(monkeypatch) -> None:
+    """Stub llm streams canned answer token by token."""
     monkeypatch.setenv("DEMO_STUB_LLM", "1")
     monkeypatch.delenv("DEMO_STUB_STREAM_DELAY_MS", raising=False)
     chunks = list(
@@ -67,6 +49,7 @@ def test_stub_llm_streams_canned_answer_token_by_token(monkeypatch) -> None:
 
 
 def test_stub_llm_stream_delay_pauses_between_tokens(monkeypatch) -> None:
+    """Stub llm stream delay pauses between tokens."""
     monkeypatch.setenv("DEMO_STUB_LLM", "1")
     monkeypatch.setenv("DEMO_STUB_STREAM_DELAY_MS", "20")
     start = time.perf_counter()
@@ -83,6 +66,7 @@ def test_stub_llm_stream_delay_pauses_between_tokens(monkeypatch) -> None:
 
 
 def test_generate_answer_stream_empty_query_yields_error() -> None:
+    """Generate answer stream empty query yields error."""
     chunks = list(
         rag.generate_answer_stream(
             context="Some context",
@@ -94,12 +78,14 @@ def test_generate_answer_stream_empty_query_yields_error() -> None:
 
 
 def test_dummy_provider_stream_yields_one_chunk() -> None:
+    """Dummy provider stream yields one chunk."""
     provider = rag.DummyLLMProvider()
     chunks = list(provider.stream("ctx", "q"))
     assert chunks == [rag.DUMMY_UI_RESPONSE]
 
 
 def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
+    """Stream with anthropic yields text deltas."""
     created = {}
 
     def _client(**kwargs):
@@ -142,6 +128,7 @@ def test_stream_with_anthropic_yields_text_deltas(monkeypatch) -> None:
 
 
 def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
+    """Stream with openai and xai yields text deltas."""
     created: list[FakeOpenAI] = []
 
     def _client(**kwargs):
@@ -179,6 +166,7 @@ def test_stream_with_openai_and_xai_yields_text_deltas(monkeypatch) -> None:
 
 
 def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:
+    """Generate answer stream anthropic env."""
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
 
@@ -199,6 +187,7 @@ def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:
 
 
 def test_anthropic_provider_stream_falls_back_to_generate(monkeypatch) -> None:
+    """Anthropic provider stream falls back to generate."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
 
     def _failing_stream(context: str, query: str, settings=None):
@@ -227,6 +216,7 @@ def test_anthropic_provider_stream_falls_back_to_generate(monkeypatch) -> None:
 
 
 def test_generate_answer_stream_openai_falls_back_to_generate(monkeypatch) -> None:
+    """Generate answer stream openai falls back to generate."""
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
 

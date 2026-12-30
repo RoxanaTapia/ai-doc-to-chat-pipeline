@@ -53,6 +53,7 @@ def test_answer_text_is_all_body() -> None:
 
 
 def test_page_text_counts_ignore_blank_pages() -> None:
+    """Page text counts ignore blank pages."""
     docs = [
         Chunk(page_content="Section 4 - Term", metadata={"page": 1}),
         Chunk(page_content="   ", metadata={"page": 2}),
@@ -64,6 +65,7 @@ def test_page_text_counts_ignore_blank_pages() -> None:
 
 
 def test_headline_strips_markdown_emphasis() -> None:
+    """Headline strips markdown emphasis."""
     assert strip_headline_markup("**3 years**") == "3 years"
     headline, body = display_answer_parts("**3 years**\n\nThe term runs from signing.")
     assert headline == ""
@@ -75,6 +77,7 @@ def test_headline_strips_markdown_emphasis() -> None:
 
 
 def test_page_index_is_one_based() -> None:
+    """Page index is one based."""
     assert page_index(2) == 1
     assert page_index("3") == 2
     assert page_index(0) is None
@@ -82,6 +85,7 @@ def test_page_index_is_one_based() -> None:
 
 
 def test_sample_nda_copy_matches_pdf() -> None:
+    """Sample nda copy matches pdf."""
     from ai_doc.rag.ingest.pdfium import read_page_texts
 
     pages = read_page_texts(SAMPLE_NDA)

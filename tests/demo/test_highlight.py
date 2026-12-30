@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from highlight_area import covered_area
 from paths import repo_root
 
 from tour.document.marks import highlight_rects, highlight_top_ratio
@@ -22,14 +23,6 @@ GOVERNING_LAW_QUOTE = (
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
-def _covered(targets: list, hits: list) -> float:
-    covered = 0.0
-    for target in targets:
-        for hit in hits:
-            covered += target.intersection_area(hit)
-    return covered
-
-
 def test_highlight_covers_the_whole_passage_when_the_string_does_not_match() -> None:
     """A heading glued on with a different dash must not highlight only the first words."""
     pdf_bytes = SAMPLE_NDA.read_bytes()
@@ -40,12 +33,13 @@ def test_highlight_covers_the_whole_passage_when_the_string_does_not_match() -> 
     assert sentence
     assert rects
     sentence_area = sum(rect.area() for rect in sentence)
-    assert _covered(sentence, rects) + 1e-6 >= sentence_area * 0.9
+    assert covered_area(sentence, rects) + 1e-6 >= sentence_area * 0.9
     opening_area = sum(rect.area() for rect in opening) or 1.0
     assert sum(rect.area() for rect in rects) > opening_area * 1.5
 
 
 def test_highlight_covers_section_4_sentence() -> None:
+    """Highlight covers section 4 sentence."""
     import io
 
     from PIL import Image

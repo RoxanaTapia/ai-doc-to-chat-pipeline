@@ -81,6 +81,8 @@ extraPaths = ["src", "apps/demo"]
 pythonpath = ["src", "apps/demo", "tests/support"]
 markers = [
     "e2e: browser tests that open the Streamlit demo",
+    "browser: browser tests that open the Streamlit demo",
+    "slow: tests that load the embedding model or build a real index",
     "quality: checks that answers from the sample document stay right",
 ]
 filterwarnings = [

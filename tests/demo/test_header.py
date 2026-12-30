@@ -46,6 +46,7 @@ def test_header_stays_intact_through_load_ask_and_answer(stub_env) -> None:
 
 
 def test_client_first_load_has_no_missing_submit_button(stub_env) -> None:
+    """Client first load has no missing submit button."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

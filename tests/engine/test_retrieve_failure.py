@@ -76,6 +76,7 @@ def _candidates(*, diag: dict[str, int] | None = None):
 def test_rerank_failure_partial_keeps_first_stage_diag_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Rerank failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
     monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
@@ -105,6 +106,7 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
 def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Keep top k failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
     monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
@@ -141,6 +143,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
 def test_section_filter_failure_partial_keeps_ranking_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Section filter failure partial keeps ranking fields."""
     candidates = _candidates()
     clock_before = time.perf_counter()
 
@@ -188,6 +191,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
 def test_rerank_ms_positive_only_when_reranker_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Rerank ms positive only when reranker on."""
     candidates = _candidates()
     pool = candidates.ranked
 
@@ -245,6 +249,8 @@ def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
 
 
 def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Demo timeout becomes retrieval failed."""
+
     def _timeout(_fn, _seconds):
         raise AskTimeoutError("Look-up exceeded 1 seconds")
 

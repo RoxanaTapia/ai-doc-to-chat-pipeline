@@ -93,6 +93,7 @@ Note for pilot testers:
 
 
 def test_extract_target_section_parses_common_patterns() -> None:
+    """Extract target section parses common patterns."""
     assert extract_target_section("What does Section 3 require?") == "3"
     assert extract_target_section("defined in section 1") == "1"
     assert extract_target_section("See § 7 for venue") == "7"
@@ -100,6 +101,7 @@ def test_extract_target_section_parses_common_patterns() -> None:
 
 
 def test_extract_target_section_infers_definition_walkthrough() -> None:
+    """Extract target section infers definition walkthrough."""
     assert extract_target_section("What's confidential information?") == "1"
     assert extract_target_section("What is confidential information?") == "1"
     assert extract_target_section("How is Confidential Information defined?") == "1"
@@ -108,12 +110,14 @@ def test_extract_target_section_infers_definition_walkthrough() -> None:
 
 
 def test_find_section_headers_on_numbered_clauses() -> None:
+    """Find section headers on numbered clauses."""
     headers = find_section_headers(NDA_PAGE_1)
     assert [item[1] for item in headers] == ["1", "2"]
     assert "Definition" in headers[0][2]
 
 
 def test_section_at_offset_follows_nearest_header() -> None:
+    """Section at offset follows nearest header."""
     headers = find_section_headers(NDA_PAGE_1)
     preamble_section, _ = section_at_offset(headers, 0)
     assert preamble_section is None
@@ -123,6 +127,7 @@ def test_section_at_offset_follows_nearest_header() -> None:
 
 
 def test_annotate_chunk_sections_tags_sections() -> None:
+    """Annotate chunk sections tags sections."""
     chunks = [
         Chunk(
             page_content="Confidential Information means any information with commercial value.",
@@ -139,6 +144,7 @@ def test_annotate_chunk_sections_tags_sections() -> None:
 
 
 def test_dominant_section_tags_boundary_chunk_as_section_three() -> None:
+    """Dominant section tags boundary chunk as section three."""
     section, title = dominant_section_in_chunk(BOUNDARY_CHUNK)
     assert section == "3"
     assert "Obligations" in (title or "")
@@ -155,6 +161,7 @@ def test_dominant_section_tags_boundary_chunk_as_section_three() -> None:
 
 
 def test_extract_section_text_trims_at_next_header() -> None:
+    """Extract section text trims at next header."""
     trimmed = extract_section_text(BOUNDARY_CHUNK, "3")
     assert trimmed is not None
     assert trimmed.startswith("3. Obligations")
@@ -165,6 +172,7 @@ def test_extract_section_text_trims_at_next_header() -> None:
 
 
 def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
+    """Apply section aware retrieval prefers matching section."""
     candidates = [
         (Chunk(page_content="2. Exclusions", metadata={"section": "2"}), 0.9),
         (Chunk(page_content="3. Obligations", metadata={"section": "3"}), 0.7),
@@ -185,6 +193,7 @@ def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
 
 
 def test_apply_section_aware_retrieval_unchanged_without_section_in_query() -> None:
+    """Apply section aware retrieval unchanged without section in query."""
     candidates = [
         (Chunk(page_content="a", metadata={"section": "1"}), 0.5),
         (Chunk(page_content="b", metadata={"section": "2"}), 0.9),
@@ -199,6 +208,7 @@ def test_apply_section_aware_retrieval_unchanged_without_section_in_query() -> N
 
 
 def test_hard_context_filter_keeps_only_target_section() -> None:
+    """Hard context filter keeps only target section."""
     ranked = [
         (Chunk(page_content="2. Exclusions", metadata={"section": "2"}), 1.0),
         (Chunk(page_content="3. Obligations", metadata={"section": "3"}), 0.8),
@@ -229,6 +239,7 @@ def test_hard_context_filter_keeps_only_target_section() -> None:
 
 
 def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
+    """Hard context filter rejects mis tagged section four content."""
     mis_tagged = Chunk(
         page_content=(
             "continuing obligations from prior text.\n"
@@ -256,6 +267,7 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
 
 
 def test_hard_context_filter_trims_multi_section_chunks() -> None:
+    """Hard context filter trims multi section chunks."""
     ranked = [(Chunk(page_content=BOUNDARY_CHUNK, metadata={"section": "3"}), 1.0)]
     filtered, warning = apply_hard_section_context_filter(
         "What does Section 3 require?",
@@ -272,6 +284,7 @@ def test_hard_context_filter_trims_multi_section_chunks() -> None:
 
 
 def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
+    """Hard context filter skipped when no section in query."""
     ranked = [
         (Chunk(page_content="damages", metadata={"section": "6"}), 1.0),
     ]
@@ -286,6 +299,7 @@ def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
 
 
 def test_chunk_on_section_uses_content_not_metadata_alone() -> None:
+    """Chunk on section uses content not metadata alone."""
     mis_tagged = Chunk(
         page_content="4. Duration of Confidentiality\nFive years.",
         metadata={"section": "3"},
@@ -298,6 +312,7 @@ def test_chunk_on_section_uses_content_not_metadata_alone() -> None:
 
 
 def test_limit_chunks_per_page_caps_same_page_results() -> None:
+    """Limit chunks per page caps same page results."""
     candidates = [
         (Chunk(page_content="a", metadata={"page": 1}), 1.0),
         (Chunk(page_content="b", metadata={"page": 1}), 0.9),
@@ -312,6 +327,7 @@ def test_limit_chunks_per_page_caps_same_page_results() -> None:
 
 
 def test_trim_document_to_section_returns_copy() -> None:
+    """Trim document to section returns copy."""
     doc = Chunk(page_content=BOUNDARY_CHUNK, metadata={"page": 2, "section": "3"})
     trimmed = trim_document_to_section(doc, "3")
     assert trimmed is not None
@@ -320,6 +336,7 @@ def test_trim_document_to_section_returns_copy() -> None:
 
 
 def test_find_legal_headers_on_title_style_clauses() -> None:
+    """Find legal headers on title style clauses."""
     headers = find_legal_headers(HERE_PAGE_1)
     titles = [item[2] for item in headers]
     assert "Purpose" in titles
@@ -328,6 +345,7 @@ def test_find_legal_headers_on_title_style_clauses() -> None:
 
 
 def test_split_documents_by_legal_headers_isolates_confidentiality() -> None:
+    """Split documents by legal headers isolates confidentiality."""
     page_docs = [Chunk(page_content=HERE_PAGE_1, metadata={"page": 1})]
     sections = split_documents_by_legal_headers(page_docs)
     confidentiality = [
@@ -342,6 +360,7 @@ def test_split_documents_by_legal_headers_isolates_confidentiality() -> None:
 
 
 def test_chunk_contains_section_matches_title_slug() -> None:
+    """Chunk contains section matches title slug."""
     doc = Chunk(
         page_content="Confidentiality.\nI agree not to disclose information.",
         metadata={"section": "confidentiality", "section_title": "Confidentiality"},
@@ -351,6 +370,7 @@ def test_chunk_contains_section_matches_title_slug() -> None:
 
 
 def test_find_legal_headers_skips_toc_and_faq_lines() -> None:
+    """Find legal headers skips toc and faq lines."""
     headers = find_legal_headers(TOC_BLEED_PAGE)
     ids = [item[1] for item in headers]
     titles = [item[2] for item in headers]
@@ -361,6 +381,7 @@ def test_find_legal_headers_skips_toc_and_faq_lines() -> None:
 
 
 def test_split_documents_keeps_toc_out_of_section_bodies() -> None:
+    """Split documents keeps toc out of section bodies."""
     sections = split_documents_by_legal_headers(
         [Chunk(page_content=TOC_BLEED_PAGE, metadata={"page": 1})]
     )
@@ -395,6 +416,7 @@ def test_split_documents_keeps_toc_out_of_section_bodies() -> None:
 
 
 def test_split_documents_preamble_isolated_from_section_one() -> None:
+    """Split documents preamble isolated from section one."""
     page = """\
 Parties agree as follows.
 

@@ -6,25 +6,6 @@ from fake_clients import FakeOpenAI
 import ai_doc.rag as rag
 import ai_doc.rag.answer.providers as providers
 
-
-@pytest.fixture(autouse=True)
-def _clear_llm_provider_env(monkeypatch) -> None:
-    """Keep provider selection tests independent of the host env. No live API calls."""
-    for name in (
-        "LLM_PROVIDER",
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_MODEL",
-        "OPENAI_API_KEY",
-        "OPENAI_MODEL",
-        "XAI_API_KEY",
-        "XAI_MODEL",
-        "DEMO_STUB_LLM",
-        "USE_DUMMY_GENERATOR",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    rag.load_generation_config.cache_clear()
-
-
 _SAMPLE_SETTINGS = {
     "anthropic_model": "claude-haiku-4-5-20251001",
     "openai_model": "gpt-4.1-mini",
@@ -38,6 +19,7 @@ _SAMPLE_SETTINGS = {
 
 
 def test_resolve_llm_provider_name_env_wins_over_dummy_mode(monkeypatch) -> None:
+    """Resolve llm provider name env wins over dummy mode."""
     monkeypatch.setenv("LLM_PROVIDER", "openai")
     assert rag.resolve_llm_provider_name(dummy_mode=True) == "openai"
 
@@ -49,6 +31,7 @@ def test_resolve_llm_provider_name_env_wins_over_dummy_mode(monkeypatch) -> None
 
 
 def test_resolve_llm_provider_name_maps_dummy_mode_when_env_unset() -> None:
+    """Resolve llm provider name maps dummy mode when env unset."""
     assert rag.resolve_llm_provider_name(dummy_mode=True) == "dummy"
     assert rag.resolve_llm_provider_name(dummy_mode=False) == "anthropic"
     assert rag.DEFAULT_LLM_PROVIDER == "anthropic"
@@ -64,12 +47,14 @@ def test_resolve_llm_provider_name_maps_dummy_mode_when_env_unset() -> None:
     ],
 )
 def test_llm_provider_env_selects_each_backend(monkeypatch, env_value, provider_type) -> None:
+    """Llm provider env selects each backend."""
     monkeypatch.setenv("LLM_PROVIDER", env_value)
     name = rag.resolve_llm_provider_name(dummy_mode=True)
     assert isinstance(rag.get_llm_provider(name), provider_type)
 
 
 def test_get_llm_provider_dummy_and_hosted() -> None:
+    """Get llm provider dummy and hosted."""
     assert isinstance(rag.get_llm_provider("dummy"), rag.DummyLLMProvider)
     assert isinstance(rag.get_llm_provider("anthropic"), rag.AnthropicLLMProvider)
     assert isinstance(rag.get_llm_provider("openai"), rag.OpenAILLMProvider)
@@ -77,6 +62,7 @@ def test_get_llm_provider_dummy_and_hosted() -> None:
 
 
 def test_get_llm_provider_unknown_raises_value_error() -> None:
+    """Get llm provider unknown raises value error."""
     with pytest.raises(ValueError, match="Unknown LLM provider"):
         rag.get_llm_provider("grok")
 
@@ -113,6 +99,8 @@ def test_selected_provider_missing_key_is_a_clear_error(
 
 
 def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
+    """Dummy mode answers without any api key."""
+
     def _refuse_client(*args, **kwargs):
         raise AssertionError("dummy mode must not construct a model client")
 
@@ -128,6 +116,7 @@ def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
 
 
 def test_load_generation_config_model_defaults_and_env(monkeypatch) -> None:
+    """Load generation config model defaults and env."""
     rag.load_generation_config.cache_clear()
     cfg = rag.load_generation_config()
     assert cfg["provider"] == "anthropic"
@@ -146,6 +135,7 @@ def test_load_generation_config_model_defaults_and_env(monkeypatch) -> None:
 
 
 def test_openai_and_xai_builders_use_fakes_and_their_own_keys(monkeypatch) -> None:
+    """Openai and xai builders use fakes and their own keys."""
     created: list[FakeOpenAI] = []
 
     def _client(**kwargs):
