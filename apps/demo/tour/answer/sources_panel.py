@@ -12,7 +12,7 @@ from setup.session_keys import OPEN_PAGE_PREVIEW
 from tour.copy.page_lines import checked_all_pages_note, visitor_dash, visitor_not_found
 
 from .answer_text import display_answer_parts, sources_the_answer_uses
-from .timing import answer_timing_line, live_timing_html, mark_timing_units
+from .timing import answer_timing_line, live_timing_html
 
 _SECTION_IN_PREVIEW_RE = re.compile(r"(?i)\bsection\s+(\d+)\b")
 _SKIP_SECTION_TITLES = frozenset({"preamble", "notes", "section"})
@@ -36,7 +36,6 @@ def render_answer_card(
     refusal: bool | None = None,
     expanded: bool = False,
     timing: dict[str, float] | None = None,
-    developer_mode: bool = False,
     page_count: int = 0,
     any_blank_pages: bool = False,
     pdf_bytes: bytes | None = None,
@@ -74,7 +73,6 @@ def render_answer_card(
                 sources=sources,
                 expanded=expanded,
                 timing=timing,
-                developer_mode=developer_mode,
                 pdf_bytes=pdf_bytes,
                 card_key=card_key,
                 page_jump=page_jump,
@@ -108,7 +106,6 @@ def _paint_answer_body(
     sources: list[dict] | None,
     expanded: bool,
     timing: dict[str, float] | None,
-    developer_mode: bool,
     pdf_bytes: bytes | None,
     card_key: str,
     page_jump: bool = False,
@@ -119,7 +116,7 @@ def _paint_answer_body(
     shown = sources_the_answer_uses(sources or [], answer)
     quote = (shown[0].get("preview") if shown else "") or ""
     _, body = display_answer_parts(answer, quote)
-    timing_html = _timing_html(question, timing, developer_mode=developer_mode)
+    timing_html = _timing_html(question, timing)
     if body:
         st.markdown(html.escape(body), unsafe_allow_html=True)
     if timing_html and not meta_last:
@@ -137,11 +134,9 @@ def _paint_answer_body(
         st.markdown(timing_html, unsafe_allow_html=True)
 
 
-def _timing_html(question: str, timing: dict[str, float] | None, *, developer_mode: bool) -> str:
+def _timing_html(question: str, timing: dict[str, float] | None) -> str:
     """The Answered-in line. Empty when this reply has no clock."""
-    timing_line = answer_timing_line(timing, developer_mode=developer_mode)
-    if timing_line and developer_mode:
-        return f'<p class="app-timing">{mark_timing_units(timing_line)}</p>'
+    timing_line = answer_timing_line(timing)
     if timing_line:
         return live_timing_html(question, timing_line)
     return live_timing_html(question)

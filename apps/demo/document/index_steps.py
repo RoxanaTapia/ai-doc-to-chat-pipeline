@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import tempfile
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +14,6 @@ from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.chunking.sections import chunk_pages
 from ai_doc.rag.index.sample import build_faiss_index
 from ai_doc.rag.ingest.pages import extract_pdf, page_text_counts
-from document.dev_notes import log_chunking, log_faiss, render_ocr_status, show_first_chunks
 from document.status import paint_status, reading_message, ready_message
 from document.upload import (
     mark_upload_unreadable,
@@ -23,13 +21,11 @@ from document.upload import (
     set_indexed_doc_stats,
     set_processed_document,
 )
-from setup.session_keys import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
+from setup.session_keys import BM25_STATE, CHUNKS, ENABLE_OCR, VECTOR_STORE
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
-
-RAW_PREVIEW_CHARS = 2000
 
 
 @dataclass(frozen=True)
@@ -99,7 +95,7 @@ def _write_temp_pdf(file_bytes: bytes) -> Path:
 
 
 def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> Extraction:
-    """Read pages (OCR when on) and show the developer extraction notes."""
+    """Read pages (OCR when on) and count the text."""
     paint_status(
         status_slot,
         "reading",
@@ -115,22 +111,6 @@ def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> 
     )
     extracted_char_count = len(extracted_text.strip())
     text_pages, blank_pages = page_text_counts(page_docs)
-    developer_mode = st.session_state[DEVELOPER_MODE]
-    if developer_mode:
-        st.caption(
-            f"Extraction: **{len(page_docs)}** pages · **{extracted_char_count:,}** characters"
-        )
-    render_ocr_status(
-        enable_ocr=st.session_state[ENABLE_OCR],
-        scanned_pages_detected=extracted.scanned_pages_detected,
-        ocr_pages_attempted=extracted.ocr_pages_attempted,
-        ocr_pages_used=extracted.ocr_pages_used,
-        ocr_warning=extracted.ocr_warning,
-        developer_mode=developer_mode,
-    )
-    if developer_mode and extracted_char_count > 0:
-        with st.expander("Raw extraction preview (first 2000 chars)", expanded=False):
-            st.text_area("Extracted text sample", extracted_text[:RAW_PREVIEW_CHARS], height=260)
     return Extraction(
         page_docs=page_docs,
         char_count=extracted_char_count,
@@ -158,7 +138,6 @@ def _chunk(
         "reading",
         reading_message(file_name, CLIENT_COPY["progress_embed"]),
     )
-    log_chunking(chunks, settings=settings)
     return chunks
 
 
@@ -228,21 +207,15 @@ def _build_index(
     settings: DemoSettings,
 ) -> None:
     """Embed the chunks into FAISS and mark the document ready."""
-    if st.session_state[DEVELOPER_MODE]:
-        show_first_chunks(chunks)
     st.session_state[CHUNKS] = chunks
     st.session_state[BM25_STATE] = None
-    had_existing_index = st.session_state[VECTOR_STORE] is not None
     paint_status(
         status_slot,
         "reading",
         reading_message(file_name, CLIENT_COPY["progress_index"]),
     )
-    start = time.time()
     vector_store = build_faiss_index(st.session_state[CHUNKS], settings.document.embedding_model)
     st.session_state[VECTOR_STORE] = vector_store
-    took = time.time() - start
-    log_faiss(vector_store, rebuilt=had_existing_index, took=took)
     set_processed_document(file_name, uploaded_hash)
     set_indexed_doc_stats(
         file_name=file_name,

@@ -619,47 +619,6 @@ html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
     color: var(--app-muted);
 }
 
-[data-testid="stSidebar"] {
-    background: var(--app-panel);
-}
-
-[data-testid="stSidebar"] .app-sidebar-block {
-    margin: 0.15rem 0 0.85rem 0;
-    padding: 0.85rem 0.9rem;
-    border-radius: var(--app-radius);
-    background: var(--app-bg);
-    border: 1px solid var(--app-line);
-}
-
-[data-testid="stSidebar"] .app-sidebar-pitch {
-    margin: 0;
-    font-size: 0.92rem;
-    line-height: 1.45;
-    color: var(--app-slate);
-}
-
-[data-testid="stSidebar"] .app-sidebar-footer {
-    margin-top: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--tour-gap-sm);
-}
-
-[data-testid="stSidebar"] .app-sidebar-model {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--app-muted);
-}
-
-[data-testid="stSidebar"] .app-sidebar-github {
-    display: inline-flex;
-    color: var(--app-muted);
-    text-decoration: none;
-    padding: 0.35rem;
-    border-radius: 0.35rem;
-}
-
 /* Opaque bar. A translucent header lets the page text show through on scroll. */
 .dk-header {
   backdrop-filter: none !important;

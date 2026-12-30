@@ -14,13 +14,11 @@ from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
     CURRENT_FILE,
-    DEV_INDEX_LOGS,
     DOC_STATUS_DETAIL,
     INDEXED_DOC_STATS,
     LAST_GENERATION_ERROR,
     LAST_PROCESSED_HASH,
     LAST_PROCESSED_NAME,
-    LAST_RETRIEVAL_METRICS,
     LAST_RETRIEVAL_MODE,
     MESSAGES,
     OWN_PDF_MODE,
@@ -201,20 +199,6 @@ def set_indexed_doc_stats(
     }
 
 
-def set_dev_index_logs(
-    *,
-    chunks_msg: str | None = None,
-    faiss_msg: str | None = None,
-) -> None:
-    """Keep indexing notes in session so they render above chat, not mid-turn."""
-    logs = dict(st.session_state.get(DEV_INDEX_LOGS) or {})
-    if chunks_msg is not None:
-        logs["chunks"] = chunks_msg
-    if faiss_msg is not None:
-        logs["faiss"] = faiss_msg
-    st.session_state[DEV_INDEX_LOGS] = logs
-
-
 def reset_document_state(*, bump_uploader_key: bool = False) -> None:
     """Clear the index, the cached upload, and the chat."""
     st.session_state[VECTOR_STORE] = None
@@ -226,7 +210,6 @@ def reset_document_state(*, bump_uploader_key: bool = False) -> None:
     st.session_state[INDEXED_DOC_STATS] = None
     st.session_state[LAST_GENERATION_ERROR] = None
     st.session_state[SAMPLE_PRELOAD_FAILED] = False
-    _clear_dev_index_logs()
     _clear_cached_upload()
     _reset_chat_state()
     set_doc_status("empty", CLIENT_COPY["doc_empty"])
@@ -237,14 +220,8 @@ def reset_document_state(*, bump_uploader_key: bool = False) -> None:
 def _reset_chat_state() -> None:
     """Clear question history while keeping the indexed document."""
     st.session_state[LAST_RETRIEVAL_MODE] = None
-    st.session_state[LAST_RETRIEVAL_METRICS] = None
     st.session_state[LAST_GENERATION_ERROR] = None
     st.session_state[MESSAGES] = []
-
-
-def _clear_dev_index_logs() -> None:
-    """Drop indexing notes when the document is cleared."""
-    st.session_state.pop(DEV_INDEX_LOGS, None)
 
 
 def _clear_cached_upload() -> None:

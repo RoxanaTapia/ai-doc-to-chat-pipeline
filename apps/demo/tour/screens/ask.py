@@ -16,7 +16,7 @@ ASK_QUESTION = ScriptedQuestion(
 )
 
 
-def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def render_ask_step(*, settings: DemoSettings) -> None:
     """One question, already in the box. Send reveals the page.
 
     Story: the visitor asks how long the agreement lasts.
@@ -30,5 +30,4 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         ASK_QUESTION,
         step=ASK,
         settings=settings,
-        show_sidebar=show_sidebar,
     )

@@ -20,8 +20,6 @@ services:
       USE_DUMMY_GENERATOR: ${USE_DUMMY_GENERATOR:-false}
       STREAMLIT_SERVER_FILE_WATCHER_TYPE: none
       TOKENIZERS_PARALLELISM: "false"
-      APP_ALLOW_DEV_TOGGLE: "false"
-      APP_PRESENTATION_MODE: client
       # A client handoff needs the file picker so a visitor can load their PDFs.
       DEMO_ALLOW_UPLOAD: ${DEMO_ALLOW_UPLOAD:-true}
       STREAMLIT_SERVER_MAX_UPLOAD_SIZE: ${DEMO_UPLOAD_MAX_MB:-10}
