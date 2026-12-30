@@ -1,12 +1,16 @@
 # Sample internal document retention policy (fictional)
 
-## Background
+This is a fictional internal policy so you can evaluate the pilot on a policy, not only a legal agreement. Company names, roles, and dates are invented. Not real advice.
 
-A short **fictional** internal policy so you can evaluate the pilot on something other than a legal agreement. Company names, roles, and dates are invented. Not real advice.
+**Objective:** Export this page to PDF, upload it, and try the three questions at the bottom.
 
-For upload, export this file to PDF (Print → Save as PDF in a browser or editor, or `pandoc sample-policy.md -o sample-policy.pdf` if you have Pandoc). The [sample NDA](sample-nda.pdf) remains available for contract-style questions.
+This repo does not ship a ready PDF for the policy. Make one, then upload it:
 
-> **Takeaway:** Use this for demos that show policies and SOPs, not only NDAs. Never upload real company documents to the shared pilot.
+1. Open this file in a browser or editor and print to PDF, or run `pandoc sample-policy.md -o sample-policy.pdf` if you have Pandoc.
+2. Upload that PDF on a pilot that allows upload.
+3. Keep the [sample NDA](sample-nda.pdf) for contract-style questions.
+
+Use this for demos that show policies and SOPs, not only NDAs. Never upload real company documents to the shared pilot.
 
 ---
 
@@ -31,7 +35,7 @@ This policy sets how long Northwind Labs keeps business documents and when they 
 | Customer contracts and amendments | 7 years after end of relationship | Archive or destroy per Legal |
 | Internal SOPs and process manuals | Until superseded + 2 years | Archive current version; delete obsolete copies |
 | Financial reports (board packs, audits) | 10 years | Secure archive |
-| Project working notes and drafts | 18 months after project close | Delete unless marked “retain for audit” |
+| Project working notes and drafts | 18 months after project close | Delete unless marked "retain for audit" |
 | HR performance records | Per HR handbook (usually 5 years after departure) | Restricted HR storage only |
 
 If a document type is not listed, ask the Information Governance Office before deleting.
@@ -64,9 +68,10 @@ Contact `governance@northwind.example` (fictional address) for retention questio
 
 ---
 
-> **Note for pilot testers:** Export to PDF, upload, and try:
-> 1. How long are customer contracts retained after the relationship ends?
-> 2. What happens to project working notes after a project closes?
-> 3. What rule applies when Legal issues a litigation hold?
+Questions to try after upload:
 
-Questions to try: [Walkthrough](demo-script.md).
+1. How long are customer contracts retained after the relationship ends?
+2. What happens to project working notes after a project closes?
+3. What rule applies when Legal issues a litigation hold?
+
+Walkthrough: [Try the demo](../try/demo-script.md).

@@ -1,12 +1,16 @@
 # Sample confidentiality agreement (fictional)
 
-## Background
+This is a fictional non-disclosure agreement for the pilot at [ai-doc-pilot.roxanatapia.dev](https://ai-doc-pilot.roxanatapia.dev). All parties, amounts, and dates are invented. Do not rely on it for legal purposes.
 
-A **fictional non-disclosure agreement** so you can try the pilot at [ai-doc-pilot.roxanatapia.dev](https://ai-doc-pilot.roxanatapia.dev). All parties, amounts, and dates are invented. Do not rely on it for legal purposes.
+**Objective:** Give you a ready PDF for contract-style questions on the pilot.
 
-Prefer the PDF for upload: [sample-nda.pdf](sample-nda.pdf). Rebuild that file with `python docs/product/build_sample_nda.py` after editing this page. The builder needs PyMuPDF (`pip install -e '.[sample-nda]'` from the repo root). The running app does not.
+Prefer the PDF for upload: [sample-nda.pdf](sample-nda.pdf). After you edit this page, rebuild that file from the repo root:
 
-> **Takeaway:** Use this for demos and evaluation questions. Never upload real client documents to the shared pilot.
+1. Install the builder extra: `pip install -e '.[sample-nda]'`
+2. Run `python docs/product/build_sample_nda.py`
+3. Confirm `docs/product/sample-nda.pdf` still has the term on page 2 and governing law on page 3
+
+The running app does not need that extra. Use this file for demos and evaluation questions. Never upload real client documents to the shared pilot.
 
 ---
 
@@ -78,4 +82,4 @@ This Agreement constitutes the entire understanding between the parties with res
 
 *Signed on behalf of Beta Labs Ltd:* ___________________  Date: __________
 
-Questions to try: [Walkthrough](demo-script.md).
+Questions to try: [Walkthrough](../try/demo-script.md).

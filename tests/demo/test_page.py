@@ -132,7 +132,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "grok" not in text.lower()
     assert "ocr" not in text.lower()
     assert "\u2014" not in text
-    script = (PROJECT_ROOT / "docs" / "product" / "demo-script.md").read_text(encoding="utf-8")
+    script = (PROJECT_ROOT / "docs" / "try" / "demo-script.md").read_text(encoding="utf-8")
     assert "deleted right after processing" not in script
     assert "Request an invite" not in script
     assert "The live demo is open" in script
@@ -151,7 +151,7 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "deleted" not in client
     assert "offline" not in client
     assert "docs/operators/running.md" not in text
-    assert "docs/product/demo-script.md" in text
+    assert "docs/try/demo-script.md" in text
     assert "docs/screenshots/readme-pilot.png" in text
     assert "PyMuPDF" not in text
     assert "caddy" not in text.lower()
