@@ -9,7 +9,6 @@ from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from ask.generate import anthropic_user_reason
-from tour.chrome.page_chrome import client_footer_html, request_is_operator
 from tour.copy.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
 from tour.copy.page_lines import (
     booking_cta,
@@ -22,6 +21,7 @@ from tour.copy.page_lines import (
     should_show_booking,
     should_show_starter_chips,
 )
+from tour.page.page_chrome import client_footer_html, request_is_operator
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -85,7 +85,7 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "Claude" not in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
-    from tour.theme import _THEME_CSS
+    from tour.style import _THEME_CSS
 
     theme = _THEME_CSS
     assert "footer.dk-footer" in theme
@@ -150,8 +150,8 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
 
 def test_model_menu_keeps_claude_and_greys_the_others() -> None:
     """Claude is selected. OpenAI and Grok are disabled and do not switch models."""
-    from tour.chrome.page_chrome import model_menu_html
     from tour.copy.page_lines import hosted_model_menu, progress_marks
+    from tour.page.page_chrome import model_menu_html
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
@@ -170,7 +170,7 @@ def test_model_menu_keeps_claude_and_greys_the_others() -> None:
 
 
 def test_earlier_turn_label_is_question_and_page() -> None:
-    from tour.answer.sources_panel import collapsed_turn_label
+    from tour.answer.cards import collapsed_turn_label
 
     label = collapsed_turn_label(
         "How long does this last?",
@@ -338,7 +338,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
     panel = demo_text(
-        "tour/answer/sources_panel.py",
+        "tour/answer/cards.py",
         "tour/answer/answer_text.py",
         "tour/answer/timing.py",
     )
@@ -356,14 +356,14 @@ def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
     text = demo_text("document/page.py")
     status = demo_text("document/status.py")
-    viewer = demo_text("tour/viewer/viewer.py")
+    viewer = demo_text("tour/document/viewer.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([4.2, 1.2])" in text
     assert "render_privacy_badge(" not in text
     assert "sample_doc_chip" not in status
     assert "app-doc-flat" in viewer
     assert 'key="own_pdf_toggle"' in text
-    badge = (DEMO_DIR / "tour" / "chrome" / "page_chrome.py").read_text(encoding="utf-8")
+    badge = (DEMO_DIR / "tour" / "page" / "page_chrome.py").read_text(encoding="utf-8")
     assert "@st.dialog" in badge
     assert 'key="privacy_open"' in badge
     assert "<details" not in badge

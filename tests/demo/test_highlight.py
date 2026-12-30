@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from tour.viewer.marks import highlight_rects, highlight_top_ratio
-from tour.viewer.preview import render_highlighted_page
+from tour.document.marks import highlight_rects, highlight_top_ratio
+from tour.document.preview import render_highlighted_page
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"

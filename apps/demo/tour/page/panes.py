@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from tour.viewer.viewer import render_pdf_viewer
+from tour.document.viewer import render_pdf_viewer
 
 PANE_SCROLL_PX = 420
 

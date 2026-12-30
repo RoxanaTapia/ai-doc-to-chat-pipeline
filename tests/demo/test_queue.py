@@ -29,7 +29,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     text = demo_text(
         "ask/answer_once.py",
         "tour/chat/chat.py",
-        "tour/chat/turns.py",
+        "tour/chat/transcript.py",
         "tour/chat/lookup.py",
         "tour/chat/input.py",
         "ask/retrieve/pipeline.py",
@@ -55,7 +55,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/turns.py")
+    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/transcript.py")
     success_marker = "for_question=question,"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -75,7 +75,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
         "app.py",
         "ask/answer_once.py",
         "tour/chat/chat.py",
-        "tour/chat/turns.py",
+        "tour/chat/transcript.py",
         "tour/chat/lookup.py",
         "tour/chat/input.py",
         "tour/answer/cards.py",
@@ -92,7 +92,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "tour" / "answer" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -102,7 +102,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    from tour.answer import sources_panel
+    from tour.answer import cards as sources_panel
 
     class _State(dict):
         def __getattr__(self, name):

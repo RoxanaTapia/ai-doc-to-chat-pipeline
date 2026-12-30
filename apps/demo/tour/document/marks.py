@@ -1,4 +1,4 @@
-"""Tour, viewer: find the cited passage on a loaded page.
+"""Tour, document: find the cited passage on a loaded page.
 
 Story: a source quote is matched on the page, including when the excerpt is cut.
 Steps: try the full string, grow a cut quote to the sentence, then fall back to words.
@@ -8,10 +8,9 @@ Downstream: the painter and the scroll ratio use these rectangles.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from ai_doc.rag.ingest.pdfium import PageChars, read_page_chars
-from tour.viewer.boxes import HighlightRect, PageQuote, WordBox, page_index
-from tour.viewer.words import matching_word_run, page_words, quote_words, search_needles
 
 # Glyph boxes sit inside the line. Two points above, and one point on the other edges.
 _HIGHLIGHT_PAD_TOP = 2.0
@@ -276,3 +275,146 @@ def top_ratio(found: PageQuote) -> float | None:
     height = found.layout.height or 1.0
     top = min(rect.y0 for rect in found.rects)
     return max(0.0, min(0.95, top / height))
+
+
+@dataclass(frozen=True)
+class WordBox:
+    """One word on the page, in PDF points, with the origin at the top left."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    word: str
+    line: int
+
+
+@dataclass(frozen=True)
+class HighlightRect:
+    """One highlight, in PDF points, with the origin at the top left."""
+
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+
+    def area(self) -> float:
+        """Width times height. Empty when the box is flipped."""
+        return max(0.0, self.x1 - self.x0) * max(0.0, self.y1 - self.y0)
+
+    def intersection_area(self, other: HighlightRect) -> float:
+        """Area shared with ``other``."""
+        x0 = max(self.x0, other.x0)
+        y0 = max(self.y0, other.y0)
+        x1 = min(self.x1, other.x1)
+        y1 = min(self.y1, other.y1)
+        if x1 <= x0 or y1 <= y0:
+            return 0.0
+        return (x1 - x0) * (y1 - y0)
+
+
+@dataclass(frozen=True)
+class PaintedPage:
+    """The page image and how far down the highlight starts."""
+
+    png: bytes
+    top_ratio: float | None
+
+
+@dataclass(frozen=True)
+class PageQuote:
+    """One loaded page and the quote rectangles found on it."""
+
+    index: int
+    layout: PageChars
+    rects: list[HighlightRect]
+
+
+def page_index(page_number: object) -> int | None:
+    """Turn 1-based page metadata into a 0-based document index."""
+    try:
+        number = int(page_number)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    return number - 1
+
+
+_WORD_RE = re.compile(r"[A-Za-z0-9']+")
+
+
+def search_needles(quote: str) -> list[str]:
+    """Longest-first snippets to look up on a page."""
+    cleaned = " ".join((quote or "").split())
+    if not cleaned:
+        return []
+    needles = [cleaned]
+    if len(cleaned) > 80:
+        needles.append(cleaned[:80].rsplit(" ", 1)[0] or cleaned[:80])
+    words = _WORD_RE.findall(cleaned)
+    if len(words) >= 4:
+        needles.append(" ".join(words[:6]))
+    if len(words) >= 2:
+        needles.append(" ".join(words[:3]))
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for needle in needles:
+        key = needle.lower()
+        if key in seen or len(needle) < 3:
+            continue
+        seen.add(key)
+        ordered.append(needle)
+    return ordered
+
+
+def quote_words(quote: str) -> list[str]:
+    return [word.lower() for word in _WORD_RE.findall(quote or "")]
+
+
+def page_words(layout: PageChars) -> list[WordBox]:
+    """Word boxes for one loaded page."""
+    rows: list[WordBox] = []
+    characters: list[str] = []
+    boxes: list[tuple[float, float, float, float, int]] = []
+
+    def flush() -> None:
+        raw = "".join(characters)
+        tokens = _WORD_RE.findall(raw)
+        if tokens and boxes:
+            rows.append(
+                WordBox(
+                    x0=min(box[0] for box in boxes),
+                    y0=min(box[1] for box in boxes),
+                    x1=max(box[2] for box in boxes),
+                    y1=max(box[3] for box in boxes),
+                    word=tokens[0].lower(),
+                    line=boxes[0][4],
+                )
+            )
+        characters.clear()
+        boxes.clear()
+
+    for character, box in zip(layout.text, layout.chars, strict=True):
+        if box is None or character.isspace():
+            flush()
+            continue
+        characters.append(character)
+        boxes.append((box.x0, box.y0, box.x1, box.y1, box.line))
+    flush()
+    return rows
+
+
+def matching_word_run(page_words: list[WordBox], quote_words: list[str]) -> list[WordBox]:
+    """Earliest page run that contains the quote words in order."""
+    if len(quote_words) < 4 or not page_words:
+        return []
+    limit = len(page_words)
+    for start, row in enumerate(page_words):
+        if row.word != quote_words[0]:
+            continue
+        if start + len(quote_words) > limit:
+            break
+        if all(page_words[start + offset].word == word for offset, word in enumerate(quote_words)):
+            return page_words[start : start + len(quote_words)]
+    return []

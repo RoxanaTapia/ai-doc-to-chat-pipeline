@@ -20,7 +20,7 @@ from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
 from setup.test_hooks import hold_scripted_wait
 from tour.answer import append_chat_message, save_answer_and_repaint
-from tour.answer.busy_screen import TypingLine
+from tour.answer.timing import TypingLine
 from tour.chat.input import still_open
 
 
