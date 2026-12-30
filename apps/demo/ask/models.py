@@ -66,6 +66,11 @@ class LookUp:
     retrieved: Retrieved
     generated: Generated
     retrieval_error: BaseException | None = None
+    started: float = 0.0
+
+    def total_ms(self) -> float:
+        """Milliseconds since this answer started."""
+        return elapsed_ms(self.started)
 
 
 @dataclass(frozen=True)

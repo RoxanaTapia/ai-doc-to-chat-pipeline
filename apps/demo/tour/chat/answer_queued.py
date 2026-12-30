@@ -13,7 +13,7 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ask.answer_once import finish_ask, start_or_resume_attempt, user_turn_open
-from ask.look_up import look_up
+from ask.answer_question import answer_question
 from ask.models import LookUp, PageSlots
 from document.prepare import DocumentView, render_document
 from setup.dev_switches import hold_scripted_wait
@@ -35,7 +35,7 @@ def run_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
     waiting bubble. This run finds the page, writes the answer, and reruns
     so the bubble can become the card.
     Steps: pick the question, drop a closed step, ready the document, record
-    the turn, look up, then save and repaint.
+    the turn, answer the question, then save and repaint.
     Downstream: the next fragment pass paints the answer bubble.
     """
     # Step 1: pick the queued question this pane answers, or stop.
@@ -54,13 +54,12 @@ def run_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
             return
         # Step 4: record the visitor's question, unless a rerun already did.
         _record_visitor_question(question)
-        # Step 5: look up the answer.
-        looked_up, started = _look_up_answer(question, settings=settings)
+        # Step 5: answer the question.
+        answer = _answer_question(question, settings=settings)
         # Step 6: save it and repaint the bubble.
         _save_and_repaint(
-            looked_up,
+            answer,
             question=question,
-            started=started,
             doc=doc,
             settings=settings,
         )
@@ -98,18 +97,20 @@ def _record_visitor_question(question: str) -> None:
         append_chat_message("user", question)
 
 
-def _look_up_answer(
-    question: str,
-    *,
-    settings: DemoSettings,
-) -> tuple[LookUp, float]:
-    """Retrieve and generate. The transcript already painted the waiting bubble."""
-    # Pause for the smoke server only.
+def _answer_question(question: str, *, settings: DemoSettings) -> LookUp:
+    """Answer one queued question. The transcript already painted the waiting bubble.
+
+    Story: the chat bookkeeping stays here. Retrieve and generate stay behind
+    one domain call.
+    Steps: pause for the smoke server, open or resume the attempt, then answer.
+    """
+    # Step 1: pause for the smoke server only.
     hold_scripted_wait()
+    # Step 2: open or resume the attempt.
     attempt = start_or_resume_attempt(question)
+    # Step 3: answer the question.
     started = time.perf_counter()
-    looked_up = look_up(attempt, settings=settings, total_start=started)
-    return looked_up, started
+    return answer_question(attempt, settings=settings, started=started)
 
 
 def _typing_line(started: float) -> TypingLine:
@@ -124,20 +125,19 @@ def _typing_line(started: float) -> TypingLine:
 
 
 def _save_and_repaint(
-    looked_up: LookUp,
+    answer: LookUp,
     *,
     question: str,
-    started: float,
     doc: DocumentView,
     settings: DemoSettings,
 ) -> None:
     """Store the reply and rerun so the idle pass paints the card."""
-    typing = _typing_line(started)
+    typing = _typing_line(answer.started)
     slots = PageSlots(status=doc.status_slot, chips=st.empty(), answers=st.empty())
     save_answer_and_repaint(
-        looked_up,
+        answer,
         question=question,
-        total_ms=typing.elapsed_ms(),
+        total_ms=answer.total_ms(),
         typing=typing,
         slots=slots,
         settings=settings,
