@@ -8,7 +8,8 @@ import streamlit as st
 
 from document.viewer import render_pdf_viewer
 from setup.session_keys import CHAT_TIP_CLOSED
-from shared.page_copy import YOUR_TURN_CHIPS, hosted_model_menu
+from shared.page_copy import YOUR_TURN_CHIPS
+from shared.page_lines import hosted_model_menu
 
 from .actions import pin_actions
 from .answer_body import answer_bubble, bubble

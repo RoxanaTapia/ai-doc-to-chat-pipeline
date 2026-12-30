@@ -11,9 +11,7 @@ from answer.cite.answer_text import (
     strip_headline_markup,
 )
 from answer.cite.timing import format_elapsed_ms, response_timing_caption
-from document.preview import (
-    page_index,
-)
+from document.boxes import page_index
 
 PROJECT_ROOT = repo_root()
 

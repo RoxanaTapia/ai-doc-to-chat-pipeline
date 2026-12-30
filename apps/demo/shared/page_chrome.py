@@ -13,9 +13,8 @@ from shared.page_copy import (
     CASE_URL,
     CLIENT_COPY,
     PORTFOLIO_URL,
-    hosted_model_menu,
-    privacy_line_for_provider,
 )
+from shared.page_lines import hosted_model_menu, privacy_line_for_provider
 from shared.theme import inject_theme
 
 

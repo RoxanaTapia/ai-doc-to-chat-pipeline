@@ -11,8 +11,9 @@ from answer.cite.answer_text import (
     sources_the_answer_uses,
 )
 from answer.cite.timing import live_timing_html, response_timing_caption
-from document.preview import highlight_rects
-from shared.page_copy import CLIENT_COPY, sample_document_line
+from document.marks import highlight_rects
+from shared.page_copy import CLIENT_COPY
+from shared.page_lines import sample_document_line
 from shared.theme import _THEME_CSS
 
 PROJECT_ROOT = repo_root()

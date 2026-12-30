@@ -10,10 +10,8 @@ from paths import repo_root
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from answer.generate import anthropic_user_reason
 from shared.page_chrome import client_footer_html, request_is_operator
-from shared.page_copy import (
-    BOOKING_URL_ENV,
-    CLIENT_COPY,
-    STARTER_CHIPS,
+from shared.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
+from shared.page_lines import (
     booking_cta,
     booking_url,
     checked_all_pages_note,
@@ -153,7 +151,7 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
 def test_model_menu_keeps_claude_and_greys_the_others() -> None:
     """Claude is selected. OpenAI and Grok are disabled and do not switch models."""
     from shared.page_chrome import model_menu_html
-    from shared.page_copy import hosted_model_menu, progress_marks
+    from shared.page_lines import hosted_model_menu, progress_marks
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
