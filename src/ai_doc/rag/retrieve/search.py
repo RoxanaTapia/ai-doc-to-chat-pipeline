@@ -1,8 +1,13 @@
-"""Stage 1 search: meaning search, word search, RRF merge, find_candidates."""
+"""Stage 1 search: meaning search, word search, RRF merge, find_candidates.
+
+Story: FAISS finds chunks close in meaning; BM25 finds chunks that share words; RRF merges them.
+Steps: hybrid or semantic search, then prefer_clause_chunks.
+Downstream: rerank and keep top k reshape this pool.
+
+Meaning search lives in meaning.py. Word search lives in words.py. Rank fusion lives in rrf.py.
+"""
 
 from __future__ import annotations
-
-from collections import defaultdict
 
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.config import RetrievalConfig
@@ -10,149 +15,33 @@ from ai_doc.rag.index.bm25 import tokenize_for_bm25
 from ai_doc.rag.retrieve.clauses import prefer_clause_chunks
 
 from .indexes import FirstStageResult, SearchIndexes
+from .meaning import meaning_search, select_early_or_global, semantic_search
+from .rrf import merge_with_rrf
 from .scores import distance_to_ui_similarity, doc_key, normalize_scores
+from .words import can_word_search, sparse_candidates, word_search
 
-
-def meaning_search(
-    query: str,
-    *,
-    vector_store,
-    fetch_k: int,
-) -> list[tuple[Chunk, float]]:
-    """Meaning search: ask the embedding index for the top dense hits."""
-    return vector_store.similarity_search_with_score(query, k=fetch_k)
-
-
-def select_early_or_global(
-    dense_results: list[tuple[Chunk, float]],
-    *,
-    config: RetrievalConfig,
-    limit: int,
-) -> tuple[list[tuple[Chunk, float]], str, dict[str, int]]:
-    """Prefer early pages; fall back to the full dense list when none qualify.
-
-    Story: early pages are usually the contract body. When none match, keep the
-    global ranking so the ask still has something to cite.
-    Steps: filter by early_page_max, then take limit, then convert distance to
-    a UI similarity score.
-    Downstream: hybrid fallbacks reuse this so dense is searched once.
-    """
-    early_page_results: list[tuple[Chunk, float]] = []
-    for doc, score in dense_results:
-        page = doc.metadata.get("page")
-        if isinstance(page, int) and page <= config.early_page_max:
-            early_page_results.append((doc, score))
-
-    if early_page_results:
-        selected = early_page_results[:limit]
-        mode = "semantic_early_page"
-    else:
-        selected = dense_results[:limit]
-        mode = "semantic_global_fallback"
-
-    ranked = [(doc, distance_to_ui_similarity(float(distance))) for doc, distance in selected]
-    diag = {
-        "dense_candidates": len(dense_results),
-        "early_page_candidates": len(early_page_results),
-        "selected_before_rerank": len(selected),
-        "used_global_fallback": mode == "semantic_global_fallback",
-    }
-    return ranked, mode, diag
-
-
-def semantic_search(
-    query: str,
-    *,
-    vector_store,
-    config: RetrievalConfig,
-    limit: int | None = None,
-) -> FirstStageResult:
-    """Dense retrieval with early-page preference."""
-    effective_limit = max(1, int(limit or config.top_k))
-    # Step 1: one meaning search, then early-or-global selection.
-    dense_results = meaning_search(query, vector_store=vector_store, fetch_k=config.fetch_k)
-    ranked, mode, diag = select_early_or_global(dense_results, config=config, limit=effective_limit)
-    return FirstStageResult(ranked=ranked, mode=mode, warning=None, diag=diag)
-
-
-def word_search(
-    question: str,
-    *,
-    chunks: list[Chunk],
-    bm25_index,
-    fetch_k: int,
-) -> list[Chunk]:
-    """Word search: rank chunks by BM25 and return the top sparse hits."""
-    query_tokens = tokenize_for_bm25(question)
-    return sparse_candidates(
-        query_tokens,
-        chunks=chunks,
-        bm25_index=bm25_index,
-        fetch_k=fetch_k,
-    )
-
-
-def sparse_candidates(
-    query_tokens: list[str],
-    *,
-    chunks: list[Chunk],
-    bm25_index,
-    fetch_k: int,
-) -> list[Chunk]:
-    """Rank chunks by BM25 from already-tokenized query words."""
-    bm25_scores = bm25_index.get_scores(query_tokens)
-    top_sparse_indices = [
-        idx
-        for idx, _score in sorted(
-            enumerate(bm25_scores),
-            key=lambda item: item[1],
-            reverse=True,
-        )[:fetch_k]
-    ]
-    return [chunks[idx] for idx in top_sparse_indices]
-
-
-def merge_with_rrf(
-    dense_results: list[tuple[Chunk, float]],
-    sparse_docs: list[Chunk],
-    *,
-    config: RetrievalConfig,
-    limit: int,
-) -> tuple[list[tuple[Chunk, float]], dict[str, int]]:
-    """Merge meaning and word ranks with Reciprocal Rank Fusion."""
-    fused_scores: dict[tuple[str | int, str | int, str], float] = defaultdict(float)
-    doc_map: dict[tuple[str | int, str | int, str], Chunk] = {}
-
-    for rank, (doc, _distance) in enumerate(dense_results, start=1):
-        key = doc_key(doc)
-        doc_map[key] = doc
-        fused_scores[key] += config.dense_weight / (config.rrf_k + rank)
-
-    for rank, doc in enumerate(sparse_docs, start=1):
-        key = doc_key(doc)
-        doc_map[key] = doc
-        fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
-
-    ranked_keys = sorted(fused_scores, key=lambda key: fused_scores[key], reverse=True)
-    top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:limit]]
-    normalized_scores = normalize_scores([score for _doc, score in top_candidates])
-    normalized_candidates = [
-        (doc, normalized_score)
-        for (doc, _original_score), normalized_score in zip(top_candidates, normalized_scores)
-    ]
-    diag = {
-        "dense_candidates": len(dense_results),
-        "sparse_candidates": len(sparse_docs),
-        "fused_candidates": len(ranked_keys),
-        "selected_before_rerank": len(top_candidates),
-        "used_global_fallback": False,
-    }
-    return normalized_candidates[:limit], diag
-
-
-def can_word_search(*, bm25_index, query_tokens: list[str]) -> bool:
-    """True when BM25 and query tokens are both usable for a word search."""
-    return bm25_index is not None and bool(query_tokens)
+__all__ = [
+    "can_word_search",
+    "find_candidates",
+    "hybrid_search",
+    "meaning_only",
+    "meaning_search",
+    "merge_with_rrf",
+    "select_early_or_global",
+    "semantic_search",
+    "sparse_candidates",
+    "word_search",
+    "_semantic_fallback_from_dense",
+    "Chunk",
+    "FirstStageResult",
+    "RetrievalConfig",
+    "SearchIndexes",
+    "distance_to_ui_similarity",
+    "doc_key",
+    "normalize_scores",
+    "prefer_clause_chunks",
+    "tokenize_for_bm25",
+]
 
 
 def meaning_only(
