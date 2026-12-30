@@ -10,20 +10,30 @@ from document.page import render_document
 from setup.session_keys import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from shared.page_copy import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL
-
-from .actions import pin_actions
-from .panes import render_split
-from .state import DONE, reset_tour
+from steps.screens.benefits import render_benefits
+from steps.tour.actions import pin_actions
+from steps.tour.markers import mark_later_step
+from steps.tour.panes import render_split
+from steps.tour.state import DONE, reset_tour
 
 
 def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """The left pane is three promises. The right pane is the contact close.
 
     Story: the visitor has seen the sample and can book a call or write.
-    Steps: the gradient fills the pane, then the two columns.
+    Steps: mark the later step, paint the two panes, then keep the document ready.
     Downstream: the footer keeps the same booking link.
     """
-    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    # Step 1: the later-step mark.
+    mark_later_step()
+    # Step 2: the promises on the left, the close card on the right.
+    _paint_close()
+    # Step 3: the document stays ready under the close.
+    _prep_document(settings=settings, show_sidebar=show_sidebar)
+
+
+def _paint_close() -> None:
+    """The two close panes. Restart tour sits with the pinned actions."""
     # Read before the left card sets the flag, so both panes fade on the first open.
     play = not st.session_state.get(BENEFITS_PLAYED)
 
@@ -31,11 +41,17 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         st.markdown('<div class="app-close-fill" hidden></div>', unsafe_allow_html=True)
         _paint_card(play=play)
 
-    def _actions() -> None:
-        st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
-        pin_actions(DONE)
+    render_split(_body, _close_actions, paint_left=render_benefits)
 
-    render_split(_body, _actions, benefits=True)
+
+def _close_actions() -> None:
+    """Restart tour, then the hidden step buttons."""
+    st.button("↺ Restart tour", key="tour_restart_btn", on_click=reset_tour)
+    pin_actions(DONE)
+
+
+def _prep_document(*, settings: DemoSettings, show_sidebar: bool) -> None:
+    """Keep the document ready under the close, in the same hidden prep container."""
     with st.container(key="tour_prep"):
         render_document(settings=settings, show_sidebar=show_sidebar)
 
@@ -52,6 +68,17 @@ def _paint_card(*, play: bool) -> None:
         '<span class="app-close__eye-rule" aria-hidden="true"></span>'
         "<h2>Want this for<br>your documents?</h2>"
         "<p>A short call is enough to see if this fits the files you already have.</p>"
+        f"{_close_links(booking, portfolio)}"
+        f"{_close_form(email)}"
+        f"{_close_trust()}"
+        "</aside>",
+        unsafe_allow_html=True,
+    )
+
+
+def _close_links(booking: str, portfolio: str) -> str:
+    """Book a call, then the portfolio link."""
+    return (
         '<div class="app-close__actions">'
         f'<a class="app-close__book" href="{booking}" target="_blank" '
         'rel="noopener noreferrer">'
@@ -67,6 +94,12 @@ def _paint_card(*, play: bool) -> None:
         '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'
         "</svg></a>"
         "</div>"
+    )
+
+
+def _close_form(email: str) -> str:
+    """Name, email, and a message. The page script sends the mail."""
+    return (
         f'<form class="app-close__form" data-close-form data-mail="{email}" novalidate>'
         '<label class="app-close__field"><span>Name</span>'
         '<input name="name" autocomplete="name" placeholder="Your name"></label>'
@@ -79,6 +112,12 @@ def _paint_card(*, play: bool) -> None:
         '<p class="app-close__hint" hidden>Add your name, email, and a message.</p>'
         '<button class="app-close__send" type="submit">Send →</button>'
         "</form>"
+    )
+
+
+def _close_trust() -> str:
+    """The line under the form."""
+    return (
         '<p class="app-close__trust">'
         '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" '
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -89,6 +128,4 @@ def _paint_card(*, play: bool) -> None:
         "</svg>"
         "<span>Your message goes straight to my inbox.</span>"
         "</p>"
-        "</aside>",
-        unsafe_allow_html=True,
     )

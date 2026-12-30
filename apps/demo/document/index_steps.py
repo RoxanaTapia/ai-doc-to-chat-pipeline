@@ -149,9 +149,9 @@ def _chunk(
     """Split pages into chunks, then say the next step is embedding."""
     chunks = chunk_pages(
         extraction.page_docs,
-        chunk_size=settings.chunk_size,
-        chunk_overlap=settings.chunk_overlap,
-        split_on_legal_headers=settings.split_on_legal_headers,
+        chunk_size=settings.document.chunk_size,
+        chunk_overlap=settings.document.chunk_overlap,
+        split_on_legal_headers=settings.document.split_on_legal_headers,
     )
     paint_status(
         status_slot,
@@ -207,7 +207,7 @@ def _mark_no_text(
         pages=len(extraction.page_docs),
         chars=extraction.char_count,
         reused_index=False,
-        header_split=settings.split_on_legal_headers,
+        header_split=settings.document.split_on_legal_headers,
         text_pages=extraction.text_pages,
         blank_pages=extraction.blank_pages,
     )
@@ -239,7 +239,7 @@ def _build_index(
         reading_message(file_name, CLIENT_COPY["progress_index"]),
     )
     start = time.time()
-    vector_store = build_faiss_index(st.session_state[CHUNKS], settings.embedding_model)
+    vector_store = build_faiss_index(st.session_state[CHUNKS], settings.document.embedding_model)
     st.session_state[VECTOR_STORE] = vector_store
     took = time.time() - start
     log_faiss(vector_store, rebuilt=had_existing_index, took=took)
@@ -249,7 +249,7 @@ def _build_index(
         pages=len(extraction.page_docs),
         chars=extraction.char_count,
         reused_index=False,
-        header_split=settings.split_on_legal_headers,
+        header_split=settings.document.split_on_legal_headers,
         chunks=len(chunks),
         text_pages=extraction.text_pages,
         blank_pages=extraction.blank_pages,

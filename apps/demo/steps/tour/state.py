@@ -1,4 +1,9 @@
-"""Which guided step is on screen, and how far the visitor has gone."""
+"""Which guided step is on screen, and how far the visitor has gone.
+
+Story: the tour moves forward one step at a time, and a finished step can be reopened.
+Steps: read the current step, move to a later one, or reopen one already reached.
+Downstream: the stepper and the current screen read these numbers.
+"""
 
 from __future__ import annotations
 
@@ -19,8 +24,7 @@ from setup.session_keys import (
     QUEUED_QUESTION,
     YOUR_TURN_FLOOR,
 )
-
-from .highlight import clear_highlight
+from steps.chat.highlight import clear_highlight
 
 STORY = 1
 ASK = 2

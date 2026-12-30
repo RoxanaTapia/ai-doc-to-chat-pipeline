@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from setup.settings import env_bool, env_int
+from setup.env import env_bool, env_int
 
 ALLOW_UPLOAD_ENV = "DEMO_ALLOW_UPLOAD"
 UPLOAD_MAX_MB_ENV = "DEMO_UPLOAD_MAX_MB"
@@ -34,7 +34,12 @@ def upload_controls_open(*, operator: bool) -> bool:
 
 
 def upload_max_mb() -> int:
-    """Largest PDF a visitor may send, in megabytes."""
+    """Largest PDF a visitor may send, in megabytes.
+
+    Story: a blank or bad DEMO_UPLOAD_MAX_MB keeps the 10 MB default.
+    Steps: read the env cap, with the built-in size as the fallback.
+    Downstream: the byte cap and the page label use this number.
+    """
     return env_int(UPLOAD_MAX_MB_ENV, DEFAULT_UPLOAD_MAX_MB)
 
 

@@ -97,6 +97,13 @@ def render_sidebar_footer(*, generator_label: str, github_url: str) -> None:
     )
 
 
+def render_client_footer(*, show_sidebar: bool) -> None:
+    """Three footer links. Privacy sits beside the question, not here."""
+    if show_sidebar:
+        return
+    paint_client_footer()
+
+
 def paint_client_footer() -> None:
     """Kit footer when the sidebar is hidden.
 

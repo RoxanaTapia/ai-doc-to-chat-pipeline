@@ -112,10 +112,10 @@ def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentVi
 def _load_sample_index(*, settings: DemoSettings) -> None:
     try:
         cached = sample_index_for(
-            settings.embedding_model,
-            settings.chunk_size,
-            settings.chunk_overlap,
-            settings.split_on_legal_headers,
+            settings.document.embedding_model,
+            settings.document.chunk_size,
+            settings.document.chunk_overlap,
+            settings.document.split_on_legal_headers,
         )
         cache_upload(cached["bytes"], SAMPLE_NDA_NAME)
         st.session_state[CHUNKS] = cached["chunks"]
@@ -127,7 +127,7 @@ def _load_sample_index(*, settings: DemoSettings) -> None:
             pages=cached["pages"],
             chars=cached["chars"],
             reused_index=True,
-            header_split=settings.split_on_legal_headers,
+            header_split=settings.document.split_on_legal_headers,
             chunks=len(cached["chunks"]),
             text_pages=cached.get("text_pages"),
             blank_pages=cached.get("blank_pages"),
@@ -242,7 +242,7 @@ def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
         pages=int(prev.get("pages", 0)),
         chars=int(prev.get("chars", 0)),
         reused_index=True,
-        header_split=settings.split_on_legal_headers,
+        header_split=settings.document.split_on_legal_headers,
         chunks=prev.get("chunks"),
         text_pages=prev.get("text_pages"),
         blank_pages=prev.get("blank_pages"),

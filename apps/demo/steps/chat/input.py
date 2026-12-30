@@ -1,4 +1,9 @@
-"""The question field shared by the scripted steps and Your turn."""
+"""The question field shared by the scripted steps and Your turn.
+
+Story: Send is the only way a question leaves the box.
+Steps: a scripted step keeps the prepared question. Your turn takes what was typed.
+Downstream: the pane fragment queues the returned question.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,12 @@ from setup.session_keys import MESSAGES
 
 
 def input_row(field_key: str, *, scripted: str | None) -> str | None:
-    """One field. Send sits inside it and uses the form submit."""
+    """One field. Send sits inside it and uses the form submit.
+
+    Story: Send is the only way a question leaves the box.
+    Steps: keep the prepared question, or take what was typed, then return it on Send.
+    Downstream: the pane fragment queues the returned question.
+    """
     form_key = f"chat_form_{field_key}"
     if scripted:
         st.session_state[field_key] = scripted

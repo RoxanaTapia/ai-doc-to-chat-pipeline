@@ -53,11 +53,12 @@ def log_chunking(chunks: list[Chunk], *, settings: DemoSettings) -> None:
     """
     if not st.session_state[DEVELOPER_MODE]:
         return
-    split_note = " · header split ON" if settings.split_on_legal_headers else ""
+    split_note = " · header split ON" if settings.document.split_on_legal_headers else ""
     set_dev_index_logs(
         chunks_msg=(
             f"Created {len(chunks)} chunks "
-            f"(size={settings.chunk_size}, overlap={settings.chunk_overlap}{split_note})"
+            f"(size={settings.document.chunk_size}, "
+            f"overlap={settings.document.chunk_overlap}{split_note})"
         ),
     )
 

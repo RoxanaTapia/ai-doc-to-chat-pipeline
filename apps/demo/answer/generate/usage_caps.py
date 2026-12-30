@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from setup.settings import env_int
+from setup.env import env_int
 
 VISITOR_HOURLY_CAP_ENV = "DEMO_VISITOR_HOURLY_CAP"
 DAILY_CAP_ENV = "DEMO_DAILY_CAP"

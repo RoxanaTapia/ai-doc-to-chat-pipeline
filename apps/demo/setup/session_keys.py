@@ -44,20 +44,24 @@ CLEAR_ASK_BOX = "_clear_ask_box"
 QUEUED_QUESTION = "queued_question"
 ASK_INFLIGHT = "_ask_inflight"
 LAST_QUEUED_QUESTION = "_last_queued_question"
+EMPTY_ASK_HINT = "empty_ask_hint"
+CHAT_TIP_CLOSED = "chat_tip_closed"
 OPEN_PAGE_PREVIEW = "open_page_preview"
 PAGE_CHECKED = "page_checked"
-EMPTY_ASK_HINT = "empty_ask_hint"
+
+# Tour step, furthest point, and Your turn floor.
 DEMO_STEP = "demo_step"
 DEMO_FURTHEST = "demo_furthest"
 DEMO_ADVANCE = "demo_advance"
 YOUR_TURN_FLOOR = "your_turn_floor"
 DEMO_FINISHED = "demo_finished"
+BENEFITS_PLAYED = "benefits_played"
+
+# Cited page and highlight.
 HIGHLIGHT_CLEARED = "highlight_cleared"
 CITED_PAGE_NUMBER = "cited_page_number"
 CITED_PAGE_QUOTE = "cited_page_quote"
 CITED_PAGE_ANSWER = "cited_page_answer"
-BENEFITS_PLAYED = "benefits_played"
-CHAT_TIP_CLOSED = "chat_tip_closed"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 

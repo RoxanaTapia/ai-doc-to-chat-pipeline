@@ -6,20 +6,23 @@ import streamlit as st
 
 from setup.session_keys import MESSAGES, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
-
-from .chat import render_open_chat
-from .state import YOURS
+from steps.chat.chat import render_open_chat
+from steps.tour.markers import mark_later_step
+from steps.tour.state import YOURS
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """A chat. Only Send, Enter, and a suggestion ask a question.
 
     Story: earlier tour answers stay out of this pane.
-    Steps: the transcript, the pinned input, then the suggestions.
+    Steps: remember the floor, mark the later step, then paint the open chat.
     Downstream: Finish tour opens the closing card.
     """
+    # Step 1: the first visit marks where the tour answers end.
     _remember_floor()
-    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    # Step 2: the later-step mark.
+    mark_later_step()
+    # Step 3: the open chat.
     render_open_chat(settings=settings, show_sidebar=show_sidebar, step=YOURS)
 
 

@@ -56,7 +56,7 @@ def test_next_and_finish_wait_for_an_answer(stub_env) -> None:
 
 
 def test_a_long_answer_keeps_a_lead_and_offers_show_more() -> None:
-    from steps.answer_body import _body_html
+    from steps.chat.bubble import _body_html
 
     rest = "The remainder stays in the bubble. " * 12
     drawn = _body_html(f"Three years. {rest}")

@@ -1,4 +1,9 @@
-"""How one answer is drawn: the lead line, the rest, and Show more."""
+"""How one answer is drawn: the lead line, the rest, and Show more.
+
+Story: the visitor reads a short lead, then the rest, then the page that supports it.
+Steps: split the answer, draw the page pill when there is a source, then the foot.
+Downstream: a page badge click is handled in the browser, not here.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +30,12 @@ def bubble(question: str) -> str:
 
 
 def answer_bubble(question: str, message: dict) -> str:
-    """One white bubble: lead, body, page pill, then source and timing once."""
+    """One white bubble: lead, body, page pill, then source and timing once.
+
+    Story: the visitor reads a short lead, then the rest, then the page that supports it.
+    Steps: the body, the page pill when there is a source, then the foot.
+    Downstream: a page badge click is handled in the browser, not here.
+    """
     answer = str(message.get("content") or "")
     sources = list(message.get("sources") or [])
     stats = st.session_state.get(INDEXED_DOC_STATS) or {}
@@ -33,19 +43,30 @@ def answer_bubble(question: str, message: dict) -> str:
     blank = int(stats.get("blank_pages") or 0) > 0
     not_found = visitor_not_found(answer, question, refusal=bool(message.get("refusal")))
     shown = [] if not_found else sources_the_answer_uses(sources, answer)
+    # Step 1: the lead and the rest.
+    parts = [_body_html(_shown_body(answer, question, shown, not_found))]
+    # Step 2: the page pill, when the answer uses a source.
+    if shown:
+        parts.append(_page_badge(shown[0]))
+    # Step 3: source and timing once.
+    parts.append(_foot_html(question, message, shown, page_count, blank, bool(not_found)))
+    return f'<div class="app-answer-bubble">{"".join(parts)}</div>'
+
+
+def _shown_body(answer: str, question: str, shown: list[dict], not_found: str | None) -> str:
+    """The visitor-facing body. A refusal uses the not-found line."""
     quote = (shown[0].get("preview") if shown else "") or ""
     _, body = display_answer_parts(answer, quote)
     if not_found:
-        body = not_found
-    parts = [_body_html(body)]
-    if shown:
-        page = html.escape(str(shown[0].get("page") or ""), quote=True)
-        label = html.escape(source_chip_label(shown[0]))
-        parts.append(
-            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
-        )
-    parts.append(_foot_html(question, message, shown, page_count, blank, bool(not_found)))
-    return f'<div class="app-answer-bubble">{"".join(parts)}</div>'
+        return not_found
+    return body
+
+
+def _page_badge(source: dict) -> str:
+    """The page pill. A click jumps the viewer in the browser."""
+    page = html.escape(str(source.get("page") or ""), quote=True)
+    label = html.escape(source_chip_label(source))
+    return f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
 
 
 def _body_html(body: str) -> str:

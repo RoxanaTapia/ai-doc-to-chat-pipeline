@@ -28,7 +28,7 @@ def look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) ->
     Downstream: save_answer_and_repaint turns the result into a chat card.
     Any failure comes back as an error card, never an exception.
     """
-    clock = LookUpClock.start(total_start, timeout_s=settings.ask_timeout_seconds)
+    clock = LookUpClock.start(total_start, timeout_s=settings.ask.timeout_seconds)
     retrieved = Retrieved()  # what the error card can still show
     try:
         # Step 1: retrieve. Find the chunks that answer the question,
