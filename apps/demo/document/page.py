@@ -42,8 +42,8 @@ from setup.session import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
-from tour.chrome.page_chrome import request_is_operator
 from tour.copy.page_copy import CLIENT_COPY
+from tour.page.page_chrome import request_is_operator
 
 
 @dataclass(frozen=True)

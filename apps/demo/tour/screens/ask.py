@@ -5,8 +5,8 @@ from __future__ import annotations
 from setup.settings import DemoSettings
 from tour.chat.chat import ScriptedQuestion, render_scripted_chat
 from tour.copy.page_copy import STARTER_CHIPS
-from tour.steps.markers import mark_later_step
-from tour.steps.state import ASK
+from tour.page.markers import mark_later_step
+from tour.page.state import ASK
 
 ASK_QUESTION = ScriptedQuestion(
     question=STARTER_CHIPS[0]["question"],

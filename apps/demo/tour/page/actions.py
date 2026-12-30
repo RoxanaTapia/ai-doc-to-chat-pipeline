@@ -9,7 +9,7 @@ import streamlit as st
 from setup.session import MESSAGES, YOUR_TURN_FLOOR
 from tour.copy.page_copy import STARTER_CHIPS
 from tour.copy.page_lines import answered_questions
-from tour.steps.state import ASK, DONE, STORY, TRY, YOURS, go_to
+from tour.page.state import ASK, DONE, STORY, TRY, YOURS, go_to
 
 
 def pin_actions(step: int) -> None:

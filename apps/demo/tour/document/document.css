@@ -1,0 +1,413 @@
+/* PDF pane: viewer, quote, and highlight. */
+/* cascade 0021 */
+
+.app-own-pdf {
+    font-size: 0.9rem;
+}
+/* cascade 0022 */
+
+[data-testid="column"]:has(.app-own-pdf) button, [data-testid="stColumn"]:has(.app-own-pdf) button {
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--app-accent) !important;
+    font-weight: 600 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+}
+/* cascade 0023 */
+
+.app-doc-flat, .app-doc-flat__title {
+    cursor: default;
+}
+/* cascade 0024 */
+
+.app-doc-flat__title {
+    margin: 0;
+    font-weight: 650;
+    color: var(--app-ink);
+}
+/* cascade 0025 */
+
+.app-pdf-open {
+    color: var(--app-accent);
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+/* cascade 0047 */
+
+.app-doc-card {
+    font-weight: 650;
+}
+/* cascade 0048 */
+
+/* The words live on the button. This node stays for the busy line. */
+.app-doc-card--control {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    clip: rect(0 0 0 0) !important;
+}
+/* cascade 0049 */
+
+body.app-ask-pending .app-doc-card--control {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+}
+/* cascade 0050 */
+
+[data-testid="stVerticalBlock"]:has(.app-doc-card):not(:has(.app-pane)) {
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 0.45rem !important;
+}
+/* cascade 0052 */
+
+mark.app-quote-hit {
+    background: #ffea72;
+    color: inherit;
+    padding: 0 0.12em;
+    border-radius: 2px;
+}
+/* cascade 0069 */
+
+.app-pdf-link {
+    margin: 0.35rem 0 0.85rem 0;
+    font-size: 0.85rem;
+}
+/* cascade 0070 */
+
+.app-pdf-link a {
+    color: var(--app-muted);
+    font-weight: 600;
+    text-decoration: none;
+}
+/* cascade 0071 */
+
+.app-pdf-link a:hover {
+    color: var(--app-accent);
+    text-decoration: underline;
+}
+/* cascade 0072 */
+
+.app-doc-page {
+    margin: 0.2rem 0 0.45rem 0;
+    font-size: 0.9rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+}
+/* cascade 0073 */
+
+/* Desktop: a side sheet. The chat stays put underneath. */
+[class*="st-key-page_sheet"] {
+    position: fixed !important;
+    z-index: 1000002;
+    top: 4.6rem;
+    right: 0.8rem;
+    width: min(34rem, 44vw);
+    height: calc(100vh - 5.6rem);
+    overflow: auto;
+    background: var(--app-panel);
+    border: 1px solid var(--app-line);
+    border-radius: 16px;
+    box-shadow: var(--app-shadow);
+    padding: 0.7rem 0.9rem 1rem;
+}
+/* cascade 0074 */
+
+[class*="st-key-page_sheet"] [class*="st-key-sheet_close"] {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--app-panel);
+    width: fit-content;
+}
+/* cascade 0075 */
+
+[class*="st-key-sheet_close"] button, [class*="st-key-sheet_close"] [data-testid^="stBaseButton"] {
+    width: 2.25rem !important;
+    min-height: 2.25rem !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--app-line) !important;
+    background: var(--app-panel) !important;
+    color: var(--app-ink) !important;
+    font-weight: 700 !important;
+}
+/* cascade 0076 */
+
+@media (max-width: 40rem) {
+  /* Phone: a bottom sheet, still in this tab. */
+  [class*="st-key-page_sheet"] {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 72vh;
+        border-radius: 16px 16px 0 0;
+      
+  }
+}
+/* cascade 0090 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child [data-testid="stElementContainer"]:has([class*="st-key-pdf_scroll"]), [data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child [data-testid="stLayoutWrapper"]:has([class*="st-key-pdf_scroll"]) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+/* cascade 0091 */
+
+[class*="st-key-pdf_scroll"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    background: #EEF1F5;
+    border: none;
+    border-radius: 0;
+    padding: 0.85rem 0.7rem 1rem;
+    box-sizing: border-box;
+}
+/* cascade 0092 */
+
+[class*="st-key-pdf_scroll"] [data-testid="stImage"] {
+  width: 92% !important;
+  margin: 0 auto 0.9rem !important;
+  background: var(--app-card);
+  box-shadow: 0 8px 22px rgba(16, 30, 64, 0.12);
+  border-radius: 2px;
+}
+/* cascade 0093 */
+
+[class*="st-key-pdf_scroll"] [data-testid="stImage"] {
+  transform: scale(var(--viewer-zoom, 1));
+  transform-origin: top center;
+}
+/* cascade 0096 */
+
+@media (min-width: 40.01rem) {
+  [class*="st-key-page_sheet"] {
+        display: none !important;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) {
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 0.9rem !important;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div {
+        height: var(--tour-card-h) !important;
+        min-height: var(--tour-card-h) !important;
+        max-height: var(--tour-card-h) !important;
+        container-type: size;
+        container-name: tour-pane;
+        min-width: 0;
+        display: flex !important;
+        flex-direction: column;
+        background: var(--app-card);
+        border: none;
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(16, 30, 64, 0.08);
+        box-sizing: border-box;
+        overflow: hidden;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child {
+        background: var(--app-card-soft);
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) [data-testid="stVerticalBlock"] {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      
+  }
+}
+/* cascade 0097 */
+
+@media (max-width: 40rem) {
+  [data-testid="stHorizontalBlock"]:has(.app-pane) {
+        gap: 0.75rem !important;
+      
+  }
+
+  [class*="st-key-pdf_scroll"] {
+        max-height: calc(28rem - 2.75rem);
+      
+  }
+
+  .app-pane__head {
+        overflow-x: auto;
+      
+  }
+
+  .app-pane__head .app-doc-flat__title {
+        overflow: visible;
+        font-size: 0.9rem;
+        flex: 0 1 auto;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div {
+        height: 28rem;
+        min-height: 0;
+        overflow: hidden;
+        border: none;
+        border-radius: 16px !important;
+        box-shadow: 0 8px 22px rgba(16, 30, 64, 0.08);
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child {
+        background: var(--app-card-soft);
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-doc-flat) {
+        flex-wrap: wrap !important;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has(.app-pane) > div, [data-testid="stHorizontalBlock"]:has(.app-doc-flat) > div {
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 100% !important;
+      
+  }
+
+  .app-step-count {
+        display: block;
+      
+  }
+
+  [data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]) [class*="st-key-step_back_"] button, [data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]) .app-step {
+        font-size: 0 !important;
+        line-height: 0 !important;
+        color: transparent !important;
+        min-height: 1.7rem !important;
+        padding: 0 !important;
+        justify-content: center !important;
+      
+  }
+
+  [class*="st-key-step_back_"]:not(:has([data-testid="stBaseButton-primary"])) button::before {
+        content: "✓";
+        font-size: 0.85rem;
+        line-height: 1.2;
+        color: var(--tour-navy);
+      
+  }
+}
+/* cascade 0101 */
+
+.app-viewer-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0.3rem 0.7rem;
+    border-bottom: 1px solid #F0DFDC;
+    color: var(--tour-slate);
+    font-size: 0.82rem;
+    box-sizing: border-box;
+}
+/* cascade 0102 */
+
+.app-viewer-tools__gap {
+    flex: 1 1 auto;
+}
+/* cascade 0103 */
+
+.app-viewer-page, .app-viewer-zoom {
+    min-width: 2.6rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--tour-navy);
+}
+/* cascade 0104 */
+
+.app-doc-head__mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--app-accent);
+}
+/* cascade 0105 */
+
+.app-viewer-tools button {
+    background: var(--app-card);
+    color: var(--app-ink);
+    border: 1px solid var(--app-line);
+    border-radius: 6px;
+    min-width: 1.7rem;
+    min-height: 1.7rem;
+    padding: 0 0.35rem;
+    cursor: pointer;
+}
+/* cascade 0114 */
+
+.app-doc-flat {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.55rem;
+}
+/* cascade 0115 */
+
+.app-pane__head .app-doc-flat__title {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+/* cascade 0116 */
+
+.app-pane__head .app-viewer-tools {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0;
+    flex: 0 0 auto;
+}
+/* cascade 0117 */
+
+.app-pane__head .app-pdf-link {
+    margin: 0;
+    flex: 0 0 auto;
+}
+/* cascade 0293 */
+
+.app-doc-toggle {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 8px;
+    border: 1px solid #F0DFDC;
+    background: var(--app-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+}
+/* cascade 0485 */
+
+html[data-theme="dark"] [class*="st-key-pdf_scroll"] {
+    background: var(--app-bg);
+}

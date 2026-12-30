@@ -17,7 +17,7 @@ from setup.session import YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.lookup import run_lookup
 from tour.chat.pane import paint_pane
-from tour.chat.turns import pairs, pending, settle_status, sync_page
+from tour.chat.transcript import pairs, pending, settle_status, sync_page
 
 _EMPTY_YOURS = "Type your own question below"
 

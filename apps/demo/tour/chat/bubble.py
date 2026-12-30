@@ -14,7 +14,7 @@ import streamlit as st
 
 from setup.session import INDEXED_DOC_STATS
 from tour.answer.answer_text import display_answer_parts, sources_the_answer_uses
-from tour.answer.sources_panel import highlighted_quote_html, source_chip_label
+from tour.answer.cards import highlighted_quote_html, source_chip_label
 from tour.answer.timing import answer_timing_line
 from tour.copy.page_lines import checked_all_pages_note, visitor_not_found
 
