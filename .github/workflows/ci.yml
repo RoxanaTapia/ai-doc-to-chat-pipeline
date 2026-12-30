@@ -49,6 +49,7 @@ jobs:
   tests:
     name: Automatic tests pass
     # 24.04 still has the packages Playwright installs with Chromium.
+    # A warm virtualenv cache skips the pip install on the next run.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
