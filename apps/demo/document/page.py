@@ -26,7 +26,8 @@ from document.upload import (
     set_indexed_doc_stats,
     set_processed_document,
 )
-from setup.session_keys import (
+from document.upload_limits import upload_controls_open, upload_exceeds_cap, upload_limit_label
+from setup.session import (
     BM25_STATE,
     CHUNKS,
     CURRENT_FILE,
@@ -41,7 +42,6 @@ from setup.session_keys import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
-from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
 from tour.chrome.page_chrome import request_is_operator
 from tour.copy.page_copy import CLIENT_COPY
 

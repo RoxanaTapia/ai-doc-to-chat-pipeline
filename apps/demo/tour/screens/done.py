@@ -7,7 +7,7 @@ import html
 import streamlit as st
 
 from document.page import render_document
-from setup.session_keys import BENEFITS_PLAYED
+from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from tour.copy.page_copy import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL
 from tour.screens.benefits import render_benefits

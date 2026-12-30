@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES, YOUR_TURN_FLOOR
+from setup.session import MESSAGES, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.chat import render_open_chat
 from tour.steps.markers import mark_later_step

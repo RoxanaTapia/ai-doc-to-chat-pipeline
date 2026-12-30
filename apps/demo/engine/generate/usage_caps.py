@@ -2,12 +2,11 @@
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
-Upload size limits live in setup.uploads.
+Upload size limits live in document.upload_limits.
 """
 
 from __future__ import annotations
 
-import os
 import sqlite3
 import threading
 import time
@@ -15,14 +14,11 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from setup.env import env_int
-
-VISITOR_HOURLY_CAP_ENV = "DEMO_VISITOR_HOURLY_CAP"
-DAILY_CAP_ENV = "DEMO_DAILY_CAP"
-USAGE_STORE_ENV = "DEMO_USAGE_STORE"
+from setup.env import daily_cap, usage_store_setting, visitor_hourly_cap
 
 DEFAULT_VISITOR_HOURLY_CAP = 20
 DEFAULT_DAILY_CAP = 200
+
 _HOUR_SECONDS = 3600
 _DAY_SECONDS = 86400
 _KEEP_SECONDS = 2 * _DAY_SECONDS
@@ -37,17 +33,9 @@ class ModelCallPermit:
     blocked_reason: str | None = None
 
 
-def visitor_hourly_cap() -> int:
-    return env_int(VISITOR_HOURLY_CAP_ENV, DEFAULT_VISITOR_HOURLY_CAP)
-
-
-def daily_cap() -> int:
-    return env_int(DAILY_CAP_ENV, DEFAULT_DAILY_CAP)
-
-
 def usage_store_path() -> Path:
     """Where the demo remembers model calls. Empty uses ``data/usage.sqlite``."""
-    raw = (os.getenv(USAGE_STORE_ENV) or "").strip()
+    raw = usage_store_setting()
     if raw:
         return Path(raw)
     # apps/demo/engine/generate/usage_caps.py: the repo root is four folders up.

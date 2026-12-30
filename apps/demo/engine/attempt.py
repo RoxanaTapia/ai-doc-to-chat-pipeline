@@ -13,7 +13,7 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 from engine.models import AskKey, AskStart
 from engine.queue import note_started
 from engine.runtime import current_generation, log_ask_stage, open_generation
-from setup.session_keys import ASK_INFLIGHT
+from setup.session import ASK_INFLIGHT
 
 
 def start_or_resume_attempt(question: str) -> AskStart:

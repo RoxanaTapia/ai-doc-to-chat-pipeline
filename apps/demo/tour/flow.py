@@ -5,9 +5,9 @@ from __future__ import annotations
 import streamlit as st
 
 from document.page import render_document
-from setup.dev_switches import open_your_turn_for_stub
-from setup.session_keys import BENEFITS_PLAYED
+from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
+from setup.test_hooks import open_your_turn_for_stub
 from tour.answer import seed_capture_storyboard
 from tour.chrome.page_chrome import inject_demo_styles, request_is_operator
 from tour.screens.ask import render_ask_step

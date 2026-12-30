@@ -1,4 +1,4 @@
-"""Setup: load the demo settings once from configs/config.yaml and the environment."""
+"""Setup: load DemoSettings once from configs/config.yaml."""
 
 from __future__ import annotations
 
@@ -19,8 +19,6 @@ from ai_doc.rag.config import (
 # Paths. apps/demo/setup/settings.py: the repo root is three folders up.
 APP_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
-# Limits.
-MAX_CHAT_MESSAGES = 40
 DEFAULT_ASK_TIMEOUT_S = 90.0
 MIN_ASK_TIMEOUT_S = 1.0
 

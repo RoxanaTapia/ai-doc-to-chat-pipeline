@@ -25,7 +25,7 @@ from engine.runtime import (
     remember_answer,
     run_model_once,
 )
-from setup.session_keys import (
+from setup.session import (
     DUMMY_GENERATOR_ONLY,
     LAST_GENERATION_ERROR,
     LAST_RETRIEVAL_MODE,

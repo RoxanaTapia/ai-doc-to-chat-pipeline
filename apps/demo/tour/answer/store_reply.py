@@ -17,7 +17,7 @@ from engine.form import finish_ask
 from engine.generate import generation_failure_reason
 from engine.models import LookUp, PageSlots
 from engine.runtime import AskTimeoutError
-from setup.session_keys import LAST_GENERATION_ERROR
+from setup.session import LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 
