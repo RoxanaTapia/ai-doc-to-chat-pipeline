@@ -39,8 +39,8 @@ class AskStart:
 
 
 @dataclass(frozen=True)
-class RetrievalKnobs:
-    """Session knobs read once at the start of a look-up."""
+class SearchInputs:
+    """Search settings and indexes read once for a fresh search."""
 
     strategy: str
     indexes: SearchIndexes

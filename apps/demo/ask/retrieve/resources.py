@@ -6,7 +6,7 @@ import streamlit as st
 
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.retrieve import SearchIndexes
-from ask.models import RetrievalKnobs
+from ask.models import SearchInputs
 from setup.session import (
     BM25_STATE,
     CHUNKS,
@@ -18,12 +18,12 @@ from setup.session import (
 from setup.settings import DemoSettings
 
 
-def read_retrieval_knobs(settings: DemoSettings) -> RetrievalKnobs:
-    """Session knobs and indexes the search needs, read once at the start.
+def read_search_inputs(settings: DemoSettings) -> SearchInputs:
+    """Search settings and indexes a fresh search needs, read once.
 
     Story: strategy, FAISS, chunks, BM25, and reranker flags for one look-up.
-    Steps: read the session, ensure BM25, pack the knobs.
-    Downstream: ``retrieve_chunks`` passes these into ``engine.retrieve``.
+    Steps: read the session, ensure BM25, pack the search settings.
+    Downstream: ``search_chunks`` passes these into ``engine.retrieve``.
     """
     enable_reranker = st.session_state[ENABLE_RERANKER]
     config = settings.search.retrieval_config
@@ -36,7 +36,7 @@ def read_retrieval_knobs(settings: DemoSettings) -> RetrievalKnobs:
         bm25_warning=bm25_warning,
         chunks=chunks,
     )
-    return RetrievalKnobs(
+    return SearchInputs(
         strategy=st.session_state[RETRIEVAL_STRATEGY],
         indexes=indexes,
         candidate_limit=candidate_limit,

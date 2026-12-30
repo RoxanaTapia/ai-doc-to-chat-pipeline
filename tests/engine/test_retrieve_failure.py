@@ -20,8 +20,8 @@ from ai_doc.retrieve import steps as engine_steps
 from ask.models import (
     LookUpClock,
     RetrievalFailed,
-    RetrievalKnobs,
     Retrieved,
+    SearchInputs,
 )
 from ask.retrieve import search as demo_pipeline
 from ask.timeout import AskTimeoutError
@@ -34,14 +34,14 @@ def _doc(text: str, *, page: int = 1) -> Chunk:
     return Chunk(page_content=text, metadata={"page": page, "start_index": 0})
 
 
-def _knobs(
+def _search(
     *,
     chunks: list[Chunk] | None = None,
     enable_reranker: bool = False,
-) -> RetrievalKnobs:
+) -> SearchInputs:
     docs = chunks or [_doc("alpha")]
     indexes = SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=docs)
-    return RetrievalKnobs(
+    return SearchInputs(
         strategy="hybrid",
         indexes=indexes,
         candidate_limit=2,
@@ -61,6 +61,12 @@ def _settings() -> SimpleNamespace:
         section_hard_context_filter=True,
         section_context_min_chunks=2,
         reranker_model_name="unused",
+        search=SimpleNamespace(
+            retrieval_config=SimpleNamespace(top_k=2),
+            hard_context_filter=True,
+            context_min_chunks=2,
+            reranker_model_name="unused",
+        ),
     )
 
 
@@ -90,7 +96,7 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "term?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -127,7 +133,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "term?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -174,7 +180,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "Section 1?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -221,7 +227,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     off = engine_pipeline.retrieve(
         "term?",
-        indexes=_knobs().indexes,
+        indexes=_search().indexes,
         config=_settings().retrieval_config,
         reranker=None,
     )
@@ -229,7 +235,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     on = engine_pipeline.retrieve(
         "term?",
-        indexes=_knobs().indexes,
+        indexes=_search().indexes,
         config=_settings().retrieval_config,
         reranker=lambda pairs: [1.0 for _ in pairs],
     )
@@ -260,7 +266,7 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(RetrievalFailed) as raised:
         demo_pipeline.search_chunks(
             "term?",
-            knobs=_knobs(),
+            search=_search(),
             settings=_settings(),
             clock=_clock(),
         )
