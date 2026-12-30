@@ -74,10 +74,8 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         _uploader_widget_had_file=True,
         messages=[{"role": "user", "content": "hi"}],
         last_retrieval_mode=None,
-        last_retrieval_metrics=None,
         doc_status="ready",
         doc_status_detail="Sample NDA · 3 pages",
-        developer_mode=False,
     )
     previous = upload.st.session_state
     upload.st.session_state = fake
@@ -132,7 +130,6 @@ def test_refusal_timing_is_skipped() -> None:
             sources=[],
             refusal=True,
             timing={"total_ms": 12.0, "retrieval_ms": 12.0, "generation_ms": 0.0},
-            developer_mode=False,
             page_count=3,
             card_key="t",
         )
@@ -144,7 +141,6 @@ def test_refusal_timing_is_skipped() -> None:
             sources=None,
             refusal=False,
             timing={"total_ms": 1200.0, "retrieval_ms": 200.0, "generation_ms": 1000.0},
-            developer_mode=False,
             page_count=3,
             card_key="t2",
         )
@@ -188,7 +184,6 @@ def test_answer_body_html_is_escaped() -> None:
             sources=None,
             refusal=False,
             timing={"total_ms": 500.0},
-            developer_mode=False,
             page_count=3,
             card_key="html",
         )

@@ -11,7 +11,7 @@ from tour.steps.markers import mark_later_step
 from tour.steps.state import YOURS
 
 
-def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def render_your_turn(*, settings: DemoSettings) -> None:
     """A chat. Only Send, Enter, and a suggestion ask a question.
 
     Story: earlier tour answers stay out of this pane.
@@ -23,7 +23,7 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     # Step 2: the later-step mark.
     mark_later_step()
     # Step 3: the open chat.
-    render_open_chat(settings=settings, show_sidebar=show_sidebar, step=YOURS)
+    render_open_chat(settings=settings, step=YOURS)
 
 
 def _remember_floor() -> None:

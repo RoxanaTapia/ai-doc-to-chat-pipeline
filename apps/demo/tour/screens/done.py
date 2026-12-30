@@ -17,7 +17,7 @@ from tour.steps.panes import render_split
 from tour.steps.state import DONE, reset_tour
 
 
-def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def render_done_step(*, settings: DemoSettings) -> None:
     """The left pane is three promises. The right pane is the contact close.
 
     Story: the visitor has seen the sample and can book a call or write.
@@ -29,7 +29,7 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     # Step 2: the promises on the left, the close card on the right.
     _paint_close()
     # Step 3: the document stays ready under the close.
-    _prep_document(settings=settings, show_sidebar=show_sidebar)
+    _prep_document(settings=settings)
 
 
 def _paint_close() -> None:
@@ -50,10 +50,10 @@ def _close_actions() -> None:
     pin_actions(DONE)
 
 
-def _prep_document(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def _prep_document(*, settings: DemoSettings) -> None:
     """Keep the document ready under the close, in the same hidden prep container."""
     with st.container(key="tour_prep"):
-        render_document(settings=settings, show_sidebar=show_sidebar)
+        render_document(settings=settings)
 
 
 def _paint_card(*, play: bool) -> None:

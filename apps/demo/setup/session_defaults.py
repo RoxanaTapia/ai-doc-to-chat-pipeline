@@ -10,8 +10,6 @@ from setup.session_keys import (
     BM25_STATE,
     CHUNKS,
     CURRENT_FILE,
-    DEV_INDEX_LOGS,
-    DEVELOPER_MODE,
     DOC_STATUS,
     DOC_STATUS_DETAIL,
     DUMMY_GENERATOR_ONLY,
@@ -21,7 +19,6 @@ from setup.session_keys import (
     LAST_GENERATION_ERROR,
     LAST_PROCESSED_HASH,
     LAST_PROCESSED_NAME,
-    LAST_RETRIEVAL_METRICS,
     LAST_RETRIEVAL_MODE,
     MESSAGES,
     OPEN_PAGE_PREVIEW,
@@ -39,7 +36,6 @@ from tour.copy.page_copy import CLIENT_COPY
 
 def init_session_state(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
@@ -51,7 +47,6 @@ def init_session_state(
     Downstream: later folders read these keys without creating them again.
     """
     defaults = _session_defaults(
-        developer_mode=developer_mode,
         dummy_generator_only=dummy_generator_only,
         retrieval_strategy_default=retrieval_strategy_default,
         reranker_enabled_default=reranker_enabled_default,
@@ -63,7 +58,6 @@ def init_session_state(
 
 def _session_defaults(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
@@ -72,8 +66,7 @@ def _session_defaults(
     defaults: dict[str, object] = {}
     defaults.update(_document_defaults())
     defaults.update(
-        _presentation_defaults(
-            developer_mode=developer_mode,
+        _search_defaults(
             dummy_generator_only=dummy_generator_only,
             retrieval_strategy_default=retrieval_strategy_default,
             reranker_enabled_default=reranker_enabled_default,
@@ -95,7 +88,6 @@ def _document_defaults() -> dict[str, object]:
         UPLOADER_KEY_VERSION: 0,
         BM25_STATE: None,
         INDEXED_DOC_STATS: None,
-        DEV_INDEX_LOGS: None,
         UPLOADER_WIDGET_HAD_FILE: False,
         DOC_STATUS: "empty",
         DOC_STATUS_DETAIL: CLIENT_COPY["doc_empty"],
@@ -105,26 +97,24 @@ def _document_defaults() -> dict[str, object]:
     }
 
 
-def _presentation_defaults(
+def _search_defaults(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
 ) -> dict[str, object]:
-    """Mode, OCR, retrieval strategy, and the reranker."""
+    """OCR, retrieval strategy, and the reranker."""
     strategy = (
         retrieval_strategy_default
         if retrieval_strategy_default in {"semantic", "hybrid"}
         else "semantic"
     )
     return {
-        DEVELOPER_MODE: developer_mode,
         ENABLE_OCR: True,
         USE_PAGE_SEPARATORS: True,
         DUMMY_GENERATOR_ONLY: dummy_generator_only,
         RETRIEVAL_STRATEGY: strategy,
-        ENABLE_RERANKER: reranker_enabled_default if developer_mode else False,
+        ENABLE_RERANKER: reranker_enabled_default,
     }
 
 
@@ -139,9 +129,8 @@ def _chat_defaults() -> dict[str, object]:
 
 
 def _lookup_defaults() -> dict[str, object]:
-    """The last look-up, kept for developer panels and the error banner."""
+    """The last look-up, kept for the error line."""
     return {
         LAST_RETRIEVAL_MODE: None,
-        LAST_RETRIEVAL_METRICS: None,
         LAST_GENERATION_ERROR: None,
     }

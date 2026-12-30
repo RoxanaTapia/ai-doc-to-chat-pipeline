@@ -17,7 +17,7 @@ TRY_QUESTION = ScriptedQuestion(
 )
 
 
-def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def render_try_step(*, settings: DemoSettings) -> None:
     """Suggest the off-topic question, then show only that reply.
 
     Story: a penalty fee is not in the sample, and no page is marked.
@@ -31,5 +31,4 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
         TRY_QUESTION,
         step=TRY,
         settings=settings,
-        show_sidebar=show_sidebar,
     )

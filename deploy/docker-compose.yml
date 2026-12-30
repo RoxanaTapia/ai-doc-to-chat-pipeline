@@ -22,9 +22,6 @@ services:
       USE_DUMMY_GENERATOR: ${USE_DUMMY_GENERATOR:-false}
       STREAMLIT_SERVER_FILE_WATCHER_TYPE: none
       TOKENIZERS_PARALLELISM: "false"
-      # Client-facing host: APP_ALLOW_DEV_TOGGLE=false APP_PRESENTATION_MODE=client
-      APP_ALLOW_DEV_TOGGLE: ${APP_ALLOW_DEV_TOGGLE:-false}
-      APP_PRESENTATION_MODE: ${APP_PRESENTATION_MODE:-client}
       # Question counts survive a new container. Empty keeps data/usage.sqlite.
       DEMO_USAGE_STORE: ${DEMO_USAGE_STORE:-/app/data/usage.sqlite}
       # Same megabyte cap the page states. Empty keeps 10.

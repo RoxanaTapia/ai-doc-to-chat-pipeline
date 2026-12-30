@@ -227,10 +227,8 @@ def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
         show_own_pdf=True,
         messages=[{"role": "user", "content": "hi"}],
         last_retrieval_mode=None,
-        last_retrieval_metrics=None,
         doc_status="ready",
         doc_status_detail="Contract",
-        dev_index_logs=None,
     )
     previous = upload.st.session_state
     upload.st.session_state = fake
@@ -309,7 +307,6 @@ def _ask(at, question: str) -> None:
 def stub_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("USE_STUB_EMBEDDINGS", "1")
     monkeypatch.setenv("DEMO_STUB_LLM", "1")
-    monkeypatch.setenv("APP_PRESENTATION_MODE", "client")
     monkeypatch.setenv("USE_DUMMY_GENERATOR", "1")
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

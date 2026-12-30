@@ -54,7 +54,7 @@ def _publish_static() -> None:
     _published = True
 
 
-def inject_theme(*, hide_sidebar: bool = True, busy_label: str | None = None) -> None:
+def inject_theme(*, busy_label: str | None = None) -> None:
     """Point the page at the static theme. The busy label stays a tiny inline rule.
 
     ``busy_label`` sets ``--app-doc-answering`` from tour.copy.page_copy so the CSS busy
@@ -65,8 +65,7 @@ def inject_theme(*, hide_sidebar: bool = True, busy_label: str | None = None) ->
     _publish_static()
     label = busy_label if busy_label else "Looking through the document"
     root = f":root {{ --app-doc-answering: {_css_string_literal(label)}; }}"
-    hide = _HIDE_SIDEBAR_CSS if hide_sidebar else ""
-    inject_ask_pending_client(root_css=root, hide_css=hide)
+    inject_ask_pending_client(root_css=root, hide_css=_HIDE_SIDEBAR_CSS)
 
 
 def inject_ask_pending_client(*, root_css: str = "", hide_css: str = "") -> None:

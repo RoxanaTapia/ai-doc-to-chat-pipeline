@@ -5,7 +5,6 @@ Front door for the answer cards. Code outside this folder imports only from here
 
 from .answer_text import (
     build_sources_payload,
-    dev_panel_title,
     display_answer_parts,
     paired_turns,
     question_preview,
@@ -13,7 +12,6 @@ from .answer_text import (
 )
 from .cards import (
     append_chat_message,
-    render_generation_error_banner,
     seed_capture_storyboard,
 )
 from .sources_panel import render_answer_card, source_chip_label
@@ -29,14 +27,12 @@ __all__ = [
     "answer_timing_line",
     "append_chat_message",
     "build_sources_payload",
-    "dev_panel_title",
     "display_answer_parts",
     "format_elapsed_ms",
     "live_timing_html",
     "paired_turns",
     "question_preview",
     "render_answer_card",
-    "render_generation_error_banner",
     "response_timing_caption",
     "seed_capture_storyboard",
     "source_chip_label",

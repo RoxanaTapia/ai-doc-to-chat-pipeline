@@ -19,8 +19,6 @@ from ai_doc.rag.config import (
 # Paths. apps/demo/setup/settings.py: the repo root is three folders up.
 APP_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
-GITHUB_REPO_URL = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
-
 # Limits.
 MAX_CHAT_MESSAGES = 40
 DEFAULT_ASK_TIMEOUT_S = 90.0
@@ -29,7 +27,7 @@ MIN_ASK_TIMEOUT_S = 1.0
 
 @dataclass(frozen=True)
 class DocumentSettings:
-    """How the PDF is cut and embedded. The indexer, sample cache, and sidebar read this."""
+    """How the PDF is cut and embedded. The indexer and sample cache read this."""
 
     chunk_size: int  # characters in one chunk
     chunk_overlap: int  # shared characters between neighboring chunks
@@ -42,8 +40,8 @@ class SearchSettings:
     """How retrieval runs. The look-up pipeline and session defaults read this."""
 
     retrieval_config: RetrievalConfig  # first-stage pool, fusion, page cap, and dedupe
-    strategy: str  # semantic or hybrid, the default before a developer changes it
-    reranker_enabled: bool  # default cross-encoder flag for a developer visit
+    strategy: str  # semantic or hybrid
+    reranker_enabled: bool  # cross-encoder flag from configs/config.yaml
     reranker_model_name: str  # cross-encoder used when reranking is on
     hard_context_filter: bool  # keep section-matching chunks when the question names one
     context_min_chunks: int  # matches needed before the hard section filter applies

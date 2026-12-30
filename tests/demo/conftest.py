@@ -11,7 +11,6 @@ import pytest
 def stub_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("USE_STUB_EMBEDDINGS", "1")
     monkeypatch.setenv("DEMO_STUB_LLM", "1")
-    monkeypatch.setenv("APP_PRESENTATION_MODE", "client")
     monkeypatch.setenv("USE_DUMMY_GENERATOR", "1")
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

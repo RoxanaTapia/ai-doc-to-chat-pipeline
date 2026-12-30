@@ -12,13 +12,12 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ai_doc.rag.answer.checks import visitor_refusal_answer
-from ai_doc.rag.retrieve.sections import extract_target_section
 from document.status import paint_status
 from engine.form import finish_ask
 from engine.generate import generation_failure_reason
 from engine.models import LookUp, PageSlots
 from engine.runtime import AskTimeoutError
-from setup.session_keys import DEVELOPER_MODE, LAST_GENERATION_ERROR
+from setup.session_keys import LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 
@@ -36,8 +35,6 @@ class Reply:
     message: str
     sources: list[dict]
     timing: dict[str, float] | None
-    target_section: str | None
-    eval_context: str | None
 
 
 def save_answer_and_repaint(
@@ -142,8 +139,6 @@ def _store_answer(
     settings: DemoSettings,
 ) -> None:
     """Store the answer (or the cap text) and rerun so the idle pass paints its card."""
-    usage_blocked = look_up.generated.usage_blocked
-    raw_results = look_up.retrieved.raw_results
     reply = _reply_for(look_up, question=question, timing=timing, settings=settings)
     append_chat_message(
         "assistant",
@@ -151,9 +146,6 @@ def _store_answer(
         sources=reply.sources,
         timing=reply.timing,
         for_question=question,
-        eval_context=reply.eval_context,
-        target_section=reply.target_section,
-        eval_chunk_count=None if usage_blocked else len(raw_results),
     )
     finish_ask(question)
     typing.typing_slot.empty()
@@ -175,11 +167,8 @@ def _reply_for(
             message=CLIENT_COPY["usage_cap"],
             sources=[],
             timing=None,
-            target_section=None,
-            eval_context=None,
         )
     message = visitor_refusal_answer(look_up.generated.answer or CLIENT_COPY["no_answer"], question)
-    target_section = extract_target_section(question)
     sources = build_sources_payload(
         look_up.retrieved.retrieved_docs,
         query=question,
@@ -191,6 +180,4 @@ def _reply_for(
         message=message,
         sources=sources,
         timing=timing,
-        target_section=target_section,
-        eval_context=look_up.retrieved.context if st.session_state[DEVELOPER_MODE] else None,
     )
