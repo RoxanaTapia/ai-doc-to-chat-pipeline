@@ -21,26 +21,21 @@ def render_done_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     """The left pane is three promises. The right pane is the contact close.
 
     Story: the visitor has seen the sample and can book a call or write.
-    Steps: mark the later step, read the fade, paint the two panes, then keep the document ready.
+    Steps: mark the later step, paint the two panes, then keep the document ready.
     Downstream: the footer keeps the same booking link.
     """
     # Step 1: the later-step mark.
     mark_later_step()
-    # Step 2: read before the left card sets the flag, so both panes fade on the first open.
-    play = _close_fade_plays()
-    # Step 3: the promises on the left, the close card on the right.
-    _paint_close(play=play)
-    # Step 4: the document stays ready under the close.
+    # Step 2: the promises on the left, the close card on the right.
+    _paint_close()
+    # Step 3: the document stays ready under the close.
     _prep_document(settings=settings, show_sidebar=show_sidebar)
 
 
-def _close_fade_plays() -> bool:
-    """True on the first open of Done in this visit."""
-    return not st.session_state.get(BENEFITS_PLAYED)
-
-
-def _paint_close(*, play: bool) -> None:
+def _paint_close() -> None:
     """The two close panes. Restart tour sits with the pinned actions."""
+    # Read before the left card sets the flag, so both panes fade on the first open.
+    play = not st.session_state.get(BENEFITS_PLAYED)
 
     def _body() -> None:
         st.markdown('<div class="app-close-fill" hidden></div>', unsafe_allow_html=True)

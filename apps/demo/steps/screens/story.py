@@ -44,12 +44,7 @@ def render_story_step() -> None:
     # Step 2: the later-step mark.
     mark_later_step()
     # Step 3: the guide on the left, the scene on the right.
-    render_split(_paint_hero, _pin_story_actions, paint_left=render_guide)
-
-
-def _pin_story_actions() -> None:
-    """Start the tour, pinned under the scene."""
-    pin_actions(STORY)
+    render_split(_paint_hero, lambda: pin_actions(STORY), paint_left=render_guide)
 
 
 def _paint_hero() -> None:

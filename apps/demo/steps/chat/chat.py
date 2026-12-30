@@ -23,29 +23,36 @@ _EMPTY_YOURS = "Type your own question below"
 
 
 @dataclass(frozen=True)
+class ScriptedQuestion:
+    """One prepared question: the text, the empty-pane line, and the field."""
+
+    question: str
+    intro: str
+    tip: str | None
+    field_key: str
+    highlight: str = "cite"
+
+
+@dataclass(frozen=True)
 class PaneSpec:
     """One chat pane: the step, the field, and how the transcript is sliced."""
 
-    step: int  # which tour step owns this pane
-    field_key: str  # Streamlit key of the question box
-    scripted: str | None  # the prepared question, or None on Your turn
-    intro: str  # empty-pane line
-    tip: str | None  # tip under the header, once an answer is on screen
-    suggestions: bool  # Your turn shows the suggestion list
-    floor: int  # transcript index where this pane starts
-    highlight: str  # cite, clear, or latest
+    step: int
+    field_key: str
+    scripted: str | None
+    intro: str
+    tip: str | None
+    suggestions: bool
+    floor: int
+    highlight: str
 
 
 def render_scripted_chat(
+    script: ScriptedQuestion,
     *,
+    step: int,
     settings: DemoSettings,
     show_sidebar: bool,
-    step: int,
-    question: str,
-    intro: str,
-    tip: str | None,
-    field_key: str,
-    highlight: str = "cite",
 ) -> None:
     """One prefilled question. Send is the only way to ask it.
 
@@ -56,16 +63,7 @@ def render_scripted_chat(
     # Step 1: drop a leftover answering line.
     settle_status()
     # Step 2: the prepared question, with no suggestion list.
-    spec = PaneSpec(
-        step=step,
-        field_key=field_key,
-        scripted=question,
-        intro=intro,
-        tip=tip,
-        suggestions=False,
-        floor=0,
-        highlight=highlight,
-    )
+    spec = _scripted_pane(script, step)
     # Step 3: the two panes.
     _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
 
@@ -85,7 +83,28 @@ def render_open_chat(
     # Step 1: drop a leftover answering line.
     settle_status()
     # Step 2: only the questions asked after Your turn opened.
-    spec = PaneSpec(
+    spec = _open_pane(step)
+    # Step 3: the two panes.
+    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
+
+
+def _scripted_pane(script: ScriptedQuestion, step: int) -> PaneSpec:
+    """The pane for one prepared question."""
+    return PaneSpec(
+        step=step,
+        field_key=script.field_key,
+        scripted=script.question,
+        intro=script.intro,
+        tip=script.tip,
+        suggestions=False,
+        floor=0,
+        highlight=script.highlight,
+    )
+
+
+def _open_pane(step: int) -> PaneSpec:
+    """The pane for Your turn, starting after the tour answers."""
+    return PaneSpec(
         step=step,
         field_key="your_box",
         scripted=None,
@@ -95,8 +114,6 @@ def render_open_chat(
         floor=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
         highlight="latest",
     )
-    # Step 3: the two panes.
-    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
 
 
 def _paint_row(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -> None:
