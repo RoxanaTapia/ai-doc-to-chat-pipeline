@@ -1,7 +1,8 @@
-"""Engine: queue one question so a second Send cannot start two look-ups.
+"""Ask, question: queue one Send, start or resume the attempt, finish when the reply is stored.
 
 A second call with the same text is ignored while that text is still pending,
-or within a short window of the look-up.
+or within a short window of the look-up. Ask can stop mid look-up with a
+BaseException that is not Exception; the next pass resumes that attempt once.
 """
 
 from __future__ import annotations
@@ -10,6 +11,12 @@ import time
 from collections.abc import MutableMapping
 from typing import Any
 
+import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+from ask.answer_once import current_generation, drop_answer, open_generation
+from ask.models import AskKey, AskStart
+from ask.stage_log import log_ask_stage
 from setup.session_keys import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
 REPEAT_ASK_WINDOW_S = 2.0
@@ -124,3 +131,40 @@ def finish_question(
         return
     moment = time.monotonic() if now is None else now
     state[LAST_QUEUED_QUESTION] = (text, moment)
+
+
+def start_or_resume_attempt(question: str) -> AskStart:
+    """Open a new attempt, or pick up the one a rerun stopped mid look-up.
+
+    Story: Ask can stop mid look-up with a BaseException that is not Exception.
+    Steps: key the attempt, start or resume it, and log a stop that left it open.
+    Downstream: the chat look-up starts or resumes the attempt, then stores the reply.
+    """
+    ask_key = ask_key_for(question)
+    resuming = (st.session_state.get(ASK_INFLIGHT) or "").strip() == question
+    if resuming:
+        # The previous pass was stopped mid look-up (Ask's rerun). Finish it
+        # once. Do not treat that pass's in-flight mark as a second question.
+        log_ask_stage("abandoned", question=question, reason="unfinished")
+        generation = current_generation(ask_key)
+        if generation is None:
+            generation = open_generation(ask_key)
+    else:
+        note_started(st.session_state, question)
+        generation = open_generation(ask_key)
+    return AskStart(question=question, ask_key=ask_key, generation=generation, resuming=resuming)
+
+
+def ask_key_for(question: str) -> AskKey:
+    """Stash key for this browser session and question."""
+    ctx = get_script_run_ctx()
+    session_id = str(getattr(ctx, "session_id", "") or "")
+    return session_id, (question or "").strip()
+
+
+def finish_ask(question: str) -> None:
+    """The reply is stored. A late second Enter or Ask of this text stays quiet."""
+    ctx = get_script_run_ctx()
+    session_id = str(getattr(ctx, "session_id", "") or "")
+    drop_answer((session_id, (question or "").strip()))
+    finish_question(st.session_state, question)

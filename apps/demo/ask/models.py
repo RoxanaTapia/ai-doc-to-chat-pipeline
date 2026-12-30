@@ -1,4 +1,4 @@
-"""Engine, models: frozen ask-path types and timing, so retrieve and generate avoid cycles."""
+"""Ask, models: frozen ask-path types and timing, so retrieve and generate avoid cycles."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from streamlit.delta_generator import DeltaGenerator
 from ai_doc.rag.retrieve import Retrieval as Retrieved
 from ai_doc.rag.retrieve import RetrievalFailed as RetrievalFailed
 from ai_doc.rag.retrieve import SearchIndexes as SearchIndexes
-from engine.runtime import AskTimeoutError, remaining_timeout
+from ask.timeout import AskTimeoutError, remaining_timeout
 
 AskKey = tuple[str, str]
 

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from streamlit.delta_generator import DeltaGenerator
 from streamlit.runtime.scriptrunner import ScriptRunContext
 
-from engine.models import elapsed_ms
+from ask.models import elapsed_ms
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""Engine, retrieve: what retrieve loads or caches once."""
+"""Ask, retrieve: what retrieve loads or caches once."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import streamlit as st
 
 from ai_doc.rag.index.bm25 import build_bm25_index
 from ai_doc.rag.retrieve import SearchIndexes
-from engine.models import RetrievalKnobs
+from ask.models import RetrievalKnobs
 from setup.session_keys import (
     BM25_STATE,
     CHUNKS,

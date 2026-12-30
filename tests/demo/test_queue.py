@@ -27,17 +27,16 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: chat queues, retrieve and generate run, the reply clears the busy line.
     text = demo_text(
-        "engine/form.py",
-        "engine/queue.py",
+        "ask/question.py",
         "tour/chat/chat.py",
         "tour/chat/turns.py",
         "tour/chat/lookup.py",
         "tour/chat/input.py",
-        "engine/retrieve/pipeline.py",
-        "engine/retrieve/resources.py",
-        "engine/retrieve/session.py",
-        "engine/look_up.py",
-        "engine/generate/generate_step.py",
+        "ask/retrieve/pipeline.py",
+        "ask/retrieve/resources.py",
+        "ask/retrieve/session.py",
+        "ask/look_up.py",
+        "ask/generate/generate_step.py",
         "tour/answer/store_reply.py",
         "tour/answer/cards.py",
     )
@@ -74,8 +73,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """The live chat queues from Send, and a second look-up does not start twice."""
     text = demo_text(
         "app.py",
-        "engine/form.py",
-        "engine/queue.py",
+        "ask/question.py",
         "tour/chat/chat.py",
         "tour/chat/turns.py",
         "tour/chat/lookup.py",
@@ -138,7 +136,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
     The queue stays until the reply is stored. Popping it when the script
     starts is what dropped a look-up that the Ask click stopped mid-model.
     """
-    from engine.queue import (
+    from ask.question import (
         REPEAT_ASK_WINDOW_S,
         finish_question,
         note_started,
@@ -206,23 +204,28 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
     text = demo_text(
         "app.py",
-        "engine/form.py",
         "tour/chat/chat.py",
         "tour/chat/lookup.py",
-        "engine/attempt.py",
-        "engine/generate/generate_step.py",
+        "ask/generate/generate_step.py",
     )
+    question = (DEMO_DIR / "ask" / "question.py").read_text(encoding="utf-8")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text
-    assert 'log_ask_stage("abandoned"' in text
+    # The queue is cleared only after the reply is stored.
+    finish_at = question.find("def finish_question(")
+    start_at = question.find("def start_or_resume_attempt(")
+    assert finish_at != -1 and start_at != -1 and finish_at < start_at
+    assert "pop(QUEUED_QUESTION" in question[finish_at:start_at]
+    assert "pop(QUEUED_QUESTION" not in question[:finish_at]
+    assert 'log_ask_stage("abandoned"' in question
     assert "anthropic_call_start" in text
     assert "anthropic_call_end" in text
     assert "anthropic_timeout" in text
 
 
 def test_send_queues_the_question_once() -> None:
-    text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "engine/queue.py")
+    text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "ask/question.py")
     assert "def input_row" in text
     assert "st.form_submit_button(" in text
     assert "queue_question(st.session_state, sent)" in text

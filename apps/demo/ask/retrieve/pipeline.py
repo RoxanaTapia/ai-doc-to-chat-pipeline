@@ -1,10 +1,11 @@
-"""Engine, retrieve: knobs, resume, one engine retrieve under the ask timeout."""
+"""Ask, retrieve: knobs, resume, one engine retrieve under the ask timeout."""
 
 from __future__ import annotations
 
 from ai_doc.rag import retrieve as engine
-from engine.models import AskStart, LookUpClock, RetrievalFailed, RetrievalKnobs, Retrieved
-from engine.runtime import AskTimeoutError, log_ask_stage, run_with_timeout
+from ask.models import AskStart, LookUpClock, RetrievalFailed, RetrievalKnobs, Retrieved
+from ask.stage_log import log_ask_stage
+from ask.timeout import AskTimeoutError, run_with_timeout
 from setup.settings import DemoSettings
 
 from .resources import cross_encoder, read_retrieval_knobs
@@ -17,7 +18,12 @@ def retrieve_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Knobs, resume a saved search, or one timed ``engine.retrieve`` call."""
+    """Knobs, resume a saved search, or one timed ``engine.retrieve`` call.
+
+    Story: a rerun reuses the search it already finished; otherwise one search runs.
+    Steps: knobs, resume or start, then one timed retrieve.
+    Downstream: generate writes the answer from the published chunks.
+    """
     # Step 1: the knobs for this search (strategy, store, BM25, reranker).
     knobs = read_retrieval_knobs(settings)
     # Step 2: a rerun reuses the search it already finished.

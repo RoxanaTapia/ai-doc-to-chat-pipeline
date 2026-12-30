@@ -1,4 +1,4 @@
-"""Shape the no-model sample answers the same way the prompt asks a hosted model to write."""
+"""Ask, generate: shape the no-model sample answers the same way a hosted model writes."""
 
 from __future__ import annotations
 

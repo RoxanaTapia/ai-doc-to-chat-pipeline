@@ -9,7 +9,7 @@ import pytest
 from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-from engine.generate import (
+from ask.generate import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
