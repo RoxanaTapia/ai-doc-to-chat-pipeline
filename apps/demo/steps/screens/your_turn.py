@@ -6,9 +6,9 @@ import streamlit as st
 
 from setup.session_keys import MESSAGES, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
-
-from .chat import render_open_chat
-from .state import YOURS
+from steps.chat.chat import render_open_chat
+from steps.tour.markers import mark_later_step
+from steps.tour.state import YOURS
 
 
 def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
@@ -19,7 +19,7 @@ def render_your_turn(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: Finish tour opens the closing card.
     """
     _remember_floor()
-    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    mark_later_step()
     render_open_chat(settings=settings, show_sidebar=show_sidebar, step=YOURS)
 
 

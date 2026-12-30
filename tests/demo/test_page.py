@@ -319,7 +319,7 @@ def test_story_hero_url_includes_content_hash(stub_env) -> None:
     import session_page as page
     from streamlit.testing.v1 import AppTest
 
-    from steps.story import _HERO, _HERO_URL, _hero_url
+    from steps.screens.story import _HERO, _HERO_URL, _hero_url
 
     digest = hashlib.sha256(_HERO.read_bytes()).hexdigest()[:10]
     assert re.fullmatch(r"[0-9a-f]{10}", digest)

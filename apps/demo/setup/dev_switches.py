@@ -17,7 +17,7 @@ from setup.settings import env_bool
 
 def open_your_turn_for_stub() -> None:
     """A stub run may open Your turn with ``?tour=open``."""
-    from steps.state import YOURS, current_step, go_to
+    from steps.tour.state import YOURS, current_step, go_to
 
     if os.getenv("DEMO_STUB_LLM") != "1":
         return

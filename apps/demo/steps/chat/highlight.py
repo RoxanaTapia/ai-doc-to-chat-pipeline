@@ -1,4 +1,9 @@
-"""The cited page. Chat, the scripted steps, and the viewer all use this."""
+"""The cited page. Chat, the scripted steps, and the viewer all use this.
+
+Story: an answer names a page, and that page is the one the visitor should see.
+Steps: clear the mark, or store the cited page, quote, and answer.
+Downstream: the viewer reads those session keys and paints the passage.
+"""
 
 from __future__ import annotations
 

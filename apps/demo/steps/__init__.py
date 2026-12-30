@@ -1,1 +1,1 @@
-"""Click-through steps for the first screen."""
+"""The guided tour: the stepper, the five screens, and the chat."""

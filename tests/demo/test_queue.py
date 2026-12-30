@@ -29,8 +29,10 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     text = demo_text(
         "question/form.py",
         "question/queue.py",
-        "steps/chat.py",
-        "steps/chat_input.py",
+        "steps/chat/chat.py",
+        "steps/chat/turns.py",
+        "steps/chat/lookup.py",
+        "steps/chat/input.py",
         "answer/retrieve/pipeline.py",
         "answer/retrieve/resources.py",
         "answer/retrieve/session.py",
@@ -54,7 +56,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("answer/cite/store_reply.py", "steps/chat.py")
+    text = demo_text("answer/cite/store_reply.py", "steps/chat/chat.py", "steps/chat/turns.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -74,8 +76,10 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
         "app.py",
         "question/form.py",
         "question/queue.py",
-        "steps/chat.py",
-        "steps/chat_input.py",
+        "steps/chat/chat.py",
+        "steps/chat/turns.py",
+        "steps/chat/lookup.py",
+        "steps/chat/input.py",
         "answer/cite/cards.py",
     )
     assert "pending_question" not in text
@@ -203,7 +207,8 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     text = demo_text(
         "app.py",
         "question/form.py",
-        "steps/chat.py",
+        "steps/chat/chat.py",
+        "steps/chat/lookup.py",
         "answer/attempt.py",
         "answer/generate/generate_step.py",
     )
@@ -217,7 +222,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_send_queues_the_question_once() -> None:
-    text = demo_text("steps/chat.py", "steps/chat_input.py", "question/queue.py")
+    text = demo_text("steps/chat/chat.py", "steps/chat/input.py", "question/queue.py")
     assert "def input_row" in text
     assert "st.form_submit_button(" in text
     assert "queue_question(st.session_state, sent)" in text

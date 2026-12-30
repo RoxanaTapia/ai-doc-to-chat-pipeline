@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import streamlit as st
-
 from setup.settings import DemoSettings
 from shared.page_copy import STARTER_CHIPS
-
-from .chat import render_scripted_chat
-from .state import ASK
+from steps.chat.chat import render_scripted_chat
+from steps.tour.markers import mark_later_step
+from steps.tour.state import ASK
 
 _INTRO = "Ask something the document answers."
 _TIP = "Tip: click the page reference anytime to jump back to the source."
@@ -22,7 +20,7 @@ def render_ask_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: Next opens the question the sample does not answer.
     """
     question = STARTER_CHIPS[0]["question"]
-    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    mark_later_step()
     render_scripted_chat(
         settings=settings,
         show_sidebar=show_sidebar,

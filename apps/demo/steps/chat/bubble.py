@@ -1,4 +1,9 @@
-"""How one answer is drawn: the lead line, the rest, and Show more."""
+"""How one answer is drawn: the lead line, the rest, and Show more.
+
+Story: the visitor reads a short lead, then the rest, then the page that supports it.
+Steps: split the answer, draw the page pill when there is a source, then the foot.
+Downstream: a page badge click is handled in the browser, not here.
+"""
 
 from __future__ import annotations
 

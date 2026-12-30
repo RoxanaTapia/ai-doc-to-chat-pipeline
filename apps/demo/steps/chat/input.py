@@ -1,4 +1,9 @@
-"""The question field shared by the scripted steps and Your turn."""
+"""The question field shared by the scripted steps and Your turn.
+
+Story: Send is the only way a question leaves the box.
+Steps: a scripted step keeps the prepared question. Your turn takes what was typed.
+Downstream: the pane fragment queues the returned question.
+"""
 
 from __future__ import annotations
 

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import streamlit as st
-
 from setup.settings import DemoSettings
 from shared.page_copy import STARTER_CHIPS
-
-from .chat import render_scripted_chat
-from .state import TRY
+from steps.chat.chat import render_scripted_chat
+from steps.tour.markers import mark_later_step
+from steps.tour.state import TRY
 
 _INTRO = "Ask something not in the document."
 
@@ -21,7 +19,7 @@ def render_try_step(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: Your turn opens with a fresh page.
     """
     question = STARTER_CHIPS[2]["question"]
-    st.markdown('<div class="app-step-later" hidden></div>', unsafe_allow_html=True)
+    mark_later_step()
     render_scripted_chat(
         settings=settings,
         show_sidebar=show_sidebar,
