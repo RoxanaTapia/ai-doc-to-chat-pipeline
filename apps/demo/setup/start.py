@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from setup.env import dummy_generator_only
+from setup.dev_switches import dummy_generator_only
 from setup.session import init_session_state
 from setup.settings import DemoSettings
 
@@ -14,7 +14,7 @@ def start_session(*, settings: DemoSettings) -> None:
     Steps: create keys, then detect a new browser session.
     Downstream: the document and the tour read the keys this leaves behind.
     """
-    from document.upload import on_new_browser_session
+    from document.take_upload import on_new_browser_session
 
     # Step 1: create keys.
     init_session_state(

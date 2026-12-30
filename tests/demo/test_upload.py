@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from ai_doc.rag.ingest.pages import extract_pdf
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
 
@@ -39,8 +39,8 @@ def test_extract_pdf_rejects_renamed_txt(tmp_path: Path) -> None:
 
 def test_mark_upload_unreadable_drops_file_and_index() -> None:
     """After a bad upload, cache and index are gone so Ask cannot answer from the sample."""
-    from document import upload
-    from document.upload import mark_upload_unreadable
+    from document import take_upload
+    from document.take_upload import mark_upload_unreadable
 
     class _State(dict):
         def __getattr__(self, name):
@@ -77,8 +77,8 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         doc_status="ready",
         doc_status_detail="Sample NDA · 3 pages",
     )
-    previous = upload.st.session_state
-    upload.st.session_state = fake
+    previous = take_upload.st.session_state
+    take_upload.st.session_state = fake
     try:
         mark_upload_unreadable()
         assert fake.vector_store is None
@@ -97,14 +97,14 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
         assert fake.show_own_pdf is True
         assert fake.messages == []
     finally:
-        upload.st.session_state = previous
+        take_upload.st.session_state = previous
 
 
 def test_refusal_timing_is_skipped() -> None:
     """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
     from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-    from tour.answer import cards as sources_panel
-    from tour.answer.cards import render_answer_card
+    from tour.answer_card import cards as sources_panel
+    from tour.answer_card.cards import render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 
@@ -157,8 +157,8 @@ def test_refusal_timing_is_skipped() -> None:
 
 def test_answer_body_html_is_escaped() -> None:
     """Model/PDF HTML in the body must not be rendered as markup."""
-    from tour.answer import cards as sources_panel
-    from tour.answer.cards import render_answer_card
+    from tour.answer_card import cards as sources_panel
+    from tour.answer_card.cards import render_answer_card
 
     markdowns: list[tuple[str, dict]] = []
 

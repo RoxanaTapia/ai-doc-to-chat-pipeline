@@ -7,8 +7,8 @@ from collections.abc import Callable
 import streamlit as st
 
 from setup.session import MESSAGES, YOUR_TURN_FLOOR
-from tour.copy.page_copy import STARTER_CHIPS
-from tour.copy.page_lines import answered_questions
+from tour.copy.pick_sentence import answered_questions
+from tour.copy.sentences import STARTER_CHIPS
 from tour.page.state import ASK, DONE, STORY, TRY, YOURS, go_to
 
 

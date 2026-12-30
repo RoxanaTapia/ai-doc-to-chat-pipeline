@@ -84,7 +84,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "overflow: visible" in _THEME_CSS
     desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer_card" / "cards.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -157,9 +157,10 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "anthropic" in example
     assert "openai" in example
     assert "xai" in example
-    assert "Claude Haiku 4.5" in example
-    assert "GPT-4.1 mini" in example
-    assert "Grok 4.7" in example
+    assert "dummy" in example
+    assert "anthropic (default) | openai | xai | dummy" in example
+    assert "Empty: the default provider, unless USE_DUMMY_GENERATOR=true." in example
+    assert "Empty model uses the default in configs/config.yaml." in example
     assert "ollama" not in example.lower()
     assert (
         '<img src="docs/screenshots/readme-pilot.png" '
@@ -173,7 +174,7 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     assert 'baseUrlPath = "app"' in text
     assert "gatherUsageStats = false" in text
     # Page colour for chrome; keep secondary white so inputs stay contrasted.
-    # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
+    # First-paint flash is handled by deploy/first_paint/boot.css, keyed on data-theme.
     assert 'backgroundColor = "#FDF8F7"' in text
     assert 'secondaryBackgroundColor = "#FFFFFF"' in text
     assert 'primaryColor = "#101E40"' in text
@@ -185,9 +186,11 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
 
 def test_boot_hides_the_skeleton_on_first_paint() -> None:
     """Static boot CSS/JS must exist before Python theme CSS can load."""
-    boot_css = (PROJECT_ROOT / "deploy" / "streamlit_boot.css").read_text(encoding="utf-8")
-    boot_js = (PROJECT_ROOT / "deploy" / "streamlit_boot.js").read_text(encoding="utf-8")
-    patcher = (PROJECT_ROOT / "deploy" / "patch_streamlit_index.py").read_text(encoding="utf-8")
+    boot_css = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    boot_js = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.js").read_text(encoding="utf-8")
+    patcher = (PROJECT_ROOT / "deploy" / "first_paint" / "patch_index.py").read_text(
+        encoding="utf-8"
+    )
     dockerfile = (PROJECT_ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
     assert 'id="app-boot"' in boot_js or 'getElementById("app-boot")' in boot_js
     assert "Reading the contract" in patcher
@@ -214,11 +217,11 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert 'body:has([data-testid="stHeading"] h1)' in boot_css
     assert ':has([data-testid="stTextInput"] input)' in boot_css
     assert ":has(.app-status--ready)" in boot_css
-    assert "python deploy/patch_streamlit_index.py" in dockerfile
-    assert "deploy/warm_start.py" in dockerfile
-    assert "deploy/streamlit_boot.css" in dockerfile
+    assert "python deploy/first_paint/patch_index.py" in dockerfile
+    assert "deploy/start/warm_start.py" in dockerfile
+    assert "deploy/first_paint/" in dockerfile
     assert "vendor/demo-kit/" in dockerfile
-    assert "deploy/ai_doc_ops.py" in dockerfile
+    assert "deploy/operator_mark/" in dockerfile
     assert "apps/demo/app.py" in dockerfile
     assert "COPY apps/demo/ apps/demo/" in dockerfile
     # Follow-up busy (#207) must not ride this first-load patch.
@@ -230,7 +233,7 @@ def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
     from tour.style import _THEME_CSS, ask_pending_source
 
-    theme = (DEMO_DIR / "tour" / "style" / "__init__.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "tour" / "style" / "inject.py").read_text(encoding="utf-8")
     ask_js = ask_pending_source()
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS

@@ -1,0 +1,199 @@
+/* First paint before any Streamlit or Python CSS. Reading line, then skeletons.
+   The kit sheet is already linked. These rules win on first paint so the brand
+   bar, the boot overlay, and hidden skeletons do not flash. */
+html, body {
+  background: #FDF8F7 !important;
+  margin: 0;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background: #0E1629 !important;
+}
+
+/* The kit sheet sets body to a flex column. Streamlit needs a normal block. */
+body {
+  display: block !important;
+}
+
+.dk-header {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 1000000;
+  background: #ffffff !important;
+  border: 1px solid rgba(16, 30, 64, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 8px rgba(16, 30, 64, 0.06) !important;
+}
+
+html[data-theme="dark"] .dk-header {
+  background: #16223C !important;
+  border-color: rgba(251, 245, 242, 0.12) !important;
+}
+
+img.dk-mark {
+  width: 36px;
+  height: 36px;
+  filter: none;
+}
+
+html[data-theme="dark"] img.dk-mark, :root[data-theme="dark"] .dk-mark { filter: brightness(0) invert(0.96) !important; }
+
+.dk-wordmark {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.dk-wordmark-dev,
+.dk-wordmark:hover .dk-wordmark-dev {
+  color: #101E40 !important;
+  font-weight: 700;
+}
+
+.dk-wordmark-name,
+.dk-wordmark:hover .dk-wordmark-name {
+  color: #101E40 !important;
+}
+
+html[data-theme="dark"] .dk-wordmark-name,
+html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-name {
+  color: #FBF5F2 !important;
+}
+
+html[data-theme="dark"] .dk-wordmark-dev,
+html[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
+  color: #F4B6AA !important;
+}
+
+#app-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 1000001;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  background: #FDF8F7;
+  color: #101E40;
+  /* Plus Jakarta wins over any later first-paint family that is not !important. */
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  transition: opacity 0.15s ease;
+}
+
+html[data-theme="dark"] #app-boot {
+  background: #0E1629;
+  color: #FBF5F2;
+}
+
+/* Clear the fixed brand bar before the Python theme arrives. */
+section.main .block-container {
+  padding-top: 7rem;
+}
+
+[data-testid="stHeader"] {
+  display: none !important;
+  height: 0 !important;
+}
+
+#app-boot[data-done="1"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#app-boot[hidden] {
+  display: none !important;
+}
+
+.app-boot__line {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+.app-boot__dots::after {
+  display: inline-block;
+  width: 1.5em;
+  text-align: left;
+  content: "";
+  animation: app-boot-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes app-boot-dots {
+  0% { content: ""; }
+  25% { content: "."; }
+  50% { content: ".."; }
+  75% { content: "..."; }
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]),
+  html:not([data-theme="light"]) body {
+    background: #0E1629 !important;
+  }
+
+  html:not([data-theme="light"]) #app-boot {
+    background: #0E1629;
+    color: #FBF5F2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-boot__dots::after {
+    animation: none;
+    content: "...";
+  }
+
+  #app-boot {
+    transition: none;
+  }
+}
+
+/* Skeletons must never flash grey before theme CSS arrives. */
+[data-testid="stSkeleton"],
+.stSkeleton {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  opacity: 0 !important;
+}
+
+/*
+  Chip widgets can still land in a delta before the input has height, even on
+  a later rerun. This gate lives in index.html so it applies before Python CSS.
+  Wait for the ready status too, so the toolbar/status row cannot shove chips
+  after they first become visible.
+*/
+.app-chips-label.app-chip-mark,
+[class*="st-key-chip_"],
+[class*="st-key-chip_"] button,
+[class*="st-key-chip_"] [data-testid^="stBaseButton"] {
+  visibility: hidden;
+}
+
+body:has([data-testid="stHeading"] h1):has([data-testid="stTextInput"] input):has(.app-status--ready)
+  .app-chips-label.app-chip-mark,
+body:has([data-testid="stHeading"] h1):has([data-testid="stTextInput"] input):has(.app-status--ready)
+  [class*="st-key-chip_"],
+body:has([data-testid="stHeading"] h1):has([data-testid="stTextInput"] input):has(.app-status--ready)
+  [class*="st-key-chip_"] button,
+body:has([data-testid="stHeading"] h1):has([data-testid="stTextInput"] input):has(.app-status--ready)
+  [class*="st-key-chip_"] [data-testid^="stBaseButton"] {
+  visibility: visible;
+}
+
+.app-chips-reserve,
+div[data-testid="stVerticalBlock"]:has(.app-chip-mark),
+div[data-testid="stVerticalBlock"]:has(.app-chips-reserve),
+[data-testid="stVerticalBlockBorderWrapper"]:has(.app-chip-mark),
+[data-testid="stVerticalBlockBorderWrapper"]:has(.app-chips-reserve) {
+  min-height: 11rem;
+  box-sizing: border-box;
+}

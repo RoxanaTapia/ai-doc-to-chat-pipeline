@@ -51,7 +51,7 @@ def test_demo_settings_carries_ask_timeout() -> None:
 def test_look_up_lives_beside_the_chat_step() -> None:
     """The live look-up stays in look_up.py, and the chat step is what calls it."""
     look_up_text = (DEMO_DIR / "ask" / "look_up.py").read_text(encoding="utf-8")
-    chat_text = (DEMO_DIR / "tour" / "chat" / "lookup.py").read_text(encoding="utf-8")
+    chat_text = (DEMO_DIR / "tour" / "chat" / "answer_queued.py").read_text(encoding="utf-8")
     assert "def look_up(" in look_up_text
     assert "def look_up_failed(" in look_up_text
     assert "look_up(" in chat_text

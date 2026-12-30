@@ -22,9 +22,9 @@ DEPLOY_DIR = PROJECT_ROOT / "deploy"
 
 def test_pending_script_leaves_the_first_load_alone() -> None:
     """First-load patch stays as on main; ask-pending must not be wired into it."""
-    boot_css = (DEPLOY_DIR / "streamlit_boot.css").read_text(encoding="utf-8")
-    boot_js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
-    patcher = (DEPLOY_DIR / "patch_streamlit_index.py").read_text(encoding="utf-8")
+    boot_css = (DEPLOY_DIR / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    boot_js = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
+    patcher = (DEPLOY_DIR / "first_paint" / "patch_index.py").read_text(encoding="utf-8")
     assert "app-ask-pending" not in boot_css
     assert "app-ask-pending" not in boot_js
     assert "ask_pending" not in patcher
@@ -59,7 +59,7 @@ def test_ask_pending_js_guards_and_failsafe() -> None:
 
 
 def test_theme_busy_uses_css_var_not_literal_copy() -> None:
-    from tour.copy.page_copy import CLIENT_COPY
+    from tour.copy.sentences import CLIENT_COPY
     from tour.style import _THEME_CSS, inject_theme
 
     assert "app-ask-pending" in _THEME_CSS
@@ -68,17 +68,17 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     assert 'content: "Looking through the document"' not in _THEME_CSS
     assert "stElementContainer:has(.app-status)" in _THEME_CSS
     assert "transition: none !important" in _THEME_CSS
-    chat_src = (DEMO_DIR / "tour" / "chat" / "lookup.py").read_text(encoding="utf-8")
+    chat_src = (DEMO_DIR / "tour" / "chat" / "answer_queued.py").read_text(encoding="utf-8")
     assert "save_answer_and_repaint(" in chat_src
     assert CLIENT_COPY["doc_answering"] == "Looking through the document"
-    src = (DEMO_DIR / "tour" / "style" / "__init__.py").read_text(encoding="utf-8")
+    src = (DEMO_DIR / "tour" / "style" / "inject.py").read_text(encoding="utf-8")
     assert "unsafe_allow_javascript=True" in src
     assert "inject_ask_pending_client" in src
     assert "busy_label" in src
     assert "generated/theme.css" in src
     assert "generated/chat-waiting.js" in src
     assert inject_theme.__name__ == "inject_theme"
-    chrome = (DEMO_DIR / "tour" / "page" / "page_chrome.py").read_text(encoding="utf-8")
+    chrome = (DEMO_DIR / "tour" / "page" / "footer.py").read_text(encoding="utf-8")
     assert 'busy_label=CLIENT_COPY["doc_answering"]' in chrome
 
 

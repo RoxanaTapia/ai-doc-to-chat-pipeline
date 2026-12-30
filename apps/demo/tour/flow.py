@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import streamlit as st
 
-from document.page import render_document
+from document.prepare import render_document
 from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
-from setup.test_hooks import open_your_turn_for_stub
-from tour.answer import seed_capture_storyboard
+from tour.answer_card import seed_capture_storyboard
+from tour.page.footer import inject_demo_styles, request_is_operator
 from tour.page.markers import mark_step_painted, mark_tour_step
-from tour.page.page_chrome import inject_demo_styles, request_is_operator
-from tour.page.state import ASK, DONE, STORY, TRY, YOURS, current_step
+from tour.page.state import ASK, DONE, STORY, TRY, YOURS, current_step, open_your_turn_for_stub
 from tour.page.stepper import render_stepper
 from tour.screens.ask import render_ask_step
 from tour.screens.done import render_done_step

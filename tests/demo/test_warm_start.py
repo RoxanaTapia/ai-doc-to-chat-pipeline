@@ -10,7 +10,7 @@ from paths import load_deploy
 
 import ai_doc.rag.index.sample as sample_index
 
-warm_start = load_deploy("warm_start")
+warm_start = load_deploy("start/warm_start")
 
 
 @pytest.fixture(autouse=True)
