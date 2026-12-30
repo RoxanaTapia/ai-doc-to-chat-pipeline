@@ -9,8 +9,6 @@ import streamlit as st
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME
 from setup.session import (
     CURRENT_FILE,
-    DEV_INDEX_LOGS,
-    DEVELOPER_MODE,
     DOC_STATUS,
     DOC_STATUS_DETAIL,
     INDEXED_DOC_STATS,
@@ -58,8 +56,6 @@ def render_document_status(
     )
     target = slot if slot is not None else st.empty()
     paint_status(target, kind, message)
-    if kind == "ready" and st.session_state[DEVELOPER_MODE]:
-        _render_dev_index_notes()
     return target
 
 
@@ -96,26 +92,6 @@ def _derive_document_status(
         return "reading", reading_message(name, CLIENT_COPY["progress_prepare"])
 
     return "empty", CLIENT_COPY["doc_empty"]
-
-
-def _render_dev_index_notes() -> None:
-    """Developers get page, chunk, and index notes under the ready line."""
-    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    pages = stats.get("pages", 0)
-    parts = []
-    if pages:
-        parts.append(f"{pages} page{'s' if pages != 1 else ''}")
-    if stats.get("chunks") is not None:
-        parts.append(f"{stats['chunks']} chunks")
-    if stats.get("header_split") is not None:
-        parts.append(f"header split {'ON' if stats['header_split'] else 'OFF'}")
-    if parts:
-        st.caption(" · ".join(parts))
-    dev_logs = st.session_state.get(DEV_INDEX_LOGS) or {}
-    if dev_logs.get("chunks"):
-        st.caption(dev_logs["chunks"])
-    if dev_logs.get("faiss"):
-        st.caption(dev_logs["faiss"])
 
 
 def ready_message(name: str, pages: int | None = None) -> str:

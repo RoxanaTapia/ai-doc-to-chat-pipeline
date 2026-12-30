@@ -22,7 +22,7 @@ Change a value only when you mean to change how a new document is cut, searched,
 | `rag.retrieval` | `rrf_k` | Reciprocal rank fusion constant | You are tuning how dense and BM25 ranks mix |
 | `rag.retrieval` | `dense_weight` | Dense rank weight in fusion | Meaning search should count more or less |
 | `rag.retrieval` | `bm25_weight` | BM25 rank weight in fusion | Keyword search should count more or less |
-| `rag.retrieval.reranker` | `enabled` | Cross-encoder after fusion | Leave this on for the engine default. The client demo turns it off |
+| `rag.retrieval.reranker` | `enabled` | Cross-encoder after fusion | The live demo leaves this off so the first question stays fast |
 | `rag.retrieval.reranker` | `model_name` | Cross-encoder model | You are changing the reranker |
 | `rag.retrieval.reranker` | `top_n` | Candidates the reranker scores | Rerank should look at more or fewer hits |
 | `rag.retrieval` | `max_chunks_per_page` | Cap chunks kept from one page | One page crowds out the rest of the answer |

@@ -159,7 +159,7 @@ def _foot_html(
     refusal: bool,
 ) -> str:
     """Show source, when there is a passage, and this answer's timing once."""
-    caption = answer_timing_line(message.get("timing"), developer_mode=False)
+    caption = answer_timing_line(message.get("timing"))
     safe_q = html.escape(question, quote=True)
     timing = (
         f'<span class="app-answer-foot__dot" aria-hidden="true">·</span>'

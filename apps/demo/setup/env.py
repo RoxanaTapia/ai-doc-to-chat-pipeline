@@ -47,19 +47,6 @@ def env_int(name: str, default: int) -> int:
     return value
 
 
-def presentation_mode() -> str:
-    """Return 'client' or 'developer'. Override with APP_PRESENTATION_MODE."""
-    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
-    if override in {"client", "developer"}:
-        return override
-    return "client"
-
-
-def dev_toggle_allowed() -> bool:
-    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
-    return env_bool("APP_ALLOW_DEV_TOGGLE", False)
-
-
 def dummy_generator_only() -> bool:
     """True when USE_DUMMY_GENERATOR is on. Empty stays off."""
     return env_bool("USE_DUMMY_GENERATOR", False)

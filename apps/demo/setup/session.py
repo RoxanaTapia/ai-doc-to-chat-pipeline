@@ -18,7 +18,6 @@ CURRENT_FILE = "current_file"
 LAST_PROCESSED_NAME = "last_processed_name"
 LAST_PROCESSED_HASH = "last_processed_hash"
 INDEXED_DOC_STATS = "indexed_doc_stats"
-DEV_INDEX_LOGS = "dev_index_logs"
 SAMPLE_PRELOAD_FAILED = "sample_preload_failed"
 APP_BOOT_ID = "_app_boot_id"
 DOC_STATUS = "doc_status"
@@ -35,7 +34,6 @@ def _document_defaults() -> dict[str, object]:
         LAST_PROCESSED_HASH: None,
         BM25_STATE: None,
         INDEXED_DOC_STATS: None,
-        DEV_INDEX_LOGS: None,
         DOC_STATUS: "empty",
         DOC_STATUS_DETAIL: CLIENT_COPY["doc_empty"],
         SAMPLE_PRELOAD_FAILED: False,
@@ -63,8 +61,7 @@ def _upload_defaults() -> dict[str, object]:
     }
 
 
-# Presentation mode and developer toggles.
-DEVELOPER_MODE = "developer_mode"
+# Search knobs. Visitors keep the defaults from config and .env.
 ENABLE_OCR = "enable_ocr"
 USE_PAGE_SEPARATORS = "use_page_separators"
 DUMMY_GENERATOR_ONLY = "dummy_generator_only"
@@ -72,26 +69,24 @@ RETRIEVAL_STRATEGY = "retrieval_strategy"
 ENABLE_RERANKER = "enable_reranker"
 
 
-def _presentation_defaults(
+def _search_defaults(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
 ) -> dict[str, object]:
-    """Mode, OCR, retrieval strategy, and the reranker."""
+    """OCR, retrieval strategy, and the reranker."""
     strategy = (
         retrieval_strategy_default
         if retrieval_strategy_default in {"semantic", "hybrid"}
         else "semantic"
     )
     return {
-        DEVELOPER_MODE: developer_mode,
         ENABLE_OCR: True,
         USE_PAGE_SEPARATORS: True,
         DUMMY_GENERATOR_ONLY: dummy_generator_only,
         RETRIEVAL_STRATEGY: strategy,
-        ENABLE_RERANKER: reranker_enabled_default if developer_mode else False,
+        ENABLE_RERANKER: reranker_enabled_default,
     }
 
 
@@ -135,24 +130,21 @@ CITED_PAGE_ANSWER = "cited_page_answer"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
-# The last look-up, kept for developer panels and the error banner.
+# The last look-up, kept for the error line.
 LAST_RETRIEVAL_MODE = "last_retrieval_mode"
-LAST_RETRIEVAL_METRICS = "last_retrieval_metrics"
 LAST_GENERATION_ERROR = "last_generation_error"
 
 
 def _lookup_defaults() -> dict[str, object]:
-    """The last look-up, kept for developer panels and the error banner."""
+    """The last look-up, kept for the error line."""
     return {
         LAST_RETRIEVAL_MODE: None,
-        LAST_RETRIEVAL_METRICS: None,
         LAST_GENERATION_ERROR: None,
     }
 
 
 def init_session_state(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
@@ -164,7 +156,6 @@ def init_session_state(
     Downstream: later folders read these keys without creating them again.
     """
     defaults = _session_defaults(
-        developer_mode=developer_mode,
         dummy_generator_only=dummy_generator_only,
         retrieval_strategy_default=retrieval_strategy_default,
         reranker_enabled_default=reranker_enabled_default,
@@ -176,7 +167,6 @@ def init_session_state(
 
 def _session_defaults(
     *,
-    developer_mode: bool,
     dummy_generator_only: bool,
     retrieval_strategy_default: str,
     reranker_enabled_default: bool,
@@ -186,8 +176,7 @@ def _session_defaults(
     defaults.update(_document_defaults())
     defaults.update(_upload_defaults())
     defaults.update(
-        _presentation_defaults(
-            developer_mode=developer_mode,
+        _search_defaults(
             dummy_generator_only=dummy_generator_only,
             retrieval_strategy_default=retrieval_strategy_default,
             reranker_enabled_default=reranker_enabled_default,
@@ -207,8 +196,6 @@ __all__ = [
     "CHUNKS",
     "CLEAR_ASK_BOX",
     "CURRENT_FILE",
-    "DEVELOPER_MODE",
-    "DEV_INDEX_LOGS",
     "DOC_STATUS",
     "DOC_STATUS_DETAIL",
     "DUMMY_GENERATOR_ONLY",
@@ -219,7 +206,6 @@ __all__ = [
     "LAST_PROCESSED_HASH",
     "LAST_PROCESSED_NAME",
     "LAST_QUEUED_QUESTION",
-    "LAST_RETRIEVAL_METRICS",
     "LAST_RETRIEVAL_MODE",
     "MESSAGES",
     "OPEN_PAGE_PREVIEW",

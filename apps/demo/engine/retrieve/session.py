@@ -44,13 +44,13 @@ def save_search(attempt: AskStart, retrieved: Retrieved) -> None:
 
 
 def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
-    """Write the look-up mode into session for the developer metrics panel.
+    """Write the look-up mode into session for the rest of this ask.
 
-    Story: the panels name the mode this search used.
+    Story: a later step can mark that the context guard skipped the model.
     Steps: store the mode, then hand the result back.
-    Downstream: developer views can read ``last_retrieval_mode``.
+    Downstream: generate can append ``_context_guard`` to ``last_retrieval_mode``.
     """
-    # Step 1: the mode the metrics panel shows. This write is the yield point
+    # Step 1: the mode this search used. This write is the yield point
     # after search and before generate.
     st.session_state[LAST_RETRIEVAL_MODE] = retrieved.mode
     return retrieved

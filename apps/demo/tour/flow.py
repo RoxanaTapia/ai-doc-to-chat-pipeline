@@ -20,7 +20,7 @@ from tour.steps.state import ASK, DONE, STORY, TRY, YOURS, current_step
 from tour.steps.stepper import render_stepper
 
 
-def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def render_guided_demo(*, settings: DemoSettings) -> None:
     """One step at a time, ending with the tool left open.
 
     Story: the stepper is the tour. A click moves it, and a finished step can be reopened.
@@ -28,18 +28,18 @@ def render_guided_demo(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: each screen file paints only its own content.
     """
     # Step 1: stub switches, styles, and the storyboard, in the order the page needs.
-    _setup_tour(show_sidebar=show_sidebar)
+    _setup_tour()
     # Step 2: the five labels.
     render_stepper()
     step = current_step()
     mark_tour_step(step)
     # Step 3: only the current screen.
-    _SCREENS[step](settings=settings, show_sidebar=show_sidebar)
+    _SCREENS[step](settings=settings)
     # Step 4: after the cards, so a step change can wait until they have painted.
     mark_step_painted(step)
 
 
-def _setup_tour(*, show_sidebar: bool) -> None:
+def _setup_tour() -> None:
     """Dev switches, styles, and the storyboard, in the order the page needs.
 
     Story: a capture or a stub can open a later step before anything paints.
@@ -51,7 +51,7 @@ def _setup_tour(*, show_sidebar: bool) -> None:
     # Step 2: the close fade plays again unless this visit is already on Done.
     _reset_close_fade()
     # Step 3: the page styles.
-    inject_demo_styles(hide_sidebar=not show_sidebar)
+    inject_demo_styles()
     # Step 4: stills can paint canned answers.
     seed_capture_storyboard()
 
@@ -62,7 +62,7 @@ def _reset_close_fade() -> None:
         st.session_state.pop(BENEFITS_PLAYED, None)
 
 
-def _paint_story(*, settings: DemoSettings, show_sidebar: bool) -> None:
+def _paint_story(*, settings: DemoSettings) -> None:
     """The story. The document opens only for an operator.
 
     Story: a visitor sees the scene. An operator can also open the document.
@@ -70,15 +70,15 @@ def _paint_story(*, settings: DemoSettings, show_sidebar: bool) -> None:
     Downstream: Start the tour opens Ask.
     """
     # Step 1: an operator can open the document on the story.
-    _open_story_document(settings=settings, show_sidebar=show_sidebar)
+    _open_story_document(settings=settings)
     # Step 2: the scene and the guide.
     render_story_step()
 
 
-def _open_story_document(*, settings: DemoSettings, show_sidebar: bool) -> None:
-    """The document on the story, only for a developer or an operator."""
-    if show_sidebar or request_is_operator():
-        render_document(settings=settings, show_sidebar=show_sidebar)
+def _open_story_document(*, settings: DemoSettings) -> None:
+    """The document on the story, only for an operator who can upload."""
+    if request_is_operator():
+        render_document(settings=settings)
 
 
 _SCREENS = {
