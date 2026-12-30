@@ -28,8 +28,8 @@ from tour.chat.save_reply import save_answer_and_repaint
 def run_lookup(
     *,
     settings: DemoSettings,
-    only: str | None,
-    floor: int,
+    only_question: str | None,
+    since: int,
 ) -> None:
     """Look up the queued question without painting any other step.
 
@@ -38,7 +38,7 @@ def run_lookup(
     Downstream: the next fragment pass paints the answer bubble.
     """
     # Step 1: only the queued question this pane owns.
-    question = _queued_for_pane(only=only, floor=floor)
+    question = _queued_for_pane(only_question=only_question, since=since)
     if not question:
         return
     # Step 2: the smoke server holds this beat so the typing bubble can be measured.
@@ -47,14 +47,14 @@ def run_lookup(
     _look_up_and_store(question, settings=settings)
 
 
-def _queued_for_pane(*, only: str | None, floor: int) -> str | None:
+def _queued_for_pane(*, only_question: str | None, since: int) -> str | None:
     """The queued question this pane should look up, or None to skip."""
     question = (st.session_state.get(QUEUED_QUESTION) or "").strip()
     if not question:
         return None
-    if only and question != only:
+    if only_question and question != only_question:
         return None
-    if not still_open(question, floor):
+    if not still_open(question, since):
         finish_ask(question)
         return None
     return question
@@ -65,13 +65,21 @@ def _look_up_and_store(
     *,
     settings: DemoSettings,
 ) -> None:
-    """Retrieve the page, then store the reply. The typing line covers the wait."""
+    """Retrieve the page, then store the reply. The typing line covers the wait.
+
+    Story: one queued question becomes one stored reply.
+    Steps: ready document, open user turn, look up, then save.
+    Downstream: save_answer_and_repaint writes the card and reruns.
+    """
     with st.container(key="tour_prep"):
+        # Step 1: the document must be ready to search.
         doc = render_document(settings=settings)
         if not doc.chat_ready:
             return
+        # Step 2: the user turn, unless a rerun already stored it.
         if not user_turn_open(st.session_state[MESSAGES], question):
             append_chat_message("user", question)
+        # Step 3: retrieve and generate.
         attempt = start_or_resume_attempt(question)
         started = time.perf_counter()
         looked_up = look_up(attempt, settings=settings, total_start=started)
@@ -83,6 +91,7 @@ def _look_up_and_store(
             started=started,
         )
         slots = PageSlots(status=doc.status_slot, chips=st.empty(), answers=st.empty())
+        # Step 4: store the reply and rerun so the bubble can paint.
         save_answer_and_repaint(
             looked_up,
             question=question,

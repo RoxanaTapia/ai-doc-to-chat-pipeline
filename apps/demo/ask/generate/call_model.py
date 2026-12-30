@@ -43,6 +43,7 @@ _HOSTED_TIMEOUT_STAGES = {
     "openai": ("openai_call_start", "openai_call_end", "openai_timeout"),
     "xai": ("xai_call_start", "xai_call_end", "xai_timeout"),
 }
+_CONTEXT_GUARD_SUFFIX = "_context_guard"
 
 
 def generate_answer(
@@ -74,7 +75,7 @@ def generate_answer(
     if not permit.call_model:
         return _block_for_usage_cap(attempt, permit)
     # Step 3: the model, once per attempt.
-    return _generate(
+    return _call_model_once(
         attempt,
         context=retrieved.context,
         dummy_mode=dummy_mode,
@@ -103,7 +104,9 @@ def _skip_for_context_guard(start: AskStart) -> Generated | None:
     # Step 2: stash the refusal so a stopped pass can store it without a second guard.
     remember_answer(start.ask_key, start.generation, INSUFFICIENT_CONTEXT_ANSWER)
     st.session_state[LAST_GENERATION_ERROR] = None
-    st.session_state[LAST_RETRIEVAL_MODE] = f"{st.session_state[LAST_RETRIEVAL_MODE]}_context_guard"
+    st.session_state[LAST_RETRIEVAL_MODE] = (
+        f"{st.session_state[LAST_RETRIEVAL_MODE]}{_CONTEXT_GUARD_SUFFIX}"
+    )
     return Generated(answer=INSUFFICIENT_CONTEXT_ANSWER)
 
 
@@ -172,7 +175,7 @@ def _block_for_store_failure(start: AskStart) -> Generated:
     return Generated(answer=text, usage_blocked=True)
 
 
-def _generate(
+def _call_model_once(
     start: AskStart,
     *,
     context: str,

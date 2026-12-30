@@ -81,7 +81,7 @@ def rerank(
     """
     pool = candidate_pool
     reranker_warning: str | None = None
-    # --- Phase A: optional cross-encoder rerank ---
+    # Step 1: optional cross-encoder rerank.
     if enable_reranker and rerank_predict is not None:
         pool, reranker_warning = apply_reranker(
             query,

@@ -16,9 +16,14 @@ from ai_doc.retrieve.clauses import prefer_clause_chunks
 
 from .indexes import FirstStageResult, SearchIndexes
 from .meaning import meaning_search, select_early_or_global, semantic_search
+from .results import HYBRID_STRATEGY
 from .rrf import merge_with_rrf
 from .scores import distance_to_ui_similarity, doc_key, normalize_scores
 from .words import can_word_search, sparse_candidates, word_search
+
+HYBRID_RRF_MODE = "hybrid_rrf"
+_BM25_UNAVAILABLE = "bm25_unavailable"
+_EMPTY_QUERY_TOKENS = "empty_query_tokens"
 
 __all__ = [
     "can_word_search",
@@ -106,7 +111,7 @@ def hybrid_search(
 
     query_tokens = tokenize_for_bm25(question)
     if not can_word_search(bm25_index=bm25_index, query_tokens=query_tokens):
-        reason = "bm25_unavailable" if bm25_index is None else "empty_query_tokens"
+        reason = _BM25_UNAVAILABLE if bm25_index is None else _EMPTY_QUERY_TOKENS
         return meaning_only(
             dense_results,
             config=config,
@@ -128,7 +133,7 @@ def hybrid_search(
         config=config,
         limit=effective_limit,
     )
-    return FirstStageResult(ranked=ranked, mode="hybrid_rrf", warning=None, diag=diag)
+    return FirstStageResult(ranked=ranked, mode=HYBRID_RRF_MODE, warning=None, diag=diag)
 
 
 def find_candidates(
@@ -148,7 +153,8 @@ def find_candidates(
     Steps: hybrid or semantic search, then prefer_clause_chunks.
     Downstream: demo rerank and keep top k reshape this pool.
     """
-    if strategy == "hybrid":
+    # Step 1: hybrid or semantic search.
+    if strategy == HYBRID_STRATEGY:
         result = hybrid_search(
             question,
             vector_store=indexes.faiss,
@@ -158,6 +164,7 @@ def find_candidates(
             limit=limit,
         )
         warning = result.warning or indexes.bm25_warning
+        # Step 2: lift a preferred clause.
         ranked = prefer_clause_chunks(question, result.ranked, indexes.chunks)
         return FirstStageResult(
             ranked=ranked,
@@ -167,6 +174,7 @@ def find_candidates(
         )
 
     result = semantic_search(question, vector_store=indexes.faiss, config=config, limit=limit)
+    # Step 2: lift a preferred clause.
     ranked = prefer_clause_chunks(question, result.ranked, indexes.chunks)
     return FirstStageResult(
         ranked=ranked,

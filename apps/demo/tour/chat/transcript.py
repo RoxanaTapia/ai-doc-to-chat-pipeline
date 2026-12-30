@@ -8,7 +8,7 @@ import streamlit as st
 
 from setup.session import CHAT_TIP_CLOSED, DOC_STATUS, MESSAGES, QUEUED_QUESTION
 from tour.chat.bubble import answer_bubble, bubble
-from tour.chat.highlight import cite_question, clear_highlight, highlight_latest
+from tour.chat.highlight import Highlight, cite_question, clear_highlight, highlight_latest
 from tour.chat.input import still_open
 from tour.copy.pick_sentence import answered_questions
 from tour.copy.sentences import YOUR_TURN_CHIPS
@@ -106,13 +106,13 @@ def settle_status() -> None:
     st.session_state[DOC_STATUS] = "ready"
 
 
-def sync_page(highlight: str, question: str, floor: int) -> None:
+def sync_page(highlight: Highlight, question: str, since: int) -> None:
     """Mark the cited page before the viewer paints, including on a fragment rerun."""
-    if highlight == "clear":
+    if highlight is Highlight.CLEAR:
         clear_highlight(close_sheet=True)
         return
-    if highlight == "latest":
-        highlight_latest(floor)
+    if highlight is Highlight.LATEST:
+        highlight_latest(since)
         return
     _cite_scripted(question)
 
@@ -125,21 +125,21 @@ def _cite_scripted(question: str) -> None:
     cite_question("")
 
 
-def pending(only: str | None, *, floor: int) -> str | None:
+def pending(only_question: str | None, *, since: int) -> str | None:
     """The queued question this pane is waiting on, if it belongs here."""
     question = (st.session_state.get(QUEUED_QUESTION) or "").strip()
-    if not question or not still_open(question, floor):
+    if not question or not still_open(question, since):
         return None
-    if only and question != only:
+    if only_question and question != only_question:
         return None
     return question
 
 
-def pairs(floor: int) -> list[tuple[str, dict]]:
+def pairs(since: int) -> list[tuple[str, dict]]:
     """Question and answer pairs from this slice of the transcript."""
     question = ""
     turns: list[tuple[str, dict]] = []
-    for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
+    for message in list(st.session_state.get(MESSAGES) or [])[since:]:
         if message.get("role") == "user":
             question = str(message.get("content") or "")
             continue

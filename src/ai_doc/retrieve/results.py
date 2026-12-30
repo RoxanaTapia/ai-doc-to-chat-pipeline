@@ -15,13 +15,14 @@ Ranked = list[tuple[Chunk, float]]
 
 # Errors a retrieve step may raise; the caller gets RetrievalFailed with a partial.
 RETRIEVE_ERRORS = (AttributeError, KeyError, TypeError, ValueError, RuntimeError)
+HYBRID_STRATEGY = "hybrid"
 
 
 @dataclass(frozen=True, kw_only=True)
 class RetrieveOptions:
     """Optional knobs for one retrieve call."""
 
-    strategy: str = "hybrid"
+    strategy: str = HYBRID_STRATEGY
     limit: int | None = None
     hard_section_filter: bool = True
     section_min_chunks: int = 2

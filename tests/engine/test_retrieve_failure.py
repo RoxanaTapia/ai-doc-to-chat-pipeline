@@ -16,6 +16,7 @@ from paths import repo_root
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieve import FinalizeResult, SearchIndexes
 from ai_doc.retrieve import pipeline as engine_pipeline
+from ai_doc.retrieve import steps as engine_steps
 from ask.models import (
     LookUpClock,
     RetrievalFailed,
@@ -79,12 +80,12 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     """Rerank failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
 
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
 
-    monkeypatch.setattr(engine_pipeline, "rerank", _boom)
+    monkeypatch.setattr(engine_steps, "rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
@@ -109,9 +110,9 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     """Keep top k failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning=None
@@ -121,7 +122,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     def _boom(*_a, **_k):
         raise RuntimeError("keep top k down")
 
-    monkeypatch.setattr(engine_pipeline, "keep_top_k", _boom)
+    monkeypatch.setattr(engine_steps, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
@@ -147,16 +148,16 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     candidates = _candidates()
     clock_before = time.perf_counter()
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning="rerank soft"
         ),
     )
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "keep_top_k",
         lambda *_a, **_k: FinalizeResult(
             ranked=[(_doc("alpha"), 0.9)],
@@ -168,7 +169,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     def _boom(*_a, **_k):
         raise RuntimeError("section filter down")
 
-    monkeypatch.setattr(engine_pipeline, "apply_hard_section_context_filter", _boom)
+    monkeypatch.setattr(engine_steps, "apply_hard_section_context_filter", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
@@ -195,18 +196,18 @@ def test_rerank_ms_positive_only_when_reranker_on(
     candidates = _candidates()
     pool = candidates.ranked
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "keep_top_k",
         lambda *_a, **_k: FinalizeResult(ranked=pool[:1], mode="hybrid_rrf", warning=None),
     )
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "apply_hard_section_context_filter",
         lambda *_a, **_k: (pool[:1], None),
     )
-    monkeypatch.setattr(engine_pipeline, "assemble_context", lambda *_a, **_k: "ctx")
+    monkeypatch.setattr(engine_steps, "assemble_context", lambda *_a, **_k: "ctx")
 
     def _passthrough(query, *, candidate_pool, mode, enable_reranker, rerank_predict, config):
         if enable_reranker and rerank_predict is not None:
@@ -216,7 +217,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
             return SimpleNamespace(ranked=candidate_pool, mode=f"{mode}_reranked", warning=None)
         return SimpleNamespace(ranked=candidate_pool, mode=mode, warning=None)
 
-    monkeypatch.setattr(engine_pipeline, "rerank", _passthrough)
+    monkeypatch.setattr(engine_steps, "rerank", _passthrough)
 
     off = engine_pipeline.retrieve(
         "term?",

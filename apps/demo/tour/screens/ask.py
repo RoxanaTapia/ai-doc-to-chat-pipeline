@@ -10,9 +10,9 @@ from tour.page.state import ASK
 
 ASK_QUESTION = ScriptedQuestion(
     question=STARTER_CHIPS[0]["question"],
-    intro="Ask something the document answers.",
+    empty_text="Ask something the document answers.",
     tip="Tip: click the page reference anytime to jump back to the source.",
-    field_key="ask_box_script",
+    input_key="ask_box_script",
 )
 
 

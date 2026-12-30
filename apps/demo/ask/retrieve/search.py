@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from ai_doc import retrieve as engine
 from ask.models import AskStart, LookUpClock, RetrievalFailed, RetrievalKnobs, Retrieved
 from ask.stage_log import log_ask_stage
@@ -46,21 +48,19 @@ def search_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Run ``engine.retrieve`` once under the ask time budget."""
+    """Run ``engine.retrieve`` once under the ask time budget.
+
+    Story: one question becomes ranked chunks and a context string.
+    Steps: build the reranker when it is on, then retrieve under the timeout.
+    Downstream: retrieve_chunks publishes and stashes the result.
+    """
 
     def run() -> engine.Retrieval:
-        reranker = None
-        if knobs.enable_reranker:
-
-            def predict(pairs):
-                return cross_encoder(settings.search.reranker_model_name).predict(pairs)
-
-            reranker = predict
         return engine.retrieve(
             question,
             indexes=knobs.indexes,
             config=settings.search.retrieval_config,
-            reranker=reranker,
+            reranker=_reranker(knobs, settings),
             options=engine.RetrieveOptions(
                 strategy=knobs.strategy,
                 limit=knobs.candidate_limit,
@@ -71,6 +71,21 @@ def search_chunks(
         )
 
     try:
+        # Step 1: one retrieve, cut off when the ask budget is spent.
         return run_with_timeout(run, clock.seconds_left())
     except AskTimeoutError as error:
         raise RetrievalFailed(error, partial=Retrieved()) from error
+
+
+def _reranker(
+    knobs: RetrievalKnobs,
+    settings: DemoSettings,
+) -> Callable[..., object] | None:
+    """The cross-encoder predict call, or None when rerank is off."""
+    if not knobs.enable_reranker:
+        return None
+
+    def predict(pairs: list[tuple[str, str]]) -> object:
+        return cross_encoder(settings.search.reranker_model_name).predict(pairs)
+
+    return predict

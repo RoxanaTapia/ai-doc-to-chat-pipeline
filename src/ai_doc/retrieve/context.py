@@ -4,6 +4,14 @@ from __future__ import annotations
 
 from ai_doc.chunking.chunk import Chunk
 
+# Snippets longer than this may count as near-duplicates of a containing snippet.
+_NEAR_DUPLICATE_MIN_CHARS = 40
+# Default prefix used when the caller does not pass a config value.
+_DEFAULT_DEDUPE_PREFIX_CHARS = 180
+# A short chunk on a page that also has a much longer chunk is treated as boilerplate.
+_TINY_CHUNK_RATIO = 2
+_UNKNOWN_PAGE = "?"
+
 
 def _normalize_snippet(text: str, prefix_chars: int) -> str:
     return " ".join((text or "").split())[:prefix_chars].lower()
@@ -15,7 +23,11 @@ def _is_near_duplicate(snippet: str, seen: list[str]) -> bool:
     for prev in seen:
         if snippet == prev:
             return True
-        if len(snippet) > 40 and len(prev) > 40 and (snippet in prev or prev in snippet):
+        if (
+            len(snippet) > _NEAR_DUPLICATE_MIN_CHARS
+            and len(prev) > _NEAR_DUPLICATE_MIN_CHARS
+            and (snippet in prev or prev in snippet)
+        ):
             return True
     return False
 
@@ -24,8 +36,8 @@ def dedupe_similar_chunks(
     candidates: list[tuple[Chunk, float]],
     *,
     top_k: int,
-    prefix_chars: int = 180,
-    min_tiny_chars: int = 40,
+    prefix_chars: int = _DEFAULT_DEDUPE_PREFIX_CHARS,
+    min_tiny_chars: int = _NEAR_DUPLICATE_MIN_CHARS,
 ) -> list[tuple[Chunk, float]]:
     """Drop near-duplicate chunks (same page, overlapping prefix, or tiny boilerplate)."""
     if not candidates:
@@ -47,7 +59,9 @@ def dedupe_similar_chunks(
             continue
 
         page = doc.metadata.get("page")
-        if len(text) < min_tiny_chars and page_max_lens.get(page, 0) > len(text) * 2:
+        too_short = len(text) < min_tiny_chars
+        longer_on_page = page_max_lens.get(page, 0) > len(text) * _TINY_CHUNK_RATIO
+        if too_short and longer_on_page:
             continue
 
         seen_snippets.append(snippet)
@@ -67,7 +81,7 @@ def assemble_context(
     if use_page_separators:
         chunks_with_pages = []
         for doc, _score in raw_results:
-            page = doc.metadata.get("page", "?")
+            page = doc.metadata.get("page", _UNKNOWN_PAGE)
             chunks_with_pages.append(f"─── Page {page} ───\nPage {page}: {doc.page_content}")
         return "\n".join(chunks_with_pages)
     return "\n\n".join(doc.page_content for doc, _score in raw_results)

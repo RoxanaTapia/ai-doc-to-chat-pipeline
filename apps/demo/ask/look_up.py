@@ -19,6 +19,8 @@ from ask.retrieve import publish_retrieval, retrieve_chunks
 from ask.stage_log import log_ask_stage
 from setup.settings import DemoSettings
 
+RETRIEVAL_FAILED_MODE = "retrieval_failed"
+
 
 def look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) -> LookUp:
     """RAG for one question: retrieve the chunks, then generate the answer.
@@ -75,7 +77,7 @@ def look_up_failed(
     failed = replace(
         retrieved,
         raw_results=[],
-        mode="retrieval_failed",
+        mode=RETRIEVAL_FAILED_MODE,
         retrieval_ms=retrieval_ms,
         retrieved_docs=[],
         context="",

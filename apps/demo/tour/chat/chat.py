@@ -16,10 +16,13 @@ from ask.answer_once import queue_question
 from setup.session import YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.answer_queued import run_lookup
+from tour.chat.highlight import Highlight
 from tour.chat.pane import paint_pane
 from tour.chat.transcript import pairs, pending, settle_status, sync_page
 
 _EMPTY_YOURS = "Type your own question below"
+ALL_ANSWERS = 0
+YOUR_TURN_INPUT = "your_box"
 
 
 @dataclass(frozen=True)
@@ -27,24 +30,60 @@ class ScriptedQuestion:
     """One prepared question: the text, the empty-pane line, and the field."""
 
     question: str
-    intro: str
+    empty_text: str
     tip: str | None
-    field_key: str
-    highlight: str = "cite"
+    input_key: str
+    highlight: Highlight = Highlight.CITE
 
 
 @dataclass(frozen=True)
 class PaneSpec:
-    """One chat pane: the step, the field, and how the transcript is sliced."""
+    """One pane spec is everything one chat pane needs to draw itself.
 
+    The three chat steps (Ask, Not in the document, Your turn) can share the
+    one ``tour_panes`` fragment because each step only fills this spec.
+    """
+
+    # Where
     step: int
-    field_key: str
-    scripted: str | None
-    intro: str
+    # What is asked
+    question: str | None
+    input_key: str
+    show_suggestions: bool
+    # Empty pane
+    empty_text: str
     tip: str | None
-    suggestions: bool
-    floor: int
-    highlight: str
+    # Which answers show
+    since: int
+    highlight: Highlight
+
+    @classmethod
+    def for_question(cls, script: ScriptedQuestion, step: int) -> PaneSpec:
+        """The pane for one prepared question."""
+        return cls(
+            step=step,
+            question=script.question,
+            input_key=script.input_key,
+            show_suggestions=False,
+            empty_text=script.empty_text,
+            tip=script.tip,
+            since=ALL_ANSWERS,
+            highlight=script.highlight,
+        )
+
+    @classmethod
+    def for_your_turn(cls, step: int) -> PaneSpec:
+        """The pane for Your turn, starting after the tour answers."""
+        return cls(
+            step=step,
+            question=None,
+            input_key=YOUR_TURN_INPUT,
+            show_suggestions=True,
+            empty_text=_EMPTY_YOURS,
+            tip=None,
+            since=int(st.session_state.get(YOUR_TURN_FLOOR) or ALL_ANSWERS),
+            highlight=Highlight.LATEST,
+        )
 
 
 def render_scripted_chat(
@@ -62,7 +101,7 @@ def render_scripted_chat(
     # Step 1: drop a leftover answering line.
     settle_status()
     # Step 2: the prepared question, with no suggestion list.
-    spec = _scripted_pane(script, step)
+    spec = PaneSpec.for_question(script, step)
     # Step 3: the two panes.
     _paint_row(spec, settings=settings)
 
@@ -75,43 +114,15 @@ def render_open_chat(
     """Your turn. Suggestions are a list, not buttons.
 
     Story: the visitor asks their own question about the sample.
-    Steps: settle the status line, build the pane from the floor, then paint it.
+    Steps: settle the status line, build the pane from the first open row, then paint it.
     Downstream: Finish tour opens the close.
     """
     # Step 1: drop a leftover answering line.
     settle_status()
     # Step 2: only the questions asked after Your turn opened.
-    spec = _open_pane(step)
+    spec = PaneSpec.for_your_turn(step)
     # Step 3: the two panes.
     _paint_row(spec, settings=settings)
-
-
-def _scripted_pane(script: ScriptedQuestion, step: int) -> PaneSpec:
-    """The pane for one prepared question."""
-    return PaneSpec(
-        step=step,
-        field_key=script.field_key,
-        scripted=script.question,
-        intro=script.intro,
-        tip=script.tip,
-        suggestions=False,
-        floor=0,
-        highlight=script.highlight,
-    )
-
-
-def _open_pane(step: int) -> PaneSpec:
-    """The pane for Your turn, starting after the tour answers."""
-    return PaneSpec(
-        step=step,
-        field_key="your_box",
-        scripted=None,
-        intro=_EMPTY_YOURS,
-        tip=None,
-        suggestions=True,
-        floor=int(st.session_state.get(YOUR_TURN_FLOOR) or 0),
-        highlight="latest",
-    )
 
 
 def _paint_row(spec: PaneSpec, *, settings: DemoSettings) -> None:
@@ -130,19 +141,19 @@ def _tour_panes(spec: PaneSpec, *, settings: DemoSettings) -> None:
     Downstream: Next stays outside, so a step change still reruns the script.
     """
     # Step 1: the cited page, before the viewer paints.
-    sync_page(spec.highlight, spec.scripted or "", spec.floor)
-    waiting = pending(spec.scripted, floor=spec.floor)
-    # Step 2: one scripted reply, or the open transcript after the floor.
+    sync_page(spec.highlight, spec.question or "", spec.since)
+    waiting = pending(spec.question, since=spec.since)
+    # Step 2: one prepared reply, or the open transcript from this row on.
     turns = _pane_turns(spec)
     sent = paint_pane(
         step=spec.step,
         turns=turns,
         pending=waiting,
         tip=spec.tip if turns and not waiting else None,
-        suggestions=spec.suggestions,
-        field_key=spec.field_key,
-        scripted=spec.scripted,
-        empty=spec.intro,
+        suggestions=spec.show_suggestions,
+        field_key=spec.input_key,
+        scripted=spec.question,
+        empty=spec.empty_text,
     )
     # Step 3: Send queues the question and stays in this fragment.
     if sent:
@@ -151,16 +162,16 @@ def _tour_panes(spec: PaneSpec, *, settings: DemoSettings) -> None:
     # Step 4: the look-up, without painting any other step.
     run_lookup(
         settings=settings,
-        only=spec.scripted,
-        floor=spec.floor,
+        only_question=spec.question,
+        since=spec.since,
     )
 
 
 def _pane_turns(spec: PaneSpec) -> list[tuple[str, dict]]:
-    """The replies this pane shows. A scripted step keeps only its own question."""
-    if spec.scripted:
-        return [pair for pair in pairs(0) if pair[0] == spec.scripted][-1:]
-    return pairs(spec.floor)
+    """The replies this pane shows. A prepared step keeps only its own question."""
+    if spec.question:
+        return [pair for pair in pairs(ALL_ANSWERS) if pair[0] == spec.question][-1:]
+    return pairs(spec.since)
 
 
 def _rerun_fragment_or_app() -> None:

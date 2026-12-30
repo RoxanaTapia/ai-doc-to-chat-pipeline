@@ -25,7 +25,7 @@ def keep_top_k(
     Steps: section-aware or plain truncate, page cap, near-duplicate drop.
     Downstream: hard section filter and context assembly use this top-k.
     """
-    # --- Phase B: section routing or plain top-k cut ---
+    # Step 1: section routing or plain top-k cut.
     section_warning: str | None = None
     if config.section_aware_enabled:
         pool, section_warning = apply_section_aware_retrieval(
@@ -40,13 +40,13 @@ def keep_top_k(
     else:
         pool = pool[: config.top_k]
 
-    # --- Phase C: page diversity ---
+    # Step 2: page diversity.
     if config.max_chunks_per_page > 0:
         pool = limit_chunks_per_page(
             pool, top_k=config.top_k, max_per_page=config.max_chunks_per_page
         )
 
-    # --- Phase D: near-duplicate drop ---
+    # Step 3: near-duplicate drop.
     if config.dedupe_similar_chunks:
         pool = dedupe_similar_chunks(
             pool,
