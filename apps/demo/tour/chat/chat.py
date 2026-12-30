@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from engine.queue import queue_question
+from ask.question import queue_question
 from setup.session import YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.lookup import run_lookup

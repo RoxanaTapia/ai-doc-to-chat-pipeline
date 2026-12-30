@@ -1,11 +1,11 @@
-"""Engine, look-up: retrieve the chunks, then generate the answer."""
+"""Ask, look-up: retrieve the chunks, then generate the answer."""
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from engine.generate import generate_answer
-from engine.models import (
+from ask.generate import generate_answer
+from ask.models import (
     LOOKUP_ERRORS,
     AskStart,
     Generated,
@@ -15,8 +15,8 @@ from engine.models import (
     Retrieved,
     elapsed_ms,
 )
-from engine.retrieve import publish_retrieval, retrieve_chunks
-from engine.runtime import log_ask_stage
+from ask.retrieve import publish_retrieval, retrieve_chunks
+from ask.stage_log import log_ask_stage
 from setup.settings import DemoSettings
 
 

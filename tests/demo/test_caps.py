@@ -9,13 +9,7 @@ import pytest
 from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-from document.upload_limits import (
-    upload_controls_open,
-    upload_exceeds_cap,
-    upload_limit_label,
-    upload_max_bytes,
-)
-from engine.generate import (
+from ask.generate import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
@@ -26,6 +20,12 @@ from engine.generate import (
     visitor_address,
     visitor_hourly_cap,
     visitor_key,
+)
+from document.upload_limits import (
+    upload_controls_open,
+    upload_exceeds_cap,
+    upload_limit_label,
+    upload_max_bytes,
 )
 from setup.env import DEFAULT_UPLOAD_MAX_MB, upload_max_mb, visitor_uploads_enabled
 from tour.copy.page_copy import CLIENT_COPY
