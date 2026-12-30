@@ -101,8 +101,7 @@ def _hosted_privacy(vendor: str) -> str:
         "This chat stays in this browser session. "
         "Only the passages used for an answer go to "
         f"{vendor}. "
-        "The question text is kept for two days, then dropped. "
-        "A short preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped."
     )
 
 
@@ -118,11 +117,12 @@ def test_privacy_wording_matches_session_lifetime() -> None:
     assert dummy == (
         "This chat stays in this browser session. "
         "Answers are prepared on this server. "
-        "The question text is kept for two days, then dropped. "
-        "A short preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped."
     )
     for line in (anthropic, openai, xai, dummy):
         assert "your data" not in line.lower()
+        assert "server log" not in line.lower()
+        assert "preview" not in line.lower()
     for line in (anthropic, openai, xai, dummy):
         assert "deleted" not in line.lower()
         assert "dsgvo" not in line.lower()

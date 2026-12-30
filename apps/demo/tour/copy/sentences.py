@@ -57,14 +57,12 @@ CLIENT_COPY = {
     "privacy_hosted": (
         "This chat stays in this browser session. "
         "Only the passages used for an answer go to {vendor}. "
-        "The question text is kept for two days, then dropped. "
-        "A short preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped."
     ),
     "privacy_memory": (
         "This chat stays in this browser session. "
         "Answers are prepared on this server. "
-        "The question text is kept for two days, then dropped. "
-        "A short preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped."
     ),
     "sample_tag": "Sample",
     "model_available": "available for your project",
