@@ -23,6 +23,9 @@ from tour.chat.transcript import pairs, pending, settle_status, sync_page
 _EMPTY_YOURS = "Type your own question below"
 ALL_ANSWERS = 0
 YOUR_TURN_INPUT = "your_box"
+CHAT_ROW_KEY = "pane_row"
+LIVE_CHAT_FRAGMENT = "tour_panes"
+NO_PREPARED_QUESTION = ""
 
 
 @dataclass(frozen=True)
@@ -41,7 +44,7 @@ class PaneSpec:
     """One pane spec is everything one chat pane needs to draw itself.
 
     The three chat steps (Ask, Not in the document, Your turn) can share the
-    one ``tour_panes`` fragment because each step only fills this spec.
+    one live chat fragment because each step only fills this spec.
     """
 
     # Where
@@ -103,7 +106,7 @@ def render_scripted_chat(
     # Step 2: the prepared question, with no suggestion list.
     spec = PaneSpec.for_question(script, step)
     # Step 3: the two panes.
-    _paint_row(spec, settings=settings)
+    _draw_chat_row(spec, settings=settings)
 
 
 def render_open_chat(
@@ -122,44 +125,77 @@ def render_open_chat(
     # Step 2: only the questions asked after Your turn opened.
     spec = PaneSpec.for_your_turn(step)
     # Step 3: the two panes.
-    _paint_row(spec, settings=settings)
+    _draw_chat_row(spec, settings=settings)
 
 
-def _paint_row(spec: PaneSpec, *, settings: DemoSettings) -> None:
-    """The pane row. The fragment inside it owns Send and the look-up."""
-    with st.container(key="pane_row"):
-        _tour_panes(spec, settings=settings)
+def _draw_chat_row(spec: PaneSpec, *, settings: DemoSettings) -> None:
+    """Put the live chat pane in the page row.
 
-
-@st.fragment(key="tour_panes")
-def _tour_panes(spec: PaneSpec, *, settings: DemoSettings) -> None:
-    """The two panes. A click here reruns this fragment, not the whole page.
-
-    Story: Send queues the question and reruns this fragment. The next pass
-    paints the waiting bubble, then looks the question up.
-    Steps: mark the page, paint the chat, queue a send, then look the question up.
-    Downstream: Next stays outside, so a step change still reruns the script.
+    Story: the document and the chat sit in one row. Send should refresh only
+    the chat, so the live pane is a fragment inside this row. Next stays
+    outside, so a step change still reruns the whole page.
+    Steps: open the row, then draw the live chat pane.
+    Downstream: the fragment owns Send and the look-up.
     """
-    # Step 1: the cited page, before the viewer paints.
-    sync_page(spec.highlight, spec.question or "", spec.since)
+    # Step 1: the row that holds the document and the chat.
+    with st.container(key=CHAT_ROW_KEY):
+        # Step 2: the live chat pane.
+        _live_chat_pane(spec, settings=settings)
+
+
+@st.fragment(key=LIVE_CHAT_FRAGMENT)
+def _live_chat_pane(spec: PaneSpec, *, settings: DemoSettings) -> None:
+    """The live chat pane. Send reruns this fragment, not the whole page.
+
+    Story: a Streamlit fragment can rerun on its own. This one exists so Send
+    can queue a question and refresh only the chat pane. A step change still
+    reruns the whole page, because Next sits outside the fragment.
+    Steps: sync the page, draw the pane, queue the question and rerun the
+    fragment, then run the lookup.
+    Downstream: the lookup writes the answer. The next fragment pass paints it.
+    """
+    # Step 1: sync the page.
+    _sync_cited_page(spec)
+    # Step 2: draw the pane.
+    sent = _draw_pane(spec)
+    # Step 3: queue the question and rerun the fragment.
+    _queue_send_and_rerun(sent)
+    # Step 4: run the lookup.
+    _run_pane_lookup(spec, settings=settings)
+
+
+def _sync_cited_page(spec: PaneSpec) -> None:
+    """Mark the cited page before the viewer paints."""
+    sync_page(spec.highlight, spec.question or NO_PREPARED_QUESTION, spec.since)
+
+
+def _draw_pane(spec: PaneSpec) -> str | None:
+    """Draw the two panes. Send returns the question, or None."""
     waiting = pending(spec.question, since=spec.since)
-    # Step 2: one prepared reply, or the open transcript from this row on.
-    turns = _pane_turns(spec)
-    sent = paint_pane(
+    turns = _answers_this_pane_shows(spec)
+    tip = spec.tip if turns and not waiting else None
+    return paint_pane(
         step=spec.step,
         turns=turns,
         pending=waiting,
-        tip=spec.tip if turns and not waiting else None,
+        tip=tip,
         suggestions=spec.show_suggestions,
         field_key=spec.input_key,
         scripted=spec.question,
         empty=spec.empty_text,
     )
-    # Step 3: Send queues the question and stays in this fragment.
-    if sent:
-        queue_question(st.session_state, sent)
-        _rerun_fragment_or_app()
-    # Step 4: the look-up, without painting any other step.
+
+
+def _queue_send_and_rerun(sent: str | None) -> None:
+    """Queue Send, then rerun this fragment. An empty Send does nothing."""
+    if not sent:
+        return
+    queue_question(st.session_state, sent)
+    _rerun_fragment_or_page()
+
+
+def _run_pane_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
+    """Look up the queued question this pane owns."""
     run_lookup(
         settings=settings,
         only_question=spec.question,
@@ -167,14 +203,14 @@ def _tour_panes(spec: PaneSpec, *, settings: DemoSettings) -> None:
     )
 
 
-def _pane_turns(spec: PaneSpec) -> list[tuple[str, dict]]:
+def _answers_this_pane_shows(spec: PaneSpec) -> list[tuple[str, dict]]:
     """The replies this pane shows. A prepared step keeps only its own question."""
     if spec.question:
         return [pair for pair in pairs(ALL_ANSWERS) if pair[0] == spec.question][-1:]
     return pairs(spec.since)
 
 
-def _rerun_fragment_or_app() -> None:
+def _rerun_fragment_or_page() -> None:
     """Stay inside the pane fragment. A full script run still reruns the page."""
     ctx = get_script_run_ctx()
     if ctx is not None and ctx.fragment_ids_this_run:
