@@ -158,7 +158,10 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "xai" in example
     assert "dummy" in example
     assert "anthropic (default) | openai | xai | dummy" in example
-    assert "Empty: the default provider, unless USE_DUMMY_GENERATOR=true." in example
+    assert (
+        "Empty: generation.provider from configs/config.yaml, unless USE_DUMMY_GENERATOR=true."
+        in example
+    )
     assert "Empty model uses the default in configs/config.yaml." in example
     assert "ollama" not in example.lower()
     assert (

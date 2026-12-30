@@ -44,7 +44,7 @@ Change a value only when you mean to change how a new document is cut, searched,
 | `rag.generation` | `do_sample` | `false` keeps the answer deterministic | You want sampled answers |
 | `rag.generation` | `timeout_seconds` | Seconds to wait for the model | Calls time out too soon, or hang too long |
 
-`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder or Claude. Each hosted provider needs its own key. Dummy mode needs no key.
+`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder, or `generation.provider` from this file. Each hosted provider needs its own key. Dummy mode needs no key.
 
 ## prompts.yaml
 
