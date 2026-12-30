@@ -62,10 +62,15 @@ def generate_answer(
     # Step 1: the context guard. The model is not called and no cap slot is used.
     context_ok, _context_gap = context_sufficient_for_query(attempt.question, retrieved.context)
     if settings.search.context_guard and not context_ok:
-        return _skip_for_context_guard(attempt)
+        skipped = _skip_for_context_guard(attempt)
+        if skipped is None:
+            return _block_for_store_failure(attempt)
+        return skipped
     # Step 2: the usage cap.
     permit = _model_call_permit(attempt)
-    if permit is None or not permit.call_model:
+    if permit is None:
+        return _block_for_store_failure(attempt)
+    if not permit.call_model:
         return _block_for_usage_cap(attempt, permit)
     # Step 3: the model, once per attempt.
     return _generate(
@@ -77,15 +82,23 @@ def generate_answer(
     )
 
 
-def _skip_for_context_guard(start: AskStart) -> Generated:
-    """Refuse a thin context without calling the model or using a cap slot."""
+def _skip_for_context_guard(start: AskStart) -> Generated | None:
+    """Refuse a thin context without calling the model or using a cap slot.
+
+    None when the usage store could not be read. The caller then fails closed
+    with the try-again line, not the usage-cap line.
+    """
     # Step 1: record the skip so a rerun does not treat this as a model call.
-    begin_model_call(
-        visitor_key=_current_visitor_key(),
-        attempt_id=_model_attempt_id(start.ask_key, start.generation),
-        guard_skipped=True,
-        already_started=False,
-    )
+    try:
+        begin_model_call(
+            visitor_key=_current_visitor_key(),
+            attempt_id=_model_attempt_id(start.ask_key, start.generation),
+            guard_skipped=True,
+            already_started=False,
+        )
+    except Exception:
+        logger.exception("Could not record the demo context skip")
+        return None
     # Step 2: stash the refusal so a stopped pass can store it without a second guard.
     remember_answer(start.ask_key, start.generation, INSUFFICIENT_CONTEXT_ANSWER)
     st.session_state[LAST_GENERATION_ERROR] = None
@@ -94,7 +107,7 @@ def _skip_for_context_guard(start: AskStart) -> Generated:
 
 
 def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
-    """None when the cap text is already stashed, or the cap store could not be read.
+    """None when the cap store could not be read.
 
     Story: a resume must not take a second slot, and a spent cap stays spent.
     Steps: read the stash, then ask the store for a permit.
@@ -103,6 +116,8 @@ def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
     stashed_answer = peek_answer(start.ask_key)
     already_started = stashed_answer is not None or generation_pending(start.ask_key)
     if stashed_answer == CLIENT_COPY["usage_cap"]:
+        return ModelCallPermit(call_model=False, counted=False, blocked_reason="cap")
+    if stashed_answer == CLIENT_COPY["usage_store_failed"]:
         return None
     # Step 2: reserve a slot, or fail closed if the store cannot be read.
     try:
@@ -130,7 +145,7 @@ def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
     return f"{session_id}:{generation}:{question}"
 
 
-def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
+def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit) -> Generated:
     """The cap is spent. Stash the cap text and log the reason."""
     cap_text = CLIENT_COPY["usage_cap"]
     remember_answer(start.ask_key, start.generation, cap_text)
@@ -138,9 +153,22 @@ def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Gen
     log_ask_stage(
         "usage_cap",
         question=start.question,
-        reason=(permit.blocked_reason if permit is not None and permit.blocked_reason else "cap"),
+        reason=(permit.blocked_reason if permit.blocked_reason else "cap"),
     )
     return Generated(answer=cap_text, usage_blocked=True)
+
+
+def _block_for_store_failure(start: AskStart) -> Generated:
+    """The usage store failed. Fail closed with a try-again line, not the cap text."""
+    text = CLIENT_COPY["usage_store_failed"]
+    remember_answer(start.ask_key, start.generation, text)
+    st.session_state[LAST_GENERATION_ERROR] = None
+    log_ask_stage(
+        "usage_store",
+        question=start.question,
+        reason="store",
+    )
+    return Generated(answer=text, usage_blocked=True)
 
 
 def _generate(

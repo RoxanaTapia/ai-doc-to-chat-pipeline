@@ -67,8 +67,9 @@ def test_second_ask_clears_prior_sources_while_loading(
     """
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.answer.generate as answer_generate
-    from tour.answer_card import cards as sources_panel
+    import ai_doc as rag
+    import ai_doc.answer.generate as generation
+    from tour.chat import bubble as answer_view
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
@@ -83,18 +84,18 @@ def test_second_ask_clears_prior_sources_while_loading(
     assert page.session_get(at, "_answer_history_cleared") is not True
 
     source_paint_events: list[str] = []
-    real_inline = sources_panel._render_inline_sources
-    real_preview = sources_panel._render_page_badge
-    real_stream = answer_generate.generate_answer_stream
+    real_bubble = answer_view.answer_bubble
+    real_badge = answer_view._page_badge
+    real_stream = generation.generate_answer_stream
     loading_snapshots: list[dict[str, object]] = []
 
-    def _track_inline(*args, **kwargs):
+    def _track_bubble(*args, **kwargs):
         source_paint_events.append("inline")
-        return real_inline(*args, **kwargs)
+        return real_bubble(*args, **kwargs)
 
-    def _track_preview(*args, **kwargs):
+    def _track_badge(*args, **kwargs):
         source_paint_events.append("show_page")
-        return real_preview(*args, **kwargs)
+        return real_badge(*args, **kwargs)
 
     def _delayed_stream(*args, **kwargs):
         # Given generation has started.
@@ -110,9 +111,10 @@ def test_second_ask_clears_prior_sources_while_loading(
         )
         yield from real_stream(*args, **kwargs)
 
-    monkeypatch.setattr(sources_panel, "_render_inline_sources", _track_inline)
-    monkeypatch.setattr(sources_panel, "_render_page_badge", _track_preview)
-    monkeypatch.setattr(answer_generate, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(answer_view, "answer_bubble", _track_bubble)
+    monkeypatch.setattr(answer_view, "_page_badge", _track_badge)
+    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception
@@ -195,8 +197,10 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     """Earlier cards stay visible for the whole busy window."""
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.answer.generate as answer_generate
-    from tour.answer_card import cards as sources_panel
+    import ai_doc as rag
+    import ai_doc.answer.generate as generation
+    from tour.chat import bubble as answer_view
+    from tour.chat import transcript as chat_transcript
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
@@ -207,23 +211,22 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     loading_snapshots: list[dict[str, object]] = []
     card_paints_while_cleared = 0
-    real_stream = answer_generate.generate_answer_stream
-    real_card = sources_panel.render_answer_card
-    real_inline = sources_panel._render_inline_sources
+    real_stream = generation.generate_answer_stream
+    real_bubble = answer_view.answer_bubble
     source_paints = 0
 
-    def _count_inline(*args, **kwargs):
+    def _count_bubble(*args, **kwargs):
         nonlocal source_paints
         source_paints += 1
-        return real_inline(*args, **kwargs)
+        return real_bubble(*args, **kwargs)
 
-    def _guard_card(*args, **kwargs):
+    def _guard_bubble(*args, **kwargs):
         nonlocal card_paints_while_cleared
         # History flag is True only between clear and the idle refill. Painting
         # a card in that window would put prior sources under the busy line.
         if page.session_get(at, "_answer_history_cleared") is True:
             card_paints_while_cleared += 1
-        return real_card(*args, **kwargs)
+        return real_bubble(*args, **kwargs)
 
     def _delayed_stream(*args, **kwargs):
         loading_snapshots.append(
@@ -236,9 +239,10 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
         )
         yield from real_stream(*args, **kwargs)
 
-    monkeypatch.setattr(sources_panel, "_render_inline_sources", _count_inline)
-    monkeypatch.setattr(sources_panel, "render_answer_card", _guard_card)
-    monkeypatch.setattr(answer_generate, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(answer_view, "answer_bubble", _count_bubble)
+    monkeypatch.setattr(chat_transcript, "answer_bubble", _guard_bubble)
+    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception

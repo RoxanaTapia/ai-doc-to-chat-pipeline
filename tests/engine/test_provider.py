@@ -48,6 +48,24 @@ def test_resolve_llm_provider_name_maps_dummy_mode_when_env_unset() -> None:
     assert DEFAULT_LLM_PROVIDER == "anthropic"
 
 
+def test_empty_llm_provider_falls_back_to_config_when_dummy_off(monkeypatch) -> None:
+    """Empty LLM_PROVIDER uses generation.provider when dummy mode is off."""
+    import ai_doc.generation_settings as generation_settings
+
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.setattr(
+        generation_settings,
+        "load_yaml_config",
+        lambda: {"rag": {"generation": {"provider": "xai"}}},
+    )
+    load_generation_config.cache_clear()
+    try:
+        assert providers.resolve_llm_provider_name(dummy_mode=False) == "xai"
+        assert providers.resolve_llm_provider_name(dummy_mode=True) == "dummy"
+    finally:
+        load_generation_config.cache_clear()
+
+
 @pytest.mark.parametrize(
     ("env_value", "provider_type"),
     [

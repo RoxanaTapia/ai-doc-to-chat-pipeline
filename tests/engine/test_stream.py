@@ -2,6 +2,7 @@
 
 import time
 
+import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
 import ai_doc.answer.generate as generate
@@ -244,3 +245,40 @@ def test_generate_answer_stream_openai_falls_back_to_generate(monkeypatch) -> No
         )
     )
     assert chunks == ["non-stream answer"]
+
+
+def test_stream_does_not_fallback_on_missing_key(monkeypatch) -> None:
+    """A missing key must not retry the non-streaming call."""
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    generate_calls: list[str] = []
+
+    monkeypatch.setattr(
+        providers.openai,
+        "_generate_with_openai",
+        lambda context, query, settings=None: generate_calls.append("generate") or "nope",
+    )
+    provider = providers.OpenAILLMProvider(settings=_SAMPLE_SETTINGS)
+    with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
+        list(provider.stream("Section A: 30 days.", "Notice?"))
+    assert generate_calls == []
+
+
+def test_stream_does_not_fallback_on_bad_key(monkeypatch) -> None:
+    """A bad key must not retry the non-streaming call."""
+    monkeypatch.setenv("OPENAI_API_KEY", "bad-key")
+    generate_calls: list[str] = []
+
+    def _failing_stream(context: str, query: str, settings=None):
+        raise RuntimeError("Incorrect API key provided")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(providers.openai, "_stream_with_openai", _failing_stream)
+    monkeypatch.setattr(
+        providers.openai,
+        "_generate_with_openai",
+        lambda context, query, settings=None: generate_calls.append("generate") or "nope",
+    )
+    provider = providers.OpenAILLMProvider(settings=_SAMPLE_SETTINGS)
+    with pytest.raises(RuntimeError, match="Incorrect API key"):
+        list(provider.stream("Section A: 30 days.", "Notice?"))
+    assert generate_calls == []

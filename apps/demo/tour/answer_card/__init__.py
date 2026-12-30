@@ -12,7 +12,6 @@ from .answer_text import (
 )
 from .cards import (
     append_chat_message,
-    render_answer_card,
     seed_capture_storyboard,
     source_chip_label,
 )
@@ -32,7 +31,6 @@ __all__ = [
     "live_timing_html",
     "paired_turns",
     "question_preview",
-    "render_answer_card",
     "response_timing_caption",
     "seed_capture_storyboard",
     "source_chip_label",

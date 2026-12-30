@@ -40,7 +40,7 @@ rag:
 
   # Answer: hosted model names and generation limits. Keys stay in .env.
   generation:
-    # LLM_PROVIDER wins when set. Otherwise dummy mode chooses dummy or anthropic.
+    # LLM_PROVIDER wins when set. Otherwise dummy mode chooses dummy, or this provider.
     # Each hosted provider needs its own key. Dummy mode needs no key.
     provider: anthropic  # used when LLM_PROVIDER is empty
     anthropic_model: "claude-haiku-4-5-20251001"  # override with ANTHROPIC_MODEL

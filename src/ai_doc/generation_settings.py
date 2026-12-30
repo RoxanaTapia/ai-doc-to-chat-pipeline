@@ -65,9 +65,9 @@ def load_generation_config() -> dict[str, Any]:
             logger.warning("Invalid %s=%r; using default %s", name, raw, default)
             return int(default)
 
-    # Env wins when set. YAML `provider` documents the hosted default.
-    # Runtime selection still lives in resolve_llm_provider_name (dummy mode
-    # applies only when LLM_PROVIDER is empty).
+    # Env wins when set. YAML `provider` is the hosted default when LLM_PROVIDER
+    # is empty and dummy mode is off. resolve_llm_provider_name still maps dummy
+    # mode to dummy when the env is empty.
     yaml_provider = str(generation.get("provider", "") or "").strip().lower()
     env_provider = _env_text("LLM_PROVIDER")
 
