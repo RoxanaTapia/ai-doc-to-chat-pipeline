@@ -1,4 +1,8 @@
-"""Document: the one status line that tells the visitor when they can ask."""
+"""Document: the one status line that tells the visitor when they can ask.
+
+Empty, reading, ready, answering, and error all paint in this one slot.
+The sample uses its human title. Other files use a readable name.
+"""
 
 from __future__ import annotations
 
@@ -27,6 +31,10 @@ def paint_status(slot, kind: str, message: str) -> None:
     """Draw the one status pill and remember it.
 
     The sample document uses a card with its human title, never the filename.
+
+    Story: the visitor sees one line, never a stack of progress notes.
+    Steps: remember the line, then paint it in the slot.
+    Downstream: Ask reads the ready kind before it turns the box on.
     """
     set_doc_status(kind, message)
     safe = html.escape(message)
@@ -49,11 +57,18 @@ def render_document_status(
     resolved_upload: tuple[bytes, str] | None,
     slot=None,
 ):
-    """Show one status line so the visitor knows when they can ask."""
+    """Show one status line so the visitor knows when they can ask.
+
+    Story: the line follows the session, not a second spinner.
+    Steps: pick the kind and the sentence, then paint them.
+    Downstream: the tour keeps this slot for the answering line.
+    """
+    # Step 1: empty, reading, ready, answering, or error.
     kind, message = _derive_document_status(
         uploaded_file=uploaded_file,
         resolved_upload=resolved_upload,
     )
+    # Step 2: paint that one line.
     target = slot if slot is not None else st.empty()
     paint_status(target, kind, message)
     return target

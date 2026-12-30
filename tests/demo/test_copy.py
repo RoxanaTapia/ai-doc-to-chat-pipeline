@@ -295,8 +295,8 @@ def test_sample_preload_error_offers_retry() -> None:
     assert copy["error"] == "Could not load the sample NDA."
     assert copy["retry"] == "Use sample NDA"
 
-    from document import upload
-    from document.upload import mark_sample_preload_failed, render_sample_preload_error
+    from document import load_sample
+    from document.load_sample import mark_sample_preload_failed, render_sample_preload_error
 
     class _State(dict):
         def __getattr__(self, name):
@@ -309,8 +309,8 @@ def test_sample_preload_error_offers_retry() -> None:
             self[name] = value
 
     fake = _State()
-    previous = upload.st.session_state
-    upload.st.session_state = fake
+    previous = load_sample.st.session_state
+    load_sample.st.session_state = fake
     try:
         mark_sample_preload_failed()
         assert fake.sample_preload_failed is True
@@ -318,7 +318,7 @@ def test_sample_preload_error_offers_retry() -> None:
         assert "sample NDA" in fake.doc_status_detail
         assert callable(render_sample_preload_error)
     finally:
-        upload.st.session_state = previous
+        load_sample.st.session_state = previous
 
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
@@ -343,7 +343,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         "tour/answer/timing.py",
     )
     assert "\u2014" not in panel
-    app = demo_text("document/page.py")
+    app = demo_text("document/page.py", "document/take_upload.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -354,7 +354,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
-    text = demo_text("document/page.py")
+    text = demo_text("document/page.py", "document/take_upload.py")
     status = demo_text("document/status.py")
     viewer = demo_text("tour/document/viewer.py")
     assert 'class="app-toolbar-mark"' in text

@@ -14,7 +14,7 @@ def start_session(*, settings: DemoSettings) -> None:
     Steps: create keys, then detect a new browser session.
     Downstream: the document and the tour read the keys this leaves behind.
     """
-    from document.upload import on_new_browser_session
+    from document.take_upload import on_new_browser_session
 
     # Step 1: create keys.
     init_session_state(
