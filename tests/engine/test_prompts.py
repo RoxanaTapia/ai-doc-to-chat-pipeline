@@ -11,6 +11,7 @@ def _prompt_template() -> str:
 
 
 def test_rag_prompt_renders_with_context_and_question() -> None:
+    """Rag prompt renders with context and question."""
     rendered = _prompt_template().format(
         context="Chunk 1: Non-compete clause...\nChunk 2: Term and scope...",
         question="Does this document contain a non-compete clause?",
@@ -24,6 +25,7 @@ def test_rag_prompt_renders_with_context_and_question() -> None:
 
 
 def test_rag_prompt_handles_empty_context() -> None:
+    """Rag prompt handles empty context."""
     rendered = _prompt_template().format(context="", question="Test question?")
 
     assert "Extracted context:" in rendered
@@ -32,6 +34,7 @@ def test_rag_prompt_handles_empty_context() -> None:
 
 
 def test_rag_prompt_variables_match_expected_contract() -> None:
+    """Rag prompt variables match expected contract."""
     template = _prompt_template()
 
     rendered = template.format(context="CTX", question="Q?")
@@ -46,6 +49,7 @@ def test_rag_prompt_variables_match_expected_contract() -> None:
 
 
 def test_rag_prompt_preserves_multiline_context() -> None:
+    """Rag prompt preserves multiline context."""
     multiline_context = (
         "Section 5. Non-compete. Party shall not compete for 3 years.\n"
         "Section 6. Territory. Applies across all EU member states.\n"
@@ -62,6 +66,7 @@ def test_rag_prompt_preserves_multiline_context() -> None:
 
 
 def test_rag_prompt_includes_reliability_rules() -> None:
+    """Rag prompt includes reliability rules."""
     template = load_rag_prompt()
 
     assert "Never invent section numbers" in template
@@ -84,17 +89,20 @@ def test_rag_prompt_includes_reliability_rules() -> None:
 
 
 def test_config_disables_browser_usage_stats() -> None:
+    """Config disables browser usage stats."""
     text = (PROJECT_ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert "gatherUsageStats = false" in text
 
 
 def test_sample_nda_pdf_is_present() -> None:
+    """Sample nda pdf is present."""
     pdf = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
     assert pdf.is_file()
     assert pdf.stat().st_size > 1000
 
 
 def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
+    """Sample nda pdf keeps storyboard facts."""
     from ai_doc.rag.ingest.pdfium import read_page_texts
 
     pages = read_page_texts(PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf")
@@ -115,6 +123,7 @@ def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
 
 
 def test_starter_chips_include_two_hits_and_one_miss() -> None:
+    """Starter chips include two hits and one miss."""
     from tour.copy.sentences import STARTER_CHIPS
 
     questions = [chip["question"] for chip in STARTER_CHIPS]
@@ -127,6 +136,7 @@ def test_starter_chips_include_two_hits_and_one_miss() -> None:
 
 
 def test_privacy_line_follows_generator_without_overclaiming() -> None:
+    """Privacy line follows generator without overclaiming."""
     from tour.copy.pick_sentence import privacy_line_for_provider
     from tour.copy.sentences import CLIENT_COPY
 

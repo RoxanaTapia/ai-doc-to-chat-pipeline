@@ -7,6 +7,7 @@ from session_page import DEMO_DIR
 
 
 def test_next_and_finish_wait_for_an_answer(stub_env) -> None:
+    """Next and finish wait for an answer."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -56,6 +57,7 @@ def test_next_and_finish_wait_for_an_answer(stub_env) -> None:
 
 
 def test_a_long_answer_keeps_a_lead_and_offers_show_more() -> None:
+    """A long answer keeps a lead and offers show more."""
     from tour.chat.bubble import _body_html
 
     rest = "The remainder stays in the bubble. " * 12

@@ -11,6 +11,7 @@ from tour.copy.sentences import VISITOR_NOT_FOUND
 
 
 def test_term_placeholder_keeps_the_fact_and_drops_the_quote() -> None:
+    """Term placeholder keeps the fact and drops the quote."""
     canned = (
         "3 years\n\n"
         "This Agreement shall remain in effect for a period of three (3) years "
@@ -25,6 +26,7 @@ def test_term_placeholder_keeps_the_fact_and_drops_the_quote() -> None:
 
 
 def test_law_placeholder_opens_with_spain() -> None:
+    """Law placeholder opens with spain."""
     canned = (
         "Spain / Madrid\n\n"
         "This Agreement shall be governed by the laws of Spain. "
@@ -53,6 +55,7 @@ def test_engine_refusal_renders_the_visitor_line() -> None:
 
 
 def test_other_answers_are_left_alone() -> None:
+    """Other answers are left alone."""
     refusal = "This isn't in the document, so I won't guess. Ask about something it covers."
     assert shape_placeholder_answer(refusal) == refusal
     written = "Three years. Already written."

@@ -109,6 +109,7 @@ def _rerank_then_keep_top_k(
 
 
 def test_first_stage_falls_back_when_bm25_index_missing() -> None:
+    """First stage falls back when bm25 index missing."""
     early = _doc("early page hit", page=2, start_index=1)
     late = _doc("late page hit", page=9, start_index=2)
     store = FakeVectorStore([(early, 0.2), (late, 0.1)])
@@ -132,6 +133,7 @@ def test_first_stage_falls_back_when_bm25_index_missing() -> None:
 
 
 def test_first_stage_falls_back_on_empty_query_tokens() -> None:
+    """First stage falls back on empty query tokens."""
     early = _doc("early page hit", page=1, start_index=1)
     late = _doc("late page hit", page=8, start_index=2)
     store = FakeVectorStore([(early, 0.4), (late, 0.3)])
@@ -154,6 +156,7 @@ def test_first_stage_falls_back_on_empty_query_tokens() -> None:
 
 
 def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
+    """First stage uses global fallback when no early page hits."""
     late_a = _doc("late A", page=12, start_index=1)
     late_b = _doc("late B", page=15, start_index=2)
     store = FakeVectorStore([(late_a, 0.5), (late_b, 0.6)])
@@ -176,6 +179,7 @@ def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
 
 
 def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
+    """First stage hybrid rrf fuses dense and sparse."""
     dense_only = _doc("dense preferred", page=2, start_index=1)
     both = _doc("both channels", page=3, start_index=2)
     sparse_only = _doc("sparse preferred", page=4, start_index=3)
@@ -202,6 +206,7 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
 
 
 def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
+    """Keep top k reranker error keeps first stage order."""
     a = _doc("alpha chunk", page=1, start_index=1)
     b = _doc("beta chunk", page=2, start_index=2)
     pool = [(a, 0.9), (b, 0.8)]
@@ -227,6 +232,7 @@ def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
 
 
 def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
+    """Keep top k section aware on boosts matching chunks."""
     match_a = _doc("1. Definitions text", page=1, start_index=1, section="1")
     match_b = _doc("1. More definitions", page=1, start_index=2, section="1")
     other = _doc("7. Governing law text", page=7, start_index=3, section="7")
@@ -255,6 +261,7 @@ def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
 
 
 def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
+    """Keep top k section aware off keeps input order."""
     first = _doc("first", page=1, start_index=1)
     second = _doc("second", page=2, start_index=2)
     pool = [(first, 0.7), (second, 0.6)]
@@ -275,6 +282,7 @@ def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
 
 
 def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
+    """Keep top k page cap limits chunks from one page."""
     # finalize truncates to top_k before the page cap when section-aware is off,
     # so page diversity has to already sit inside that window.
     p1a = _doc("page1 a", page=1, start_index=1)
@@ -300,6 +308,7 @@ def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
 
 
 def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
+    """Keep top k dedupe drops near duplicate and tags mode."""
     keep = _doc("Confidential Information means secret business data.", page=1, start_index=1)
     dup = _doc("Confidential Information means secret business data!", page=1, start_index=2)
     other = _doc("Governing law is California.", page=2, start_index=3)
@@ -331,10 +340,12 @@ def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
 
 
 def test_first_stage_retrieval_is_find_candidates_alias() -> None:
+    """First stage retrieval is find candidates alias."""
     assert first_stage_retrieval is find_candidates
 
 
 def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:
+    """Hybrid search equals hybrid rrf search alias."""
     dense_only = _doc("dense preferred", page=2, start_index=1)
     both = _doc("both channels", page=3, start_index=2)
     sparse_only = _doc("sparse preferred", page=4, start_index=3)
@@ -371,6 +382,7 @@ def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:
 
 
 def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
+    """Keep top k follows rerank order and page cap."""
     a = _doc("alpha chunk", page=1, start_index=1, section="1")
     b = _doc("beta chunk", page=2, start_index=2, section="2")
     c = _doc("gamma chunk", page=1, start_index=3, section="1")

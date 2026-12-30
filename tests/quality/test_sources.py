@@ -21,6 +21,7 @@ from ai_doc.rag.retrieve.context import (
 
 
 def test_query_expects_obligations_detects_prohibition_questions() -> None:
+    """Query expects obligations detects prohibition questions."""
     assert query_expects_obligations(
         "What must the signatory agree not to do with Confidential Information?"
     )
@@ -28,6 +29,7 @@ def test_query_expects_obligations_detects_prohibition_questions() -> None:
 
 
 def test_context_sufficient_when_obligation_markers_present() -> None:
+    """Context sufficient when obligation markers present."""
     context = "I agree not to disclose, publish, or reveal Confidential Information."
     ok, gap = context_sufficient_for_query(
         "What must the signatory agree not to do?",
@@ -38,6 +40,7 @@ def test_context_sufficient_when_obligation_markers_present() -> None:
 
 
 def test_context_insufficient_when_obligation_question_lacks_markers() -> None:
+    """Context insufficient when obligation question lacks markers."""
     context = "PERSONAL NON-DISCLOSURE AGREEMENT\nName: John Doe"
     ok, gap = context_sufficient_for_query(
         "What must the signatory agree not to do?",
@@ -48,6 +51,7 @@ def test_context_insufficient_when_obligation_question_lacks_markers() -> None:
 
 
 def test_amount_query_is_not_a_year_or_count() -> None:
+    """Amount query is not a year or count."""
     assert query_expects_amount("What is the penalty fee if Beta Labs breaks this agreement?")
     assert query_expects_amount("What amount is due on breach?")
     assert not query_expects_amount("How long does this agreement last?")
@@ -64,6 +68,7 @@ def test_amount_query_is_not_a_year_or_count() -> None:
 
 
 def test_dedupe_similar_chunks_drops_near_duplicates() -> None:
+    """Dedupe similar chunks drops near duplicates."""
     text = "1. Definition of Confidential Information\nCommercial value and labeled Confidential."
     candidates = [
         (Chunk(page_content=text, metadata={"page": 1}), 1.0),
@@ -80,6 +85,7 @@ def test_dedupe_similar_chunks_drops_near_duplicates() -> None:
 
 
 def test_dedupe_drops_tiny_boilerplate_when_longer_chunk_on_page() -> None:
+    """Dedupe drops tiny boilerplate when longer chunk on page."""
     candidates = [
         (Chunk(page_content="Agreement.", metadata={"page": 2}), 1.0),
         (
@@ -96,11 +102,13 @@ def test_dedupe_drops_tiny_boilerplate_when_longer_chunk_on_page() -> None:
 
 
 def test_context_has_obligation_markers() -> None:
+    """Context has obligation markers."""
     assert context_has_obligation_markers("The party shall not disclose secrets.")
     assert not context_has_obligation_markers("7. Miscellaneous — laws of Spain.")
 
 
 def test_sort_source_docs_on_section_before_off_section() -> None:
+    """Sort source docs on section before off section."""
     off_high = Chunk(
         page_content="1. Definition of Confidential Information\nTrade secrets.",
         metadata={"page": 1, "similarity": 0.95},
@@ -125,6 +133,7 @@ def test_sort_source_docs_on_section_before_off_section() -> None:
 
 
 def test_sort_source_docs_similarity_only_without_target() -> None:
+    """Sort source docs similarity only without target."""
     low = Chunk(page_content="a", metadata={"similarity": 0.2})
     high = Chunk(page_content="b", metadata={"similarity": 0.9})
     mid = Chunk(page_content="c", metadata={"similarity": 0.5})
@@ -133,6 +142,7 @@ def test_sort_source_docs_similarity_only_without_target() -> None:
 
 
 def test_sort_source_docs_missing_similarity_sorts_last() -> None:
+    """Sort source docs missing similarity sorts last."""
     scored = Chunk(
         page_content="3. Obligations\nDuty.",
         metadata={"similarity": 0.3},
@@ -146,10 +156,12 @@ def test_sort_source_docs_missing_similarity_sorts_last() -> None:
 
 
 def test_sort_source_docs_empty_input() -> None:
+    """Sort source docs empty input."""
     assert sort_source_docs([], target_section="1") == []
 
 
 def test_token_overlap_score_jaccard_on_content_tokens() -> None:
+    """Token overlap score jaccard on content tokens."""
     answer = "The Receiving Party must hold Confidential Information in confidence."
     match = "3. Obligations\nHold Confidential Information in strict confidence."
     unrelated = "7. Miscellaneous — governing law of Spain and venue."
@@ -160,6 +172,7 @@ def test_token_overlap_score_jaccard_on_content_tokens() -> None:
 
 
 def test_filter_docs_overlapping_answer_keeps_matching_chunks() -> None:
+    """Filter docs overlapping answer keeps matching chunks."""
     answer = (
         "The Receiving Party must hold Confidential Information in strict confidence "
         "and not disclose trade secrets."
@@ -180,6 +193,7 @@ def test_filter_docs_overlapping_answer_keeps_matching_chunks() -> None:
 
 
 def test_filter_docs_overlapping_answer_empty_filter_keeps_top_retrieved() -> None:
+    """Filter docs overlapping answer empty filter keeps top retrieved."""
     answer = "Liquidated damages equal ten thousand euros upon breach."
     ranked = [
         Chunk(
@@ -196,6 +210,7 @@ def test_filter_docs_overlapping_answer_empty_filter_keeps_top_retrieved() -> No
 
 
 def test_filter_docs_overlapping_answer_empty_answer_returns_original() -> None:
+    """Filter docs overlapping answer empty answer returns original."""
     docs = [
         Chunk(page_content="3. Obligations\nHold in confidence.", metadata={"page": 2}),
     ]
@@ -259,6 +274,7 @@ def test_term_sources_keep_retrieval_order_and_drop_unrelated() -> None:
 
 
 def test_build_sources_payload_drops_off_section_for_definition_query() -> None:
+    """Build sources payload drops off section for definition query."""
     definition = Chunk(
         page_content=(
             "1. Definition of Confidential Information\n"
@@ -298,6 +314,7 @@ def test_build_sources_payload_drops_off_section_for_definition_query() -> None:
 
 
 def test_is_insufficient_answer_detects_core_phrase_and_unspecified() -> None:
+    """Is insufficient answer detects core phrase and unspecified."""
     penalty = "What is the penalty fee if Beta Labs breaks this agreement?"
     term = "How long does this agreement last?"
     term_answer = (
@@ -333,6 +350,7 @@ def test_is_insufficient_answer_detects_core_phrase_and_unspecified() -> None:
 
 
 def test_build_sources_payload_empty_on_refusal() -> None:
+    """Build sources payload empty on refusal."""
     docs = [
         Chunk(
             page_content="1. Definition of Confidential Information\nTrade secrets.",

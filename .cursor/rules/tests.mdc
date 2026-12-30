@@ -6,7 +6,10 @@ alwaysApply: true
 # Tests
 
 - Run the commands in [Tests](../../AGENTS.md#tests) before a pull request is ready.
-- CI runs `ruff check .`, `ruff format --check .`, `sh vendor/demo-kit/check-hash.sh`, and `PYTHONPATH=src:apps/demo pytest tests/ -q`.
+- Fast local run: `PYTHONPATH=src:apps/demo pytest tests/ -q -m "not browser and not slow"`.
+- Full run: `PYTHONPATH=src:apps/demo pytest tests/ -q`. Browser only: `pytest tests/ -q -m browser`.
+- CI runs `ruff check .`, `ruff format --check .`, `sh vendor/demo-kit/check-hash.sh`, and `PYTHONPATH=src:apps/demo pytest tests/ -q`. CI still runs every test, including the browser tests.
 - `vendor/demo-kit/VERSION` must read `3`. CI installs Playwright and Chromium before pytest.
 - When a test fails, fix the project. Do not weaken the test to make it pass.
 - A change to what the app does needs a test that fails if that behaviour is missing.
+- The commands live in [tests/README.md](../../tests/README.md).

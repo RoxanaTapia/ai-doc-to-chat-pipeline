@@ -15,10 +15,13 @@ from ask.timeout import AskTimeoutError, remaining_timeout, run_with_timeout
 
 
 def test_run_with_timeout_returns_quickly() -> None:
+    """Run with timeout returns quickly."""
     assert run_with_timeout(lambda: "ok", 1.0) == "ok"
 
 
 def test_run_with_timeout_raises_friendly_error() -> None:
+    """Run with timeout raises friendly error."""
+
     def hang() -> str:
         threading.Event().wait(2)
         return "late"
@@ -30,6 +33,7 @@ def test_run_with_timeout_raises_friendly_error() -> None:
 
 
 def test_remaining_timeout_never_goes_non_positive() -> None:
+    """Remaining timeout never goes non positive."""
     assert remaining_timeout(time.perf_counter() - 5.0, 1.0) == 0.1
 
 
@@ -48,6 +52,7 @@ def _capture_ask_logs() -> list[str]:
 
 
 def test_log_ask_stage_writes_structured_fields() -> None:
+    """Log ask stage writes structured fields."""
     lines = _capture_ask_logs()
     log_ask_stage(
         "retrieval_done",
@@ -83,6 +88,7 @@ def test_anthropic_timeout_is_logged_without_an_end_line() -> None:
 
 
 def test_anthropic_call_logs_end_when_it_returns() -> None:
+    """Anthropic call logs end when it returns."""
     lines = _capture_ask_logs()
     assert (
         call_with_stage_timeout(
@@ -102,6 +108,7 @@ def test_anthropic_call_logs_end_when_it_returns() -> None:
 
 
 def test_call_once_runs_the_model_once_when_a_second_pass_joins() -> None:
+    """Call once runs the model once when a second pass joins."""
     reset_call_state()
     key = ("session", "How long does this agreement last?")
     open_generation(key)

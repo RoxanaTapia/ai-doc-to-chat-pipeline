@@ -7,6 +7,7 @@ from session_page import DEMO_DIR
 
 
 def test_story_is_the_only_step_until_the_visitor_clicks(stub_env) -> None:
+    """Story is the only step until the visitor clicks."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

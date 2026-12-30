@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -45,6 +46,9 @@ STUB_ENV = {
 def ensure_streamlit_unpatched() -> None:
     """Strip any leftover first-load patch so #207 is proven on a stock install."""
     index = Path(st.__file__).resolve().parent / "static" / "index.html"
+    kit = index.parent / "demo-kit"
+    if kit.exists():
+        shutil.rmtree(kit)
     original = index.read_text(encoding="utf-8")
     text = re.sub(
         r"<!-- ai-doc-boot -->.*?<!-- /ai-doc-boot -->\s*",

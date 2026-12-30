@@ -132,6 +132,7 @@ def test_search_finds_the_term_when_the_question_asks_how_long_it_lasts(
     sample_nda_index: dict,
     retrieval_settings,
 ) -> None:
+    """Search finds the term when the question asks how long it lasts."""
     # Given the sample NDA is already indexed.
     # When the question asks how long the agreement lasts.
     # Then search returns the term clause, with a page on every hit.
@@ -151,6 +152,7 @@ def test_guard_skips_the_model_when_the_fee_is_not_in_the_document(
     sample_nda_index: dict,
     retrieval_settings,
 ) -> None:
+    """Guard skips the model when the fee is not in the document."""
     # Given the sample NDA does not name a penalty fee.
     # When the context guard is on.
     # Then the model is not called and the answer is the refusal sentence.
@@ -176,6 +178,7 @@ def test_guard_skips_the_model_when_the_fee_is_not_in_the_document(
 def test_cap_blocks_the_model_when_the_hourly_permit_is_spent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Cap blocks the model when the hourly permit is spent."""
     # Given this visitor has one question left this hour.
     # When that question is already spent.
     # Then the next ask is the cap message and the model does not run.
@@ -206,6 +209,7 @@ def test_cap_blocks_the_model_when_the_hourly_permit_is_spent(
 
 
 def test_refusal_keeps_the_sentinel_when_the_model_says_the_context_is_insufficient() -> None:
+    """Refusal keeps the sentinel when the model says the context is insufficient."""
     # Given the model returns the sentinel refusal.
     # When that text is prepared for the visitor.
     # Then the visitor still sees the same sentence.
@@ -217,6 +221,7 @@ def test_refusal_keeps_the_sentinel_when_the_model_says_the_context_is_insuffici
 
 
 def test_generator_returns_a_placeholder_when_it_is_a_stub() -> None:
+    """Generator returns a placeholder when it is a stub."""
     # Given the generator is the stub that needs no API key.
     # When the ask path writes an answer.
     # Then the first line is the placeholder the page shows.
@@ -234,6 +239,7 @@ def test_generator_returns_a_placeholder_when_it_is_a_stub() -> None:
 
 
 def test_ask_reports_the_error_when_generation_fails() -> None:
+    """Ask reports the error when generation fails."""
     # Given the hosted model raises.
     # When the ask path catches that failure.
     # Then the visitor sees the error and the model message.
@@ -256,6 +262,7 @@ def test_ask_reports_the_error_when_generation_fails() -> None:
 
 
 def test_permit_keeps_the_block_reason_when_the_model_is_not_called() -> None:
+    """Permit keeps the block reason when the model is not called."""
     # Given a permit that blocks the model.
     # When the ask path reads it.
     # Then the call flag stays off and the reason stays hourly.

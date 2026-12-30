@@ -50,7 +50,19 @@ sh vendor/demo-kit/check-hash.sh
 PYTHONPATH=src:apps/demo pytest tests/ -q
 ```
 
-`vendor/demo-kit/VERSION` must read `3`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing.
+Fast local run, without the browser and without the embedding model:
+
+```bash
+PYTHONPATH=src:apps/demo pytest tests/ -q -m "not browser and not slow"
+```
+
+Browser tests only:
+
+```bash
+PYTHONPATH=src:apps/demo pytest tests/ -q -m browser
+```
+
+`vendor/demo-kit/VERSION` must read `3`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing. The commands are also in [tests/README.md](tests/README.md).
 
 ## For the agents
 

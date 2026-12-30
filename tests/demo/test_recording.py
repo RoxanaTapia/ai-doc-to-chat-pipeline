@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from highlight_area import covered_area
 from paths import repo_root
 
 from ai_doc.rag.ingest.pdfium import read_page_texts
@@ -36,14 +37,6 @@ CONFIDENTIAL = (
 CUT_AT_LISTS = "including but not limited to: business plans, technical data, customer lists,…"
 
 
-def _covered(targets: list, hits: list) -> float:
-    covered = 0.0
-    for target in targets:
-        for hit in hits:
-            covered += target.intersection_area(hit)
-    return covered
-
-
 def test_sample_document_card_links_the_pdf() -> None:
     """The sample card is not a button. Open PDF is a new-tab link."""
     assert sample_document_line(3) == CLIENT_COPY["doc_ready"].format(pages=3)
@@ -71,7 +64,7 @@ def test_cut_quote_highlights_the_whole_confidential_sentence() -> None:
     assert full
     assert cut
     full_area = sum(rect.area() for rect in full)
-    assert _covered(full, cut) + 1e-6 >= full_area * 0.9
+    assert covered_area(full, cut) + 1e-6 >= full_area * 0.9
     opening_area = sum(rect.area() for rect in opening) or 1.0
     assert sum(rect.area() for rect in cut) > opening_area * 1.4
 
@@ -213,6 +206,7 @@ def test_card_hides_a_source_the_answer_does_not_use() -> None:
 
 
 def test_last_bullet_does_not_swallow_the_next_sentence() -> None:
+    """Last bullet does not swallow the next sentence."""
     glued = (
         "- business plans\n"
         "- technical data\n"
@@ -258,8 +252,8 @@ def test_highlight_covers_every_sentence_the_answer_uses() -> None:
     follow = highlight_rects(pdf_bytes, 1, DEEMED)
     title = highlight_rects(pdf_bytes, 1, "Section 1 - Definition of Confidential Information")
     assert definition and follow and both
-    assert _covered(definition, both) + 1e-6 >= sum(rect.area() for rect in definition) * 0.9
-    assert _covered(follow, both) + 1e-6 >= sum(rect.area() for rect in follow) * 0.9
+    assert covered_area(definition, both) + 1e-6 >= sum(rect.area() for rect in definition) * 0.9
+    assert covered_area(follow, both) + 1e-6 >= sum(rect.area() for rect in follow) * 0.9
     if title:
         title_area = sum(rect.area() for rect in title) or 1.0
-        assert _covered(title, both) < title_area * 0.35
+        assert covered_area(title, both) < title_area * 0.35

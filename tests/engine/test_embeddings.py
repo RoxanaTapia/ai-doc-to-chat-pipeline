@@ -24,12 +24,10 @@ import json
 
 from paths import repo_root
 
-from ai_doc.rag.index.embeddings import SentenceTransformerEmbeddings
-
 PROJECT_ROOT = repo_root()
 
 
-def test_embeddings_match_the_recorded_vectors() -> None:
+def test_embeddings_match_the_recorded_vectors(embedding_model) -> None:
     """Our embeddings module produces identical vectors to LangChain."""
     # Step 1: Load the fixture (LangChain vectors recorded before the change).
     fixture_path = PROJECT_ROOT / "tests" / "fixtures" / "embeddings_parity.json"
@@ -42,8 +40,9 @@ def test_embeddings_match_the_recorded_vectors() -> None:
     expected_doc_embeddings = fixture["doc_embeddings"]
     expected_query_embedding = fixture["query_embedding"]
 
-    # Step 2: Create our embeddings with the same model.
-    embeddings = SentenceTransformerEmbeddings(model_name=model_name)
+    # Step 2: Use the session model. The fixture is the same MiniLM wrapper.
+    embeddings = embedding_model
+    assert embeddings.model_name == model_name
 
     # Step 3: Embed the same texts and query.
     actual_doc_embeddings = embeddings.embed_documents(test_texts)

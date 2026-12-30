@@ -354,6 +354,7 @@ def _run_corpus(tmp_path: Path, spec: CorpusSpec) -> None:
 
 
 def test_ten_pdf_corpus_ingests_and_answers(tmp_path: Path) -> None:
+    """Ten pdf corpus ingests and answers."""
     spec = _corpus_10()
     assert spec.pdf_count == 10
     assert spec.page_total == 400
@@ -361,6 +362,7 @@ def test_ten_pdf_corpus_ingests_and_answers(tmp_path: Path) -> None:
 
 
 def test_twenty_pdf_corpus_ingests_and_answers(tmp_path: Path) -> None:
+    """Twenty pdf corpus ingests and answers."""
     spec = _corpus_20()
     assert spec.pdf_count == 20
     assert spec.page_total == 750

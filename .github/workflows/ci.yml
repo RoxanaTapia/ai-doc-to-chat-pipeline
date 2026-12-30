@@ -49,6 +49,7 @@ jobs:
   tests:
     name: Automatic tests pass
     # 24.04 still has the packages Playwright installs with Chromium.
+    # A warm virtualenv cache skips the pip install on the next run.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -59,19 +60,43 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Cache the virtualenv
+        id: venv
+        uses: actions/cache@v5
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('requirements.txt') }}-pytest-playwright
+      - name: Cache the embedding model
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/huggingface
+          key: huggingface-${{ runner.os }}-minilm
+      - name: Cache Playwright browsers
+        id: playwright
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest playwright
-          python -m playwright install --with-deps chromium
+          if [ "${{ steps.venv.outputs.cache-hit }}" != "true" ]; then
+            python -m venv .venv
+            .venv/bin/python -m pip install --upgrade pip
+            .venv/bin/pip install -r requirements.txt
+            .venv/bin/pip install pytest playwright
+          fi
+          if [ "${{ steps.playwright.outputs.cache-hit }}" = "true" ]; then
+            .venv/bin/python -m playwright install chromium
+          else
+            .venv/bin/python -m playwright install --with-deps chromium
+          fi
       - name: Run automatic tests
         id: tests
         env:
           PYTHONPATH: src:apps/demo
         run: |
           set -o pipefail
-          pytest tests/ -q | tee pytest-summary.txt
+          .venv/bin/pytest tests/ -q | tee pytest-summary.txt
       - name: Post a short summary
         if: always()
         run: |

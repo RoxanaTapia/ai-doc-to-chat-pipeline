@@ -29,6 +29,7 @@ def test_visitor_dash_matches_the_copy() -> None:
 
 
 def test_quote_marks_the_cited_sentence() -> None:
+    """Quote marks the cited sentence."""
     quote = f"Section 4 - Term {TERM}"
     html = highlighted_quote_html(quote, f"Three years. {TERM}")
     assert "app-quote-hit" in html
@@ -39,6 +40,7 @@ def test_quote_marks_the_cited_sentence() -> None:
 
 
 def test_full_pdf_link_opens_a_new_tab() -> None:
+    """Full pdf link opens a new tab."""
     link = full_pdf_link(SAMPLE_NDA.read_bytes())
     assert "Open the full PDF" in link
     assert 'target="_blank"' in link
@@ -48,6 +50,7 @@ def test_full_pdf_link_opens_a_new_tab() -> None:
 
 
 def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
+    """Theme uses a sheet and an opaque header."""
     assert "background: var(--app-bg) !important;" in _THEME_CSS
     assert ".dk-header" in _THEME_CSS
     assert "a side sheet" in _THEME_CSS
@@ -76,6 +79,7 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
 
 
 def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
+    """Page badge opens the sheet and keeps the quote."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -93,6 +97,7 @@ def test_page_badge_opens_the_sheet_and_keeps_the_quote(stub_env) -> None:
 
 
 def test_document_card_is_flat_and_links_the_pdf(stub_env) -> None:
+    """Document card is flat and links the pdf."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

@@ -33,6 +33,7 @@ def test_busy_line_appears_on_ask_when_streamlit_is_unpatched() -> None:
 
 
 def test_busy_line_visible_in_status_row_within_100ms() -> None:
+    """Busy line visible in status row within 100ms."""
     drive.ensure_streamlit_unpatched()
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server(DEMO_STUB_STREAM_DELAY_MS="80") as url:
@@ -50,6 +51,7 @@ def test_busy_line_visible_in_status_row_within_100ms() -> None:
 
 
 def test_answer_then_refusal_clears_pending() -> None:
+    """Answer then refusal clears pending."""
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
         with sync_playwright() as playwright:
@@ -74,6 +76,7 @@ def test_answer_then_refusal_clears_pending() -> None:
 
 
 def test_refusal_then_answer_clears_pending() -> None:
+    """Refusal then answer clears pending."""
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
         with sync_playwright() as playwright:
@@ -133,6 +136,7 @@ def test_failsafe_timer_restores_page_via_real_submit() -> None:
 
 
 def test_html_in_answer_is_escaped() -> None:
+    """Html in answer is escaped."""
     sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server(DEMO_STUB_HTML_ANSWER="1") as url:
         with sync_playwright() as playwright:

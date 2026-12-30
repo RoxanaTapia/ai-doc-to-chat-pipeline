@@ -6,25 +6,6 @@ from fake_clients import FakeAnthropic, FakeOpenAI
 import ai_doc.rag as rag
 import ai_doc.rag.answer.providers as providers
 
-
-@pytest.fixture(autouse=True)
-def _clear_llm_provider_env(monkeypatch) -> None:
-    """Keep provider selection tests independent of the host env. No live API calls."""
-    for name in (
-        "LLM_PROVIDER",
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_MODEL",
-        "OPENAI_API_KEY",
-        "OPENAI_MODEL",
-        "XAI_API_KEY",
-        "XAI_MODEL",
-        "DEMO_STUB_LLM",
-        "USE_DUMMY_GENERATOR",
-    ):
-        monkeypatch.delenv(name, raising=False)
-    rag.load_generation_config.cache_clear()
-
-
 _SAMPLE_SETTINGS = {
     "anthropic_model": "claude-haiku-4-5-20251001",
     "openai_model": "gpt-4.1-mini",
@@ -38,6 +19,7 @@ _SAMPLE_SETTINGS = {
 
 
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:
+    """Generate answer dummy mode returns placeholder."""
     answer = rag.generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
@@ -48,6 +30,7 @@ def test_generate_answer_dummy_mode_returns_placeholder() -> None:
 
 
 def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> None:
+    """Generate answer real mode uses anthropic by default."""
     captured = {}
 
     def _fake_generate(context: str, query: str, settings=None) -> str:
@@ -71,6 +54,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 
 
 def test_generate_answer_llm_provider_dummy_env(monkeypatch) -> None:
+    """Generate answer llm provider dummy env."""
     monkeypatch.setenv("LLM_PROVIDER", "dummy")
     answer = rag.generate_answer(
         context="Section A says notice period is 30 days.",
@@ -81,6 +65,7 @@ def test_generate_answer_llm_provider_dummy_env(monkeypatch) -> None:
 
 
 def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
+    """Generate answer llm provider anthropic env."""
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(
@@ -97,6 +82,7 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
 
 
 def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None:
+    """Generate with anthropic respects config and prompt."""
     created = {}
 
     def _client(**kwargs):
@@ -263,12 +249,14 @@ def test_anthropic_wire_omits_temperature_openai_and_xai_keep_it(monkeypatch) ->
 
 
 def test_generate_with_anthropic_missing_api_key_raises(monkeypatch) -> None:
+    """Generate with anthropic missing api key raises."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
         rag._generate_with_anthropic("context", "query")
 
 
 def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
+    """Anthropic provider generate routes and invokes."""
     captured = {}
 
     def _fake_generate(context: str, query: str, settings=None) -> str:
@@ -295,6 +283,7 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
 
 
 def test_generate_answer_empty_context_uses_refusal_copy() -> None:
+    """Generate answer empty context uses refusal copy."""
     from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 
     answer = rag.generate_answer(
