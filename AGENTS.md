@@ -47,7 +47,7 @@ sh vendor/demo-kit/check-hash.sh
 PYTHONPATH=src:apps/demo pytest tests/ -q
 ```
 
-`vendor/demo-kit/VERSION` must read `2`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing.
+`vendor/demo-kit/VERSION` must read `3`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing.
 
 ## For the agents
 

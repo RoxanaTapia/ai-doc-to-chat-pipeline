@@ -32,6 +32,8 @@
   --color-line: #F0DFDC;
   --color-success: #166534;
   --color-success-bg: #E8F5EC;
+  --color-warning: #8A4B00;
+  --color-warning-bg: #FFF6E8;
   --color-neutral: #525B6E;
   --color-neutral-bg: #EEF1F5;
   --color-danger: #B42318;
@@ -103,6 +105,8 @@
   --color-line: rgba(251, 245, 242, 0.16);
   --color-success: #C9F0D8;
   --color-success-bg: #163028;
+  --color-warning: #F6D294;
+  --color-warning-bg: #332714;
   --color-neutral: #C5C9D6;
   --color-neutral-bg: #24314D;
   --color-danger: #FFB4C4;
@@ -204,8 +208,8 @@ main {
   min-height: var(--tap-min);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-cta);
+  color: var(--color-on-cta);
   font-family: var(--font);
   font-size: 0.95rem;
   font-weight: 600;
@@ -313,11 +317,11 @@ main {
 }
 
 .dk-wordmark:hover .dk-wordmark-dev {
-  color: var(--color-accent);
+  color: var(--color-eyebrow);
 }
 
 :root[data-theme="dark"] .dk-wordmark:hover .dk-wordmark-dev {
-  color: var(--color-text);
+  color: var(--color-eyebrow);
 }
 
 .dk-divider {
@@ -494,16 +498,16 @@ main {
 }
 
 .btn-primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-cta);
+  color: var(--color-on-cta);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--color-cta-hover);
 }
 
 .btn-primary:active:not(:disabled) {
-  background: var(--color-accent-press);
+  background: var(--color-cta-press);
 }
 
 .btn-secondary {
@@ -686,8 +690,8 @@ html[data-operator="true"] .dk-exit-ops {
 }
 
 ::selection {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-cta);
+  color: var(--color-on-cta);
 }
 
 [hidden] {
