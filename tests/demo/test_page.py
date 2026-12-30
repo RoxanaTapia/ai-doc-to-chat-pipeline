@@ -190,7 +190,9 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     """Static boot CSS/JS must exist before Python theme CSS can load."""
     boot_css = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.css").read_text(encoding="utf-8")
     boot_js = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.js").read_text(encoding="utf-8")
-    patcher = (PROJECT_ROOT / "deploy" / "first_paint" / "patch_index.py").read_text(encoding="utf-8")
+    patcher = (PROJECT_ROOT / "deploy" / "first_paint" / "patch_index.py").read_text(
+        encoding="utf-8"
+    )
     dockerfile = (PROJECT_ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
     assert 'id="app-boot"' in boot_js or 'getElementById("app-boot")' in boot_js
     assert "Reading the contract" in patcher
