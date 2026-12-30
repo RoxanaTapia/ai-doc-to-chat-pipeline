@@ -11,7 +11,7 @@ import io
 
 from PIL import Image, ImageChops, ImageDraw
 
-from ai_doc.rag.ingest.pdfium import render_page_png
+from ai_doc.ingest.page_png import render_page_png
 from document.find_quote import HighlightRect, PaintedPage, page_index, search_page, top_ratio
 
 # Yellow marker. Multiply keeps the text readable.

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import re
 
-from ai_doc.rag.answer.sources import build_sources_payload as rag_build_sources_payload
-from ai_doc.rag.chunking.chunk import Chunk
+from ai_doc.answer.sources import build_sources_payload as rag_build_sources_payload
+from ai_doc.chunking.chunk import Chunk
 
 _EMPHASIS_RE = re.compile(r"(\*\*|__)(.*?)\1|([*_])(.*?)\3")
 _CONTENT_WORD_RE = re.compile(r"[a-z0-9']+")

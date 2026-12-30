@@ -1,4 +1,4 @@
-from ai_doc.rag.answer.checks import (
+from ai_doc.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_has_money_amount,
     context_has_obligation_markers,
@@ -7,15 +7,15 @@ from ai_doc.rag.answer.checks import (
     query_expects_amount,
     query_expects_obligations,
 )
-from ai_doc.rag.answer.sources import (
+from ai_doc.answer.sources import (
     DEFAULT_ANSWER_OVERLAP_MIN_SCORE,
     build_sources_payload,
     filter_docs_overlapping_answer,
     sort_source_docs,
     token_overlap_score,
 )
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.retrieve.context import (
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.retrieve.context import (
     dedupe_similar_chunks,
 )
 

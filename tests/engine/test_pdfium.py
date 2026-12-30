@@ -11,7 +11,9 @@ import threading
 
 from paths import repo_root
 
-from ai_doc.rag.ingest.pdfium import read_page_chars, read_page_texts, run_pdfium
+from ai_doc.ingest.page_chars import read_page_chars
+from ai_doc.ingest.page_text import read_page_texts
+from ai_doc.ingest.pdfium_lock import run_pdfium
 
 PROJECT_ROOT = repo_root()
 
@@ -69,9 +71,9 @@ def test_only_the_helper_imports_pypdfium2() -> None:
             if "import pypdfium2" in text or "from pypdfium2" in text:
                 found.append(path.relative_to(PROJECT_ROOT).as_posix())
     assert sorted(found) == [
-        "src/ai_doc/rag/ingest/open_pdf.py",
-        "src/ai_doc/rag/ingest/page_chars.py",
-        "src/ai_doc/rag/ingest/page_text.py",
+        "src/ai_doc/ingest/open_pdf.py",
+        "src/ai_doc/ingest/page_chars.py",
+        "src/ai_doc/ingest/page_text.py",
     ]
 
 

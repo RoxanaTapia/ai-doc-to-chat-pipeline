@@ -94,7 +94,7 @@ def visitor_not_found(answer: str, question: str = "", *, refusal: bool = False)
     Steps: trust the refusal flag, or the engine's own check. Leave every other
     answer untouched.
     """
-    from ai_doc.rag.answer.checks import is_insufficient_answer
+    from ai_doc.answer.checks import is_insufficient_answer
 
     if refusal or is_insufficient_answer(answer, question or None):
         return VISITOR_NOT_FOUND

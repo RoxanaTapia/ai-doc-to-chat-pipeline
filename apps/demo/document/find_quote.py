@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ai_doc.rag.ingest.pdfium import PageChars, read_page_chars
+from ai_doc.ingest.page_chars import PageChars, read_page_chars
 
 # Glyph boxes sit inside the line. Two points above, and one point on the other edges.
 _HIGHLIGHT_PAD_TOP = 2.0

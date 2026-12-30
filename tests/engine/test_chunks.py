@@ -16,10 +16,10 @@ from typing import cast
 
 from paths import repo_root
 
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.chunking.sections import chunk_pages
-from ai_doc.rag.index.sample import index_settings, sample_nda_path
-from ai_doc.rag.ingest.pages import extract_pdf
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.chunking.sections import chunk_pages
+from ai_doc.index.sample import index_settings, sample_nda_path
+from ai_doc.ingest.pages import extract_pdf
 
 PROJECT_ROOT = repo_root()
 

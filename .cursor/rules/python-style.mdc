@@ -8,7 +8,7 @@ alwaysApply: true
 - Ruff lives in `pyproject.toml`. Do not add a second Ruff config.
 - Run `ruff check .` and `ruff format --check .`. Formatting may change layout only.
 - Prefer `pathlib.Path`, f-strings, and short functions. Add a type hint where it makes a signature clearer. Keep docstrings short.
-- Search stays local. Embeddings use `sentence-transformers` and the model in `configs/config.yaml`. The index is FAISS, with BM25 beside it. Chunking lives in `src/ai_doc/rag/chunking/`.
+- Search stays local. Embeddings use `sentence-transformers` and the model in `configs/config.yaml`. The index is FAISS, with BM25 beside it. Chunking lives in `src/ai_doc/chunking/`.
 - Answer from the document. Prompts live in `configs/prompts.yaml`. The demo calls the engine in-process.
 - The demo is Streamlit in `apps/demo/`. Keep chat and upload state in `st.session_state`. A bad PDF shows an error and does not crash the page.
 - Secrets stay in `.env`. A new product setting goes in `.env.example` with an empty value and a short comment.

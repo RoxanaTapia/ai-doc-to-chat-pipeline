@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ai_doc.rag.ingest.pages import extract_pdf
+from ai_doc.ingest.pages import extract_pdf
 from tour.copy.sentences import CLIENT_COPY
 
 FRIENDLY = "We couldn't read this PDF. Try another file."
@@ -102,7 +102,7 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
 
 def test_refusal_timing_is_skipped() -> None:
     """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
-    from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+    from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
     from tour.answer_card import cards as sources_panel
     from tour.answer_card.cards import render_answer_card
 
