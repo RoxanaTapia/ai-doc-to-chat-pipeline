@@ -17,8 +17,8 @@ from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.index.bm25 import build_bm25_index
 from ai_doc.rag.retrieve import (
     SearchIndexes,
-    finalize_retrieval,
     find_candidates,
+    keep_top_k,
 )
 from ai_doc.rag.retrieve.context import (
     assemble_context,
@@ -46,7 +46,7 @@ def retrieve_pages(
     bundle: dict,
     settings,
 ) -> tuple[list[tuple[Chunk, float]], str, str]:
-    """First-stage hybrid retrieve, finalize without rerank, then hard-filter context."""
+    """First-stage hybrid retrieve, keep top k without rerank, then hard-filter context."""
     config = settings.config
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
     first = find_candidates(
@@ -61,12 +61,11 @@ def retrieve_pages(
         config=config,
         limit=config.top_k,
     )
-    finalized = finalize_retrieval(
+    finalized = keep_top_k(
         question,
-        candidate_pool=first.ranked,
+        pool=first.ranked,
         mode=first.mode,
-        enable_reranker=False,
-        rerank_predict=None,
+        reranker_warning=None,
         config=config,
     )
     context_rows, _note = apply_hard_section_context_filter(

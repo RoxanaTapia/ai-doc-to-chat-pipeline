@@ -1,4 +1,4 @@
-"""Pin find_candidates and finalize_retrieval behaviour with fakes.
+"""Pin find_candidates and keep_top_k behaviour with fakes.
 
 These tests lock today's pages, score order, and mode strings so a cleanup
 refactor cannot change retrieval outcomes by accident.
@@ -10,7 +10,6 @@ from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.retrieve import (
     RetrievalConfig,
     SearchIndexes,
-    finalize_retrieval,
     find_candidates,
     first_stage_retrieval,
     hybrid_rrf_search,
@@ -80,6 +79,33 @@ def _scores(ranked: list[tuple[Chunk, float]]) -> list[float]:
 
 def _indexes(store, chunks, *, bm25=None, warning: str | None = None) -> SearchIndexes:
     return SearchIndexes(faiss=store, bm25=bm25, bm25_warning=warning, chunks=chunks)
+
+
+def _rerank_then_keep_top_k(
+    query: str,
+    *,
+    candidate_pool,
+    mode: str,
+    enable_reranker: bool,
+    rerank_predict,
+    config: RetrievalConfig,
+):
+    """Same steps the live pipeline uses: rerank, then keep top k."""
+    reranked = rerank(
+        query,
+        candidate_pool=candidate_pool,
+        mode=mode,
+        enable_reranker=enable_reranker,
+        rerank_predict=rerank_predict,
+        config=config,
+    )
+    return keep_top_k(
+        query,
+        pool=reranked.ranked,
+        mode=reranked.mode,
+        reranker_warning=reranked.warning,
+        config=config,
+    )
 
 
 def test_first_stage_falls_back_when_bm25_index_missing() -> None:
@@ -175,7 +201,7 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
     assert diag["used_global_fallback"] is False
 
 
-def test_finalize_reranker_error_keeps_first_stage_order() -> None:
+def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
     a = _doc("alpha chunk", page=1, start_index=1)
     b = _doc("beta chunk", page=2, start_index=2)
     pool = [(a, 0.9), (b, 0.8)]
@@ -184,7 +210,7 @@ def test_finalize_reranker_error_keeps_first_stage_order() -> None:
     def boom(_pairs):
         raise RuntimeError("cross-encoder down")
 
-    ranked, mode, warning = finalize_retrieval(
+    ranked, mode, warning = _rerank_then_keep_top_k(
         "alpha?",
         candidate_pool=pool,
         mode="hybrid_rrf",
@@ -200,7 +226,7 @@ def test_finalize_reranker_error_keeps_first_stage_order() -> None:
     assert _scores(ranked) == [0.9, 0.8]
 
 
-def test_finalize_section_aware_on_boosts_matching_chunks() -> None:
+def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
     match_a = _doc("1. Definitions text", page=1, start_index=1, section="1")
     match_b = _doc("1. More definitions", page=1, start_index=2, section="1")
     other = _doc("7. Governing law text", page=7, start_index=3, section="7")
@@ -212,7 +238,7 @@ def test_finalize_section_aware_on_boosts_matching_chunks() -> None:
         section_aware_min_chunks=2,
     )
 
-    ranked, mode, warning = finalize_retrieval(
+    ranked, mode, warning = _rerank_then_keep_top_k(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="hybrid_rrf",
@@ -228,13 +254,13 @@ def test_finalize_section_aware_on_boosts_matching_chunks() -> None:
     assert mode == "hybrid_rrf"
 
 
-def test_finalize_section_aware_off_keeps_input_order() -> None:
+def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
     first = _doc("first", page=1, start_index=1)
     second = _doc("second", page=2, start_index=2)
     pool = [(first, 0.7), (second, 0.6)]
     config = _config(top_k=2, section_aware_enabled=False)
 
-    ranked, mode, warning = finalize_retrieval(
+    ranked, mode, warning = _rerank_then_keep_top_k(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="semantic_early_page",
@@ -248,7 +274,7 @@ def test_finalize_section_aware_off_keeps_input_order() -> None:
     assert _contents(ranked) == ["first", "second"]
 
 
-def test_finalize_page_cap_limits_chunks_from_one_page() -> None:
+def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
     # finalize truncates to top_k before the page cap when section-aware is off,
     # so page diversity has to already sit inside that window.
     p1a = _doc("page1 a", page=1, start_index=1)
@@ -258,7 +284,7 @@ def test_finalize_page_cap_limits_chunks_from_one_page() -> None:
     pool = [(p1a, 0.9), (p1b, 0.8), (p2, 0.7), (p3, 0.6)]
     config = _config(top_k=3, max_chunks_per_page=1, section_aware_enabled=False)
 
-    ranked, mode, warning = finalize_retrieval(
+    ranked, mode, warning = _rerank_then_keep_top_k(
         "page cap",
         candidate_pool=pool,
         mode="hybrid_rrf",
@@ -273,7 +299,7 @@ def test_finalize_page_cap_limits_chunks_from_one_page() -> None:
     assert [doc.metadata["page"] for doc, _ in ranked] == [1, 2]
 
 
-def test_finalize_dedupe_drops_near_duplicate_and_tags_mode() -> None:
+def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
     keep = _doc("Confidential Information means secret business data.", page=1, start_index=1)
     dup = _doc("Confidential Information means secret business data!", page=1, start_index=2)
     other = _doc("Governing law is California.", page=2, start_index=3)
@@ -286,7 +312,7 @@ def test_finalize_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         max_chunks_per_page=0,
     )
 
-    ranked, mode, warning = finalize_retrieval(
+    ranked, mode, warning = _rerank_then_keep_top_k(
         "definition",
         candidate_pool=pool,
         mode="hybrid_rrf",
@@ -344,7 +370,7 @@ def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:
     assert _scores(alias.ranked) == _scores(named.ranked)
 
 
-def test_finalize_retrieval_equals_rerank_then_keep_top_k() -> None:
+def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
     a = _doc("alpha chunk", page=1, start_index=1, section="1")
     b = _doc("beta chunk", page=2, start_index=2, section="2")
     c = _doc("gamma chunk", page=1, start_index=3, section="1")
@@ -364,14 +390,6 @@ def test_finalize_retrieval_equals_rerank_then_keep_top_k() -> None:
         # Prefer the second pair so rerank reshapes the pool.
         return [0.1, 0.9, 0.5][: len(pairs)]
 
-    wrapped = finalize_retrieval(
-        "What does Section 1 say?",
-        candidate_pool=pool,
-        mode="hybrid_rrf",
-        enable_reranker=True,
-        rerank_predict=predict,
-        config=config,
-    )
     reranked = rerank(
         "What does Section 1 say?",
         candidate_pool=pool,
@@ -388,7 +406,6 @@ def test_finalize_retrieval_equals_rerank_then_keep_top_k() -> None:
         config=config,
     )
 
-    assert _contents(wrapped.ranked) == _contents(stepped.ranked)
-    assert _scores(wrapped.ranked) == _scores(stepped.ranked)
-    assert wrapped.mode == stepped.mode
-    assert wrapped.warning == stepped.warning
+    assert _contents(stepped.ranked) == ["gamma chunk"]
+    assert stepped.mode == "hybrid_rrf_reranked_deduped"
+    assert stepped.warning is None
