@@ -19,7 +19,7 @@ One issue, one branch, one pull request.
 | Path | What it is |
 |---|---|
 | [README.md](README.md) | What the pilot is, written to you |
-| [src/ai_doc/](src/ai_doc/) | Retrieval core. `rag/` is grouped by stage: ingest, chunking, index, retrieve, answer |
+| [src/ai_doc/](src/ai_doc/) | Retrieval core, grouped by stage: ingest, chunking, index, retrieve, answer |
 | [apps/demo/](apps/demo/) | Streamlit demo, the reference client. Layout notes are in [apps/demo/README.md](apps/demo/README.md) |
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ai_doc.rag import retrieve as engine
+from ai_doc import retrieve as engine
 from ask.models import AskStart, LookUpClock, RetrievalFailed, RetrievalKnobs, Retrieved
 from ask.stage_log import log_ask_stage
 from ask.timeout import AskTimeoutError, run_with_timeout

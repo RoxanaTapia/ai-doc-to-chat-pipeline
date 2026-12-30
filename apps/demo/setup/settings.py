@@ -8,13 +8,13 @@ from pathlib import Path
 
 import yaml
 
-from ai_doc.rag import load_generation_config
-from ai_doc.rag.config import (
+from ai_doc.generation_settings import load_generation_config
+from ai_doc.retrieval_settings import (
     RetrievalConfig,
     RetrievalSettings,
     load_retrieval_settings,
-    load_yaml_config,
 )
+from ai_doc.yaml_config import load_yaml_config
 
 # Paths. apps/demo/setup/settings.py: the repo root is three folders up.
 APP_ROOT = Path(__file__).resolve().parents[3]

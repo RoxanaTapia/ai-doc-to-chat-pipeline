@@ -1,6 +1,6 @@
 """The no-model sample answers open with the fact and do not repeat the quote."""
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from ask.generate.placeholder import (
     LAW_PLACEHOLDER,
     TERM_PLACEHOLDER,

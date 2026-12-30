@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ai_doc.rag.index.sample import SAMPLE_NDA_NAME, sample_index_for, sample_nda_path
+from ai_doc.index.sample import SAMPLE_NDA_NAME, sample_index_for, sample_nda_path
 from document.status import document_is_indexed, set_doc_status
 from document.take_upload import (
     cache_upload,

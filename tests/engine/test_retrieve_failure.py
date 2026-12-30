@@ -13,9 +13,9 @@ from types import SimpleNamespace
 import pytest
 from paths import repo_root
 
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes
-from ai_doc.rag.retrieve import pipeline as engine_pipeline
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.retrieve import FinalizeResult, SearchIndexes
+from ai_doc.retrieve import pipeline as engine_pipeline
 from ask.models import (
     LookUpClock,
     RetrievalFailed,

@@ -6,8 +6,8 @@ refactor cannot change retrieval outcomes by accident.
 
 from __future__ import annotations
 
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.retrieve import (
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.retrieve import (
     RetrievalConfig,
     SearchIndexes,
     find_candidates,

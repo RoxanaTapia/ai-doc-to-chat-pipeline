@@ -3,8 +3,18 @@
 import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
-import ai_doc.rag as rag
-import ai_doc.rag.answer.providers as providers
+import ai_doc.answer.generate as generate
+import ai_doc.answer.providers as providers
+import ai_doc.answer.providers.prompt as provider_prompt
+import ai_doc.generation_settings as generation_settings
+from ai_doc.answer.providers.anthropic import (
+    AnthropicLLMProvider,
+    _generate_with_anthropic,
+    _stream_with_anthropic,
+)
+from ai_doc.answer.providers.openai import _generate_with_openai
+from ai_doc.answer.providers.xai import _generate_with_xai
+from ai_doc.generation_settings import XAI_BASE_URL
 
 _SAMPLE_SETTINGS = {
     "anthropic_model": "claude-haiku-4-5-20251001",
@@ -20,7 +30,7 @@ _SAMPLE_SETTINGS = {
 
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:
     """Generate answer dummy mode returns placeholder."""
-    answer = rag.generate_answer(
+    answer = generate.generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=True,
@@ -41,7 +51,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 
     monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
 
-    answer = rag.generate_answer(
+    answer = generate.generate_answer(
         context="Clause 5: Non-compete applies for 3 years.",
         query="Summarize restrictions.",
         dummy_mode=False,
@@ -56,7 +66,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 def test_generate_answer_llm_provider_dummy_env(monkeypatch) -> None:
     """Generate answer llm provider dummy env."""
     monkeypatch.setenv("LLM_PROVIDER", "dummy")
-    answer = rag.generate_answer(
+    answer = generate.generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=False,
@@ -73,7 +83,7 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
         "_generate_with_anthropic",
         lambda context, query, settings=None: "via anthropic",
     )
-    answer = rag.generate_answer(
+    answer = generate.generate_answer(
         context="Clause text",
         query="What applies?",
         dummy_mode=True,
@@ -94,7 +104,7 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _client)
     monkeypatch.setattr(
-        providers.base,
+        generation_settings,
         "load_generation_config",
         lambda: {
             "anthropic_model": "claude-haiku-4-5-20251001",
@@ -106,12 +116,12 @@ def test_generate_with_anthropic_respects_config_and_prompt(monkeypatch) -> None
         },
     )
     monkeypatch.setattr(
-        providers.base,
+        provider_prompt,
         "load_rag_prompt",
         lambda: "CTX={context}\nQ={question}\nA=",
     )
 
-    output = rag._generate_with_anthropic("Context text", "Question text")
+    output = _generate_with_anthropic("Context text", "Question text")
 
     request = created["messages"]._created["request"]
     assert output == "Cited answer."
@@ -221,7 +231,7 @@ def test_anthropic_wire_omits_temperature_openai_and_xai_keep_it(monkeypatch) ->
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
-    monkeypatch.setattr(providers.base, "load_rag_prompt", lambda: "Q={question}")
+    monkeypatch.setattr(provider_prompt, "load_rag_prompt", lambda: "Q={question}")
 
     stock = real_anthropic(
         api_key="test-key-not-real",
@@ -229,10 +239,10 @@ def test_anthropic_wire_omits_temperature_openai_and_xai_keep_it(monkeypatch) ->
     )
     sdk_version = stock.default_headers["anthropic-version"]
 
-    assert rag._generate_with_anthropic("Context", "Question", sampling) == "cited"
-    assert list(rag._stream_with_anthropic("Context", "Question", sampling)) == ["cited"]
-    assert rag._generate_with_openai("Context", "Question", sampling) == "cited"
-    assert rag._generate_with_xai("Context", "Question", sampling) == "cited"
+    assert _generate_with_anthropic("Context", "Question", sampling) == "cited"
+    assert list(_stream_with_anthropic("Context", "Question", sampling)) == ["cited"]
+    assert _generate_with_openai("Context", "Question", sampling) == "cited"
+    assert _generate_with_xai("Context", "Question", sampling) == "cited"
 
     assert "default_headers" not in anthropic_init
     for request in anthropic_requests:
@@ -252,7 +262,7 @@ def test_generate_with_anthropic_missing_api_key_raises(monkeypatch) -> None:
     """Generate with anthropic missing api key raises."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
-        rag._generate_with_anthropic("context", "query")
+        _generate_with_anthropic("context", "query")
 
 
 def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
@@ -266,7 +276,7 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
         return "anthropic answer"
 
     monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
-    provider = rag.AnthropicLLMProvider(
+    provider = AnthropicLLMProvider(
         settings={
             "anthropic_model": "claude-haiku-4-5-20251001",
             "temperature": 0.3,
@@ -284,9 +294,9 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
 
 def test_generate_answer_empty_context_uses_refusal_copy() -> None:
     """Generate answer empty context uses refusal copy."""
-    from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+    from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 
-    answer = rag.generate_answer(
+    answer = generate.generate_answer(
         context="   ",
         query="Does this specify liquidated damages?",
         dummy_mode=True,
@@ -317,13 +327,13 @@ def test_do_sample_sends_configured_temperature(monkeypatch) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     monkeypatch.setenv("XAI_API_KEY", "xai-test-key")
 
-    rag._generate_with_anthropic("ctx", "q", settings=sampling)
-    rag._generate_with_openai("ctx", "q", settings=sampling)
-    rag._generate_with_xai("ctx", "q", settings=sampling)
+    _generate_with_anthropic("ctx", "q", settings=sampling)
+    _generate_with_openai("ctx", "q", settings=sampling)
+    _generate_with_xai("ctx", "q", settings=sampling)
 
     request = anthropic_seen["messages"]._created["request"]
     assert "temperature" not in request
     assert "extra_body" not in request
     assert openai_seen[0].requests[0]["temperature"] == 0.55
     assert openai_seen[1].requests[0]["temperature"] == 0.55
-    assert openai_seen[1].init_kwargs["base_url"] == rag.XAI_BASE_URL
+    assert openai_seen[1].init_kwargs["base_url"] == XAI_BASE_URL

@@ -11,7 +11,7 @@ from session_page import (
     TERM_QUESTION,
 )
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 
 
 def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
@@ -67,8 +67,8 @@ def test_second_ask_clears_prior_sources_while_loading(
     """
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.rag as rag
-    import ai_doc.rag.answer.generate as generation
+    import ai_doc as rag
+    import ai_doc.answer.generate as generation
     from tour.chat import bubble as answer_view
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -197,8 +197,8 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     """Earlier cards stay visible for the whole busy window."""
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.rag as rag
-    import ai_doc.rag.answer.generate as generation
+    import ai_doc as rag
+    import ai_doc.answer.generate as generation
     from tour.chat import bubble as answer_view
     from tour.chat import transcript as chat_transcript
 

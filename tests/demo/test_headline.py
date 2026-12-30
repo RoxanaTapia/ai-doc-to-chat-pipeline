@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.ingest.pages import page_text_counts
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.ingest.pages import page_text_counts
 from document.find_quote import page_index
 from tour.answer_card.answer_text import (
     display_answer_parts,
@@ -86,7 +86,7 @@ def test_page_index_is_one_based() -> None:
 
 def test_sample_nda_copy_matches_pdf() -> None:
     """Sample nda copy matches pdf."""
-    from ai_doc.rag.ingest.pdfium import read_page_texts
+    from ai_doc.ingest.page_text import read_page_texts
 
     pages = read_page_texts(SAMPLE_NDA)
     assert len(pages) == 3

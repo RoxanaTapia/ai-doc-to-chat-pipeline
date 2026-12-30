@@ -1,7 +1,7 @@
 from paths import repo_root
 
-from ai_doc.rag import load_rag_prompt
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.prompt_template import load_rag_prompt
 
 PROJECT_ROOT = repo_root()
 
@@ -103,7 +103,7 @@ def test_sample_nda_pdf_is_present() -> None:
 
 def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
     """Sample nda pdf keeps storyboard facts."""
-    from ai_doc.rag.ingest.pdfium import read_page_texts
+    from ai_doc.ingest.page_text import read_page_texts
 
     pages = read_page_texts(PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf")
     full = "\n".join(pages)
