@@ -36,7 +36,7 @@ from setup.session import (
     UPLOADER_WIDGET_HAD_FILE,
     VECTOR_STORE,
 )
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())

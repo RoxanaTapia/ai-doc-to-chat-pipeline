@@ -15,13 +15,14 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 from ask.answer_once import finish_ask, start_or_resume_attempt, user_turn_open
 from ask.look_up import look_up
 from ask.models import PageSlots
-from document.page import render_document
+from document.prepare import render_document
+from setup.dev_switches import hold_scripted_wait
 from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
-from setup.test_hooks import hold_scripted_wait
-from tour.answer import append_chat_message, save_answer_and_repaint
-from tour.answer.timing import TypingLine
+from tour.answer_card import append_chat_message
+from tour.answer_card.timing import TypingLine
 from tour.chat.input import still_open
+from tour.chat.save_reply import save_answer_and_repaint
 
 
 def run_lookup(

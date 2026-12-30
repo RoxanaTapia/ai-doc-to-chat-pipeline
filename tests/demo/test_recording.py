@@ -5,15 +5,15 @@ from __future__ import annotations
 from paths import repo_root
 
 from ai_doc.rag.ingest.pdfium import read_page_texts
-from tour.answer.answer_text import (
+from document.find_quote import highlight_rects
+from tour.answer_card.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
     sources_the_answer_uses,
 )
-from tour.answer.timing import live_timing_html, response_timing_caption
-from tour.copy.page_copy import CLIENT_COPY
-from tour.copy.page_lines import sample_document_line
-from tour.document.marks import highlight_rects
+from tour.answer_card.timing import live_timing_html, response_timing_caption
+from tour.copy.pick_sentence import sample_document_line
+from tour.copy.sentences import CLIENT_COPY
 from tour.style import _THEME_CSS
 
 PROJECT_ROOT = repo_root()
@@ -54,8 +54,8 @@ def test_sample_document_card_links_the_pdf() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
-    viewer = (DEMO_DIR / "tour" / "document" / "viewer.py").read_text(encoding="utf-8")
-    sheet = (DEMO_DIR / "tour" / "answer" / "proof.py").read_text(encoding="utf-8")
+    viewer = (DEMO_DIR / "tour" / "pdf_view" / "viewer.py").read_text(encoding="utf-8")
+    sheet = (DEMO_DIR / "tour" / "answer_card" / "proof.py").read_text(encoding="utf-8")
     assert "sample_doc_chip" not in text
     assert "app-doc-flat" in viewer
     assert 'key="page_sheet"' in sheet
@@ -93,7 +93,7 @@ def test_long_first_sentence_stays_in_the_body() -> None:
     assert (
         ".app-answer-headline"
         not in (
-            (DEMO_DIR / "tour" / "answer" / "cards.py")
+            (DEMO_DIR / "tour" / "answer_card" / "cards.py")
             .read_text(encoding="utf-8")
             .split("def _paint_answer_body", 1)[1]
             .split("def _render_inline_sources", 1)[0]

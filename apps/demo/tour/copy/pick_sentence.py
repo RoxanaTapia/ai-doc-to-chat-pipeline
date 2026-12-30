@@ -1,6 +1,6 @@
 """Tour, copy: the small rules that pick a visitor sentence.
 
-No Streamlit here. The sentences themselves live in tour.copy.page_copy.
+No Streamlit here. The sentences themselves live in tour.copy.sentences.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from setup.env import booking_url_setting
-from tour.copy.page_copy import (
+from tour.copy.sentences import (
     CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
     SAMPLE_FILE_NAME,

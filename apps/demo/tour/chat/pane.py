@@ -8,10 +8,10 @@ import streamlit as st
 
 from tour.chat.input import input_row
 from tour.chat.transcript import paint_empty, paint_suggestions, paint_tip, paint_transcript
-from tour.copy.page_lines import hosted_model_menu
-from tour.document.viewer import render_pdf_viewer
+from tour.copy.pick_sentence import hosted_model_menu
 from tour.page.actions import pin_actions
 from tour.page.panes import pane_columns
+from tour.pdf_view.viewer import render_pdf_viewer
 
 
 def paint_pane(

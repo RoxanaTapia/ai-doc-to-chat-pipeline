@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from setup.dev_switches import stub_llm_on
 from setup.session import (
     ASK_BOX,
     ASK_INFLIGHT,
@@ -98,3 +99,20 @@ def reset_tour() -> None:
 def _clear_passage() -> None:
     """Page 1, with no highlight and no open sheet."""
     clear_highlight(close_sheet=True)
+
+
+def open_your_turn_for_stub() -> None:
+    """A stub run may open Your turn with ``?tour=open``.
+
+    Story: a capture or a stub can skip the scripted steps.
+    Steps: require the stub flag and the query, then open Your turn if needed.
+    Downstream: the tour paints Your turn on this visit.
+    """
+    # Step 1: only a stub run with the query.
+    if not stub_llm_on():
+        return
+    if st.query_params.get("tour") != "open":
+        return
+    # Step 2: open Your turn when this visit is still earlier.
+    if current_step() < YOURS:
+        go_to(YOURS)

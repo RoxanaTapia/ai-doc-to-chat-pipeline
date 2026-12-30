@@ -115,7 +115,7 @@ def test_sample_nda_pdf_keeps_storyboard_facts() -> None:
 
 
 def test_starter_chips_include_two_hits_and_one_miss() -> None:
-    from tour.copy.page_copy import STARTER_CHIPS
+    from tour.copy.sentences import STARTER_CHIPS
 
     questions = [chip["question"] for chip in STARTER_CHIPS]
     assert questions == [
@@ -127,8 +127,8 @@ def test_starter_chips_include_two_hits_and_one_miss() -> None:
 
 
 def test_privacy_line_follows_generator_without_overclaiming() -> None:
-    from tour.copy.page_copy import CLIENT_COPY
-    from tour.copy.page_lines import privacy_line_for_provider
+    from tour.copy.pick_sentence import privacy_line_for_provider
+    from tour.copy.sentences import CLIENT_COPY
 
     hosted = (
         "This chat stays in this browser session. "

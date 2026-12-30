@@ -8,13 +8,13 @@ from collections.abc import Mapping
 
 import streamlit as st
 
-from tour.copy.page_copy import (
+from tour.copy.pick_sentence import hosted_model_menu, privacy_line_for_provider
+from tour.copy.sentences import (
     BOOKING_PAGE_URL,
     CASE_URL,
     CLIENT_COPY,
     PORTFOLIO_URL,
 )
-from tour.copy.page_lines import hosted_model_menu, privacy_line_for_provider
 from tour.style import inject_theme
 
 

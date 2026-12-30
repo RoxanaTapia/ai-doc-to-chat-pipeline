@@ -6,8 +6,8 @@ from ask.generate.placeholder import (
     TERM_PLACEHOLDER,
     shape_placeholder_answer,
 )
-from tour.copy.page_copy import VISITOR_NOT_FOUND
-from tour.copy.page_lines import visitor_not_found
+from tour.copy.pick_sentence import visitor_not_found
+from tour.copy.sentences import VISITOR_NOT_FOUND
 
 
 def test_term_placeholder_keeps_the_fact_and_drops_the_quote() -> None:

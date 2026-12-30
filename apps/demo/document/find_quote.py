@@ -1,4 +1,4 @@
-"""Tour, document: find the cited passage on a loaded page.
+"""Document: find the cited passage on a loaded page.
 
 Story: a source quote is matched on the page, including when the excerpt is cut.
 Steps: try the full string, grow a cut quote to the sentence, then fall back to words.

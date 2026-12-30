@@ -1,4 +1,4 @@
-"""Tour, answer: the chat transcript and the capture storyboard."""
+"""Tour, answer_card: the chat transcript and the capture storyboard."""
 
 from __future__ import annotations
 
@@ -9,14 +9,14 @@ import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from document.status import document_is_indexed
+from setup.dev_switches import storyboard_requested
 from setup.session import (
     ASK_PAINT_ID,
     MESSAGES,
     OPEN_PAGE_PREVIEW,
 )
-from setup.test_hooks import storyboard_requested
-from tour.copy.page_copy import STARTER_CHIPS
-from tour.copy.page_lines import checked_all_pages_note, visitor_dash, visitor_not_found
+from tour.copy.pick_sentence import checked_all_pages_note, visitor_dash, visitor_not_found
+from tour.copy.sentences import STARTER_CHIPS
 
 from .answer_text import display_answer_parts, question_preview, sources_the_answer_uses
 from .timing import answer_timing_line, live_timing_html

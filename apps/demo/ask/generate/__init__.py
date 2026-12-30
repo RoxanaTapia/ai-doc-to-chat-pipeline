@@ -3,13 +3,13 @@
 Front door for the generate stage. Code outside this folder imports only from here.
 """
 
+from .call_model import generate_answer
 from .errors import (
     active_provider_for_errors,
     anthropic_user_reason,
     generation_failure_reason,
     hosted_user_reason,
 )
-from .generate_step import generate_answer
 from .usage_caps import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,

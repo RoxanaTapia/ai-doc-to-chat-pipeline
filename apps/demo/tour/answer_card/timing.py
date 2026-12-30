@@ -1,4 +1,4 @@
-"""Tour, answer: the "Answered in" timing line under each card."""
+"""Tour, answer_card: the "Answered in" timing line under each card."""
 
 from __future__ import annotations
 

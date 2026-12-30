@@ -9,7 +9,7 @@ from session_page import (
     FEE_QUESTION,
 )
 
-from tour.copy.page_copy import BOOKING_PAGE_URL, YOUR_TURN_CHIPS
+from tour.copy.sentences import BOOKING_PAGE_URL, YOUR_TURN_CHIPS
 
 
 def test_chips_cite_the_page_and_refuse_when_the_fee_is_missing(stub_env) -> None:

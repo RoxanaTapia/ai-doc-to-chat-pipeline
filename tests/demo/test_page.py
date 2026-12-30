@@ -84,7 +84,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "overflow: visible" in _THEME_CSS
     desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer_card" / "cards.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -232,7 +232,7 @@ def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
     from tour.style import _THEME_CSS, ask_pending_source
 
-    theme = (DEMO_DIR / "tour" / "style" / "__init__.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "tour" / "style" / "inject.py").read_text(encoding="utf-8")
     ask_js = ask_pending_source()
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS

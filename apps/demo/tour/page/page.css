@@ -166,7 +166,7 @@ section.main .block-container > div[data-testid="stVerticalBlock"] {
 */
 /*
   Show the busy line in-place on Streamlit's status node (CSS only). Copy comes
-  from --app-doc-answering (set from page_copy at inject time).
+  from --app-doc-answering (set from sentences at inject time).
 */
 body.app-ask-pending .app-status {
     font-size: 0 !important;

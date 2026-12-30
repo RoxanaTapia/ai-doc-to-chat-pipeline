@@ -6,10 +6,10 @@ import session_page as page
 from paths import repo_root
 from session_page import DEMO_DIR
 
-from tour.answer.cards import highlighted_quote_html
-from tour.answer.proof import full_pdf_link
-from tour.copy.page_lines import visitor_dash
-from tour.page.page_chrome import client_footer_html
+from tour.answer_card.cards import highlighted_quote_html
+from tour.answer_card.proof import full_pdf_link
+from tour.copy.pick_sentence import visitor_dash
+from tour.page.footer import client_footer_html
 from tour.style import _THEME_CSS
 
 PROJECT_ROOT = repo_root()

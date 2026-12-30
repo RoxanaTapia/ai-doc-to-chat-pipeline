@@ -9,8 +9,7 @@ from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from ask.generate import anthropic_user_reason
-from tour.copy.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
-from tour.copy.page_lines import (
+from tour.copy.pick_sentence import (
     booking_cta,
     booking_url,
     checked_all_pages_note,
@@ -21,7 +20,8 @@ from tour.copy.page_lines import (
     should_show_booking,
     should_show_starter_chips,
 )
-from tour.page.page_chrome import client_footer_html, request_is_operator
+from tour.copy.sentences import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
+from tour.page.footer import client_footer_html, request_is_operator
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -150,8 +150,8 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
 
 def test_model_menu_keeps_claude_and_greys_the_others() -> None:
     """Claude is selected. OpenAI and Grok are disabled and do not switch models."""
-    from tour.copy.page_lines import hosted_model_menu, progress_marks
-    from tour.page.page_chrome import model_menu_html
+    from tour.copy.pick_sentence import hosted_model_menu, progress_marks
+    from tour.page.footer import model_menu_html
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
@@ -170,7 +170,7 @@ def test_model_menu_keeps_claude_and_greys_the_others() -> None:
 
 
 def test_earlier_turn_label_is_question_and_page() -> None:
-    from tour.answer.cards import collapsed_turn_label
+    from tour.answer_card.cards import collapsed_turn_label
 
     label = collapsed_turn_label(
         "How long does this last?",
@@ -338,12 +338,12 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
     panel = demo_text(
-        "tour/answer/cards.py",
-        "tour/answer/answer_text.py",
-        "tour/answer/timing.py",
+        "tour/answer_card/cards.py",
+        "tour/answer_card/answer_text.py",
+        "tour/answer_card/timing.py",
     )
     assert "\u2014" not in panel
-    app = demo_text("document/page.py", "document/take_upload.py")
+    app = demo_text("document/prepare.py", "document/take_upload.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -354,16 +354,16 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
-    text = demo_text("document/page.py", "document/take_upload.py")
+    text = demo_text("document/prepare.py", "document/take_upload.py")
     status = demo_text("document/status.py")
-    viewer = demo_text("tour/document/viewer.py")
+    viewer = demo_text("tour/pdf_view/viewer.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([4.2, 1.2])" in text
     assert "render_privacy_badge(" not in text
     assert "sample_doc_chip" not in status
     assert "app-doc-flat" in viewer
     assert 'key="own_pdf_toggle"' in text
-    badge = (DEMO_DIR / "tour" / "page" / "page_chrome.py").read_text(encoding="utf-8")
+    badge = (DEMO_DIR / "tour" / "page" / "footer.py").read_text(encoding="utf-8")
     assert "@st.dialog" in badge
     assert 'key="privacy_open"' in badge
     assert "<details" not in badge

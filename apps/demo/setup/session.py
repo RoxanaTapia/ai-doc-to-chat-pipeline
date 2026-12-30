@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 # Document: index, status, and the sample.
 VECTOR_STORE = "vector_store"
