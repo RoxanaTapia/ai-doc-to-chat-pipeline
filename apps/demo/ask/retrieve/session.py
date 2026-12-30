@@ -12,12 +12,12 @@ import threading
 import streamlit as st
 
 from ask.answer_once import current_generation
-from ask.models import AskStart, Retrieved
+from ask.models import AskKey, AskStart, Retrieved
 from ask.stage_log import log_ask_stage
 from setup.session import LAST_RETRIEVAL_MODE
 
 _SEARCH_LOCK = threading.Lock()
-_SAVED_SEARCH: dict[tuple[str, str], tuple[int, Retrieved]] = {}
+_SAVED_SEARCH: dict[AskKey, tuple[int, Retrieved]] = {}
 
 
 def load_saved_search(attempt: AskStart) -> Retrieved | None:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from ask.answer_once import reply_is_stored
 from setup.session import MESSAGES
 
 
@@ -51,12 +52,4 @@ def has_reply(question: str, floor: int) -> bool:
 def still_open(question: str, floor: int) -> bool:
     """True until this slice of the transcript has a reply for the question."""
     messages = list(st.session_state.get(MESSAGES) or [])[floor:]
-    start: int | None = None
-    for index, message in enumerate(messages):
-        if message.get("role") != "user":
-            continue
-        if (message.get("content") or "") == question:
-            start = index
-    if start is None:
-        return True
-    return not any(message.get("role") == "assistant" for message in messages[start + 1 :])
+    return not reply_is_stored(messages, question)

@@ -12,9 +12,9 @@ import time
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
+from ask.answer_once import finish_ask, start_or_resume_attempt, user_turn_open
 from ask.look_up import look_up
 from ask.models import PageSlots
-from ask.question import finish_ask, start_or_resume_attempt, user_turn_open
 from document.page import render_document
 from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings

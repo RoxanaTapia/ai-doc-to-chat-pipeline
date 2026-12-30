@@ -27,7 +27,7 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: chat queues, retrieve and generate run, the reply clears the busy line.
     text = demo_text(
-        "ask/question.py",
+        "ask/answer_once.py",
         "tour/chat/chat.py",
         "tour/chat/turns.py",
         "tour/chat/lookup.py",
@@ -73,7 +73,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """The live chat queues from Send, and a second look-up does not start twice."""
     text = demo_text(
         "app.py",
-        "ask/question.py",
+        "ask/answer_once.py",
         "tour/chat/chat.py",
         "tour/chat/turns.py",
         "tour/chat/lookup.py",
@@ -136,7 +136,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
     The queue stays until the reply is stored. Popping it when the script
     starts is what dropped a look-up that the Ask click stopped mid-model.
     """
-    from ask.question import (
+    from ask.answer_once import (
         REPEAT_ASK_WINDOW_S,
         finish_question,
         note_started,
@@ -208,7 +208,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
         "tour/chat/lookup.py",
         "ask/generate/generate_step.py",
     )
-    question = (DEMO_DIR / "ask" / "question.py").read_text(encoding="utf-8")
+    question = (DEMO_DIR / "ask" / "answer_once.py").read_text(encoding="utf-8")
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text
@@ -225,7 +225,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_send_queues_the_question_once() -> None:
-    text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "ask/question.py")
+    text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "ask/answer_once.py")
     assert "def input_row" in text
     assert "st.form_submit_button(" in text
     assert "queue_question(st.session_state, sent)" in text
