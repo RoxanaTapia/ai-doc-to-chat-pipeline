@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES
+from setup.session import MESSAGES
 
 
 def input_row(field_key: str, *, scripted: str | None) -> str | None:

@@ -21,15 +21,13 @@ from ask.generate import (
     visitor_hourly_cap,
     visitor_key,
 )
-from setup.uploads import (
-    DEFAULT_UPLOAD_MAX_MB,
+from document.upload_limits import (
     upload_controls_open,
     upload_exceeds_cap,
     upload_limit_label,
     upload_max_bytes,
-    upload_max_mb,
-    visitor_uploads_enabled,
 )
+from setup.env import DEFAULT_UPLOAD_MAX_MB, upload_max_mb, visitor_uploads_enabled
 from tour.copy.page_copy import CLIENT_COPY
 
 PROJECT_ROOT = repo_root()

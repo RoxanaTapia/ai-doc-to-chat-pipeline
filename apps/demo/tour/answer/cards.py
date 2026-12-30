@@ -6,15 +6,17 @@ import streamlit as st
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from document.status import document_is_indexed
-from setup.dev_switches import storyboard_requested
-from setup.session_keys import (
+from setup.session import (
     ASK_PAINT_ID,
     MESSAGES,
 )
-from setup.settings import MAX_CHAT_MESSAGES
+from setup.test_hooks import storyboard_requested
 from tour.copy.page_copy import STARTER_CHIPS
 
 from .answer_text import question_preview
+
+# How many chat turns stay on screen. Older turns drop off the front.
+MAX_CHAT_MESSAGES = 40
 
 
 def seed_capture_storyboard() -> None:

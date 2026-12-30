@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import DOC_STATUS, MESSAGES, QUEUED_QUESTION
+from setup.session import DOC_STATUS, MESSAGES, QUEUED_QUESTION
 from tour.chat.highlight import cite_question, clear_highlight, highlight_latest
 from tour.chat.input import still_open
 from tour.copy.page_lines import answered_questions

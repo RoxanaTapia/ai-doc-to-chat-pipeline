@@ -24,7 +24,7 @@ from ask.answer_once import (
 from ask.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
 from ask.stage_log import call_with_stage_timeout, log_ask_stage
 from ask.timeout import remaining_timeout
-from setup.session_keys import (
+from setup.session import (
     DUMMY_GENERATOR_ONLY,
     LAST_GENERATION_ERROR,
     LAST_RETRIEVAL_MODE,

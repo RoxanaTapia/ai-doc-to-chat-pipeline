@@ -11,7 +11,7 @@ import logging
 import streamlit as st
 
 from ai_doc.rag import resolve_llm_provider_name
-from setup.session_keys import DUMMY_GENERATOR_ONLY
+from setup.session import DUMMY_GENERATOR_ONLY
 
 logger = logging.getLogger(__name__)
 

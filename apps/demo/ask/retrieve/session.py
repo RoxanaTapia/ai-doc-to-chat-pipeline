@@ -14,7 +14,7 @@ import streamlit as st
 from ask.answer_once import current_generation
 from ask.models import AskStart, Retrieved
 from ask.stage_log import log_ask_stage
-from setup.session_keys import LAST_RETRIEVAL_MODE
+from setup.session import LAST_RETRIEVAL_MODE
 
 _SEARCH_LOCK = threading.Lock()
 _SAVED_SEARCH: dict[tuple[str, str], tuple[int, Retrieved]] = {}

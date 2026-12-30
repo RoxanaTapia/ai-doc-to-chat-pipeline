@@ -6,7 +6,7 @@ import html
 
 import streamlit as st
 
-from setup.session_keys import CHAT_TIP_CLOSED
+from setup.session import CHAT_TIP_CLOSED
 from tour.chat.bubble import answer_bubble, bubble
 from tour.chat.icons import bulb
 from tour.copy.page_copy import YOUR_TURN_CHIPS
