@@ -19,12 +19,8 @@ logger = logging.getLogger("warm_start")
 
 
 def repo_root() -> Path:
-    """Directory that contains pyproject.toml, above deploy/start."""
-    here = Path(__file__).resolve()
-    for parent in here.parents:
-        if (parent / "pyproject.toml").is_file():
-            return parent
-    raise RuntimeError("pyproject.toml was not found above warm_start.py")
+    """App root: two levels above deploy/start. The image copies this tree to /app."""
+    return Path(__file__).resolve().parents[2]
 
 
 def prepare_import_path() -> Path:
