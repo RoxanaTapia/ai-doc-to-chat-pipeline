@@ -7,7 +7,7 @@ import Streamlit.
 from ai_doc.answer.generate import generate_answer, generate_answer_stream
 from ai_doc.answer.providers import resolve_llm_provider_name
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "generate_answer",

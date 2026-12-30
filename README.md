@@ -90,7 +90,7 @@ The pilot listens at [http://localhost:8501/app](http://localhost:8501/app). Wit
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-PYTHONPATH=src streamlit run apps/demo/app.py
+python deploy/start/warm_start.py
 ```
 
 On the shared pilot, a signed-in operator can upload a PDF, up to the size shown on the page. When it has answered enough questions for the hour or the day, it asks you to try again later.
