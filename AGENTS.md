@@ -23,7 +23,7 @@ One issue, one branch, one pull request.
 | [apps/demo/](apps/demo/) | Streamlit demo, the reference client. Layout notes are in [apps/demo/README.md](apps/demo/README.md) |
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |
-| [deploy/](deploy/) | App image and Compose |
+| [deploy/](deploy/) | App image, Compose, first paint, operator mark, and warm start |
 | [docs/](docs/README.md) | Docs map, grouped by reader |
 | [docs/try/](docs/try/demo-script.md) | Try-it walkthrough |
 | [docs/product/](docs/product/sample-nda.md) | Sample NDA for the pilot. The PDF stays at `docs/product/sample-nda.pdf` |

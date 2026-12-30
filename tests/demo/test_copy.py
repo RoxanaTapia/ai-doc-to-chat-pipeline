@@ -372,7 +372,9 @@ def test_header_row_keeps_status_and_own_pdf() -> None:
 
 def test_visitor_header_is_a_quiet_portfolio_link() -> None:
     """Visitors get Back to portfolio. Operators still get Log out."""
-    header = (PROJECT_ROOT / "deploy" / "brand_header.html").read_text(encoding="utf-8")
+    header = (PROJECT_ROOT / "deploy" / "first_paint" / "brand_header.html").read_text(
+        encoding="utf-8"
+    )
     css = (PROJECT_ROOT / "vendor" / "demo-kit" / "demo-kit.css").read_text(encoding="utf-8")
     theme = (PROJECT_ROOT / "vendor" / "demo-kit" / "theme.js").read_text(encoding="utf-8")
     start = header.find('id="demo-exit"')
