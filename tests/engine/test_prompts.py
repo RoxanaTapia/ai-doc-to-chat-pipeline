@@ -144,8 +144,7 @@ def test_privacy_line_follows_generator_without_overclaiming() -> None:
         "This chat stays in this browser session. "
         "Only the passages used for an answer go to "
         "{vendor}. "
-        "The question text is kept for two days, then dropped. "
-        "A short preview is written to the server log while an answer is prepared."
+        "The question text is kept for two days, then dropped."
     )
     anthropic = privacy_line_for_provider("anthropic")
     assert anthropic == hosted.format(vendor="Claude")
