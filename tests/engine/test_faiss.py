@@ -63,9 +63,7 @@ def test_index_record_is_present():
         "Define the term Disclosing Party",
     ][i],
 )
-def test_index_matches_the_recorded_chunks(
-    question_index: int, sample_nda_index: dict, embedding_model
-):
+def test_index_matches_the_recorded_chunks(question_index: int, sample_nda_index: dict):
     """Verify our FAISS store returns the same results as the recorded fixture.
 
     Story: build our store on sample NDA chunks, search with a recorded question,
@@ -76,8 +74,6 @@ def test_index_matches_the_recorded_chunks(
     # Step 1: load the fixture and the session sample index.
     fixture = load_parity_fixture()
     model_name, _chunk_size, _chunk_overlap, _header_split = index_settings()
-    chunks = sample_nda_index["chunks"]
-    embeddings = embedding_model
 
     # Verify we're using the same embeddings as the fixture.
     assert model_name == fixture["embeddings_model"], (
@@ -85,8 +81,8 @@ def test_index_matches_the_recorded_chunks(
         f"fixture was recorded with {fixture['embeddings_model']}"
     )
 
-    # Step 2: build our custom store.
-    store = build_vector_store(chunks, embeddings=embeddings)
+    # Step 2: reuse the session store. It was built from these chunks.
+    store = sample_nda_index["vector_store"]
 
     # Step 3: get the question from the fixture and search our store.
     question_data = fixture["questions"][question_index]
@@ -122,19 +118,16 @@ def test_index_matches_the_recorded_chunks(
         )
 
 
-def test_index_searches_without_langchain(sample_nda_index: dict, embedding_model):
+def test_index_searches_without_langchain(sample_nda_index: dict):
     """Verify our FAISS store works standalone.
 
     Story: after removal, the new store must still build, search, and return results.
     Steps: 1 load chunks, 2 build store, 3 search, 4 assert results shape and content.
     Downstream: CI runs this after langchain-community is uninstalled.
     """
-    # Step 1: load sample NDA chunks and the session embeddings.
-    chunks = sample_nda_index["chunks"]
-    embeddings = embedding_model
-
-    # Step 2: build new custom store.
-    store = build_vector_store(chunks, embeddings=embeddings)
+    # Step 1: load the session sample index.
+    # Step 2: reuse the session store built from the sample chunks.
+    store = sample_nda_index["vector_store"]
 
     # Step 3: search with a test query.
     query = "What is Confidential Information?"

@@ -74,3 +74,18 @@ def retrieval_settings():
     from ai_doc.retrieval_settings import load_retrieval_settings
 
     return load_retrieval_settings()
+
+
+def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
+    """Stop the shared browser after the last browser check.
+
+    Playwright's sync API keeps an event loop on this thread. Later tests that
+    call asyncio.run need that loop closed.
+    """
+    if "browser" not in item.path.parts:
+        return
+    if nextitem is not None and "browser" in nextitem.path.parts:
+        return
+    import browser_drive
+
+    browser_drive.stop_browser_runtime()

@@ -7,36 +7,20 @@ starter chips at 390 px do not jump.
 
 from __future__ import annotations
 
-import os
 import re
-import signal
-import socket
-import subprocess
-import sys
-import time
 from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 
+import browser_drive as drive
 import pytest
 from paths import load_deploy, repo_root
 
 from tour.copy.sentences import BOOKING_PAGE_URL
 
 PROJECT_ROOT = repo_root()
-SRC_DIR = PROJECT_ROOT / "src"
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 DEPLOY_DIR = PROJECT_ROOT / "deploy"
-APP_PATH = DEMO_DIR / "app.py"
 
 TERM_CHIP = "Which law applies?"
-
-STUB_ENV = {
-    "USE_STUB_EMBEDDINGS": "1",
-    "DEMO_STUB_LLM": "1",
-    "USE_DUMMY_GENERATOR": "1",
-    "TOKENIZERS_PARALLELISM": "false",
-}
 
 
 def _strip_boot_patch(text: str) -> str:
@@ -96,94 +80,11 @@ def _production_boot_patch() -> Iterator[None]:
     try:
         yield
     finally:
+        drive.stop_servers()
         routes.write_text(original_routes, encoding="utf-8")
         if not had_ops and ops_copy.exists():
             ops_copy.unlink()
         index.write_text(original, encoding="utf-8")
-
-
-def _import_playwright():
-    try:
-        from playwright.sync_api import expect, sync_playwright
-    except ImportError as exc:
-        pytest.skip(f"Playwright not installed: {exc}")
-    return sync_playwright, expect
-
-
-def _free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.bind(("127.0.0.1", 0))
-        return int(sock.getsockname()[1])
-
-
-def _wait_http(url: str, timeout: float) -> None:
-    import urllib.error
-    import urllib.request
-
-    deadline = time.time() + timeout
-    last_error = "no attempt"
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=2) as response:
-                if 200 <= response.status < 500:
-                    return
-                last_error = f"status {response.status}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
-            last_error = str(exc)
-    raise RuntimeError(f"Streamlit not ready at {url}: {last_error}")
-
-
-def _server_env(**extra: str) -> dict[str, str]:
-    env = os.environ.copy()
-    env.update(STUB_ENV)
-    env.update(extra)
-    env.pop("LLM_PROVIDER", None)
-    env.pop("ANTHROPIC_API_KEY", None)
-    env["PYTHONPATH"] = (
-        f"{SRC_DIR}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else str(SRC_DIR)
-    )
-    return env
-
-
-@contextmanager
-def _streamlit_server(**extra_env: str) -> Iterator[str]:
-    port = _free_port()
-    env = _server_env(**extra_env)
-    proc = subprocess.Popen(
-        [
-            sys.executable,
-            "-m",
-            "streamlit",
-            "run",
-            str(APP_PATH),
-            "--server.headless=true",
-            "--server.address=127.0.0.1",
-            f"--server.port={port}",
-            "--browser.gatherUsageStats=false",
-        ],
-        cwd=str(PROJECT_ROOT),
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
-    url = f"http://127.0.0.1:{port}/app"
-    try:
-        _wait_http(url, timeout=90)
-        yield url
-    finally:
-        if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGTERM)
-            except (ProcessLookupError, PermissionError, OSError):
-                proc.terminate()
-            try:
-                proc.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except (ProcessLookupError, PermissionError, OSError):
-                    proc.kill()
 
 
 def _sample_first_paint(page, *, max_ms: int = 8000) -> dict:
@@ -364,11 +265,9 @@ def _chip_y_shift(page, *, settle_ms: int = 2500) -> dict:
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
-    sync_playwright, expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1100, "height": 900})
+    _sync_playwright, expect = drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(viewport={"width": 1100, "height": 900}) as page:
             # Start sampling as soon as the document exists.
             page.goto(url, wait_until="commit")
             result = _sample_first_paint(page, max_ms=15000)
@@ -398,16 +297,13 @@ def test_first_load_shows_boot_loader_without_unstyled_frames() -> None:
             expect(page.get_by_text("NDA · Acme Corp × Beta Labs", exact=False)).to_have_count(0)
             expect(page.locator(".app-guide")).to_be_visible()
             expect(page.get_by_text("sample-nda.pdf")).to_have_count(0)
-            browser.close()
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_first_load_chips_at_390px_do_not_jump() -> None:
-    sync_playwright, expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 390, "height": 844})
+    _sync_playwright, expect = drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(viewport={"width": 390, "height": 844}) as page:
             page.goto(url, wait_until="commit")
             paint = _sample_first_paint(page, max_ms=15000)
             assert paint.get("sawBoot"), paint
@@ -436,7 +332,6 @@ def test_first_load_chips_at_390px_do_not_jump() -> None:
 
             expect(page.get_by_role("button", name="Start the tour →")).to_have_count(1)
             expect(page.get_by_role("button", name=TERM_CHIP, exact=True)).to_have_count(0)
-            browser.close()
 
 
 def _rgb(color: str) -> tuple[int, int, int] | None:
@@ -460,14 +355,12 @@ _PILL_READY = "() => document.getElementById('theme-toggle')?.getAttribute('data
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_dark_first_load_has_no_white_flash() -> None:
     """Saved dark theme paints the dark page before the shell, with no white frame."""
-    sync_playwright, _expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(
-                viewport={"width": 1280, "height": 800},
-                color_scheme="dark",
-            )
+    drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(
+            viewport={"width": 1280, "height": 800},
+            color_scheme="dark",
+        ) as page:
             page.add_init_script("localStorage.setItem('theme', 'dark');")
             page.goto(url, wait_until="commit")
             result = _sample_first_paint(page, max_ms=15000)
@@ -478,20 +371,17 @@ def test_dark_first_load_has_no_white_flash() -> None:
             assert not result.get("timedOut"), result
             theme = page.evaluate("document.documentElement.getAttribute('data-theme')")
             assert theme == "dark"
-            browser.close()
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_unsaved_theme_stays_light_on_a_dark_device() -> None:
     """A first visit stays light on a dark device, and the pill shows light."""
-    sync_playwright, _expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(
-                viewport={"width": 1280, "height": 800},
-                color_scheme="dark",
-            )
+    drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(
+            viewport={"width": 1280, "height": 800},
+            color_scheme="dark",
+        ) as page:
             page.goto(url, wait_until="commit")
             result = _sample_first_paint(page, max_ms=15000)
             assert result.get("sawBoot"), result
@@ -510,20 +400,17 @@ def test_unsaved_theme_stays_light_on_a_dark_device() -> None:
             assert state["choice"] == "light", state
             assert state["pressed"] == "false", state
             assert state["label"] == "Switch to dark theme", state
-            browser.close()
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_saved_auto_follows_the_device_and_stays_saved() -> None:
     """A saved auto follows a dark device and is not rewritten to dark."""
-    sync_playwright, _expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(
-                viewport={"width": 1280, "height": 800},
-                color_scheme="dark",
-            )
+    drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(
+            viewport={"width": 1280, "height": 800},
+            color_scheme="dark",
+        ) as page:
             page.add_init_script("localStorage.setItem('theme', 'auto');")
             page.goto(url, wait_until="load")
             page.wait_for_function(_PILL_READY)
@@ -541,16 +428,13 @@ def test_saved_auto_follows_the_device_and_stays_saved() -> None:
             assert state["pressed"] == "true", state
             assert state["stored"] == "auto", state
             assert "rt_theme=auto" in state["cookie"], state
-            browser.close()
 
 
 @pytest.mark.usefixtures("_production_boot_patch")
 def test_operator_header_loads_logout_and_heartbeat() -> None:
-    sync_playwright, expect = _import_playwright()
-    with _streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1280, "height": 800})
+    _sync_playwright, expect = drive.import_playwright()
+    with drive.streamlit_server() as url:
+        with drive.browser_page(viewport={"width": 1280, "height": 800}) as page:
             page.set_extra_http_headers({"X-Ops-Ok": "1"})
             page.goto(url, wait_until="commit")
             page.get_by_role("button", name="Start the tour →").wait_for(
@@ -565,4 +449,3 @@ def test_operator_header_loads_logout_and_heartbeat() -> None:
             expect(page.locator('[data-testid="stFileUploader"]')).to_have_count(0)
             page.get_by_role("button", name="Try your own PDF").click()
             expect(page.locator('[data-testid="stFileUploader"]')).to_be_visible(timeout=30000)
-            browser.close()
