@@ -42,36 +42,16 @@ They ask in plain language and see the matching page beside the answer.
 
 ## 🗂️ Repo structure
 
-```text
-src/ai_doc/rag/
-├── ingest/                PDF to page text
-│   ├── pdfium.py
-│   └── pages.py
-├── chunking/              Page text to chunks
-│   ├── chunk.py
-│   ├── sections.py
-│   └── windows.py
-├── index/                 Chunks to searchable indexes
-│   ├── embeddings.py
-│   ├── faiss_store.py
-│   ├── bm25.py
-│   └── sample.py
-├── retrieve/              Question to ranked chunks and context
-│   ├── search.py          Meaning search, BM25, and RRF
-│   ├── sections.py        Section filters
-│   ├── clauses.py         Clause and parties preference
-│   └── context.py         Context string and dedupe
-└── answer/                Context to a checked, cited answer
-    ├── generate.py
-    ├── checks.py          Refusal and sufficiency
-    ├── sources.py         Source cards
-    └── providers/         One file per hosted model
-apps/demo/app.py           Streamlit pilot. It calls these steps
-configs/
-├── config.yaml            Embedding model and retrieval settings
-└── prompts.yaml           Prompt the hosted AI follows
-tests/                     Automated tests
-```
+| Folder | What it holds |
+| --- | --- |
+| [src/](src/) | Retrieval core: ingest, chunk, index, retrieve, answer |
+| [apps/demo/](apps/demo/) | Streamlit pilot |
+| [configs/](configs/) | Search settings and the prompt |
+| [deploy/](deploy/) | App image and Compose |
+| [docs/](docs/) | Try-it notes, sample NDA, and handoff |
+| [scripts/](scripts/) | Rebuilds the sample NDA PDF |
+| [tests/](tests/) | Automated tests |
+| [vendor/](vendor/) | Shared header, theme, icons, and fonts |
 
 What those files do, and how to adapt the prompt, is in [configs/README.md](configs/README.md).
 
@@ -86,7 +66,7 @@ Each change is its own issue and pull request that I review and merge, with auto
 - Plain code where it's enough, AI only where it adds value.
 - Every answer is traceable to the document, or it says it doesn't know.
 - One issue, one pull request, automated tests on every change, and I review and merge.
-- Client data stays private, and hosted AI is used only with the client's OK.
+- Only the matching passages go to hosted AI. Questions are kept for 2 days. Hosted AI is used only with the client's OK.
 - You get code you can run yourself, with docs for your team and your developers.
 - Coding assistants help me write and test. I review every change before it is merged, and I am the one who deploys.
 

@@ -17,10 +17,6 @@ build/
 venv/
 ENV/
 
-# old local HTTPS files
-deploy/caddy-basicauth.conf
-deploy/certs/
-
 # Streamlit
 .streamlit/secrets.toml
 
@@ -54,9 +50,6 @@ uploaded/
 .ruff_cache/
 .coverage
 htmlcov/
-
-# Private operator notes
-docs-private/
 
 # OS / temp
 .DS_Store

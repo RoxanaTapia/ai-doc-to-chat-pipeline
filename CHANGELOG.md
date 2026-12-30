@@ -9,8 +9,9 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 - Docs keep the try-it walkthrough, the sample NDA, and the client handoff. The sample PDF stays at `docs/product/sample-nda.pdf`.
 - The public pilot stays on the sample NDA, warms that index before the first question, and pauses when it has answered enough for the hour or the day.
 - Visitors stay on the sample unless upload is turned on. A signed-in operator can upload either way.
-- Answers come from hosted AI: Claude, OpenAI, or Grok.
+- Answers come from hosted AI.
 - Earlier answers stay on the page, and the marked passage scrolls into view.
+- Retrieval, deploy, docs, and the demo folders were tidied so each part is easier to read.
 
 ## [1.0.0] - 2026-10-28
 
