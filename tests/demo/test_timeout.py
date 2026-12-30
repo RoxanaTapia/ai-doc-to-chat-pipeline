@@ -54,16 +54,19 @@ def _capture_ask_logs() -> list[str]:
 def test_log_ask_stage_writes_structured_fields() -> None:
     """Log ask stage writes structured fields."""
     lines = _capture_ask_logs()
+    question = "How long does the confidentiality obligation last?"
     log_ask_stage(
         "retrieval_done",
-        question="How long does the confidentiality obligation last?",
+        attempt="abcd1234",
         elapsed_ms=12.4,
         chunks=5,
     )
     joined = " ".join(lines)
     assert "stage=retrieval_done" in joined
     assert "elapsed_ms=12" in joined
-    assert "question=" in joined
+    assert "attempt=abcd1234" in joined
+    assert "question=" not in joined
+    assert question not in joined
 
 
 def test_anthropic_timeout_is_logged_without_an_end_line() -> None:
@@ -74,7 +77,7 @@ def test_anthropic_timeout_is_logged_without_an_end_line() -> None:
         call_with_stage_timeout(
             lambda: threading.Event().wait(2),
             0.05,
-            question="How long does this agreement last?",
+            attempt="abcd1234",
             start_stage="anthropic_call_start",
             end_stage="anthropic_call_end",
             timeout_stage="anthropic_timeout",
@@ -85,6 +88,7 @@ def test_anthropic_timeout_is_logged_without_an_end_line() -> None:
     assert "stage=anthropic_timeout" in joined
     assert "reason=AskTimeoutError" in joined
     assert "stage=anthropic_call_end" not in joined
+    assert "How long does this agreement last?" not in joined
 
 
 def test_anthropic_call_logs_end_when_it_returns() -> None:
@@ -94,7 +98,7 @@ def test_anthropic_call_logs_end_when_it_returns() -> None:
         call_with_stage_timeout(
             lambda: "3 years",
             1.0,
-            question="How long does this agreement last?",
+            attempt="abcd1234",
             start_stage="anthropic_call_start",
             end_stage="anthropic_call_end",
             timeout_stage="anthropic_timeout",
@@ -105,6 +109,7 @@ def test_anthropic_call_logs_end_when_it_returns() -> None:
     assert "stage=anthropic_call_start" in joined
     assert "stage=anthropic_call_end" in joined
     assert "stage=anthropic_timeout" not in joined
+    assert "How long does this agreement last?" not in joined
 
 
 def test_call_once_runs_the_model_once_when_a_second_pass_joins() -> None:

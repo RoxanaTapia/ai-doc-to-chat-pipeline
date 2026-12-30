@@ -58,7 +58,7 @@ def save_search(attempt: AskStart, retrieved: Retrieved) -> None:
             _SAVED_SEARCH[attempt.ask_key] = (attempt.generation, retrieved)
     log_ask_stage(
         "retrieval_done",
-        question=attempt.question,
+        attempt=attempt.log_id,
         elapsed_ms=retrieved.retrieval_ms,
         chunks=len(retrieved.raw_results),
         mode=retrieved.mode,

@@ -35,6 +35,7 @@ class AskStart:
     ask_key: AskKey
     generation: int
     resuming: bool
+    log_id: str = ""
 
 
 @dataclass(frozen=True)

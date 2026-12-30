@@ -5,6 +5,9 @@ No Streamlit here. The rules that pick between these lines live in tour.copy.pic
 
 from __future__ import annotations
 
+# Days a stored question may stay. Visitor copy, the README, and the usage store share this.
+QUESTION_KEEP_DAYS = 2
+
 # Visitor-facing lines for the pilot. The page script looks them up by key.
 CLIENT_COPY = {
     "hero_kicker": "Imagine you run a small agency in Berlin.",

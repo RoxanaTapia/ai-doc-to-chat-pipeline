@@ -24,3 +24,8 @@ services:
       DEMO_ALLOW_UPLOAD: ${DEMO_ALLOW_UPLOAD:-true}
       STREAMLIT_SERVER_MAX_UPLOAD_SIZE: ${DEMO_UPLOAD_MAX_MB:-10}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
