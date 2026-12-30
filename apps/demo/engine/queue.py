@@ -13,10 +13,12 @@ from typing import Any
 from setup.session_keys import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
 REPEAT_ASK_WINDOW_S = 2.0
+# Accepts st.session_state and a plain dict in tests. Streamlit keys are str | int.
+SessionState = MutableMapping[Any, Any]
 
 
 def queue_question(
-    state: MutableMapping[str, Any],
+    state: SessionState,
     text: str,
     *,
     now: float | None = None,
@@ -40,7 +42,7 @@ def queue_question(
     return True
 
 
-def duplicate_question(state: MutableMapping[str, Any], question: str, *, now: float) -> bool:
+def duplicate_question(state: SessionState, question: str, *, now: float) -> bool:
     """True when this text is already pending or was queued moments ago."""
     if (state.get(QUEUED_QUESTION) or "").strip() == question:
         return True
@@ -53,7 +55,7 @@ def duplicate_question(state: MutableMapping[str, Any], question: str, *, now: f
     return text == question and (now - at) < REPEAT_ASK_WINDOW_S
 
 
-def _recent(state: MutableMapping[str, Any]) -> tuple[str, float] | None:
+def _recent(state: SessionState) -> tuple[str, float] | None:
     raw = state.get(LAST_QUEUED_QUESTION)
     if not isinstance(raw, tuple) or len(raw) != 2:
         return None
@@ -66,7 +68,7 @@ def _recent(state: MutableMapping[str, Any]) -> tuple[str, float] | None:
         return None
 
 
-def note_started(state: MutableMapping[str, Any], question: str) -> None:
+def note_started(state: SessionState, question: str) -> None:
     """This pass is running the look-up. A later pass can see that it was abandoned."""
     state[ASK_INFLIGHT] = (question or "").strip()
 
@@ -108,7 +110,7 @@ def _latest_user_index(messages: Any, question: str) -> int | None:
 
 
 def finish_question(
-    state: MutableMapping[str, Any],
+    state: SessionState,
     question: str,
     *,
     now: float | None = None,
