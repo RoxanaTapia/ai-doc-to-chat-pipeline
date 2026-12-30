@@ -25,6 +25,7 @@ One issue, one branch, one pull request.
 | [tests/](tests/) | Automated tests |
 | [deploy/](deploy/) | App image and Compose |
 | [docs/product/](docs/product/demo-script.md) | Try-it walkthrough and the sample PDFs |
+| [scripts/](scripts/build_sample_nda.py) | Rebuilds the sample NDA PDF. The image does not copy this folder |
 | [vendor/demo-kit/](vendor/demo-kit/) | Shared header, theme, icons, and fonts |
 | [.env.example](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |
 | [AGENTS.md](AGENTS.md) | This guide |
