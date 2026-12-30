@@ -43,7 +43,6 @@ uploaded/
 
 # Cursor: track public coding rules; ignore the rest
 .cursor/*
-!.cursor/README.md
 !.cursor/rules/
 !.cursor/rules/**
 .vscode/
