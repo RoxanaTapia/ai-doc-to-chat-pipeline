@@ -19,8 +19,9 @@ from dotenv import load_dotenv
 
 from answer.cite import render_generation_error_banner
 from document.page import prepare_document
+from setup.run import run_setup
 from setup.settings import APP_ROOT, CONFIG_PATH, DemoSettings, load_demo_settings
-from setup.sidebar import render_client_footer, run_setup
+from shared.page_chrome import render_client_footer
 from steps.flow import render_guided_demo
 
 _FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon-32.png"

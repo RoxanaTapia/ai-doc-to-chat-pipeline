@@ -16,13 +16,20 @@ from setup.settings import env_bool
 
 
 def open_your_turn_for_stub() -> None:
-    """A stub run may open Your turn with ``?tour=open``."""
+    """A stub run may open Your turn with ``?tour=open``.
+
+    Story: a capture or a stub can skip the scripted steps.
+    Steps: require the stub flag and the query, then open Your turn if needed.
+    Downstream: the tour paints Your turn on this visit.
+    """
     from steps.tour.state import YOURS, current_step, go_to
 
+    # Step 1: only a stub run with the query.
     if os.getenv("DEMO_STUB_LLM") != "1":
         return
     if st.query_params.get("tour") != "open":
         return
+    # Step 2: open Your turn when this visit is still earlier.
     if current_step() < YOURS:
         go_to(YOURS)
 

@@ -1,1 +1,1 @@
-"""Phase A, setup: settings, session keys, and the developer sidebar."""
+"""Phase A, setup: settings, session keys, uploads, and the developer sidebar."""

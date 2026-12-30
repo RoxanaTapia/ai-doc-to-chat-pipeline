@@ -1,4 +1,4 @@
-"""Phase A, setup: session defaults, presentation-mode guards, and the developer sidebar."""
+"""Phase A, setup: the operator sidebar. Visitors on the pilot never see it."""
 
 from __future__ import annotations
 
@@ -15,12 +15,8 @@ from setup.session_keys import (
     RETRIEVAL_STRATEGY,
     USE_PAGE_SEPARATORS,
 )
-from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
-from shared.page_chrome import (
-    paint_client_footer,
-    render_sidebar_footer,
-    render_sidebar_pitch,
-)
+from setup.settings import DemoSettings, dev_toggle_allowed
+from shared.page_chrome import render_sidebar_footer, render_sidebar_pitch
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",
@@ -32,42 +28,6 @@ PROVIDER_MODEL_KEY = {
     "openai": "openai_model",
     "xai": "xai_model",
 }
-
-
-def run_setup(*, settings: DemoSettings) -> bool:
-    """Phase A: session keys, presentation locks, and the developer sidebar."""
-    from document.upload import on_new_browser_session
-    from setup.session_defaults import init_session_state
-
-    init_session_state(
-        developer_mode=presentation_mode() == "developer",
-        dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
-        retrieval_strategy_default=settings.retrieval_strategy_default,
-        reranker_enabled_default=settings.reranker_enabled_default,
-    )
-    on_new_browser_session()
-    apply_presentation_mode_lock()
-    apply_client_ask_guards()
-    return render_sidebar(settings=settings)
-
-
-def apply_presentation_mode_lock(
-    *, toggle_allowed: Callable[[], bool] = dev_toggle_allowed
-) -> None:
-    """
-    Pin UI mode from APP_PRESENTATION_MODE when the dev toggle is hidden.
-    Prevents clients on VPS from seeing or enabling developer controls.
-    """
-    if toggle_allowed():
-        return
-    st.session_state[DEVELOPER_MODE] = presentation_mode() == "developer"
-
-
-def apply_client_ask_guards() -> None:
-    """Skip the cross-encoder on the pilot so the first question can reach the model."""
-    if st.session_state[DEVELOPER_MODE]:
-        return
-    st.session_state[ENABLE_RERANKER] = False
 
 
 def render_sidebar(
@@ -228,10 +188,3 @@ def _human_model_label(*, provider: str, model: str) -> str:
             return "Grok"
         return raw or "Grok"
     return raw or provider
-
-
-def render_client_footer(*, show_sidebar: bool) -> None:
-    """Three footer links. Privacy sits beside the question, not here."""
-    if show_sidebar:
-        return
-    paint_client_footer()
