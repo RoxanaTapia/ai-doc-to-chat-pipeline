@@ -29,7 +29,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     text = demo_text(
         "ask/answer_once.py",
         "tour/chat/chat.py",
-        "tour/chat/turns.py",
+        "tour/chat/transcript.py",
         "tour/chat/lookup.py",
         "tour/chat/input.py",
         "ask/retrieve/pipeline.py",
@@ -55,7 +55,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/turns.py")
+    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/transcript.py")
     success_marker = "for_question=question,"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -75,7 +75,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
         "app.py",
         "ask/answer_once.py",
         "tour/chat/chat.py",
-        "tour/chat/turns.py",
+        "tour/chat/transcript.py",
         "tour/chat/lookup.py",
         "tour/chat/input.py",
         "tour/answer/cards.py",
