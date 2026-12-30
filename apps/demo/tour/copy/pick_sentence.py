@@ -8,7 +8,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from setup.env import booking_url_setting
 from tour.copy.sentences import (
     CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
@@ -58,25 +57,6 @@ def hosted_model_menu(provider: str) -> dict[str, object]:
     }
 
 
-def booking_url(raw: str | None = None) -> str:
-    """Upwork profile from env, or empty. Blank hides the whole line."""
-    if raw is None:
-        raw = booking_url_setting()
-    return (raw or "").strip()
-
-
-def booking_cta(url: str | None = None) -> dict[str, str | None]:
-    """Copy for the post-third-answer line. ``href`` is None when the env is blank."""
-    href = booking_url(url)
-    if not href:
-        return {"prompt": "", "action": "", "href": None}
-    return {
-        "prompt": CLIENT_COPY["booking_prompt"],
-        "action": CLIENT_COPY["booking_action"],
-        "href": href,
-    }
-
-
 def visitor_dash(text: str) -> str:
     """Hyphen with spaces, the dash the rest of the visitor copy uses.
 
@@ -99,11 +79,6 @@ def visitor_not_found(answer: str, question: str = "", *, refusal: bool = False)
     if refusal or is_insufficient_answer(answer, question or None):
         return VISITOR_NOT_FOUND
     return None
-
-
-def should_show_booking(url: str | None = None) -> bool:
-    """Hide the booking line when DEMO_BOOKING_URL is blank."""
-    return bool(booking_url(url))
 
 
 def human_document_name(file_name: str) -> str:

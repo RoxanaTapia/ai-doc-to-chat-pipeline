@@ -383,3 +383,67 @@ def test_daily_cap_blocks_every_visitor(stub_env, monkeypatch: pytest.MonkeyPatc
     visible = _visible_text(at)
     assert "This demo has reached its limit for now." in visible
     assert "book a short call" in visible
+
+
+STORE_FAILED_COPY = "Something went wrong on our side. Please try again in a moment."
+
+
+def _break_usage_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    blocked = tmp_path / "not-a-dir"
+    blocked.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("DEMO_USAGE_STORE", str(blocked / "usage.sqlite"))
+    reset_usage_store()
+
+
+def test_usage_store_failure_shows_try_again_not_the_cap(
+    stub_env, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A store failure still blocks the model, and the visitor sees try-again copy."""
+    from streamlit.testing.v1 import AppTest
+
+    _break_usage_store(monkeypatch, tmp_path)
+    at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=60)
+    at.run(timeout=60)
+    assert not at.exception
+    _ask(at, TERM_QUESTION)
+    assert not at.exception
+    answer = at.session_state["messages"][-1]["content"]
+    assert answer == STORE_FAILED_COPY
+    assert answer == CLIENT_COPY["usage_store_failed"]
+    assert answer != CAP_COPY
+    visible = _visible_text(at)
+    assert "Something went wrong on our side." in visible
+    assert "Please try again in a moment." in visible
+    assert "This demo has reached its limit for now." not in visible
+    assert "Three years." not in visible
+    assert "\u2014" not in STORE_FAILED_COPY
+
+
+def test_usage_store_failure_on_the_refusal_path_fails_closed(
+    stub_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A store error on the context-guard path must not crash or show the cap line."""
+    from streamlit.testing.v1 import AppTest
+
+    import ask.generate.call_model as call_model
+
+    def _boom(**_kwargs):
+        raise OSError("usage store unreadable")
+
+    monkeypatch.setattr(call_model, "begin_model_call", _boom)
+    at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=60)
+    at.run(timeout=60)
+    assert not at.exception
+    _ask(at, FEE_QUESTION)
+    assert not at.exception
+    answer = at.session_state["messages"][-1]["content"]
+    assert answer == STORE_FAILED_COPY
+    assert answer != CAP_COPY
+    visible = _visible_text(at)
+    assert "Something went wrong on our side." in visible
+    assert "Please try again in a moment." in visible
+    assert "This demo has reached its limit for now." not in visible
+    assert any(
+        message.get("role") == "user" and message.get("content") == FEE_QUESTION
+        for message in at.session_state["messages"]
+    )

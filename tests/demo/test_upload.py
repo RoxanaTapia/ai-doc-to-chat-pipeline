@@ -101,97 +101,46 @@ def test_mark_upload_unreadable_drops_file_and_index() -> None:
 
 
 def test_refusal_timing_is_skipped() -> None:
-    """Refusal / not-covered cards must not show a misleading Answered in 0.01s."""
+    """A refusal with no clock must not invent an Answered-in line."""
     from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-    from tour.answer_card import cards as sources_panel
-    from tour.answer_card.cards import render_answer_card
+    from tour.chat.bubble import answer_bubble
 
-    markdowns: list[tuple[str, dict]] = []
-
-    class _FakeSt:
-        def container(self, *args, **kwargs):
-            return self
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def markdown(self, *args, **kwargs):
-            markdowns.append((str(args[0]) if args else "", dict(kwargs)))
-
-    previous_st = sources_panel.st
-    sources_panel.st = _FakeSt()
-    try:
-        render_answer_card(
-            question="What is the penalty fee?",
-            answer=INSUFFICIENT_CONTEXT_ANSWER,
-            sources=[],
-            refusal=True,
-            timing={"total_ms": 12.0, "retrieval_ms": 12.0, "generation_ms": 0.0},
-            page_count=3,
-            card_key="t",
-        )
-        assert not any("Answered in" in block for block, _ in markdowns)
-        markdowns.clear()
-        render_answer_card(
-            question="How long?",
-            answer="3 years",
-            sources=None,
-            refusal=False,
-            timing={"total_ms": 1200.0, "retrieval_ms": 200.0, "generation_ms": 1000.0},
-            page_count=3,
-            card_key="t2",
-        )
-        timing_blocks = [(block, kwargs) for block, kwargs in markdowns if "Answered in" in block]
-        assert len(timing_blocks) == 1
-        timing_html, timing_kwargs = timing_blocks[0]
-        assert 'class="app-timing"' in timing_html
-        assert timing_kwargs.get("unsafe_allow_html") is True
-        assert "<script>" not in timing_html
-        # Short answers become a headline only; timing still uses the shared helper path.
-    finally:
-        sources_panel.st = previous_st
+    html = answer_bubble(
+        "What is the penalty fee?",
+        {
+            "content": INSUFFICIENT_CONTEXT_ANSWER,
+            "sources": [],
+            "refusal": True,
+        },
+    )
+    assert "This document doesn" in html
+    assert "cover that" in html
+    assert "Answered in" not in html
+    assert "&#x27;" in html
+    timed = answer_bubble(
+        "How long?",
+        {
+            "content": "3 years",
+            "sources": [],
+            "timing": {"total_ms": 1200.0, "retrieval_ms": 200.0, "generation_ms": 1000.0},
+        },
+    )
+    assert "Answered in" in timed
+    assert "<script>" not in timed
 
 
 def test_answer_body_html_is_escaped() -> None:
     """Model/PDF HTML in the body must not be rendered as markup."""
-    from tour.answer_card import cards as sources_panel
-    from tour.answer_card.cards import render_answer_card
+    from tour.chat.bubble import answer_bubble
 
-    markdowns: list[tuple[str, dict]] = []
-
-    class _FakeSt:
-        def container(self, *args, **kwargs):
-            return self
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            return False
-
-        def markdown(self, *args, **kwargs):
-            markdowns.append((str(args[0]) if args else "", dict(kwargs)))
-
-    previous_st = sources_panel.st
-    sources_panel.st = _FakeSt()
-    try:
-        render_answer_card(
-            question="which law?",
-            answer="<script>alert(1)</script>\n\n<span>Spain</span>",
-            sources=None,
-            refusal=False,
-            timing={"total_ms": 500.0},
-            page_count=3,
-            card_key="html",
-        )
-        joined = "\n".join(text for text, _ in markdowns)
-        assert "<script>" not in joined
-        assert "&lt;script&gt;" in joined or "&lt;span&gt;" in joined
-        timing = [text for text, _ in markdowns if "app-timing" in text]
-        assert timing and "Answered in" in timing[0]
-        assert "&lt;script&gt;" in joined or "&lt;span&gt;" in joined
-    finally:
-        sources_panel.st = previous_st
+    html = answer_bubble(
+        "which law?",
+        {
+            "content": "<script>alert(1)</script>\n\n<span>Spain</span>",
+            "sources": [],
+            "timing": {"total_ms": 500.0},
+        },
+    )
+    assert "<script>" not in html
+    assert "&lt;script&gt;" in html or "&lt;span&gt;" in html
+    assert "Answered in" in html

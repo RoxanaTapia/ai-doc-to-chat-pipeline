@@ -84,9 +84,8 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "overflow: visible" in _THEME_CSS
     desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    text = (DEMO_DIR / "tour" / "answer_card" / "cards.py").read_text(encoding="utf-8")
-    assert 'st.container(key=f"{card_kind}_{card_key}")' in text
-    assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
+    bubble = (DEMO_DIR / "tour" / "chat" / "bubble.py").read_text(encoding="utf-8")
+    assert 'class="app-answer-bubble"' in bubble
 
 
 def test_readme_hosted_wording_does_not_overclaim() -> None:

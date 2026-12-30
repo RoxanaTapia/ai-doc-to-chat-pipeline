@@ -163,7 +163,7 @@ def _reply_for(
 ) -> Reply:
     if look_up.generated.usage_blocked:
         return Reply(
-            message=CLIENT_COPY["usage_cap"],
+            message=look_up.generated.answer or CLIENT_COPY["usage_cap"],
             sources=[],
             timing=None,
         )

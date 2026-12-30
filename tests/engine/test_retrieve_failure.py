@@ -22,7 +22,7 @@ from ask.models import (
     RetrievalKnobs,
     Retrieved,
 )
-from ask.retrieve import pipeline as demo_pipeline
+from ask.retrieve import search as demo_pipeline
 from ask.timeout import AskTimeoutError
 
 PROJECT_ROOT = repo_root()
@@ -237,7 +237,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
 def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     """The ask time budget wraps engine.retrieve, not only stage 1."""
-    text = (DEMO_DIR / "ask" / "retrieve" / "pipeline.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "ask" / "retrieve" / "search.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
     assert "engine.retrieve(" in text
     assert "hybrid_rrf_search" not in text

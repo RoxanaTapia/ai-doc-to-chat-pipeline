@@ -1,4 +1,4 @@
-"""Tour, answer_card: the chat transcript and the capture storyboard."""
+"""Tour, answer_card: chat history, stills, and the helpers the bubble uses."""
 
 from __future__ import annotations
 
@@ -13,13 +13,11 @@ from setup.dev_switches import storyboard_requested
 from setup.session import (
     ASK_PAINT_ID,
     MESSAGES,
-    OPEN_PAGE_PREVIEW,
 )
-from tour.copy.pick_sentence import checked_all_pages_note, visitor_dash, visitor_not_found
+from tour.copy.pick_sentence import visitor_dash
 from tour.copy.sentences import STARTER_CHIPS
 
-from .answer_text import display_answer_parts, question_preview, sources_the_answer_uses
-from .timing import answer_timing_line, live_timing_html
+from .answer_text import question_preview, sources_the_answer_uses
 
 # How many chat turns stay on screen. Older turns drop off the front.
 MAX_CHAT_MESSAGES = 40
@@ -104,120 +102,6 @@ def collapsed_turn_label(question: str, sources: list[dict] | None, answer: str)
     return text
 
 
-def render_answer_card(
-    *,
-    question: str,
-    answer: str,
-    sources: list[dict] | None,
-    refusal: bool | None = None,
-    expanded: bool = False,
-    timing: dict[str, float] | None = None,
-    page_count: int = 0,
-    any_blank_pages: bool = False,
-    pdf_bytes: bytes | None = None,
-    card_key: str = "0",
-    show_question: bool = True,
-    page_jump: bool = False,
-    meta_last: bool = False,
-    compact_quote: bool = False,
-) -> None:
-    """Muted question, the answer in body text, page badge, or a calm refusal.
-
-    Story: one finished turn becomes one card the visitor can check.
-    Steps: the question, then a refusal or the answer with its source chips.
-    Downstream: the transcript paints these newest first.
-    """
-    is_refusal = bool(refusal) or is_insufficient_answer(answer, question)
-    marker = "app-answer-card--refusal" if is_refusal else "app-answer-card"
-    card_kind = "refusal_card" if is_refusal else "answer_card"
-    with st.container(key=f"{card_kind}_{card_key}"):
-        if show_question:
-            st.markdown(
-                f'<p class="app-answer-q {marker}">{html.escape(question)}</p>',
-                unsafe_allow_html=True,
-            )
-        if is_refusal:
-            _paint_refusal_body(
-                question=question,
-                page_count=page_count,
-                any_blank_pages=any_blank_pages,
-            )
-        else:
-            _paint_answer_body(
-                question=question,
-                answer=answer,
-                sources=sources,
-                expanded=expanded,
-                timing=timing,
-                pdf_bytes=pdf_bytes,
-                card_key=card_key,
-                page_jump=page_jump,
-                meta_last=meta_last,
-                compact_quote=compact_quote,
-            )
-
-
-def _paint_refusal_body(*, question: str, page_count: int, any_blank_pages: bool) -> None:
-    """The calm not-found line, the pages it searched, and the live timing line."""
-    message = visitor_not_found("", question, refusal=True) or ""
-    st.markdown(
-        f'<p class="app-not-found">{html.escape(message)}</p>',
-        unsafe_allow_html=True,
-    )
-    note = checked_all_pages_note(page_count, any_blank=any_blank_pages)
-    st.markdown(
-        f'<p class="app-no-sources">{html.escape(note)}</p>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        live_timing_html(question),
-        unsafe_allow_html=True,
-    )
-
-
-def _paint_answer_body(
-    *,
-    question: str,
-    answer: str,
-    sources: list[dict] | None,
-    expanded: bool,
-    timing: dict[str, float] | None,
-    pdf_bytes: bytes | None,
-    card_key: str,
-    page_jump: bool = False,
-    meta_last: bool = False,
-    compact_quote: bool = False,
-) -> None:
-    """Escaped body, then the source chips. The timing line can follow them."""
-    shown = sources_the_answer_uses(sources or [], answer)
-    quote = (shown[0].get("preview") if shown else "") or ""
-    _, body = display_answer_parts(answer, quote)
-    timing_html = _timing_html(question, timing)
-    if body:
-        st.markdown(html.escape(body), unsafe_allow_html=True)
-    if timing_html and not meta_last:
-        st.markdown(timing_html, unsafe_allow_html=True)
-    if shown:
-        _render_inline_sources(
-            shown,
-            expanded=expanded,
-            card_key=card_key,
-            answer=answer,
-            page_jump=page_jump,
-            compact_quote=compact_quote,
-        )
-    if timing_html and meta_last:
-        st.markdown(timing_html, unsafe_allow_html=True)
-
-
-def _timing_html(question: str, timing: dict[str, float] | None) -> str:
-    """The Answered-in line. Empty when this reply has no clock."""
-    timing_line = answer_timing_line(timing)
-    if timing_line:
-        return live_timing_html(question, timing_line)
-    return live_timing_html(question)
-
-
 def highlighted_quote_html(quote: str, answer: str) -> str:
     """The passage as text, with the sentence the answer uses marked.
 
@@ -249,84 +133,6 @@ def _cited_sentence(quote: str, answer: str) -> str:
     return best
 
 
-def _render_inline_sources(
-    sources: list[dict],
-    *,
-    expanded: bool,
-    card_key: str = "0",
-    answer: str = "",
-    page_jump: bool = False,
-    compact_quote: bool = False,
-) -> None:
-    """Source chip and the readable quote. The chip opens the page sheet."""
-    if not sources:
-        return
-    if compact_quote:
-        for source in sources[:1]:
-            _render_compact_source(source, answer)
-        return
-    visible = sources if expanded else sources[:1]
-    for source_idx, source in enumerate(visible):
-        _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
-        quote = highlighted_quote_html(source.get("preview") or "", answer)
-        st.markdown(
-            f'<blockquote class="app-inline-quote">{quote}</blockquote>',
-            unsafe_allow_html=True,
-        )
-    extra = sources[len(visible) :]
-    if extra and not expanded:
-        with st.expander("More pages", expanded=False):
-            for source_idx, source in enumerate(extra, start=len(visible)):
-                _render_page_badge(source, key=f"{card_key}_{source_idx}", page_jump=page_jump)
-                quote = highlighted_quote_html(source.get("preview") or "", answer)
-                st.markdown(
-                    f'<blockquote class="app-inline-quote">{quote}</blockquote>',
-                    unsafe_allow_html=True,
-                )
-
-
-def _preview_id(source: dict, *, key: str) -> str:
-    """Stable id for this badge. The quote prefix keeps two chips on one page apart."""
-    return f"{key}:{source.get('page')}:{source.get('preview', '')[:40]}"
-
-
-def _render_compact_source(source: dict, answer: str) -> None:
-    """Page badge, two lines of the passage, and a toggle that stays in the browser."""
-    page = html.escape(str(source.get("page") or ""), quote=True)
-    label = html.escape(source_chip_label(source))
-    quote = highlighted_quote_html(source.get("preview") or "", answer)
-    st.markdown(
-        f'<div class="app-source">'
-        f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>'
-        f'<details class="app-source-more">'
-        f"<summary>Show source</summary>"
-        f'<blockquote class="app-inline-quote">{quote}</blockquote>'
-        f"</details></div>",
-        unsafe_allow_html=True,
-    )
-
-
-def _render_page_badge(source: dict, *, key: str, page_jump: bool = False) -> None:
-    """The PAGE badge. Opening it shows the page in the sheet, not in this tab."""
-    if page_jump:
-        page = html.escape(str(source.get("page") or ""), quote=True)
-        label = html.escape(source_chip_label(source))
-        st.markdown(
-            f'<button type="button" class="app-page-badge" data-pdf-jump="{page}">{label}</button>',
-            unsafe_allow_html=True,
-        )
-        return
-    preview_id = _preview_id(source, key=key)
-    if st.button(
-        source_chip_label(source),
-        key=f"preview_{key}",
-        help="Open this page with the passage highlighted.",
-        on_click=_toggle_page_preview,
-        args=(preview_id,),
-    ):
-        st.rerun()
-
-
 def source_chip_label(source: dict) -> str:
     """Visitor chip: page, and the section when the excerpt has one."""
     page = source.get("page", "N/A")
@@ -340,9 +146,3 @@ def source_chip_label(source: dict) -> str:
     if title and title.lower() not in _SKIP_SECTION_TITLES and "." not in title:
         return f"Page {page} · {title}"
     return f"Page {page}"
-
-
-def _toggle_page_preview(preview_id: str) -> None:
-    """Open or close this page. on_click runs before any ask rerun can skip the button."""
-    current = st.session_state.get(OPEN_PAGE_PREVIEW)
-    st.session_state[OPEN_PAGE_PREVIEW] = None if current == preview_id else preview_id

@@ -1,4 +1,4 @@
-"""Ask, retrieve: knobs, resume, one engine retrieve under the ask timeout."""
+"""Ask, retrieve: knobs, resume, one timed search for the chunks that answer."""
 
 from __future__ import annotations
 

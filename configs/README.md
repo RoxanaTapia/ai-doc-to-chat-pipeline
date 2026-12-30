@@ -57,7 +57,7 @@ Rewrite the `template` key under `rag_prompt` so it matches your documents.
 Keep these parts:
 
 - Answer only from the provided context.
-- Cite the page and the header text the excerpt actually shows.
+- Do not quote the document, and do not write a page citation. The screen already shows the source quote.
 - If the document does not cover the question, reply with exactly: "This isn't in the document, so I won't guess. Ask about something it covers."
 
 Leave `{context}` and `{question}` in the template. The app fills those in.

@@ -83,15 +83,8 @@ def test_long_first_sentence_stays_in_the_body() -> None:
     assert "..." not in body
     assert "…" not in body
     assert "app-answer-bubble__rest--clamp" in _THEME_CSS
-    assert (
-        ".app-answer-headline"
-        not in (
-            (DEMO_DIR / "tour" / "answer_card" / "cards.py")
-            .read_text(encoding="utf-8")
-            .split("def _paint_answer_body", 1)[1]
-            .split("def _render_inline_sources", 1)[0]
-        )
-    )
+    bubble = (DEMO_DIR / "tour" / "chat" / "bubble.py").read_text(encoding="utf-8")
+    assert ".app-answer-headline" not in bubble
     short, rest = display_answer_parts("3 years\n\nThe term runs from the signing date.")
     assert short == ""
     assert rest.startswith("3 years")

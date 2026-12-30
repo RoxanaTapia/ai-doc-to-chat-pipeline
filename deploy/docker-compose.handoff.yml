@@ -20,7 +20,14 @@ services:
       USE_DUMMY_GENERATOR: ${USE_DUMMY_GENERATOR:-false}
       STREAMLIT_SERVER_FILE_WATCHER_TYPE: none
       TOKENIZERS_PARALLELISM: "false"
+      # Question counts survive a new container. Empty keeps data/usage.sqlite.
+      DEMO_USAGE_STORE: ${DEMO_USAGE_STORE:-/app/data/usage.sqlite}
       # A client handoff needs the file picker so a visitor can load their PDFs.
       DEMO_ALLOW_UPLOAD: ${DEMO_ALLOW_UPLOAD:-true}
       STREAMLIT_SERVER_MAX_UPLOAD_SIZE: ${DEMO_UPLOAD_MAX_MB:-10}
+    volumes:
+      - demo-usage:/app/data
     restart: unless-stopped
+
+volumes:
+  demo-usage:
