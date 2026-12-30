@@ -18,9 +18,9 @@ from engine.form import finish_ask
 from engine.look_up import look_up
 from engine.models import PageSlots
 from engine.queue import user_turn_open
-from setup.dev_switches import hold_scripted_wait
-from setup.session_keys import MESSAGES, QUEUED_QUESTION
+from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
+from setup.test_hooks import hold_scripted_wait
 from tour.answer import append_chat_message, save_answer_and_repaint
 from tour.answer.busy_screen import TypingLine
 from tour.chat.input import still_open

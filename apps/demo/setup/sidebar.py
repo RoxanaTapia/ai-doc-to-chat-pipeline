@@ -8,7 +8,7 @@ import streamlit as st
 
 from ai_doc.rag import load_generation_config, resolve_llm_provider_name
 from setup.env import dev_toggle_allowed
-from setup.session_keys import (
+from setup.session import (
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
     ENABLE_OCR,

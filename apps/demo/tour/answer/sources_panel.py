@@ -8,7 +8,7 @@ import re
 import streamlit as st
 
 from ai_doc.rag.answer.checks import is_insufficient_answer
-from setup.session_keys import OPEN_PAGE_PREVIEW
+from setup.session import OPEN_PAGE_PREVIEW
 from tour.copy.page_lines import checked_all_pages_note, visitor_dash, visitor_not_found
 
 from .answer_text import display_answer_parts, sources_the_answer_uses

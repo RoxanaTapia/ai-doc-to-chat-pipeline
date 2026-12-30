@@ -6,7 +6,7 @@ import html
 
 import streamlit as st
 
-from setup.session_keys import (
+from setup.session import (
     CITED_PAGE_ANSWER,
     CITED_PAGE_NUMBER,
     CITED_PAGE_QUOTE,

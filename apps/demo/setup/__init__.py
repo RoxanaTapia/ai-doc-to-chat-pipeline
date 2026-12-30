@@ -1,1 +1,1 @@
-"""Setup: settings, session keys, uploads, and the developer sidebar."""
+"""Setup, in order: config, env, session, start."""

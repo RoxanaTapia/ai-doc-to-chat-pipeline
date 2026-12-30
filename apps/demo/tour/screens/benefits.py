@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import BENEFITS_PLAYED
+from setup.session import BENEFITS_PLAYED
 
 
 def render_benefits() -> None:

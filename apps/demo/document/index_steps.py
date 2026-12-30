@@ -23,7 +23,7 @@ from document.upload import (
     set_indexed_doc_stats,
     set_processed_document,
 )
-from setup.session_keys import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
+from setup.session import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 

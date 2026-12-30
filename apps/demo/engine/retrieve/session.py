@@ -8,7 +8,7 @@ import streamlit as st
 
 from engine.models import AskStart, Retrieved
 from engine.runtime import log_ask_stage, peek_retrieval, remember_retrieval
-from setup.session_keys import LAST_RETRIEVAL_MODE
+from setup.session import LAST_RETRIEVAL_MODE
 
 
 def load_saved_search(attempt: AskStart) -> Retrieved | None:

@@ -1,4 +1,4 @@
-"""Setup: session keys, presentation locks, and the developer sidebar."""
+"""Setup: start a visit. Session keys, a new browser, then the current mode lock."""
 
 from __future__ import annotations
 
@@ -6,30 +6,33 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from setup.env import dev_toggle_allowed, env_bool, presentation_mode
-from setup.session_keys import DEVELOPER_MODE, ENABLE_RERANKER
+from setup.env import (
+    dev_toggle_allowed,
+    dummy_generator_only,
+    presentation_mode,
+)
+from setup.session import DEVELOPER_MODE, ENABLE_RERANKER, init_session_state
 from setup.settings import DemoSettings
 from setup.sidebar import render_sidebar
 
 
-def run_setup(*, settings: DemoSettings) -> bool:
-    """Setup: session keys, presentation locks, and the developer sidebar.
+def start_session(*, settings: DemoSettings) -> bool:
+    """Start a visit: keys, a new browser, then the mode lock and sidebar.
 
     Story: every visit starts with a clean session and the right presentation mode.
-    Steps: session defaults, a new browser session, the mode lock, then the sidebar.
+    Steps: create keys, detect a new browser session, then the mode lock, guards, and sidebar.
     Downstream: the document and the tour read the keys this leaves behind.
     """
     from document.upload import on_new_browser_session
-    from setup.session_defaults import init_session_state
 
-    # Step 1: session keys.
+    # Step 1: create keys.
     init_session_state(
         developer_mode=presentation_mode() == "developer",
-        dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
+        dummy_generator_only=dummy_generator_only(),
         retrieval_strategy_default=settings.search.strategy,
         reranker_enabled_default=settings.search.reranker_enabled,
     )
-    # Step 2: a new browser session.
+    # Step 2: detect a new browser session.
     on_new_browser_session()
     # Step 3: presentation lock and the client ask guards.
     apply_presentation_mode_lock()

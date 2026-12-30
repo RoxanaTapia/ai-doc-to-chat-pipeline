@@ -7,12 +7,11 @@
 
 from __future__ import annotations
 
-import os
 import time
 
 import streamlit as st
 
-from setup.env import env_bool
+from setup.env import hold_wait_on, storyboard_capture_on, stub_llm_on
 
 
 def open_your_turn_for_stub() -> None:
@@ -25,7 +24,7 @@ def open_your_turn_for_stub() -> None:
     from tour.steps.state import YOURS, current_step, go_to
 
     # Step 1: only a stub run with the query.
-    if os.getenv("DEMO_STUB_LLM") != "1":
+    if not stub_llm_on():
         return
     if st.query_params.get("tour") != "open":
         return
@@ -36,10 +35,10 @@ def open_your_turn_for_stub() -> None:
 
 def hold_scripted_wait() -> None:
     """Hold the typing beat when a capture is measuring it."""
-    if os.getenv("DEMO_HOLD_WAIT") == "1":
+    if hold_wait_on():
         time.sleep(0.6)
 
 
 def storyboard_requested() -> bool:
     """True when stills should paint the walkthrough answers up front."""
-    return env_bool("DEMO_CAPTURE_STORYBOARD", False)
+    return storyboard_capture_on()

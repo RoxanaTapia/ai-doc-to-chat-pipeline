@@ -10,7 +10,7 @@ import time
 from collections.abc import MutableMapping
 from typing import Any
 
-from setup.session_keys import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
+from setup.session import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
 REPEAT_ASK_WINDOW_S = 2.0
 # Accepts st.session_state and a plain dict in tests. Streamlit keys are str | int.

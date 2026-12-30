@@ -7,7 +7,7 @@ import streamlit as st
 from ai_doc.rag.index.bm25 import build_bm25_index
 from ai_doc.rag.retrieve import SearchIndexes
 from engine.models import RetrievalKnobs
-from setup.session_keys import (
+from setup.session import (
     BM25_STATE,
     CHUNKS,
     ENABLE_RERANKER,

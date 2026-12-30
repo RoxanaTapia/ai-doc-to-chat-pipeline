@@ -1,4 +1,4 @@
-"""Setup: load the demo settings once from configs/config.yaml and the environment."""
+"""Setup: load DemoSettings once from configs/config.yaml."""
 
 from __future__ import annotations
 
@@ -21,8 +21,6 @@ APP_ROOT = Path(__file__).resolve().parents[3]
 CONFIG_PATH = APP_ROOT / "configs" / "config.yaml"
 GITHUB_REPO_URL = "https://github.com/RoxanaTapia/ai-doc-to-chat-pipeline"
 
-# Limits.
-MAX_CHAT_MESSAGES = 40
 DEFAULT_ASK_TIMEOUT_S = 90.0
 MIN_ASK_TIMEOUT_S = 1.0
 

@@ -7,7 +7,7 @@ import html
 import streamlit as st
 
 from ai_doc.rag.index.sample import SAMPLE_NDA_NAME
-from setup.session_keys import (
+from setup.session import (
     CURRENT_FILE,
     DEV_INDEX_LOGS,
     DEVELOPER_MODE,

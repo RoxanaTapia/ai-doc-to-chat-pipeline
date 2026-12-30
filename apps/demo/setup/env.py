@@ -1,8 +1,18 @@
-"""Setup: read boolean, integer, and presentation flags from the environment."""
+"""Setup: every environment variable the demo reads, with the same names and defaults."""
 
 from __future__ import annotations
 
 import os
+
+ALLOW_UPLOAD_ENV = "DEMO_ALLOW_UPLOAD"
+UPLOAD_MAX_MB_ENV = "DEMO_UPLOAD_MAX_MB"
+DEFAULT_UPLOAD_MAX_MB = 10
+VISITOR_HOURLY_CAP_ENV = "DEMO_VISITOR_HOURLY_CAP"
+DAILY_CAP_ENV = "DEMO_DAILY_CAP"
+USAGE_STORE_ENV = "DEMO_USAGE_STORE"
+DEFAULT_VISITOR_HOURLY_CAP = 20
+DEFAULT_DAILY_CAP = 200
+BOOKING_URL_ENV = "DEMO_BOOKING_URL"
 
 
 def env_bool(name: str, default: bool) -> bool:
@@ -48,3 +58,53 @@ def presentation_mode() -> str:
 def dev_toggle_allowed() -> bool:
     """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
     return env_bool("APP_ALLOW_DEV_TOGGLE", False)
+
+
+def dummy_generator_only() -> bool:
+    """True when USE_DUMMY_GENERATOR is on. Empty stays off."""
+    return env_bool("USE_DUMMY_GENERATOR", False)
+
+
+def visitor_uploads_enabled() -> bool:
+    """True only when DEMO_ALLOW_UPLOAD is turned on. Empty stays off."""
+    return env_bool(ALLOW_UPLOAD_ENV, False)
+
+
+def upload_max_mb() -> int:
+    """Largest PDF a visitor may send, in megabytes. Empty or bad keeps 10."""
+    return env_int(UPLOAD_MAX_MB_ENV, DEFAULT_UPLOAD_MAX_MB)
+
+
+def visitor_hourly_cap() -> int:
+    """Model calls one visitor may make in an hour. Empty uses 20."""
+    return env_int(VISITOR_HOURLY_CAP_ENV, DEFAULT_VISITOR_HOURLY_CAP)
+
+
+def daily_cap() -> int:
+    """Model calls the whole demo may make in one UTC day. Empty uses 200."""
+    return env_int(DAILY_CAP_ENV, DEFAULT_DAILY_CAP)
+
+
+def usage_store_setting() -> str:
+    """DEMO_USAGE_STORE, stripped. Empty means the caller picks the default path."""
+    return (os.getenv(USAGE_STORE_ENV) or "").strip()
+
+
+def booking_url_setting() -> str:
+    """DEMO_BOOKING_URL, stripped. Empty hides the booking line."""
+    return (os.getenv(BOOKING_URL_ENV) or "").strip()
+
+
+def stub_llm_on() -> bool:
+    """True only when DEMO_STUB_LLM is exactly 1."""
+    return os.getenv("DEMO_STUB_LLM") == "1"
+
+
+def hold_wait_on() -> bool:
+    """True only when DEMO_HOLD_WAIT is exactly 1."""
+    return os.getenv("DEMO_HOLD_WAIT") == "1"
+
+
+def storyboard_capture_on() -> bool:
+    """True when DEMO_CAPTURE_STORYBOARD is on. Empty stays off."""
+    return env_bool("DEMO_CAPTURE_STORYBOARD", False)

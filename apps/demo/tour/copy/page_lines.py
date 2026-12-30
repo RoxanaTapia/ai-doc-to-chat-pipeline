@@ -5,12 +5,11 @@ No Streamlit here. The sentences themselves live in tour.copy.page_copy.
 
 from __future__ import annotations
 
-import os
 import re
 from pathlib import Path
 
+from setup.env import booking_url_setting
 from tour.copy.page_copy import (
-    BOOKING_URL_ENV,
     CLIENT_COPY,
     SAMPLE_DOCUMENT_TITLE,
     SAMPLE_FILE_NAME,
@@ -62,7 +61,7 @@ def hosted_model_menu(provider: str) -> dict[str, object]:
 def booking_url(raw: str | None = None) -> str:
     """Upwork profile from env, or empty. Blank hides the whole line."""
     if raw is None:
-        raw = os.getenv(BOOKING_URL_ENV)
+        raw = booking_url_setting()
     return (raw or "").strip()
 
 
