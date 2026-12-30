@@ -11,7 +11,7 @@ from tour.answer.answer_text import (
     strip_headline_markup,
 )
 from tour.answer.timing import format_elapsed_ms, response_timing_caption
-from tour.viewer.boxes import page_index
+from tour.document.marks import page_index
 
 PROJECT_ROOT = repo_root()
 

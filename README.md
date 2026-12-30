@@ -115,4 +115,4 @@ PYTHONPATH=src streamlit run apps/demo/app.py
 
 On the shared pilot, a signed-in operator can upload a PDF, up to the size shown on the page. When it has answered enough questions for the hour or the day, it asks you to try again later.
 
-[Try it](docs/product/demo-script.md) · [Versions and help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md) · [License](LICENSE)
+[Try it](docs/try/demo-script.md) · [Docs](docs/README.md) · [Versions and help](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Report a vulnerability](SECURITY.md) · [License](LICENSE)

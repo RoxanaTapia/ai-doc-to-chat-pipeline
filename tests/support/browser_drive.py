@@ -275,7 +275,7 @@ def open_pending_sim(playwright):
     browser = playwright.chromium.launch(headless=True)
     page = browser.new_page()
     page.set_content(SIM_HTML)
-    from tour.theme import ask_pending_source
+    from tour.style import ask_pending_source
 
     page.evaluate("() => { window.__APP_ASK_TEST_HOOKS = true; }")
     page.add_script_tag(content=ask_pending_source())

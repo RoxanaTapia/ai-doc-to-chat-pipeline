@@ -5,7 +5,8 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 ## [Unreleased]
 
 - Removed `from ai_doc import app` and the FastAPI app. A future HTTP API is #309.
-- Each pipeline step has its own file under `src/ai_doc/rag`. The README is the visitor page. The try-it notes are `docs/product/demo-script.md`.
+- Each pipeline step has its own file under `src/ai_doc/rag`. The README is the visitor page. The try-it notes are `docs/try/demo-script.md`.
+- Docs keep the try-it walkthrough, the sample NDA, and the client handoff. The sample PDF stays at `docs/product/sample-nda.pdf`.
 - The public pilot stays on the sample NDA, warms that index before the first question, and pauses when it has answered enough for the hour or the day.
 - Visitors stay on the sample unless upload is turned on. A signed-in operator can upload either way.
 - Answers come from hosted AI: Claude, OpenAI, or Grok.

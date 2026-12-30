@@ -1,0 +1,458 @@
+/* Story screen. */
+/* cascade 0012 */
+
+.app-hero__kicker {
+  line-height: 1.4;
+  cursor: default;
+}
+/* cascade 0126 */
+
+.app-hero__kicker {
+    margin-top: -0.15rem;
+}
+/* cascade 0132 */
+
+.app-guide {
+  margin: 0;
+  cursor: default;
+}
+/* cascade 0133 */
+
+.app-guide, .app-guide * {
+    cursor: default;
+}
+/* cascade 0134 */
+
+.app-guide__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+/* cascade 0135 */
+
+.app-guide__list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--app-ink);
+    font-weight: 500;
+}
+/* cascade 0136 */
+
+.app-guide__list li:hover {
+    background: none;
+    box-shadow: none;
+}
+/* cascade 0163 */
+
+[data-testid="stLayoutWrapper"]:has([class*="st-key-pane_scroll"] .app-story) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+/* cascade 0164 */
+
+[class*="st-key-pane_scroll"]:has(.app-story), [class*="st-key-pane_scroll"]:has(.app-story) > div {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+/* cascade 0165 */
+
+.stApp:has(.app-story) [data-testid="stHeading"] {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    color: var(--tour-navy);
+    font-size: 1.875rem;
+    line-height: 1.35;
+    font-weight: 700;
+}
+/* cascade 0166 */
+
+.stApp:has(.app-story) [data-testid="stHeading"] h1 {
+    font-size: 1.875rem;
+    line-height: 1.35;
+}
+/* cascade 0171 */
+
+.app-guide__tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 10px;
+    background: #FCE6E3;
+    color: var(--app-accent);
+}
+/* cascade 0172 */
+
+.app-guide__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+/* cascade 0173 */
+
+.app-guide .app-guide__list li {
+    align-items: center;
+    gap: 0.95rem;
+}
+/* cascade 0332 */
+
+.app-guide__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--app-accent);
+    font-size: 0.92rem;
+    font-weight: 650;
+}
+/* cascade 0335 */
+
+.app-guide__headline {
+  display: block;
+  width: 100%;
+  color: var(--tour-navy);
+  font-size: var(--type-headline) !important;
+  line-height: var(--type-headline-line) !important;
+  font-weight: 400 !important;
+}
+/* cascade 0341 */
+
+.app-guide {
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+  height: 100% !important;
+  padding: 32px 1.35rem 1.15rem !important;
+  box-sizing: border-box;
+}
+/* cascade 0342 */
+
+.app-guide .app-guide__rule {
+    width: 100%;
+    height: 1px;
+    margin: 0.7rem 0 0.85rem;
+    background: #F0DFDC;
+}
+/* cascade 0343 */
+
+.app-guide__headline {
+  margin: 0;
+}
+/* cascade 0345 */
+
+.app-guide .app-guide__list {
+  position: relative;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 28px;
+  margin-top: 1.15rem;
+}
+/* cascade 0346 */
+
+.app-guide .app-guide__list::before {
+    content: "";
+    position: absolute;
+    left: 23px;
+    top: 24px;
+    bottom: 24px;
+    width: 1px;
+    background: #F0DFDC;
+}
+/* cascade 0347 */
+
+.app-guide .app-guide__tile {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--app-card-soft);
+  color: var(--app-accent);
+  position: relative;
+  z-index: 1;
+}
+/* cascade 0348 */
+
+.app-guide .app-guide__tile svg {
+    width: 22px;
+    height: 22px;
+}
+/* cascade 0351 */
+
+.app-guide .app-guide__title {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--tour-navy);
+}
+/* cascade 0353 */
+
+.app-guide .app-guide__pay {
+  color: var(--tour-slate);
+  font-size: var(--type-small);
+  line-height: var(--type-small-line);
+  font-weight: 400;
+}
+/* cascade 0363 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) {
+    margin-bottom: 4rem !important;
+}
+/* cascade 0368 */
+
+[data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child > [data-testid="stVerticalBlock"], [data-testid="stElementContainer"]:has(.app-guide) {
+    justify-content: flex-start !important;
+    padding-top: 0 !important;
+}
+/* cascade 0369 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
+  position: relative !important;
+  overflow: visible !important;
+  border-radius: 16px;
+  background-color: var(--app-card-soft) !important;
+  background-image: none !important;
+}
+/* cascade 0370 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
+  height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+/* cascade 0371 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] [data-testid="stElementContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] [data-testid="stMarkdown"], [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] [data-testid="stMarkdownContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stMarkdown"]:has(.app-hero-stack) > div {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+/* cascade 0372 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stElementContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdown"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdownContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+/* cascade 0373 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+/* cascade 0374 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
+  gap: 0 !important;
+}
+/* cascade 0375 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stMarkdownContainer"] p:has(img.app-hero__art) {
+    margin: 0 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    line-height: 0 !important;
+    display: flex !important;
+}
+/* cascade 0376 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stLayoutWrapper"]:has([class*="st-key-act_"]) {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: none !important;
+}
+/* cascade 0377 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [data-testid="stLayoutWrapper"]:has([class*="st-key-pane_scroll"]),
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"],
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] [data-testid="stElementContainer"] {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+}
+/* cascade 0379 */
+
+[data-testid="stVerticalBlock"]:has(.app-story) {
+  justify-content: flex-start !important;
+}
+/* cascade 0380 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stElementContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdown"], [data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child [data-testid="stMarkdownContainer"], [data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-pane_scroll"] {
+  position: static !important;
+}
+/* cascade 0381 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child > [data-testid="stVerticalBlock"] {
+  padding: 0 !important;
+}
+/* cascade 0382 */
+
+.app-hero-stack {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+}
+/* cascade 0383 */
+
+.app-hero-stack::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 74%;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 240, 237, 0.97) 0%,
+        rgba(255, 240, 237, 0.9) 58%,
+        rgba(255, 240, 237, 0) 100%
+    );
+}
+/* cascade 0384 */
+
+.app-hero {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    overflow: visible;
+    max-width: 480px;
+    padding: 32px 1.35rem 0;
+}
+/* cascade 0385 */
+
+.app-hero__frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+}
+/* cascade 0386 */
+
+.app-hero__art {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center bottom !important;
+    pointer-events: none;
+    border-radius: inherit;
+}
+/* cascade 0387 */
+
+@container tour-pane (min-width: 660px) {
+  .app-hero {
+        max-width: 640px;
+      
+  }
+}
+/* cascade 0388 */
+
+.app-hero__kicker {
+  margin: 0 0 0.55rem;
+  color: var(--tour-slate);
+  font-size: 0.95rem;
+}
+/* cascade 0389 */
+
+.app-hero__title {
+    margin: 0;
+    color: var(--tour-navy);
+    font-size: var(--type-headline) !important;
+    line-height: var(--type-headline-line) !important;
+    font-weight: 400 !important;
+}
+/* cascade 0390 */
+
+.app-hero__title em {
+    font-style: italic;
+    font-weight: 520;
+}
+/* cascade 0391 */
+
+.app-hero__lead {
+  display: block !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0;
+  max-width: none;
+  overflow: visible !important;
+  color: var(--tour-slate);
+  font-size: 1rem;
+  line-height: 1.45;
+  white-space: normal !important;
+  text-overflow: unset !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+}
+/* cascade 0486 */
+
+html[data-theme="dark"] .app-hero-stack::before {
+    height: 74%;
+    background: linear-gradient(
+        to bottom,
+        rgba(22, 28, 46, 0.92) 0%,
+        rgba(22, 28, 46, 0.74) 58%,
+        rgba(22, 28, 46, 0) 100%
+    );
+}
+/* cascade 0487 */
+
+html[data-theme="dark"] .app-hero__art {
+    opacity: 0.62;
+    filter: brightness(0.68) saturate(0.78);
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+/* cascade 0488 */
+
+html[data-theme="dark"] .app-hero__frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(to bottom, rgba(18, 24, 40, 0.55) 0%, rgba(18, 24, 40, 0.22) 42%, rgba(14, 22, 41, 0.38) 100%);
+}

@@ -5,8 +5,8 @@ from __future__ import annotations
 import streamlit as st
 
 from setup.session import MESSAGES, OPEN_PAGE_PREVIEW, SAMPLE_PAGE_PREVIEW, UPLOADED_PDF_BYTES
-from tour.chrome.page_chrome import open_pdf_anchor
-from tour.viewer.preview import painted_page
+from tour.document.preview import painted_page
+from tour.page.page_chrome import open_pdf_anchor
 
 from .answer_text import paired_turns, sources_the_answer_uses
 

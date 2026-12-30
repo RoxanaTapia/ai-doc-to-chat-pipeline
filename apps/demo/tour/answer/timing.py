@@ -4,6 +4,13 @@ from __future__ import annotations
 
 import html
 import re
+import threading
+from dataclasses import dataclass
+
+from streamlit.delta_generator import DeltaGenerator
+from streamlit.runtime.scriptrunner import ScriptRunContext
+
+from ask.models import elapsed_ms
 
 _UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)s\b")
 
@@ -66,3 +73,18 @@ def format_elapsed_ms(elapsed_ms: float) -> str:
         minutes += 1
         rem = 0
     return f"{minutes}m {rem}s" if rem else f"{minutes}m"
+
+
+@dataclass(frozen=True)
+class TypingLine:
+    """Placeholders under the question while the look-up runs."""
+
+    timer_placeholder: DeltaGenerator
+    typing_slot: DeltaGenerator
+    stop_timer: threading.Event
+    script_ctx: ScriptRunContext | None
+    started: float
+
+    def elapsed_ms(self) -> float:
+        """Milliseconds since the typing line opened."""
+        return elapsed_ms(self.started)

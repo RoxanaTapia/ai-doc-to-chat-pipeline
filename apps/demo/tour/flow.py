@@ -9,15 +9,15 @@ from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from setup.test_hooks import open_your_turn_for_stub
 from tour.answer import seed_capture_storyboard
-from tour.chrome.page_chrome import inject_demo_styles, request_is_operator
+from tour.page.markers import mark_step_painted, mark_tour_step
+from tour.page.page_chrome import inject_demo_styles, request_is_operator
+from tour.page.state import ASK, DONE, STORY, TRY, YOURS, current_step
+from tour.page.stepper import render_stepper
 from tour.screens.ask import render_ask_step
 from tour.screens.done import render_done_step
 from tour.screens.story import render_story_step
 from tour.screens.try_unanswerable import render_try_step
 from tour.screens.your_turn import render_your_turn
-from tour.steps.markers import mark_step_painted, mark_tour_step
-from tour.steps.state import ASK, DONE, STORY, TRY, YOURS, current_step
-from tour.steps.stepper import render_stepper
 
 
 def render_guided_demo(*, settings: DemoSettings) -> None:

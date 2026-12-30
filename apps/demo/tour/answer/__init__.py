@@ -12,9 +12,10 @@ from .answer_text import (
 )
 from .cards import (
     append_chat_message,
+    render_answer_card,
     seed_capture_storyboard,
+    source_chip_label,
 )
-from .sources_panel import render_answer_card, source_chip_label
 from .store_reply import save_answer_and_repaint
 from .timing import (
     answer_timing_line,

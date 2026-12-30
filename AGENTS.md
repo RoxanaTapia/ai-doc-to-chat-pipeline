@@ -2,7 +2,7 @@
 
 ## What we're building
 
-This repository answers a question from a PDF and shows the best-matching page. The Streamlit demo in `apps/demo` is the pilot. The core in `src/ai_doc` reads the file, searches it, and writes the answer. The visitor page is [README.md](README.md). A short try-it walkthrough is [docs/product/demo-script.md](docs/product/demo-script.md).
+This repository answers a question from a PDF and shows the best-matching page. The Streamlit demo in `apps/demo` is the pilot. The core in `src/ai_doc` reads the file, searches it, and writes the answer. The visitor page is [README.md](README.md). A short try-it walkthrough is [docs/try/demo-script.md](docs/try/demo-script.md). The docs map is [docs/README.md](docs/README.md).
 
 ## How a change happens
 
@@ -24,7 +24,11 @@ One issue, one branch, one pull request.
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |
 | [deploy/](deploy/) | App image, Compose, first paint, operator mark, and warm start |
-| [docs/product/](docs/product/demo-script.md) | Try-it walkthrough and the sample PDFs |
+| [docs/](docs/README.md) | Docs map, grouped by reader |
+| [docs/try/](docs/try/demo-script.md) | Try-it walkthrough |
+| [docs/product/](docs/product/sample-nda.md) | Sample NDA for the pilot. The PDF stays at `docs/product/sample-nda.pdf` |
+| [docs/client-handoff.md](docs/client-handoff.md) | Client handoff checklist |
+| [scripts/](scripts/build_sample_nda.py) | Rebuilds the sample NDA PDF. The image does not copy this folder |
 | [vendor/demo-kit/](vendor/demo-kit/) | Shared header, theme, icons, and fonts |
 | [.env.example](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |
 | [AGENTS.md](AGENTS.md) | This guide |
@@ -46,7 +50,7 @@ sh vendor/demo-kit/check-hash.sh
 PYTHONPATH=src:apps/demo pytest tests/ -q
 ```
 
-`vendor/demo-kit/VERSION` must read `2`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing.
+`vendor/demo-kit/VERSION` must read `3`. CI installs Playwright and Chromium before pytest so the browser tests can run. A browser test skips when Playwright is missing.
 
 ## For the agents
 

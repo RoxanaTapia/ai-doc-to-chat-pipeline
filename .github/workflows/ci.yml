@@ -55,7 +55,7 @@ jobs:
       - name: Check the vendored demo kit
         run: |
           sh vendor/demo-kit/check-hash.sh
-          test "$(cat vendor/demo-kit/VERSION)" = "2"
+          test "$(cat vendor/demo-kit/VERSION)" = "3"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"

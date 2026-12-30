@@ -7,8 +7,8 @@ import streamlit as st
 from setup.session import MESSAGES, YOUR_TURN_FLOOR
 from setup.settings import DemoSettings
 from tour.chat.chat import render_open_chat
-from tour.steps.markers import mark_later_step
-from tour.steps.state import YOURS
+from tour.page.markers import mark_later_step
+from tour.page.state import YOURS
 
 
 def render_your_turn(*, settings: DemoSettings) -> None:
