@@ -9,6 +9,6 @@ Email [hello@roxanatapia.dev](mailto:hello@roxanatapia.dev) with:
 
 A GitHub issue is public, so keep the details in the email.
 
-The report stays private while a fix is prepared. A fix ships as a patch on the latest minor of the core, then a line in the [changelog](CHANGELOG.md). [Versions and help](SUPPORT.md) says which versions receive fixes.
+The report is not published while a fix is prepared. A fix ships as a patch on the latest minor of the core, then a line in the [changelog](CHANGELOG.md). [Versions and help](SUPPORT.md) says which versions receive fixes.
 
 Say in the email if you want to be credited when the fix is released.

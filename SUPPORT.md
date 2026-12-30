@@ -10,7 +10,7 @@ The current release is 1.0.0, tag `v1.0.0`. The 1.x line gets fixes. Older minor
 | Minor | Adds behavior. Before 1.0.0, a minor bump can also break existing use. |
 | Patch | A fix on the latest minor. |
 
-The version in `pyproject.toml` and `ai_doc.__version__` is the core version. Pin the `vX.Y.Z` tag you run when you need a snapshot that will not move. Date-based deploy tags are no longer created.
+The version in `pyproject.toml` and `ai_doc.__version__` is the core version. Pin the `vX.Y.Z` tag you run when you need a snapshot that will not move.
 
 ## Ask for help
 

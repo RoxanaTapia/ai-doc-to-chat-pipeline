@@ -157,9 +157,10 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert "anthropic" in example
     assert "openai" in example
     assert "xai" in example
-    assert "Claude Haiku 4.5" in example
-    assert "GPT-4.1 mini" in example
-    assert "Grok 4.7" in example
+    assert "dummy" in example
+    assert "anthropic (default) | openai | xai | dummy" in example
+    assert "Empty: the default provider, unless USE_DUMMY_GENERATOR=true." in example
+    assert "Empty model uses the default in configs/config.yaml." in example
     assert "ollama" not in example.lower()
     assert (
         '<img src="docs/screenshots/readme-pilot.png" '
