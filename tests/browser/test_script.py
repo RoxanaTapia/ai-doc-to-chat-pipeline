@@ -7,9 +7,9 @@ import browser_drive as drive
 
 def test_done_marker_before_cards_does_not_clear() -> None:
     """Slot clear and a done id with no cards must keep the busy line up."""
-    sync_playwright, _expect = drive.import_playwright()
-    with sync_playwright() as playwright:
-        browser, page = drive.open_pending_sim(playwright)
+    drive.import_playwright()
+    page = drive.open_pending_sim()
+    try:
         page.evaluate("() => window.__appAskPending.markPending()")
         assert drive.pending(page)
         page.evaluate(
@@ -57,14 +57,15 @@ def test_done_marker_before_cards_does_not_clear() -> None:
         drive.raf_settle(page)
         assert not drive.pending(page)
         assert page.locator('[class*="st-key-answer_card_"]').count() == 2
-        browser.close()
+    finally:
+        page.close()
 
 
 def test_cards_return_in_the_same_frame_as_the_answer() -> None:
     """Busy clears only once the new card and the earlier card are both present."""
-    sync_playwright, _expect = drive.import_playwright()
-    with sync_playwright() as playwright:
-        browser, page = drive.open_pending_sim(playwright)
+    drive.import_playwright()
+    page = drive.open_pending_sim()
+    try:
         page.evaluate("() => window.__appAskPending.markPending()")
         result = page.evaluate(
             """() => new Promise((resolve) => {
@@ -106,14 +107,15 @@ def test_cards_return_in_the_same_frame_as_the_answer() -> None:
         assert result["clearedEarly"] is False
         assert result["pending"] is False
         assert result["cards"] == 2
-        browser.close()
+    finally:
+        page.close()
 
 
 def test_cap_keeps_busy_until_earlier_cards_return() -> None:
     """At the card cap, dropping the oldest card still clears once the rest are back."""
-    sync_playwright, _expect = drive.import_playwright()
-    with sync_playwright() as playwright:
-        browser, page = drive.open_pending_sim(playwright)
+    drive.import_playwright()
+    page = drive.open_pending_sim()
+    try:
         page.evaluate(
             """() => {
               const done = document.getElementById('app-ask-done');
@@ -167,14 +169,15 @@ def test_cap_keeps_busy_until_earlier_cards_return() -> None:
         assert page.locator(".st-key-answer_card_1").count() == 0
         assert page.locator(".st-key-answer_card_21").count() == 1
         assert page.locator('[class*="st-key-answer_card_"]').count() == 20
-        browser.close()
+    finally:
+        page.close()
 
 
 def test_repeat_enter_does_not_reset_failsafe() -> None:
     """A second Enter while pending must not push the 30s failsafe back."""
-    sync_playwright, _expect = drive.import_playwright()
-    with sync_playwright() as playwright:
-        browser, page = drive.open_pending_sim(playwright)
+    drive.import_playwright()
+    page = drive.open_pending_sim()
+    try:
         page.evaluate(
             """() => {
               window.__APP_ASK_FAILSAFE_MS = 1000;
@@ -198,4 +201,5 @@ def test_repeat_enter_does_not_reset_failsafe() -> None:
         assert drive.pending(page)
         page.wait_for_timeout(500)
         assert not drive.pending(page)
-        browser.close()
+    finally:
+        page.close()
