@@ -1,4 +1,8 @@
-"""Document: extract, chunk, and index one new PDF on the status line."""
+"""Document: extract, chunk, and index one PDF so Ask can search it.
+
+A file that is already indexed is reused. A new file is read on the status
+line. A PDF that cannot be read shows an error and does not crash the page.
+"""
 
 from __future__ import annotations
 
@@ -14,14 +18,23 @@ from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.chunking.sections import chunk_pages
 from ai_doc.rag.index.sample import build_faiss_index
 from ai_doc.rag.ingest.pages import extract_pdf, page_text_counts
-from document.status import paint_status, reading_message, ready_message
-from document.upload import (
+from document.status import document_is_indexed, paint_status, reading_message, ready_message
+from document.take_upload import (
+    cache_upload,
     mark_upload_unreadable,
     reset_document_state,
     set_indexed_doc_stats,
     set_processed_document,
 )
-from setup.session import BM25_STATE, CHUNKS, ENABLE_OCR, VECTOR_STORE
+from setup.session import (
+    BM25_STATE,
+    CHUNKS,
+    CURRENT_FILE,
+    ENABLE_OCR,
+    INDEXED_DOC_STATS,
+    LAST_PROCESSED_HASH,
+    VECTOR_STORE,
+)
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 
@@ -36,6 +49,51 @@ class Extraction:
     char_count: int
     text_pages: int
     blank_pages: int
+
+
+def index_document(
+    resolved_upload: tuple[bytes, str],
+    *,
+    status_slot: DeltaGenerator,
+    settings: DemoSettings,
+) -> None:
+    """Reuse the index for the same file; otherwise read and index it.
+
+    Story: a rerun of the same PDF should not extract again.
+    Steps: cache the bytes, reuse a matching hash, otherwise read and index.
+    Downstream: the status line turns ready when the vector store is in session.
+    """
+    file_bytes, file_name = resolved_upload
+    # Step 1: keep the bytes so a rerun still has the file.
+    uploaded_hash = cache_upload(file_bytes, file_name)
+    # Step 2: the same hash with a live index is reused.
+    if uploaded_hash == st.session_state[LAST_PROCESSED_HASH] and document_is_indexed():
+        _reuse_index(file_name, settings=settings)
+        return
+    # Step 3: a new file is extracted, chunked, and indexed.
+    read_and_index(
+        file_bytes,
+        file_name=file_name,
+        uploaded_hash=uploaded_hash,
+        status_slot=status_slot,
+        settings=settings,
+    )
+
+
+def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
+    """Keep the live index and mark the stats as reused."""
+    st.session_state[CURRENT_FILE] = file_name
+    prev = st.session_state[INDEXED_DOC_STATS] or {}
+    set_indexed_doc_stats(
+        file_name=file_name,
+        pages=int(prev.get("pages", 0)),
+        chars=int(prev.get("chars", 0)),
+        reused_index=True,
+        header_split=settings.document.split_on_legal_headers,
+        chunks=prev.get("chunks"),
+        text_pages=prev.get("text_pages"),
+        blank_pages=prev.get("blank_pages"),
+    )
 
 
 def read_and_index(
@@ -69,14 +127,23 @@ def read_and_index(
         # Step 3: chunks.
         chunks = _chunk(extraction, file_name=file_name, status_slot=status_slot, settings=settings)
         # Step 4: an index, or a calm "no text" line.
-        _index_chunks(
-            chunks,
-            extraction=extraction,
-            file_name=file_name,
-            uploaded_hash=uploaded_hash,
-            status_slot=status_slot,
-            settings=settings,
-        )
+        if not chunks:
+            _mark_no_text(
+                extraction,
+                file_name=file_name,
+                uploaded_hash=uploaded_hash,
+                status_slot=status_slot,
+                settings=settings,
+            )
+        else:
+            _build_index(
+                chunks,
+                extraction=extraction,
+                file_name=file_name,
+                uploaded_hash=uploaded_hash,
+                status_slot=status_slot,
+                settings=settings,
+            )
     except (OSError, ValueError, RuntimeError):
         logger.exception("Could not read uploaded PDF %s", file_name)
         mark_upload_unreadable()
@@ -139,35 +206,6 @@ def _chunk(
         reading_message(file_name, CLIENT_COPY["progress_embed"]),
     )
     return chunks
-
-
-def _index_chunks(
-    chunks: list[Chunk],
-    *,
-    extraction: Extraction,
-    file_name: str,
-    uploaded_hash: str,
-    status_slot: DeltaGenerator,
-    settings: DemoSettings,
-) -> None:
-    """Build the index, or say calmly that the file has no text."""
-    if not chunks:
-        _mark_no_text(
-            extraction,
-            file_name=file_name,
-            uploaded_hash=uploaded_hash,
-            status_slot=status_slot,
-            settings=settings,
-        )
-        return
-    _build_index(
-        chunks,
-        extraction=extraction,
-        file_name=file_name,
-        uploaded_hash=uploaded_hash,
-        status_slot=status_slot,
-        settings=settings,
-    )
 
 
 def _mark_no_text(
