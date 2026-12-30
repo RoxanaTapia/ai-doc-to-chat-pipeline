@@ -52,7 +52,6 @@ def render_scripted_chat(
     *,
     step: int,
     settings: DemoSettings,
-    show_sidebar: bool,
 ) -> None:
     """One prefilled question. Send is the only way to ask it.
 
@@ -65,13 +64,12 @@ def render_scripted_chat(
     # Step 2: the prepared question, with no suggestion list.
     spec = _scripted_pane(script, step)
     # Step 3: the two panes.
-    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
+    _paint_row(spec, settings=settings)
 
 
 def render_open_chat(
     *,
     settings: DemoSettings,
-    show_sidebar: bool,
     step: int,
 ) -> None:
     """Your turn. Suggestions are a list, not buttons.
@@ -85,7 +83,7 @@ def render_open_chat(
     # Step 2: only the questions asked after Your turn opened.
     spec = _open_pane(step)
     # Step 3: the two panes.
-    _paint_row(spec, settings=settings, show_sidebar=show_sidebar)
+    _paint_row(spec, settings=settings)
 
 
 def _scripted_pane(script: ScriptedQuestion, step: int) -> PaneSpec:
@@ -116,14 +114,14 @@ def _open_pane(step: int) -> PaneSpec:
     )
 
 
-def _paint_row(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -> None:
+def _paint_row(spec: PaneSpec, *, settings: DemoSettings) -> None:
     """The pane row. The fragment inside it owns Send and the look-up."""
     with st.container(key="pane_row"):
-        _tour_panes(spec, settings=settings, show_sidebar=show_sidebar)
+        _tour_panes(spec, settings=settings)
 
 
 @st.fragment(key="tour_panes")
-def _tour_panes(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -> None:
+def _tour_panes(spec: PaneSpec, *, settings: DemoSettings) -> None:
     """The two panes. A click here reruns this fragment, not the whole page.
 
     Story: Send queues the question and reruns this fragment. The next pass
@@ -153,7 +151,6 @@ def _tour_panes(spec: PaneSpec, *, settings: DemoSettings, show_sidebar: bool) -
     # Step 4: the look-up, without painting any other step.
     run_lookup(
         settings=settings,
-        show_sidebar=show_sidebar,
         only=spec.scripted,
         floor=spec.floor,
     )

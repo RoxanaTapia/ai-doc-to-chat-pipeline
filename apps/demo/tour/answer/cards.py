@@ -1,4 +1,4 @@
-"""Tour, answer: the chat transcript, the capture storyboard, and the error banner."""
+"""Tour, answer: the chat transcript and the capture storyboard."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from document.status import document_is_indexed
 from setup.dev_switches import storyboard_requested
 from setup.session_keys import (
     ASK_PAINT_ID,
-    DEVELOPER_MODE,
-    LAST_GENERATION_ERROR,
     MESSAGES,
 )
 from setup.settings import MAX_CHAT_MESSAGES
@@ -60,9 +58,6 @@ def append_chat_message(
     sources: list[dict] | None = None,
     timing: dict[str, float] | None = None,
     for_question: str | None = None,
-    eval_context: str | None = None,
-    target_section: str | None = None,
-    eval_chunk_count: int | None = None,
 ) -> None:
     """Append a chat message and prune old history."""
     message = {"role": role, "content": content}
@@ -78,13 +73,6 @@ def append_chat_message(
         }
     if role == "assistant" and for_question:
         message["for_question"] = question_preview(for_question)
-    if role == "assistant" and st.session_state[DEVELOPER_MODE]:
-        if eval_context:
-            message["eval_context"] = eval_context
-        if target_section:
-            message["target_section"] = target_section
-        if eval_chunk_count is not None:
-            message["eval_chunk_count"] = eval_chunk_count
     if role == "assistant":
         # Stable card id. The turn index repeats once history is at the cap.
         st.session_state[ASK_PAINT_ID] = int(st.session_state.get(ASK_PAINT_ID) or 0) + 1
@@ -92,21 +80,3 @@ def append_chat_message(
     st.session_state[MESSAGES].append(message)
     if len(st.session_state[MESSAGES]) > MAX_CHAT_MESSAGES:
         st.session_state[MESSAGES] = st.session_state[MESSAGES][-MAX_CHAT_MESSAGES:]
-
-
-def render_generation_error_banner() -> None:
-    """Developer banner that survives reruns (e.g. sidebar toggles) until dismissed."""
-    if not st.session_state[DEVELOPER_MODE]:
-        return
-    err = st.session_state.get(LAST_GENERATION_ERROR)
-    if not err:
-        return
-    reason = err.get("user_reason", "Generation failed.")
-    st.error(reason)
-    detail = err.get("detail")
-    if detail:
-        with st.expander("Technical details", expanded=False):
-            st.code(detail, language="text")
-    if st.button("Dismiss", key="dismiss_generation_error_banner"):
-        st.session_state[LAST_GENERATION_ERROR] = None
-        st.rerun()

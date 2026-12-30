@@ -1,1 +1,1 @@
-"""Setup: settings, session keys, uploads, and the developer sidebar."""
+"""Setup: settings, session keys, and uploads."""

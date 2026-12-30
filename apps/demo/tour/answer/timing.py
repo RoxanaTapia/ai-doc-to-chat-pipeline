@@ -36,41 +36,20 @@ def live_timing_html(question: str, text: str = "") -> str:
     return f'<p class="app-timing" data-ask-timing="1" data-ask-question="{safe_q}">{body}</p>'
 
 
-def answer_timing_line(timing: dict[str, float] | None, *, developer_mode: bool) -> str:
+def answer_timing_line(timing: dict[str, float] | None) -> str:
     """Plain timing caption, or empty when there is nothing to show."""
     if not timing or timing.get("total_ms", 0) <= 0:
         return ""
-    caption = response_timing_caption(
-        total_ms=timing["total_ms"],
-        retrieval_ms=timing.get("retrieval_ms", 0.0),
-        generation_ms=timing.get("generation_ms", 0.0),
-        developer_mode=developer_mode,
-    )
+    caption = response_timing_caption(total_ms=timing["total_ms"])
     # Hide a true zero that would still format as 0.00s.
     if caption.startswith("Answered in 0.00s"):
         return ""
     return caption
 
 
-def response_timing_caption(
-    *,
-    total_ms: float,
-    retrieval_ms: float = 0.0,
-    generation_ms: float = 0.0,
-    developer_mode: bool = False,
-) -> str:
-    """Say how long the answer took, with a split only in developer mode."""
-    total_label = format_elapsed_ms(total_ms)
-    if not developer_mode:
-        return f"Answered in {total_label}"
-    parts = []
-    if retrieval_ms > 0:
-        parts.append(f"retrieval {format_elapsed_ms(retrieval_ms)}")
-    if generation_ms > 0:
-        parts.append(f"generation {format_elapsed_ms(generation_ms)}")
-    if parts:
-        return f"Answered in {total_label} ({' · '.join(parts)})"
-    return f"Answered in {total_label}"
+def response_timing_caption(*, total_ms: float) -> str:
+    """Say how long the answer took."""
+    return f"Answered in {format_elapsed_ms(total_ms)}"
 
 
 def format_elapsed_ms(elapsed_ms: float) -> str:

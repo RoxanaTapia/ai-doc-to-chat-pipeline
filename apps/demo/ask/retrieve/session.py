@@ -66,11 +66,11 @@ def save_search(attempt: AskStart, retrieved: Retrieved) -> None:
 
 
 def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
-    """Write the look-up mode into session for the page that already reads it.
+    """Write the look-up mode into session for the rest of this ask.
 
-    Story: the page names the mode this search used.
+    Story: a later step can mark that the context guard skipped the model.
     Steps: store the mode, then hand the result back.
-    Downstream: later writes can append a suffix such as the context guard.
+    Downstream: generate can append ``_context_guard`` to ``last_retrieval_mode``.
     """
     del question
     # Step 1: the mode this search used. This write is the yield point

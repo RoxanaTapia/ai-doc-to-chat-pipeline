@@ -14,7 +14,6 @@ CURRENT_FILE = "current_file"
 LAST_PROCESSED_NAME = "last_processed_name"
 LAST_PROCESSED_HASH = "last_processed_hash"
 INDEXED_DOC_STATS = "indexed_doc_stats"
-DEV_INDEX_LOGS = "dev_index_logs"
 UPLOADED_PDF_BYTES = "uploaded_pdf_bytes"
 UPLOADED_PDF_NAME = "uploaded_pdf_name"
 UPLOADED_PDF_HASH = "uploaded_pdf_hash"
@@ -28,8 +27,7 @@ APP_BOOT_ID = "_app_boot_id"
 DOC_STATUS = "doc_status"
 DOC_STATUS_DETAIL = "doc_status_detail"
 
-# Presentation mode and developer toggles.
-DEVELOPER_MODE = "developer_mode"
+# Search knobs. Visitors keep the defaults from config and .env.
 ENABLE_OCR = "enable_ocr"
 USE_PAGE_SEPARATORS = "use_page_separators"
 DUMMY_GENERATOR_ONLY = "dummy_generator_only"
@@ -65,9 +63,8 @@ CITED_PAGE_ANSWER = "cited_page_answer"
 # The document chip opens this preview. Source badges use other ids.
 SAMPLE_PAGE_PREVIEW = "sample-doc:1"
 
-# The last look-up, kept for developer panels and the error banner.
+# The last look-up, kept for the error line.
 LAST_RETRIEVAL_MODE = "last_retrieval_mode"
-LAST_RETRIEVAL_METRICS = "last_retrieval_metrics"
 LAST_GENERATION_ERROR = "last_generation_error"
 
 __all__ = [
@@ -79,8 +76,6 @@ __all__ = [
     "CHUNKS",
     "CLEAR_ASK_BOX",
     "CURRENT_FILE",
-    "DEVELOPER_MODE",
-    "DEV_INDEX_LOGS",
     "DOC_STATUS",
     "DOC_STATUS_DETAIL",
     "DUMMY_GENERATOR_ONLY",
@@ -91,7 +86,6 @@ __all__ = [
     "LAST_PROCESSED_HASH",
     "LAST_PROCESSED_NAME",
     "LAST_QUEUED_QUESTION",
-    "LAST_RETRIEVAL_METRICS",
     "LAST_RETRIEVAL_MODE",
     "MESSAGES",
     "OPEN_PAGE_PREVIEW",

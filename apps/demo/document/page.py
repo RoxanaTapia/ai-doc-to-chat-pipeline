@@ -72,7 +72,7 @@ def prepare_document(*, settings: DemoSettings) -> None:
         _load_sample_index(settings=settings)
 
 
-def render_document(*, settings: DemoSettings, show_sidebar: bool) -> DocumentView:
+def render_document(*, settings: DemoSettings) -> DocumentView:
     """Load the sample or the visitor's PDF and make it searchable.
 
     Story: visitors get the sample NDA on first paint; operators may upload.

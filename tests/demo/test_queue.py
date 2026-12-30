@@ -56,7 +56,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
     text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/turns.py")
-    success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
+    success_marker = "for_question=question,"
     success_at = text.find(success_marker)
     assert success_at != -1
     after_append = text[success_at : success_at + 800]

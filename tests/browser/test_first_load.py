@@ -35,7 +35,6 @@ STUB_ENV = {
     "USE_STUB_EMBEDDINGS": "1",
     "DEMO_STUB_LLM": "1",
     "USE_DUMMY_GENERATOR": "1",
-    "APP_PRESENTATION_MODE": "client",
     "TOKENIZERS_PARALLELISM": "false",
 }
 

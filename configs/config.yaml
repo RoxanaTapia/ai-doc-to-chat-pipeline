@@ -19,7 +19,7 @@ rag:
     dense_weight: 1.0  # dense rank weight in fusion
     bm25_weight: 1.0  # BM25 rank weight in fusion
     reranker:
-      enabled: true  # cross-encoder after fusion; the client demo turns this off
+      enabled: false  # the live demo skips the cross-encoder so the first question stays fast
       model_name: "BAAI/bge-reranker-base"
       top_n: 50  # candidates the reranker scores
     max_chunks_per_page: 2  # cap chunks kept from one page

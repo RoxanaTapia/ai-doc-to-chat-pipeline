@@ -1,4 +1,4 @@
-"""Setup: read boolean, integer, and presentation flags from the environment."""
+"""Setup: read boolean and integer flags from the environment."""
 
 from __future__ import annotations
 
@@ -35,16 +35,3 @@ def env_int(name: str, default: int) -> int:
     if value < 0:
         return default
     return value
-
-
-def presentation_mode() -> str:
-    """Return 'client' or 'developer'. Override with APP_PRESENTATION_MODE."""
-    override = (os.getenv("APP_PRESENTATION_MODE") or "").strip().lower()
-    if override in {"client", "developer"}:
-        return override
-    return "client"
-
-
-def dev_toggle_allowed() -> bool:
-    """Whether the sidebar shows the developer-mode toggle (opt-in only)."""
-    return env_bool("APP_ALLOW_DEV_TOGGLE", False)

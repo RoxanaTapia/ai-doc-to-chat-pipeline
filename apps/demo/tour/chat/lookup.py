@@ -27,7 +27,6 @@ from tour.chat.input import still_open
 def run_lookup(
     *,
     settings: DemoSettings,
-    show_sidebar: bool,
     only: str | None,
     floor: int,
 ) -> None:
@@ -44,7 +43,7 @@ def run_lookup(
     # Step 2: the smoke server holds this beat so the typing bubble can be measured.
     hold_scripted_wait()
     # Step 3: retrieve and store, without painting any other step.
-    _look_up_and_store(question, settings=settings, show_sidebar=show_sidebar)
+    _look_up_and_store(question, settings=settings)
 
 
 def _queued_for_pane(*, only: str | None, floor: int) -> str | None:
@@ -64,11 +63,10 @@ def _look_up_and_store(
     question: str,
     *,
     settings: DemoSettings,
-    show_sidebar: bool,
 ) -> None:
     """Retrieve the page, then store the reply. The typing line covers the wait."""
     with st.container(key="tour_prep"):
-        doc = render_document(settings=settings, show_sidebar=show_sidebar)
+        doc = render_document(settings=settings)
         if not doc.chat_ready:
             return
         if not user_turn_open(st.session_state[MESSAGES], question):
