@@ -7,6 +7,7 @@ Downstream: look_up stays the entry. The chat queues, looks up, then stores the 
 
 from __future__ import annotations
 
+import secrets
 import threading
 import time
 from collections.abc import Callable, MutableMapping
@@ -18,7 +19,7 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ask.models import AskKey, AskStart
-from ask.stage_log import log_ask_stage
+from ask.stage_log import hashed_attempt_id, log_ask_stage
 from ask.timeout import AskTimeoutError
 from setup.session import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
@@ -31,6 +32,7 @@ _STASH: dict[AskKey, tuple[int, str]] = {}
 _PENDING: dict[AskKey, tuple[int, Future[Any]]] = {}
 _POOLS: dict[AskKey, ThreadPoolExecutor] = {}
 _CLAIMED: dict[AskKey, set[tuple[int | None, str]]] = {}
+_LOG_IDS: dict[AskKey, tuple[int, str]] = {}
 
 
 def reset_call_state() -> None:
@@ -42,6 +44,7 @@ def reset_call_state() -> None:
         _PENDING.clear()
         _POOLS.clear()
         _CLAIMED.clear()
+        _LOG_IDS.clear()
     for pool in pools:
         pool.shutdown(wait=False, cancel_futures=False)
 
@@ -52,14 +55,33 @@ def _release_pool(key: AskKey) -> None:
         pool.shutdown(wait=False, cancel_futures=False)
 
 
+def _new_log_id() -> str:
+    """Hashed id for one attempt. The random source is not the question."""
+    return hashed_attempt_id(secrets.token_hex(16))
+
+
 def _bump_generation(key: AskKey) -> int:
     generation = _GENERATION.get(key, 0) + 1
     _GENERATION[key] = generation
     _STASH.pop(key, None)
     _PENDING.pop(key, None)
     _CLAIMED.pop(key, None)
+    _LOG_IDS[key] = (generation, _new_log_id())
     _release_pool(key)
     return generation
+
+
+def attempt_log_id(key: AskKey) -> str:
+    """Hashed log id for the current generation of this attempt."""
+    with _CALL_LOCK:
+        generation = _GENERATION.get(key)
+        item = _LOG_IDS.get(key)
+        if item is not None and generation is not None and item[0] == generation:
+            return item[1]
+        log_id = _new_log_id()
+        if generation is not None:
+            _LOG_IDS[key] = (generation, log_id)
+        return log_id
 
 
 def open_generation(key: AskKey) -> int:
@@ -164,11 +186,11 @@ def run_model_once(
     stashed = peek_answer(key)
     if stashed is not None:
         if resuming:
-            log_ask_stage("resume", question=question, source="stash")
+            log_ask_stage("resume", attempt=attempt_log_id(key), source="stash")
         return stashed
     # Step 2: one start line, even if two passes wait on the same call.
     if _claim_log_stage(key, "model_call_start"):
-        log_ask_stage("model_call_start", question=question, elapsed_ms=retrieval_ms)
+        log_ask_stage("model_call_start", attempt=attempt_log_id(key), elapsed_ms=retrieval_ms)
     started = time.perf_counter()
     text = call_once(key, fn, timeout_seconds)
     answer = text if isinstance(text, str) else ""
@@ -176,7 +198,7 @@ def run_model_once(
     if _claim_log_stage(key, "model_call_end"):
         log_ask_stage(
             "model_call_end",
-            question=question,
+            attempt=attempt_log_id(key),
             elapsed_ms=(time.perf_counter() - started) * 1000.0,
         )
     return handoff_model_result(question, answer)
@@ -268,7 +290,7 @@ def start_or_resume_attempt(question: str) -> AskStart:
     resuming = (st.session_state.get(ASK_INFLIGHT) or "").strip() == question
     if resuming:
         # Step 1: the previous pass was stopped mid look-up. Finish it once.
-        log_ask_stage("abandoned", question=question, reason="unfinished")
+        log_ask_stage("abandoned", attempt=attempt_log_id(ask_key), reason="unfinished")
         generation = current_generation(ask_key)
         if generation is None:
             generation = open_generation(ask_key)
@@ -276,7 +298,13 @@ def start_or_resume_attempt(question: str) -> AskStart:
         # Step 2: a fresh Send. Mark in flight, then open a new generation.
         note_started(st.session_state, question)
         generation = open_generation(ask_key)
-    return AskStart(question=question, ask_key=ask_key, generation=generation, resuming=resuming)
+    return AskStart(
+        question=question,
+        ask_key=ask_key,
+        generation=generation,
+        resuming=resuming,
+        log_id=attempt_log_id(ask_key),
+    )
 
 
 def ask_key_for(question: str) -> AskKey:

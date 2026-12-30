@@ -122,8 +122,9 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     assert questions.count(LAW_QUESTION) == 1
     assert page.session_get(at, "queued_question") in {None, ""}
 
-    law_lines = [line for line in lines if "law" in line.lower()]
-    joined = "\n".join(law_lines)
+    joined = "\n".join(lines)
+    assert LAW_QUESTION not in joined
+    assert "question=" not in joined
     assert joined.count("stage=start") == 1
     assert joined.count("stage=retrieval_done") == 1
     assert joined.count("stage=model_call_start") == 1

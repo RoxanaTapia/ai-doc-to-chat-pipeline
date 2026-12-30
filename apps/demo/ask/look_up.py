@@ -39,10 +39,20 @@ def look_up(attempt: AskStart, *, settings: DemoSettings, total_start: float) ->
         generated = generate_answer(attempt, retrieved=retrieved, settings=settings, clock=clock)
     except RetrievalFailed as failed:
         return look_up_failed(
-            attempt.question, retrieved=failed.partial, error=failed.cause, clock=clock
+            attempt.question,
+            retrieved=failed.partial,
+            error=failed.cause,
+            clock=clock,
+            attempt_id=attempt.log_id,
         )
     except LOOKUP_ERRORS as error:
-        return look_up_failed(attempt.question, retrieved=retrieved, error=error, clock=clock)
+        return look_up_failed(
+            attempt.question,
+            retrieved=retrieved,
+            error=error,
+            clock=clock,
+            attempt_id=attempt.log_id,
+        )
     return LookUp(retrieved=retrieved, generated=generated)
 
 
@@ -52,10 +62,16 @@ def look_up_failed(
     retrieved: Retrieved,
     error: BaseException,
     clock: LookUpClock,
+    attempt_id: str = "",
 ) -> LookUp:
     """The one error handler for the look-up: log, clear the last retrieval, keep diagnostics."""
     retrieval_ms = elapsed_ms(clock.retrieval_start)
-    log_ask_stage("error", question=question, elapsed_ms=retrieval_ms, reason=type(error).__name__)
+    log_ask_stage(
+        "error",
+        attempt=attempt_id,
+        elapsed_ms=retrieval_ms,
+        reason=type(error).__name__,
+    )
     failed = replace(
         retrieved,
         raw_results=[],

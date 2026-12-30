@@ -7,6 +7,7 @@ Upload size limits live in document.upload_limits.
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
 import time
@@ -15,13 +16,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from setup.env import daily_cap, usage_store_setting, visitor_hourly_cap
+from tour.copy.sentences import QUESTION_KEEP_DAYS
 
 DEFAULT_VISITOR_HOURLY_CAP = 20
 DEFAULT_DAILY_CAP = 200
 
 _HOUR_SECONDS = 3600
 _DAY_SECONDS = 86400
-_KEEP_SECONDS = 2 * _DAY_SECONDS
+# Hourly at most. Startup prune runs once; the timer uses this gap.
+PRUNE_INTERVAL_SECONDS = 3600
 
 
 @dataclass(frozen=True)
@@ -138,7 +141,7 @@ class UsageStore:
         with self._lock:
             try:
                 self._conn.execute("BEGIN IMMEDIATE")
-                # Step 1: drop rows older than two days.
+                # Step 1: drop rows older than the keep window.
                 self._prune(moment)
                 # Step 2: this attempt already counted.
                 if self._has_attempt(attempt_id):
@@ -184,10 +187,17 @@ class UsageStore:
             > 0
         )
 
+    def prune(self, *, now: float | None = None) -> None:
+        """Drop rows older than the keep window."""
+        moment = time.time() if now is None else float(now)
+        with self._lock:
+            self._prune(moment)
+            self._conn.commit()
+
     def _prune(self, moment: float) -> None:
         self._conn.execute(
             "DELETE FROM model_calls WHERE created_at < ?",
-            (moment - _KEEP_SECONDS,),
+            (moment - question_keep_seconds(),),
         )
 
     def _count(self, sql: str, params: tuple) -> int:
@@ -246,3 +256,77 @@ def begin_model_call(
     if not allowed:
         return ModelCallPermit(call_model=False, counted=False, blocked_reason=reason)
     return ModelCallPermit(call_model=True, counted=True)
+
+
+def question_keep_seconds() -> float:
+    """Keep window in seconds. Reads the one setting next to the visitor copy."""
+    return float(QUESTION_KEEP_DAYS) * _DAY_SECONDS
+
+
+_RETENTION_LOCK = threading.Lock()
+_RETENTION_STARTED = False
+_LAST_PRUNE_AT = 0.0
+_RETENTION_LOGGER = logging.getLogger(__name__)
+
+
+def prune_expired_questions(
+    *,
+    now: float | None = None,
+    store: UsageStore | None = None,
+) -> None:
+    """Drop stored questions older than the keep window."""
+    global _LAST_PRUNE_AT
+    moment = time.time() if now is None else float(now)
+    target = store if store is not None else usage_store()
+    target.prune(now=moment)
+    _LAST_PRUNE_AT = moment
+
+
+def prune_if_due(
+    *,
+    now: float | None = None,
+    store: UsageStore | None = None,
+) -> bool:
+    """Prune when the last prune is at least one interval ago. True when it ran."""
+    moment = time.time() if now is None else float(now)
+    if _LAST_PRUNE_AT and (moment - _LAST_PRUNE_AT) < PRUNE_INTERVAL_SECONDS:
+        return False
+    prune_expired_questions(now=moment, store=store)
+    return True
+
+
+def start_question_retention(*, start_timer: bool = True) -> None:
+    """Prune once for this process, then at most hourly."""
+    global _RETENTION_STARTED
+    with _RETENTION_LOCK:
+        if _RETENTION_STARTED:
+            return
+        _RETENTION_STARTED = True
+    try:
+        prune_expired_questions()
+    except Exception:
+        _RETENTION_LOGGER.exception("Could not prune stored questions")
+    if start_timer:
+        thread = threading.Thread(
+            target=_retention_loop,
+            name="question-retention",
+            daemon=True,
+        )
+        thread.start()
+
+
+def reset_question_retention() -> None:
+    """Drop the process prune flag. Tests call this between cases."""
+    global _RETENTION_STARTED, _LAST_PRUNE_AT
+    with _RETENTION_LOCK:
+        _RETENTION_STARTED = False
+        _LAST_PRUNE_AT = 0.0
+
+
+def _retention_loop() -> None:
+    while True:
+        time.sleep(PRUNE_INTERVAL_SECONDS)
+        try:
+            prune_if_due()
+        except Exception:
+            _RETENTION_LOGGER.exception("Could not prune stored questions")

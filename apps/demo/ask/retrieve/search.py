@@ -29,7 +29,7 @@ def retrieve_chunks(
     # Step 2: a rerun reuses the search it already finished.
     saved = load_saved_search(attempt)
     if not attempt.resuming:
-        log_ask_stage("start", question=attempt.question)
+        log_ask_stage("start", attempt=attempt.log_id)
     if saved is not None:
         return publish_retrieval(attempt.question, saved)
     # Step 3: one engine retrieve for the whole recipe, under the ask timeout.

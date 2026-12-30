@@ -15,6 +15,7 @@ from ai_doc.answer.checks import (
 )
 from ai_doc.answer.providers import resolve_llm_provider_name
 from ask.answer_once import (
+    attempt_log_id,
     generation_pending,
     invalidate_answer,
     peek_answer,
@@ -152,7 +153,7 @@ def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit) -> Generated:
     st.session_state[LAST_GENERATION_ERROR] = None
     log_ask_stage(
         "usage_cap",
-        question=start.question,
+        attempt=start.log_id,
         reason=(permit.blocked_reason if permit.blocked_reason else "cap"),
     )
     return Generated(answer=cap_text, usage_blocked=True)
@@ -165,7 +166,7 @@ def _block_for_store_failure(start: AskStart) -> Generated:
     st.session_state[LAST_GENERATION_ERROR] = None
     log_ask_stage(
         "usage_store",
-        question=start.question,
+        attempt=start.log_id,
         reason="store",
     )
     return Generated(answer=text, usage_blocked=True)
@@ -210,7 +211,7 @@ def _generate(
     if generation_error is not None:
         log_ask_stage(
             "error",
-            question=start.question,
+            attempt=start.log_id,
             elapsed_ms=generation_ms,
             reason=type(generation_error).__name__,
         )
@@ -274,7 +275,7 @@ def _collect_generated_answer(
                 )
             ),
             timeout_seconds,
-            question=query,
+            attempt=attempt_log_id(stash_key),
             start_stage=start_stage,
             end_stage=end_stage,
             timeout_stage=timeout_stage,
