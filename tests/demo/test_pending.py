@@ -68,11 +68,8 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     assert 'content: "Looking through the document"' not in _THEME_CSS
     assert "stElementContainer:has(.app-status)" in _THEME_CSS
     assert "transition: none !important" in _THEME_CSS
-    app_src = (DEMO_DIR / "answer" / "cite" / "cards.py").read_text(encoding="utf-8")
-    render_at = app_src.find("card_key=_card_paint_key(")
-    marker_at = app_src.find('id="app-ask-done"')
-    assert render_at != -1 and marker_at != -1
-    assert render_at < marker_at
+    chat_src = (DEMO_DIR / "steps" / "chat.py").read_text(encoding="utf-8")
+    assert "save_answer_and_repaint(" in chat_src
     assert CLIENT_COPY["doc_answering"] == "Looking through the document"
     src = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
     assert "unsafe_allow_javascript=True" in src

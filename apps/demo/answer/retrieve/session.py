@@ -48,7 +48,7 @@ def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
 
     Story: the panels name the mode this search used.
     Steps: store the mode, then hand the result back.
-    Downstream: ``show_developer_panels`` reads ``last_retrieval_mode``.
+    Downstream: developer views can read ``last_retrieval_mode``.
     """
     # Step 1: the mode the metrics panel shows. This write is the yield point
     # after search and before generate.

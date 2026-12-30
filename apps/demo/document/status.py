@@ -122,28 +122,6 @@ def _render_dev_index_notes() -> None:
         st.caption(dev_logs["faiss"])
 
 
-def _sample_card_html() -> str:
-    """Title, sample line, and a text link. The card itself is not a control.
-
-    Story: the document is information, and Open PDF is the only action on it.
-    Steps: read the page count, then the cached bytes for the link.
-    Downstream: the ready status paints this under the hero.
-    """
-    # Step 1: the count already stored for this sample.
-    stats = st.session_state.get(INDEXED_DOC_STATS) or {}
-    pages = int(stats.get("pages") or 0)
-    meta = f"{CLIENT_COPY['sample_tag']} · {pages} pages" if pages else CLIENT_COPY["sample_tag"]
-    # Step 2: the link, only when this session has the PDF bytes.
-    title = html.escape(SAMPLE_DOCUMENT_TITLE)
-    return (
-        '<div class="app-doc-flat">'
-        '<p class="app-doc-flat__title">'
-        f'<span class="app-doc-flat__icon" aria-hidden="true">📄</span> {title}</p>'
-        f'<p class="app-doc-flat__meta">{html.escape(meta)}</p>'
-        "</div>"
-    )
-
-
 def ready_message(name: str, pages: int | None = None) -> str:
     page_count = pages
     if page_count is None:
@@ -181,25 +159,3 @@ def _upload_in_flight(*, uploaded_file, resolved_upload: tuple[bytes, str] | Non
         or uploaded_file is not None
         or bool(st.session_state.get(UPLOADED_PDF_BYTES))
     )
-
-
-def chat_input_placeholder(
-    *,
-    uploaded_file,
-    resolved_upload: tuple[bytes, str] | None,
-) -> str:
-    """Tell the visitor whether they can ask, or still need to wait."""
-    if document_is_indexed():
-        return CLIENT_COPY["chat_ready"]
-    if _upload_in_flight(uploaded_file=uploaded_file, resolved_upload=resolved_upload):
-        return CLIENT_COPY["chat_indexing"]
-    return CLIENT_COPY["chat_waiting"]
-
-
-def chat_blocked_user_message(uploaded_file) -> str:
-    """Explain why a question cannot run yet."""
-    if document_is_indexed():
-        return ""
-    if uploaded_file is not None or st.session_state.get(UPLOADED_PDF_BYTES):
-        return CLIENT_COPY["chat_blocked_indexing"]
-    return CLIENT_COPY["chat_blocked_empty"]

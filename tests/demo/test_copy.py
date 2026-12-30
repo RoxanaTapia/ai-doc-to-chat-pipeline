@@ -358,11 +358,12 @@ def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
     text = demo_text("document/page.py")
     status = demo_text("document/status.py")
+    viewer = demo_text("document/viewer.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([4.2, 1.2])" in text
     assert "render_privacy_badge(" not in text
     assert "sample_doc_chip" not in status
-    assert "app-doc-flat" in status
+    assert "app-doc-flat" in viewer
     assert 'key="own_pdf_toggle"' in text
     badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
     assert "@st.dialog" in badge

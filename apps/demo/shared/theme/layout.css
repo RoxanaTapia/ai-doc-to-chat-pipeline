@@ -169,15 +169,7 @@ section.main .block-container > div[data-testid="stVerticalBlock"] {
     clip: rect(0 0 0 0);
 }
 
-.app-model-line {
-  cursor: default;
-}
-
-.app-model-line__more {
-    color: var(--app-slate);
-}
-
-.app-doc-flat, .app-doc-flat__title, .app-doc-flat__meta {
+.app-doc-flat, .app-doc-flat__title {
     cursor: default;
 }
 
@@ -185,12 +177,6 @@ section.main .block-container > div[data-testid="stVerticalBlock"] {
     margin: 0;
     font-weight: 650;
     color: var(--app-ink);
-}
-
-.app-doc-flat__meta {
-    margin: 0.15rem 0 0.2rem 0;
-    color: var(--app-slate);
-    font-size: 0.9rem;
 }
 
 .app-pdf-open {
@@ -456,19 +442,6 @@ body.app-ask-pending .app-doc-card--control {
     gap: 0.45rem !important;
 }
 
-.app-sample-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.12rem 0.45rem;
-    border-radius: 999px;
-    background: var(--app-accent-soft);
-    color: var(--app-accent);
-    font-size: 0.9rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
 .app-end__kicker {
     margin: 0 0 0.25rem 0;
     font-size: 0.9rem;
@@ -588,22 +561,6 @@ p.app-timing[data-unit]::after, .app-timing--chat[data-unit]::after {
     content: attr(data-time);
     text-transform: none;
     letter-spacing: 0;
-}
-
-.app-booking {
-    margin: 0.15rem 0 1.35rem 0;
-    font-size: 0.95rem;
-    color: var(--app-slate);
-}
-
-.app-booking__link {
-    color: var(--app-accent);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.app-booking__link:hover {
-    text-decoration: underline;
 }
 
 /* Streamlit hides every footer tag and paints markdown links blue. */
@@ -940,12 +897,6 @@ footer {
 
 .app-model__select option:disabled {
     color: #525B6E;
-}
-
-.app-empty-hint {
-    margin: 0.35rem 0 0 0;
-    color: var(--app-slate);
-    cursor: default;
 }
 
 .app-side-card__link {

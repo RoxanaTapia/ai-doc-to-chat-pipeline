@@ -25,8 +25,6 @@ MIN_ASK_TIMEOUT_S = 1.0
 class DemoSettings:
     """Frozen product knobs the Streamlit page reads once per process."""
 
-    app_root: Path
-    config_path: Path
     chunk_size: int
     chunk_overlap: int
     split_on_legal_headers: bool
@@ -42,7 +40,6 @@ class DemoSettings:
     sources_display_max: int
     source_preview_chars: int
     ask_timeout_seconds: float
-    max_chat_messages: int
     github_url: str
 
 
@@ -71,8 +68,6 @@ def load_demo_settings() -> DemoSettings:
     retrieval = load_retrieval_settings()
     ui_cfg = (raw.get("rag", {}) or {}).get("ui", {}) or {}
     return DemoSettings(
-        app_root=APP_ROOT,
-        config_path=CONFIG_PATH,
         chunk_size=int(raw["chunking"]["chunk_size"]),
         chunk_overlap=int(raw["chunking"]["chunk_overlap"]),
         split_on_legal_headers=bool(raw["chunking"].get("split_on_legal_headers", True)),
@@ -88,7 +83,6 @@ def load_demo_settings() -> DemoSettings:
         sources_display_max=int(ui_cfg.get("sources_display_max", 3)),
         source_preview_chars=int(ui_cfg.get("source_preview_chars", 280)),
         ask_timeout_seconds=read_ask_timeout_seconds(),
-        max_chat_messages=MAX_CHAT_MESSAGES,
         github_url=GITHUB_REPO_URL,
     )
 

@@ -53,9 +53,10 @@ def test_sample_document_card_links_the_pdf() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
+    viewer = (DEMO_DIR / "document" / "viewer.py").read_text(encoding="utf-8")
     sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
     assert "sample_doc_chip" not in text
-    assert "app-doc-flat" in text
+    assert "app-doc-flat" in viewer
     assert 'key="page_sheet"' in sheet
     assert "doc_thumb_" not in sheet
 

@@ -16,18 +16,6 @@ CLIENT_COPY = {
         "A new partner sends you a confidentiality agreement (an NDA) to sign by Friday."
     ),
     "hero_lead": ("Get the answers you care about in seconds, with the page that proves each one."),
-    "privacy_lead": "Your document stays private.",
-    "privacy_one_liner": "Only the passages needed go to the AI, never the whole file.",
-    "privacy_summary_hosted": (
-        "Only the passages needed for the answer go to the AI. "
-        "The question is kept for two days, then dropped."
-    ),
-    "privacy_summary_memory": (
-        "Answers are prepared on this server. The question is kept for two days, then dropped."
-    ),
-    "chat_ready": "Ask about this document…",
-    "chat_indexing": "Reading the document…",
-    "chat_waiting": "The sample NDA is loading…",
     "doc_empty": "Loading the sample NDA…",
     "doc_reading": "Reading {name}: {step}",
     "doc_ready": "NDA · Acme Corp × Beta Labs · {pages} pages",
@@ -41,8 +29,6 @@ CLIENT_COPY = {
         "Replace the sample with a PDF from your computer. "
         "Do not upload real company files on the shared pilot."
     ),
-    "ask_button": "Ask",
-    "empty_question": "Please enter a non-empty question.",
     "no_extractable_text": "No extractable text in this PDF. Try a file with selectable text.",
     "retrieval_failed": (
         "I couldn't retrieve relevant document chunks right now. Please try again."
@@ -67,8 +53,6 @@ CLIENT_COPY = {
     "progress_chunk": "preparing the index",
     "progress_embed": "building the search index",
     "progress_index": "indexing",
-    "chat_blocked_indexing": ("Still reading the document. Wait until you can type, then ask."),
-    "chat_blocked_empty": "The sample NDA is still loading. Try again in a moment.",
     "privacy_badge_hosted": "Privacy",
     "privacy_hosted": (
         "This chat stays in this browser session. "
@@ -84,73 +68,9 @@ CLIENT_COPY = {
     ),
     "sample_tag": "Sample",
     "model_available": "available for your project",
-    "tour_invite": "Type your own question below.",
     "open_pdf": "Open PDF",
-    "empty_ask_hint": "Type a question or pick one above.",
-    "side_card_prompt": "Want this for your documents?",
-    "side_card_action": "Book a call",
     "model_note": "for your project",
 }
-
-_LOCK_SVG = (
-    '<svg viewBox="0 0 24 24" width="16" height="16">'
-    '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
-    'stroke="currentColor" stroke-width="1.6"/>'
-    '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
-    'stroke="currentColor" stroke-width="1.6"/>'
-    "</svg>"
-)
-
-
-def loading_card_html() -> str:
-    """The busy card that sits where the answer will appear."""
-    return (
-        '<div class="app-loading" hidden>'
-        '<p class="app-loading__label">Looking through the document…</p>'
-        '<span class="app-loading__bar" aria-hidden="true"></span>'
-        "</div>"
-    )
-
-
-def model_privacy_row_html() -> str:
-    """One muted line. Claude stays selected. The other names do not switch."""
-    return (
-        '<div class="app-model-line">'
-        '<details class="app-model-pill">'
-        "<summary>Claude (this demo)</summary>"
-        "<ul>"
-        "<li>OpenAI, on request</li>"
-        "<li>Grok, on request</li>"
-        "<li>Mistral (EU), on request</li>"
-        "</ul>"
-        "</details>"
-        '<span class="app-model-line__rest">'
-        '<span aria-hidden="true"> · </span>'
-        '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">'
-        '<rect x="6" y="10" width="12" height="9" rx="1.6" fill="none" '
-        'stroke="currentColor" stroke-width="1.7"/>'
-        '<path d="M8.5 10V8a3.5 3.5 0 0 1 7 0v2" fill="none" '
-        'stroke="currentColor" stroke-width="1.7"/>'
-        "</svg>"
-        "<span>Your document stays private.</span>"
-        "</span></div>"
-    )
-
-
-def privacy_line_html() -> str:
-    """Lock, a navy lead, then the short sentence. One compact row."""
-    lead = CLIENT_COPY["privacy_lead"]
-    rest = CLIENT_COPY["privacy_one_liner"]
-    return (
-        '<p class="app-meta__row app-privacy-line">'
-        '<span class="app-meta__icon" aria-hidden="true">'
-        f"{_LOCK_SVG}</span>"
-        '<span class="app-privacy-line__text">'
-        f'<strong class="app-privacy-line__lead">{lead}</strong> '
-        f'<span class="app-privacy-line__rest">{rest}</span>'
-        "</span></p>"
-    )
-
 
 # Always on screen. The marks move. The labels do not.
 PROGRESS_STEPS = (
@@ -225,14 +145,6 @@ _HOSTED_VENDORS = {
     "openai": "OpenAI",
     "xai": "Grok",
 }
-
-
-def privacy_summary_for_provider(provider: str) -> str:
-    """One short line under the scripted Ask button. The dialog has the rest."""
-    name = (provider or "").strip().lower()
-    if name in _HOSTED_VENDORS:
-        return CLIENT_COPY["privacy_summary_hosted"]
-    return CLIENT_COPY["privacy_summary_memory"]
 
 
 def privacy_line_for_provider(provider: str) -> str:

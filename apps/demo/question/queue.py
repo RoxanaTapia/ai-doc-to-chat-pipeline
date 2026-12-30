@@ -1,9 +1,7 @@
-"""Phase C, question: queue one question so Enter and Ask cannot start two look-ups.
+"""Phase C, question: queue one question so a second Send cannot start two look-ups.
 
-Streamlit delivers a typed question twice. Enter or blur commits the text box
-(``on_change``), and the Ask button is a second trigger a fraction of a second
-later. Both call ``queue_question``. The second call is ignored while that
-text is still pending, or within a short window of the look-up.
+A second call with the same text is ignored while that text is still pending,
+or within a short window of the look-up.
 """
 
 from __future__ import annotations

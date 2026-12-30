@@ -1,1 +1,1 @@
-"""Phase C, question: the ask box, the starter chips, and the one-question queue."""
+"""Phase C, question: finish one ask, and the one-question queue."""

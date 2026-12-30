@@ -44,8 +44,6 @@ CLEAR_ASK_BOX = "_clear_ask_box"
 QUEUED_QUESTION = "queued_question"
 ASK_INFLIGHT = "_ask_inflight"
 LAST_QUEUED_QUESTION = "_last_queued_question"
-ASK_SHELL_EMITTED = "_ask_shell_emitted"
-ANSWER_HISTORY_CLEARED = "_answer_history_cleared"
 OPEN_PAGE_PREVIEW = "open_page_preview"
 PAGE_CHECKED = "page_checked"
 EMPTY_ASK_HINT = "empty_ask_hint"
@@ -69,12 +67,10 @@ LAST_RETRIEVAL_METRICS = "last_retrieval_metrics"
 LAST_GENERATION_ERROR = "last_generation_error"
 
 __all__ = [
-    "ANSWER_HISTORY_CLEARED",
     "APP_BOOT_ID",
     "ASK_BOX",
     "ASK_INFLIGHT",
     "ASK_PAINT_ID",
-    "ASK_SHELL_EMITTED",
     "BM25_STATE",
     "CHUNKS",
     "CLEAR_ASK_BOX",
