@@ -246,13 +246,15 @@ def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     """The ask time budget wraps engine.retrieve, not only stage 1."""
     text = (DEMO_DIR / "ask" / "retrieve" / "search.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
-    assert "engine.retrieve(" in text
+    assert "engine.retrieve" in text
     assert "hybrid_rrf_search" not in text
-    timeout_at = text.find("run_with_timeout")
-    retrieve_at = text.find("engine.retrieve(")
-    assert timeout_at != -1 and retrieve_at != -1
-    # The timeout call wraps the function that invokes engine.retrieve.
-    assert text.find("def run()") < retrieve_at < timeout_at or "run_with_timeout(run," in text
+    retrieve_at = text.find("engine.retrieve,")
+    wrap_at = text.find("def _within_time_limit(")
+    timeout_call_at = text.find("run_with_timeout(call,")
+    assert retrieve_at != -1 and wrap_at != -1 and timeout_call_at != -1
+    # The timeout helper wraps the prepared engine.retrieve call.
+    assert retrieve_at < wrap_at < timeout_call_at
+    assert "_within_time_limit(retrieve_once, clock)" in text
 
 
 def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -262,11 +264,11 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
         raise AskTimeoutError("Look-up exceeded 1 seconds")
 
     monkeypatch.setattr(demo_pipeline, "run_with_timeout", _timeout)
+    monkeypatch.setattr(demo_pipeline, "read_search_inputs", lambda _settings: _search())
 
     with pytest.raises(RetrievalFailed) as raised:
         demo_pipeline.search_chunks(
             "term?",
-            search=_search(),
             settings=_settings(),
             clock=_clock(),
         )
