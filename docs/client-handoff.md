@@ -27,12 +27,4 @@ docker compose --env-file .env -f deploy/docker-compose.handoff.yml up --build -
 3. Ask a question the file does not cover, such as a fee the PDF never names. The page should refuse and should not guess.
 4. Stop the stack with `docker compose -f deploy/docker-compose.handoff.yml down`.
 
-## Corpus check
-
-The automated check in `tests/engine/test_multi_pdf_handoff.py` builds a 10-PDF corpus of 400 pages and a 20-PDF corpus of 750 pages, then confirms retrieval, citations, and refusal. Run it from the repo root after the test install in [AGENTS.md](../AGENTS.md):
-
-```bash
-PYTHONPATH=src:apps/demo pytest tests/engine/test_multi_pdf_handoff.py -q -s
-```
-
 Back to the [docs map](README.md).

@@ -12,6 +12,6 @@ The sample NDA is already loaded on the [live pilot](https://ai-doc-pilot.roxana
 
 The walkthrough closes with a tally, Message me on Upwork, and Back to portfolio.
 
-Sample files: [sample NDA](../product/sample-nda.md) and [sample policy](../product/sample-policy.md).
+The sample file is the [sample NDA](../product/sample-nda.md).
 
 Back to the [docs map](../README.md) or the [README](../../README.md).

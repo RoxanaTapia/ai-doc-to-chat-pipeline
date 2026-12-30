@@ -1,17 +1,15 @@
 # Docs
 
-Pick the page that matches what you want to do.
+This folder is for two readers: someone evaluating the live pilot, and someone receiving the app.
 
-**Objective:** Find the right page in one look, then follow that page's steps.
+**Objective:** Open the page that matches your next step.
 
 | You want to | Open |
 | --- | --- |
 | Try the live pilot | [try/demo-script.md](try/demo-script.md) |
-| Read the sample NDA or the sample policy | [product/sample-nda.md](product/sample-nda.md), [product/sample-policy.md](product/sample-policy.md) |
-| Upload the sample NDA as a PDF | [product/sample-nda.pdf](product/sample-nda.pdf) |
-| Start the app for a client handoff | [client-handoff.md](client-handoff.md) |
-| See the README screenshot | [screenshots/readme-pilot.png](screenshots/readme-pilot.png) |
+| Read or download the sample NDA | [product/sample-nda.md](product/sample-nda.md) |
+| Start the app after handoff | [client-handoff.md](client-handoff.md) |
 
-The sample PDF stays at `docs/product/sample-nda.pdf` because the app image copies that path. Rebuild it with `python docs/product/build_sample_nda.py` from the repo root.
+The live pilot already has the sample NDA loaded. The PDF is [product/sample-nda.pdf](product/sample-nda.pdf).
 
 Back to the [README](../README.md).
