@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from setup.session_keys import MESSAGES, OPEN_PAGE_PREVIEW, SAMPLE_PAGE_PREVIEW, UPLOADED_PDF_BYTES
+from setup.session import MESSAGES, OPEN_PAGE_PREVIEW, SAMPLE_PAGE_PREVIEW, UPLOADED_PDF_BYTES
 from tour.chrome.page_chrome import open_pdf_anchor
 from tour.viewer.preview import painted_page
 

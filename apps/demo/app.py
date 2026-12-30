@@ -18,8 +18,8 @@ import yaml
 from dotenv import load_dotenv
 
 from document.page import prepare_document
-from setup.run import run_setup
 from setup.settings import APP_ROOT, CONFIG_PATH, DemoSettings, load_demo_settings
+from setup.start import start_session
 from tour.chrome.page_chrome import render_client_footer
 from tour.flow import render_guided_demo
 
@@ -51,7 +51,7 @@ def main() -> None:
     """One page, in the order the visitor sees it."""
     settings = load_settings()
     # Step 1: setup
-    run_setup(settings=settings)
+    start_session(settings=settings)
     # Step 2: document
     prepare_document(settings=settings)
     # Step 3: tour. Story, question, not in the document, your turn, then the close.
