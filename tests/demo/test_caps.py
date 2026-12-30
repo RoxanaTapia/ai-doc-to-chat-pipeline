@@ -9,7 +9,7 @@ import pytest
 from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-from answer.generate import (
+from engine.generate import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
@@ -30,7 +30,7 @@ from setup.uploads import (
     upload_max_mb,
     visitor_uploads_enabled,
 )
-from shared.page_copy import CLIENT_COPY
+from tour.copy.page_copy import CLIENT_COPY
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"

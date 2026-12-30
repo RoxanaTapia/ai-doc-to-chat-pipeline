@@ -1,4 +1,4 @@
-"""Phase A, setup: read boolean, integer, and presentation flags from the environment."""
+"""Setup: read boolean, integer, and presentation flags from the environment."""
 
 from __future__ import annotations
 

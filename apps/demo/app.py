@@ -1,4 +1,4 @@
-"""Streamlit demo entry. The work lives in the step files.
+"""Streamlit demo entry. The work lives in the tour files.
 
 Story: a visitor opens the page, the sample is ready, and the tour walks them through.
 Steps: page config, settings, setup, the document, the tour, the footer, then the error banner.
@@ -17,12 +17,12 @@ import streamlit as st
 import yaml
 from dotenv import load_dotenv
 
-from answer.cite import render_generation_error_banner
 from document.page import prepare_document
 from setup.run import run_setup
 from setup.settings import APP_ROOT, CONFIG_PATH, DemoSettings, load_demo_settings
-from shared.page_chrome import render_client_footer
-from steps.flow import render_guided_demo
+from tour.answer import render_generation_error_banner
+from tour.chrome.page_chrome import render_client_footer
+from tour.flow import render_guided_demo
 
 _FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon-32.png"
 

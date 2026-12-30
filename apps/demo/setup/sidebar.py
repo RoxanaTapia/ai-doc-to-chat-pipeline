@@ -1,4 +1,4 @@
-"""Phase A, setup: the operator sidebar. Visitors on the pilot never see it."""
+"""Setup: the operator sidebar. Visitors on the pilot never see it."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
 )
 from setup.settings import GITHUB_REPO_URL, DemoSettings
-from shared.page_chrome import render_sidebar_footer, render_sidebar_pitch
+from tour.chrome.page_chrome import render_sidebar_footer, render_sidebar_pitch
 
 _PROVIDER_CAPTION = {
     "anthropic": "Anthropic",

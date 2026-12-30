@@ -16,14 +16,14 @@ from paths import repo_root
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.retrieve import FinalizeResult, SearchIndexes
 from ai_doc.rag.retrieve import pipeline as engine_pipeline
-from answer.retrieve import pipeline as demo_pipeline
-from shared.models import (
+from engine.models import (
     LookUpClock,
     RetrievalFailed,
     RetrievalKnobs,
     Retrieved,
 )
-from shared.runtime import AskTimeoutError
+from engine.retrieve import pipeline as demo_pipeline
+from engine.runtime import AskTimeoutError
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -233,7 +233,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
 def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     """The ask time budget wraps engine.retrieve, not only stage 1."""
-    text = (DEMO_DIR / "answer" / "retrieve" / "pipeline.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "engine" / "retrieve" / "pipeline.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
     assert "engine.retrieve(" in text
     assert "hybrid_rrf_search" not in text

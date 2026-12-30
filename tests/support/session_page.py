@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from paths import repo_root
 
-from shared.page_copy import STARTER_CHIPS, YOUR_TURN_CHIPS
+from tour.copy.page_copy import STARTER_CHIPS, YOUR_TURN_CHIPS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"

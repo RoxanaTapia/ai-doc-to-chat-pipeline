@@ -19,11 +19,10 @@ PACKAGE_ROOT = SRC_DIR / "ai_doc"
 _DEMO_MODULES = frozenset(
     {
         "app",
-        "answer",
         "document",
-        "question",
+        "engine",
         "setup",
-        "shared",
+        "tour",
     }
 )
 
@@ -79,11 +78,10 @@ assert "app" not in ai_doc.__all__
 demo = {
     "apps",
     "app",
-    "answer",
     "document",
-    "question",
+    "engine",
     "setup",
-    "shared",
+    "tour",
 }
 loaded = [
     name

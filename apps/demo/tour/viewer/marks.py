@@ -1,0 +1,278 @@
+"""Tour, viewer: find the cited passage on a loaded page.
+
+Story: a source quote is matched on the page, including when the excerpt is cut.
+Steps: try the full string, grow a cut quote to the sentence, then fall back to words.
+Downstream: the painter and the scroll ratio use these rectangles.
+"""
+
+from __future__ import annotations
+
+import re
+
+from ai_doc.rag.ingest.pdfium import PageChars, read_page_chars
+from tour.viewer.boxes import HighlightRect, PageQuote, WordBox, page_index
+from tour.viewer.words import matching_word_run, page_words, quote_words, search_needles
+
+# Glyph boxes sit inside the line. Two points above, and one point on the other edges.
+_HIGHLIGHT_PAD_TOP = 2.0
+_HIGHLIGHT_PAD = 1.0
+
+
+def _pad_box(layout: PageChars, box: list[float]) -> HighlightRect:
+    """Grow a glyph box so the marker covers the line."""
+    x0, y0, x1, y1 = box
+    return HighlightRect(
+        x0=max(0.0, x0 - _HIGHLIGHT_PAD),
+        y0=max(0.0, y0 - _HIGHLIGHT_PAD_TOP),
+        x1=min(layout.width, x1 + _HIGHLIGHT_PAD),
+        y1=min(layout.height, y1 + _HIGHLIGHT_PAD),
+    )
+
+
+def _collapsed(text: str) -> tuple[str, list[int]]:
+    """Collapse whitespace to single spaces, and map each kept character back."""
+    pieces: list[str] = []
+    mapping: list[int] = []
+    in_space = False
+    for index, character in enumerate(text):
+        if character.isspace():
+            if pieces and not in_space:
+                pieces.append(" ")
+                mapping.append(index)
+                in_space = True
+            continue
+        pieces.append(character)
+        mapping.append(index)
+        in_space = False
+    if pieces and pieces[-1] == " ":
+        pieces.pop()
+        mapping.pop()
+    return "".join(pieces), mapping
+
+
+def _literal_span(text: str, needle: str) -> tuple[int, int] | None:
+    """Character span of ``needle`` on the page, ignoring line breaks."""
+    collapsed, mapping = _collapsed(text)
+    target = " ".join(needle.split())
+    if len(target) < 3 or not mapping:
+        return None
+    at = collapsed.find(target)
+    if at < 0 or at + len(target) > len(mapping):
+        return None
+    start = mapping[at]
+    end = mapping[at + len(target) - 1] + 1
+    return start, end
+
+
+def _rects_covering(
+    layout: PageChars,
+    boxes: list[tuple[float, float, float, float, int]],
+) -> list[HighlightRect]:
+    """One padded rectangle per line."""
+    lines: dict[int, list[float]] = {}
+    for x0, y0, x1, y1, line in boxes:
+        current = lines.get(line)
+        if current is None:
+            lines[line] = [x0, y0, x1, y1]
+            continue
+        current[0] = min(current[0], x0)
+        current[1] = min(current[1], y0)
+        current[2] = max(current[2], x1)
+        current[3] = max(current[3], y1)
+    return [_pad_box(layout, box) for box in lines.values()]
+
+
+def _literal_rects(layout: PageChars, needle: str) -> list[HighlightRect]:
+    """Rectangles for a literal phrase. Empty when the phrase is not on the page."""
+    span = _literal_span(layout.text, needle)
+    if span is None:
+        return []
+    start, end = span
+    boxes: list[tuple[float, float, float, float, int]] = []
+    for box in layout.chars[start:end]:
+        if box is None:
+            continue
+        boxes.append((box.x0, box.y0, box.x1, box.y1, box.line))
+    return _rects_covering(layout, boxes)
+
+
+def _line_rects(layout: PageChars, matches: list[WordBox]) -> list[HighlightRect]:
+    """One rectangle per line so the highlight covers the whole passage."""
+    boxes = [(box.x0, box.y0, box.x1, box.y1, box.line) for box in matches]
+    return _rects_covering(layout, boxes)
+
+
+def _open_quote(quote: str) -> str | None:
+    """The excerpt when an ellipsis cuts it before the sentence ends.
+
+    A trailing ellipsis is how a cut source quote is stored. A quote that
+    already ends on a period, question mark, or exclamation stays as it is.
+    """
+    cleaned = " ".join((quote or "").split())
+    body = ""
+    for mark in ("…", "..."):
+        if cleaned.endswith(mark):
+            body = cleaned[: -len(mark)].rstrip()
+            break
+    if not body or body[-1] in ".!?":
+        return None
+    return body
+
+
+def _extend_to_sentence(text: str, end: int) -> int:
+    """Move ``end`` forward to the end of the current sentence."""
+    limit = min(len(text), end + 600)
+    for index in range(end, limit):
+        if text[index] in ".!?":
+            return index + 1
+    return end
+
+
+def _heading_line(line: str) -> bool:
+    """A blank line or a section title, not a wrapped sentence."""
+    cleaned = line.strip()
+    if not cleaned:
+        return True
+    return cleaned.lower().startswith("section ")
+
+
+def _sentence_start(text: str, start: int) -> int:
+    """Walk back to the start of the sentence, stopping at a heading line."""
+    cursor = start
+    while cursor > 0:
+        prev = text[cursor - 1]
+        if prev in ".!?":
+            break
+        if prev == "\n":
+            line_start = text.rfind("\n", 0, cursor - 1) + 1
+            if _heading_line(text[line_start : cursor - 1]):
+                break
+        cursor -= 1
+    while cursor < start and text[cursor].isspace():
+        cursor += 1
+    return cursor
+
+
+def _sentence_rects(layout: PageChars, prefix: str) -> list[HighlightRect]:
+    """Rectangles for the whole sentence that contains ``prefix``."""
+    span = _literal_span(layout.text, prefix)
+    if span is None:
+        return []
+    start, end = span
+    start = _sentence_start(layout.text, start)
+    end = _extend_to_sentence(layout.text, end)
+    boxes: list[tuple[float, float, float, float, int]] = []
+    for box in layout.chars[start:end]:
+        if box is None:
+            continue
+        boxes.append((box.x0, box.y0, box.x1, box.y1, box.line))
+    return _rects_covering(layout, boxes)
+
+
+def _quote_mark(layout: PageChars, quote: str) -> list[HighlightRect]:
+    """Rectangles for the source quote, extended when the quote is cut."""
+    cleaned = " ".join((quote or "").split())
+    if not cleaned:
+        return []
+    # Step 1: a cut quote grows to the sentence end before any shorter hit.
+    prefix = _open_quote(cleaned)
+    if prefix:
+        extended = _sentence_rects(layout, prefix)
+        if extended:
+            return extended
+    full = _literal_rects(layout, cleaned)
+    if full:
+        return full
+    words = quote_words(cleaned)
+    run = matching_word_run(page_words(layout), words)
+    if run:
+        return _line_rects(layout, run)
+    for needle in search_needles(cleaned)[1:]:
+        hits = _literal_rects(layout, needle)
+        if hits:
+            return hits
+    return []
+
+
+def _drawn_sentence_rects(layout: PageChars, answer: str) -> list[HighlightRect]:
+    """Rectangles for sentences the answer uses that are printed on the page.
+
+    A section title is left as the quote highlighter already painted it.
+    """
+    rects: list[HighlightRect] = []
+    for line in (answer or "").splitlines():
+        for piece in re.split(r"(?<=[.!?])\s+", line):
+            cleaned = " ".join(piece.split()).strip(" -*•")
+            if len(cleaned) < 24 or cleaned.lower().startswith("section "):
+                continue
+            rects.extend(_literal_rects(layout, cleaned))
+    return rects
+
+
+def _highlight_rects(layout: PageChars, quote: str, answer: str = "") -> list[HighlightRect]:
+    """Find quote rectangles on a loaded page.
+
+    A full-string hit wins. A quote cut mid-sentence (for example at
+    "customer lists,") still covers the whole sentence. Sentences the
+    answer also draws on are marked too. When the excerpt does not match
+    as one string (a heading glued on, or a dash the page does not use),
+    the word run still highlights every line of the passage instead of
+    the first few words.
+    """
+    rects = _quote_mark(layout, quote)
+    rects.extend(_drawn_sentence_rects(layout, answer))
+    return rects
+
+
+def search_page(
+    *, pdf_bytes: bytes, page_number: object, quote: str, answer: str = ""
+) -> PageQuote | None:
+    """Load one page and search the quote on that load.
+
+    Story: the chip, the scroll ratio, and the painter share one page read.
+    Steps: open the page, then match the quote on that layout.
+    Downstream: the public preview helpers paint or measure these rectangles.
+    """
+    if not pdf_bytes:
+        return None
+    # Step 1: one load of the page characters.
+    index = page_index(page_number)
+    if index is None:
+        return None
+    layout = read_page_chars(pdf_bytes, index)
+    if layout is None:
+        return None
+    # Step 2: search that layout once.
+    return PageQuote(index=index, layout=layout, rects=_highlight_rects(layout, quote, answer))
+
+
+def highlight_rects(
+    pdf_bytes: bytes, page_number: object, quote: str, answer: str = ""
+) -> list[HighlightRect]:
+    """Find quote rectangles on a page. Empty when the page or the passage is missing.
+
+    Story: the preview marks the cited sentence, including when a heading is glued on.
+    Steps: load the page, match the quote, pad each line.
+    Downstream: the PNG painter and the scroll ratio use these rectangles.
+    """
+    found = search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote, answer=answer)
+    if found is None:
+        return []
+    return found.rects
+
+
+def highlight_top_ratio(pdf_bytes: bytes, page_number: object, quote: str) -> float | None:
+    """Fraction down the page where the highlight starts, for scrolling it into view."""
+    found = search_page(pdf_bytes=pdf_bytes, page_number=page_number, quote=quote)
+    if found is None:
+        return None
+    return top_ratio(found)
+
+
+def top_ratio(found: PageQuote) -> float | None:
+    """Fraction down the page where the highlight starts."""
+    if not found.rects:
+        return None
+    height = found.layout.height or 1.0
+    top = min(rect.y0 for rect in found.rects)
+    return max(0.0, min(0.95, top / height))

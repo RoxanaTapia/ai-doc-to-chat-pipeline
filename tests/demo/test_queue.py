@@ -5,7 +5,7 @@ from __future__ import annotations
 from demo_text import demo_text
 from paths import repo_root
 
-from shared.page_copy import (
+from tour.copy.page_copy import (
     CLIENT_COPY,
 )
 
@@ -27,19 +27,19 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: chat queues, retrieve and generate run, the reply clears the busy line.
     text = demo_text(
-        "question/form.py",
-        "question/queue.py",
-        "steps/chat/chat.py",
-        "steps/chat/turns.py",
-        "steps/chat/lookup.py",
-        "steps/chat/input.py",
-        "answer/retrieve/pipeline.py",
-        "answer/retrieve/resources.py",
-        "answer/retrieve/session.py",
-        "answer/look_up.py",
-        "answer/generate/generate_step.py",
-        "answer/cite/store_reply.py",
-        "answer/cite/cards.py",
+        "engine/form.py",
+        "engine/queue.py",
+        "tour/chat/chat.py",
+        "tour/chat/turns.py",
+        "tour/chat/lookup.py",
+        "tour/chat/input.py",
+        "engine/retrieve/pipeline.py",
+        "engine/retrieve/resources.py",
+        "engine/retrieve/session.py",
+        "engine/look_up.py",
+        "engine/generate/generate_step.py",
+        "tour/answer/store_reply.py",
+        "tour/answer/cards.py",
     )
     assert "QUEUED_QUESTION" in text
     assert "st.write_stream(" not in text
@@ -56,7 +56,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("answer/cite/store_reply.py", "steps/chat/chat.py", "steps/chat/turns.py")
+    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/turns.py")
     success_marker = "eval_chunk_count=None if usage_blocked else len(raw_results),"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -74,13 +74,13 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     """The live chat queues from Send, and a second look-up does not start twice."""
     text = demo_text(
         "app.py",
-        "question/form.py",
-        "question/queue.py",
-        "steps/chat/chat.py",
-        "steps/chat/turns.py",
-        "steps/chat/lookup.py",
-        "steps/chat/input.py",
-        "answer/cite/cards.py",
+        "engine/form.py",
+        "engine/queue.py",
+        "tour/chat/chat.py",
+        "tour/chat/turns.py",
+        "tour/chat/lookup.py",
+        "tour/chat/input.py",
+        "tour/answer/cards.py",
     )
     assert "pending_question" not in text
     assert "queued_question = chip" not in text
@@ -94,7 +94,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer" / "sources_panel.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -104,7 +104,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    from answer.cite import sources_panel
+    from tour.answer import sources_panel
 
     class _State(dict):
         def __getattr__(self, name):
@@ -138,7 +138,7 @@ def test_enter_and_ask_queue_the_same_question_once() -> None:
     The queue stays until the reply is stored. Popping it when the script
     starts is what dropped a look-up that the Ask click stopped mid-model.
     """
-    from question.queue import (
+    from engine.queue import (
         REPEAT_ASK_WINDOW_S,
         finish_question,
         note_started,
@@ -206,11 +206,11 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     """A rerun mid-model must be visible in the log, and the question must remain queued."""
     text = demo_text(
         "app.py",
-        "question/form.py",
-        "steps/chat/chat.py",
-        "steps/chat/lookup.py",
-        "answer/attempt.py",
-        "answer/generate/generate_step.py",
+        "engine/form.py",
+        "tour/chat/chat.py",
+        "tour/chat/lookup.py",
+        "engine/attempt.py",
+        "engine/generate/generate_step.py",
     )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
@@ -222,7 +222,7 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
 
 
 def test_send_queues_the_question_once() -> None:
-    text = demo_text("steps/chat/chat.py", "steps/chat/input.py", "question/queue.py")
+    text = demo_text("tour/chat/chat.py", "tour/chat/input.py", "engine/queue.py")
     assert "def input_row" in text
     assert "st.form_submit_button(" in text
     assert "queue_question(st.session_state, sent)" in text

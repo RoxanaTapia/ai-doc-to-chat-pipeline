@@ -6,11 +6,11 @@ import session_page as page
 from paths import repo_root
 from session_page import DEMO_DIR
 
-from answer.cite.proof_panel import full_pdf_link
-from answer.cite.sources_panel import highlighted_quote_html
-from shared.page_chrome import client_footer_html
-from shared.page_lines import visitor_dash
-from shared.theme import _THEME_CSS
+from tour.answer.proof_panel import full_pdf_link
+from tour.answer.sources_panel import highlighted_quote_html
+from tour.chrome.page_chrome import client_footer_html
+from tour.copy.page_lines import visitor_dash
+from tour.theme import _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
@@ -67,7 +67,7 @@ def test_theme_uses_a_sheet_and_an_opaque_header() -> None:
     assert merged.count("Privacy") == 0
     assert "Sample walkthrough" not in merged
     assert "Built by Roxana Tapia" in merged
-    from shared.theme import ask_pending_source
+    from tour.theme import ask_pending_source
 
     js = ask_pending_source()
     assert "closeSheetOnEsc" in js

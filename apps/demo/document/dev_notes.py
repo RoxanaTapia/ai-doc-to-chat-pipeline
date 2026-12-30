@@ -1,4 +1,4 @@
-"""Phase B, document: developer-only notes from extract, chunk, and index."""
+"""Document: developer-only notes from extract, chunk, and index."""
 
 from __future__ import annotations
 

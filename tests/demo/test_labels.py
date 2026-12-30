@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from answer.cite.answer_text import dev_panel_title
 from setup.sidebar import _human_model_label
+from tour.answer.answer_text import dev_panel_title
 
 DEMO_DIR = repo_root() / "apps" / "demo"
 

@@ -1,4 +1,4 @@
-"""Phase A, setup: load the demo settings once from configs/config.yaml and the environment."""
+"""Setup: load the demo settings once from configs/config.yaml and the environment."""
 
 from __future__ import annotations
 
