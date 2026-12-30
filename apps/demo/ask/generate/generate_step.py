@@ -1,4 +1,4 @@
-"""Engine, generate: answer from the retrieved context: guard, usage cap, then the model."""
+"""Ask, generate: answer from the retrieved context: guard, usage cap, then the model."""
 
 from __future__ import annotations
 
@@ -14,17 +14,16 @@ from ai_doc.rag.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
 )
-from engine.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
-from engine.runtime import (
-    call_with_stage_timeout,
+from ask.answer_once import (
     generation_pending,
     invalidate_answer,
-    log_ask_stage,
     peek_answer,
-    remaining_timeout,
     remember_answer,
     run_model_once,
 )
+from ask.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
+from ask.stage_log import call_with_stage_timeout, log_ask_stage
+from ask.timeout import remaining_timeout
 from setup.session import (
     DUMMY_GENERATOR_ONLY,
     LAST_GENERATION_ERROR,
@@ -33,17 +32,11 @@ from setup.session import (
 from setup.settings import DemoSettings
 from tour.copy.page_copy import CLIENT_COPY
 
-from .errors import hosted_user_reason
 from .placeholder import shape_placeholder_answer
 from .usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)
 
-_PROVIDER_ERROR = {
-    "anthropic": ("Anthropic", "ANTHROPIC_API_KEY"),
-    "openai": ("OpenAI", "OPENAI_API_KEY"),
-    "xai": ("xAI", "XAI_API_KEY"),
-}
 _HOSTED_TIMEOUT_STAGES = {
     "anthropic": ("anthropic_call_start", "anthropic_call_end", "anthropic_timeout"),
     "openai": ("openai_call_start", "openai_call_end", "openai_timeout"),
@@ -85,13 +78,15 @@ def generate_answer(
 
 
 def _skip_for_context_guard(start: AskStart) -> Generated:
-    # The model is not called, so this question does not use a cap slot.
+    """Refuse a thin context without calling the model or using a cap slot."""
+    # Step 1: record the skip so a rerun does not treat this as a model call.
     begin_model_call(
         visitor_key=_current_visitor_key(),
         attempt_id=_model_attempt_id(start.ask_key, start.generation),
         guard_skipped=True,
         already_started=False,
     )
+    # Step 2: stash the refusal so a stopped pass can store it without a second guard.
     remember_answer(start.ask_key, start.generation, INSUFFICIENT_CONTEXT_ANSWER)
     st.session_state[LAST_GENERATION_ERROR] = None
     st.session_state[LAST_RETRIEVAL_MODE] = f"{st.session_state[LAST_RETRIEVAL_MODE]}_context_guard"
@@ -99,11 +94,17 @@ def _skip_for_context_guard(start: AskStart) -> Generated:
 
 
 def _model_call_permit(start: AskStart) -> ModelCallPermit | None:
-    """None when the cap text is already stashed, or the cap store could not be read."""
+    """None when the cap text is already stashed, or the cap store could not be read.
+
+    Story: a resume must not take a second slot, and a spent cap stays spent.
+    Steps: read the stash, then ask the store for a permit.
+    """
+    # Step 1: a stashed answer or an in-flight call already started this attempt.
     stashed_answer = peek_answer(start.ask_key)
     already_started = stashed_answer is not None or generation_pending(start.ask_key)
     if stashed_answer == CLIENT_COPY["usage_cap"]:
         return None
+    # Step 2: reserve a slot, or fail closed if the store cannot be read.
     try:
         return begin_model_call(
             visitor_key=_current_visitor_key(),
@@ -130,6 +131,7 @@ def _model_attempt_id(ask_key: AskKey, generation: int) -> str:
 
 
 def _block_for_usage_cap(start: AskStart, permit: ModelCallPermit | None) -> Generated:
+    """The cap is spent. Stash the cap text and log the reason."""
     cap_text = CLIENT_COPY["usage_cap"]
     remember_answer(start.ask_key, start.generation, cap_text)
     st.session_state[LAST_GENERATION_ERROR] = None
@@ -149,12 +151,17 @@ def _generate(
     clock: LookUpClock,
     retrieval_ms: float,
 ) -> Generated:
-    """Call the model once for this attempt; a resumed pass reads the stash."""
+    """Call the model once for this attempt; a resumed pass reads the stash.
+
+    Story: the worker writes the answer, then this pass stores it.
+    Steps: call once, write the session error slot, or invalidate on failure.
+    """
     generation_start = time.perf_counter()
     model_timeout = remaining_timeout(clock.total_start, clock.timeout_s)
     answer: str | None = None
     generation_error: BaseException | None = None
     try:
+        # Step 1: one model call, or the stash a stopped pass left.
         streamed = _model_text(
             start,
             context=context,
@@ -165,6 +172,7 @@ def _generate(
         # End is logged inside run_model_once, before this write.
         # The write is a yield point: a pending Ask rerun raises
         # here and does not store the value.
+        # Step 2: the session write a rerun can interrupt.
         st.session_state[LAST_GENERATION_ERROR] = None
         answer = streamed
     except Exception as exc:
@@ -220,11 +228,15 @@ def _collect_generated_answer(
 
     The script thread may be stopped at the next session-state write, after
     this returns. The stash is what the following pass stores, so the model
-    is not called again. Anthropic gets its own timeout log on this thread:
-    a hung call logs ``anthropic_timeout`` even if the script is already gone.
+    is not called again. A hosted provider gets its own timeout log on this
+    thread: a hung call logs the timeout stage even if the script is already gone.
+
+    Story: the worker finishes the answer even if the script is gone.
+    Steps: stream the model, shape a sample answer, stash the text.
     """
     provider = resolve_llm_provider_name(dummy_mode=dummy_mode)
     stages = _HOSTED_TIMEOUT_STAGES.get(provider)
+    # Step 1: stream the model, with a timeout log when the provider is hosted.
     if stages:
         start_stage, end_stage, timeout_stage = stages
         text = call_with_stage_timeout(
@@ -241,24 +253,7 @@ def _collect_generated_answer(
         text = "".join(
             rag.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
         )
+    # Step 2: shape a sample answer, then stash before the script can stop.
     answer = shape_placeholder_answer(text if isinstance(text, str) else "")
     remember_answer(stash_key, generation, answer)
     return answer
-
-
-def generation_failure_reason(exc: BaseException) -> tuple[str, str]:
-    """Return (short_user_reason, normalized_error_text)."""
-    error_text = str(exc).lower()
-    provider = active_provider_for_errors()
-
-    known = _PROVIDER_ERROR.get(provider)
-    if known:
-        # Raw API text stays in the log. Chat and the banner get a short reason.
-        label, key_env = known
-        return hosted_user_reason(exc, label=label, key_env=key_env), error_text
-    return "Could not generate an answer right now.", error_text
-
-
-def active_provider_for_errors() -> str:
-    """Provider name used when mapping generation failures to user-facing copy."""
-    return resolve_llm_provider_name(dummy_mode=st.session_state.get(DUMMY_GENERATOR_ONLY, True))

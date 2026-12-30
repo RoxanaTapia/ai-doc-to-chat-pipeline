@@ -1,4 +1,4 @@
-"""Engine, retrieve: find the chunks that answer the question.
+"""Ask, retrieve: find the chunks that answer the question.
 
 Front door for the retrieve stage. Code outside this folder imports only from here.
 """

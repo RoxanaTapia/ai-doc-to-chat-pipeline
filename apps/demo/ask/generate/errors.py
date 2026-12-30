@@ -1,4 +1,4 @@
-"""Engine, generate: visitor-facing copy for generation failures.
+"""Ask, generate: visitor-facing copy for generation failures.
 
 Provider exceptions stay in the log. Chat and the error banner never repeat
 the raw API body.
@@ -8,7 +8,18 @@ from __future__ import annotations
 
 import logging
 
+import streamlit as st
+
+from ai_doc.rag import resolve_llm_provider_name
+from setup.session import DUMMY_GENERATOR_ONLY
+
 logger = logging.getLogger(__name__)
+
+_PROVIDER_ERROR = {
+    "anthropic": ("Anthropic", "ANTHROPIC_API_KEY"),
+    "openai": ("OpenAI", "OPENAI_API_KEY"),
+    "xai": ("xAI", "XAI_API_KEY"),
+}
 
 
 def hosted_user_reason(exc: BaseException, *, label: str, key_env: str) -> str:
@@ -34,3 +45,21 @@ def hosted_user_reason(exc: BaseException, *, label: str, key_env: str) -> str:
 def anthropic_user_reason(exc: BaseException) -> str:
     """Map an Anthropic failure to a short sentence safe to show in the demo."""
     return hosted_user_reason(exc, label="Anthropic", key_env="ANTHROPIC_API_KEY")
+
+
+def generation_failure_reason(exc: BaseException) -> tuple[str, str]:
+    """Return (short_user_reason, normalized_error_text)."""
+    error_text = str(exc).lower()
+    provider = active_provider_for_errors()
+
+    known = _PROVIDER_ERROR.get(provider)
+    if known:
+        # Raw API text stays in the log. Chat and the banner get a short reason.
+        label, key_env = known
+        return hosted_user_reason(exc, label=label, key_env=key_env), error_text
+    return "Could not generate an answer right now.", error_text
+
+
+def active_provider_for_errors() -> str:
+    """Provider name used when mapping generation failures to user-facing copy."""
+    return resolve_llm_provider_name(dummy_mode=st.session_state.get(DUMMY_GENERATOR_ONLY, True))

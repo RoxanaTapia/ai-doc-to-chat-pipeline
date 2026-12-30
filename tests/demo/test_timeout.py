@@ -9,17 +9,9 @@ import time
 
 import pytest
 
-from engine.runtime import (
-    ASK_LOGGER,
-    AskTimeoutError,
-    call_once,
-    call_with_stage_timeout,
-    log_ask_stage,
-    open_generation,
-    remaining_timeout,
-    reset_call_state,
-    run_with_timeout,
-)
+from ask.answer_once import call_once, open_generation, reset_call_state
+from ask.stage_log import ASK_LOGGER, call_with_stage_timeout, log_ask_stage
+from ask.timeout import AskTimeoutError, remaining_timeout, run_with_timeout
 
 
 def test_run_with_timeout_returns_quickly() -> None:

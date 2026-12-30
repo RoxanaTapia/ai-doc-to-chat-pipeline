@@ -1,12 +1,14 @@
-"""Engine, runtime: the wall-clock timeout, stage logs, and once-only model call for one look-up.
+"""Ask, answer once: one model call per question across Streamlit reruns.
 
-Longer than 300 lines on purpose: the call-once state and the ``handoff_model_result``
-seam share one lock and module globals, and tests patch them on this module.
+Guarantees: a generation number keys each attempt. A finished answer is stashed
+so a rerun that stops the script after the worker returns can store that text
+without calling the model again. A late worker from a previous attempt cannot
+stash. Two script passes waiting on the same call log model_call_start and
+model_call_end once.
 """
 
 from __future__ import annotations
 
-import logging
 import threading
 import time
 from collections.abc import Callable
@@ -14,64 +16,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeout
 from typing import Any
 
-ASK_LOGGER = logging.getLogger("ask")
-
-
-class AskTimeoutError(TimeoutError):
-    """The retrieve-and-generate step did not finish in time."""
-
-
-def ensure_ask_logging() -> None:
-    """Write ask-stage lines to stderr so `docker compose logs app` shows them."""
-    if ASK_LOGGER.handlers:
-        return
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
-    ASK_LOGGER.addHandler(handler)
-    ASK_LOGGER.setLevel(logging.INFO)
-
-
-def log_ask_stage(
-    stage: str,
-    *,
-    question: str,
-    elapsed_ms: float | None = None,
-    **fields: Any,
-) -> None:
-    """One structured line per question stage (start, retrieval, model, error)."""
-    ensure_ask_logging()
-    preview = " ".join((question or "").split())[:80]
-    parts = [f"stage={stage}", f"question={preview!r}"]
-    if elapsed_ms is not None:
-        parts.append(f"elapsed_ms={elapsed_ms:.0f}")
-    for key, value in fields.items():
-        if value is not None:
-            parts.append(f"{key}={value}")
-    ASK_LOGGER.info("ask %s", " ".join(parts))
-
-
-def remaining_timeout(started_at: float, budget_seconds: float) -> float:
-    """Seconds left on a wall-clock budget, never below a short positive slice."""
-    leftover = float(budget_seconds) - (time.perf_counter() - started_at)
-    return max(0.1, leftover)
-
-
-def run_with_timeout(fn: Callable[[], Any], timeout_seconds: float) -> Any:
-    """Run ``fn`` in a worker thread; raise AskTimeoutError when it overruns.
-
-    Do not wait for the worker on timeout. A hung model call must not keep the
-    Streamlit script (and the looking-through spinner) blocked.
-    """
-    pool = ThreadPoolExecutor(max_workers=1)
-    future = pool.submit(fn)
-    try:
-        return future.result(timeout=timeout_seconds)
-    except FuturesTimeout as exc:
-        future.cancel()
-        raise AskTimeoutError(f"Look-up exceeded {timeout_seconds:.0f} seconds") from exc
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
-
+from ask.stage_log import log_ask_stage
+from ask.timeout import AskTimeoutError
 
 # One in-flight model call per (session, question). A Streamlit rerun can stop
 # the script after the worker has the answer; the next pass reads it here
@@ -81,7 +27,6 @@ _GENERATION: dict[tuple[str, str], int] = {}
 _STASH: dict[tuple[str, str], tuple[int, str]] = {}
 _PENDING: dict[tuple[str, str], tuple[int, Future[Any]]] = {}
 _POOLS: dict[tuple[str, str], ThreadPoolExecutor] = {}
-_RETRIEVAL: dict[tuple[str, str], tuple[int, dict[str, Any]]] = {}
 _CLAIMED: dict[tuple[str, str], set[tuple[int | None, str]]] = {}
 
 
@@ -93,7 +38,6 @@ def reset_call_state() -> None:
         _STASH.clear()
         _PENDING.clear()
         _POOLS.clear()
-        _RETRIEVAL.clear()
         _CLAIMED.clear()
     for pool in pools:
         pool.shutdown(wait=False, cancel_futures=False)
@@ -112,7 +56,6 @@ def open_generation(key: tuple[str, str]) -> int:
         _GENERATION[key] = generation
         _STASH.pop(key, None)
         _PENDING.pop(key, None)
-        _RETRIEVAL.pop(key, None)
         _CLAIMED.pop(key, None)
         _release_pool(key)
         return generation
@@ -150,24 +93,8 @@ def invalidate_answer(key: tuple[str, str]) -> None:
         _GENERATION[key] = _GENERATION.get(key, 0) + 1
         _STASH.pop(key, None)
         _PENDING.pop(key, None)
-        _RETRIEVAL.pop(key, None)
         _CLAIMED.pop(key, None)
         _release_pool(key)
-
-
-def remember_retrieval(key: tuple[str, str], generation: int, payload: dict[str, Any]) -> None:
-    """Keep a finished look-up so a resume does not retrieve or log it again."""
-    with _CALL_LOCK:
-        if _GENERATION.get(key) == generation:
-            _RETRIEVAL[key] = (generation, payload)
-
-
-def peek_retrieval(key: tuple[str, str]) -> dict[str, Any] | None:
-    with _CALL_LOCK:
-        item = _RETRIEVAL.get(key)
-        if item is None or _GENERATION.get(key) != item[0]:
-            return None
-        return item[1]
 
 
 def claim_log_stage(key: tuple[str, str], stage: str) -> bool:
@@ -226,42 +153,6 @@ def handoff_model_result(question: str, answer: str) -> str:
     """
     del question
     return answer
-
-
-def call_with_stage_timeout(
-    fn: Callable[[], Any],
-    timeout_seconds: float,
-    *,
-    question: str,
-    start_stage: str,
-    end_stage: str,
-    timeout_stage: str,
-) -> Any:
-    """Run ``fn`` with a timeout and one log line for start, end, or timeout.
-
-    Used around the Anthropic call, on the worker thread. A hung HTTP call logs
-    the timeout stage and never the end stage. A script stopped by a rerun does
-    not produce the timeout stage; the script logs ``interrupted`` or the next
-    pass logs ``abandoned``.
-    """
-    started = time.perf_counter()
-    log_ask_stage(start_stage, question=question)
-    try:
-        result = run_with_timeout(fn, timeout_seconds)
-    except AskTimeoutError:
-        log_ask_stage(
-            timeout_stage,
-            question=question,
-            elapsed_ms=(time.perf_counter() - started) * 1000.0,
-            reason="AskTimeoutError",
-        )
-        raise
-    log_ask_stage(
-        end_stage,
-        question=question,
-        elapsed_ms=(time.perf_counter() - started) * 1000.0,
-    )
-    return result
 
 
 def run_model_once(

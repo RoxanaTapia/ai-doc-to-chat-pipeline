@@ -8,7 +8,7 @@ from demo_text import demo_text
 from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from engine.generate import anthropic_user_reason
+from ask.generate import anthropic_user_reason
 from tour.chrome.page_chrome import client_footer_html, request_is_operator
 from tour.copy.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
 from tour.copy.page_lines import (
@@ -194,7 +194,7 @@ def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "
         "'message': 'temperature: Extra inputs are not permitted'}}"
     )
-    with caplog.at_level(logging.WARNING, logger="engine.generate.errors"):
+    with caplog.at_level(logging.WARNING, logger="ask.generate.errors"):
         reason = anthropic_user_reason(exc)
     assert reason == "The answer service could not use these settings. Please try again."
     assert "Extra inputs are not permitted" not in reason

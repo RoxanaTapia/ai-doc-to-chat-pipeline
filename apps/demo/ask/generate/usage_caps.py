@@ -1,4 +1,4 @@
-"""Engine, generate: model-call caps for the public demo.
+"""Ask, generate: model-call caps for the public demo.
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
@@ -38,7 +38,7 @@ def usage_store_path() -> Path:
     raw = usage_store_setting()
     if raw:
         return Path(raw)
-    # apps/demo/engine/generate/usage_caps.py: the repo root is four folders up.
+    # apps/demo/ask/generate/usage_caps.py: the repo root is four folders up.
     return Path(__file__).resolve().parents[4] / "data" / "usage.sqlite"
 
 
@@ -130,17 +130,21 @@ class UsageStore:
     ) -> tuple[bool, str | None]:
         """Record one model call when both caps allow it.
 
-        The same ``attempt_id`` is recorded once, so a rerun of an in-flight
-        call does not take a second slot. Returns ``(allowed, reason)``.
+        Story: a rerun of an in-flight call must not take a second slot.
+        Steps: prune old rows, reuse this attempt, then check the hour and the day.
+        The same ``attempt_id`` is recorded once. Returns ``(allowed, reason)``.
         """
         moment = time.time() if now is None else float(now)
         with self._lock:
             try:
                 self._conn.execute("BEGIN IMMEDIATE")
+                # Step 1: drop rows older than two days.
                 self._prune(moment)
+                # Step 2: this attempt already counted.
                 if self._has_attempt(attempt_id):
                     self._conn.commit()
                     return True, None
+                # Step 3: the visitor hour, then the demo day.
                 if self._hourly_count(visitor, moment) >= visitor_hourly_cap():
                     self._conn.commit()
                     return False, "hourly"
@@ -225,11 +229,18 @@ def begin_model_call(
     now: float | None = None,
     store: UsageStore | None = None,
 ) -> ModelCallPermit:
-    """Decide a model call. A guard skip is not a call and does not count."""
+    """Decide a model call. A guard skip is not a call and does not count.
+
+    Story: the guard, a resume, and a fresh call take different paths.
+    Steps: skip the guard, reuse a started attempt, then reserve a slot.
+    """
+    # Step 1: a thin context never reaches the model.
     if guard_skipped:
         return ModelCallPermit(call_model=False, counted=False)
+    # Step 2: a rerun of a call that already started does not count again.
     if already_started:
         return ModelCallPermit(call_model=True, counted=False)
+    # Step 3: reserve one slot, or return the cap that blocked it.
     target = store if store is not None else usage_store()
     allowed, reason = target.reserve(visitor_key, attempt_id, now=now)
     if not allowed:

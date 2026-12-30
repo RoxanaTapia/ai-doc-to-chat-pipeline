@@ -1,14 +1,15 @@
-"""Engine, generate: answer from context, usage caps, and failure copy.
+"""Ask, generate: answer from context, usage caps, and failure copy.
 
 Front door for the generate stage. Code outside this folder imports only from here.
 """
 
-from .errors import anthropic_user_reason, hosted_user_reason
-from .generate_step import (
+from .errors import (
     active_provider_for_errors,
-    generate_answer,
+    anthropic_user_reason,
     generation_failure_reason,
+    hosted_user_reason,
 )
+from .generate_step import generate_answer
 from .usage_caps import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,
