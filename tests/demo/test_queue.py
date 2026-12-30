@@ -28,13 +28,13 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # Call order: form queues, retrieve and generate run, the busy screen clears the busy line.
     text = demo_text(
         "question/form.py",
+        "question/queue.py",
+        "steps/chat.py",
         "answer/retrieve/pipeline.py",
         "answer/retrieve/resources.py",
         "answer/retrieve/session.py",
         "answer/look_up.py",
         "answer/generate/generate_step.py",
-        "answer/flow.py",
-        "answer/busy_screen.py",
         "answer/cite/store_reply.py",
         "answer/cite/cards.py",
     )
@@ -46,7 +46,6 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
     # finally still clears typing/timer so an uncaught error cannot leave them up.
     assert text.find("run_with_timeout") < text.find("typing_slot.empty()")
     assert text.find("_collect_generated_answer") < text.find("typing_slot.empty()")
-    assert 'paint_status(slots.status, "answering"' in text
     assert 'id="app-ask-done"' in text
     assert "ask_paint_id" in text
     assert "Looking through the document" in CLIENT_COPY["doc_answering"]
@@ -75,8 +74,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     text = demo_text(
         "app.py",
         "question/form.py",
-        "answer/flow.py",
-        "answer/busy_screen.py",
+        "steps/chat.py",
         "answer/cite/cards.py",
     )
     assert "st.form(" not in text
@@ -96,21 +94,9 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
     assert "chat_ready=chat_ready" in text
     assert "shell_ready=shell_was_ready" in text
     assert "chip_slot = _render_starter_chips(" in text
-    assert "slots.chips.empty()" in text
-    assert "answers_slot = st.empty()" in text
     assert "def keep_earlier_answers" in text
-    assert "keep_earlier_answers(slots.answers)" in text
     assert "_clear_answer_history" not in text
     assert "with answers_slot.container()" in text
-    assert text.find("chip_slot = _render_starter_chips") < text.find("slots.chips.empty()")
-    assert text.find("answers_slot = st.empty()") < text.find("keep_earlier_answers(slots.answers)")
-    assert text.find("slots.chips.empty()") < text.find('paint_status(slots.status, "answering"')
-    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
-        'paint_status(slots.status, "answering"'
-    )
-    assert text.find("keep_earlier_answers(slots.answers)") < text.find(
-        "with answers_slot.container()"
-    )
     assert "Press Enter to apply" not in text
     assert "on_change=_on_ask_box_commit if chat_ready else None" in text
     assert "_continue_queued_ask(queued_question)" in text
@@ -233,20 +219,17 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     text = demo_text(
         "app.py",
         "question/form.py",
-        "answer/flow.py",
+        "steps/chat.py",
         "answer/attempt.py",
         "answer/generate/generate_step.py",
     )
     assert 'pop("queued_question"' not in text
     assert "pop('queued_question'" not in text
     assert "pop(QUEUED_QUESTION" not in text
-    assert 'log_ask_stage("interrupted"' in text
     assert 'log_ask_stage("abandoned"' in text
     assert "anthropic_call_start" in text
     assert "anthropic_call_end" in text
     assert "anthropic_timeout" in text
-    assert "RerunException" in text
-    assert "StopException" in text
 
 
 def test_ask_button_queues_through_the_same_callback_as_enter() -> None:

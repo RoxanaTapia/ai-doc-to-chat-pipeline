@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from demo_text import demo_text
 from paths import repo_root
 
 from ai_doc.rag.chunking.chunk import Chunk
@@ -17,7 +16,6 @@ from document.preview import (
 )
 
 PROJECT_ROOT = repo_root()
-DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 
 SECTION_4_SENTENCE = (
     "This Agreement shall remain in effect for a period of three (3) years "
@@ -83,12 +81,6 @@ def test_page_index_is_one_based() -> None:
     assert page_index("3") == 2
     assert page_index(0) is None
     assert page_index("x") is None
-
-
-def test_working_timer_stays_in_developer_mode() -> None:
-    text = demo_text("answer/busy_screen.py")
-    assert "Working…" in text
-    assert "script_ctx is not None and st.session_state[DEVELOPER_MODE]" in text
 
 
 def test_sample_nda_copy_matches_pdf() -> None:

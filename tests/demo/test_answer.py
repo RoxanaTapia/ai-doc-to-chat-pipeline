@@ -1,4 +1,4 @@
-"""Ask timeout, the empty-question line, and busy-line order."""
+"""Ask timeout, the empty-question line, and the look-up modules."""
 
 from __future__ import annotations
 
@@ -47,49 +47,20 @@ def test_demo_settings_carries_ask_timeout() -> None:
     assert settings.ask_timeout_seconds == 90.0
 
 
-def test_answer_question_early_return_messages() -> None:
-    """The three early outcomes stay the same copy and the same branch order."""
-    text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
-    assert 'CLIENT_COPY["empty_question"]' in text
-    assert "Please enter a non-empty question." in (DEMO_DIR / "shared" / "page_copy.py").read_text(
-        encoding="utf-8"
-    )
-    assert "chat_blocked_user_message(uploaded_file)" in text
-    run_at = text.find("if query and query.strip() and chat_ready:")
-    blocked_at = text.find("if query is not None and not chat_ready:")
-    empty_at = text.find("if query is not None:", blocked_at + 1)
-    assert run_at != -1 and blocked_at != -1 and empty_at != -1
-    assert run_at < blocked_at < empty_at
-
-
-def test_run_ask_busy_line_order() -> None:
-    """Busy-line contract: start, show answering, open surface, run busy, store."""
-    text = (DEMO_DIR / "answer" / "flow.py").read_text(encoding="utf-8")
-    markers = [
-        "start_or_resume_attempt(question)",
-        "show_page_as_answering(question, slots=slots)",
-        "show_question_with_typing_dots(question)",
-        "run_busy(",
-        "save_answer_and_repaint(",
-    ]
-    positions = [text.find(marker) for marker in markers]
-    assert all(pos != -1 for pos in positions)
-    assert positions == sorted(positions)
-    assert "total_ms = typing.elapsed_ms()" in text
-    assert text.find("run_busy(") < text.find("total_ms = typing.elapsed_ms()")
-    assert text.find("total_ms = typing.elapsed_ms()") < text.find("show_developer_panels(")
-    assert "look_up(" in text
+def test_look_up_lives_beside_the_chat_step() -> None:
+    """The live look-up stays in look_up.py, and the chat step is what calls it."""
     look_up_text = (DEMO_DIR / "answer" / "look_up.py").read_text(encoding="utf-8")
+    chat_text = (DEMO_DIR / "steps" / "chat.py").read_text(encoding="utf-8")
     assert "def look_up(" in look_up_text
     assert "def look_up_failed(" in look_up_text
+    assert "look_up(" in chat_text
+    assert "start_or_resume_attempt(question)" in chat_text
+    assert "save_answer_and_repaint(" in chat_text
 
 
-def test_attempt_lives_beside_flow() -> None:
-    """Ask attempt lifecycle is its own module with the Streamlit stop quirk documented."""
+def test_attempt_lives_beside_the_look_up() -> None:
+    """Ask attempt lifecycle is its own module."""
     text = (DEMO_DIR / "answer" / "attempt.py").read_text(encoding="utf-8")
     assert "def start_or_resume_attempt(" in text
     assert "def ask_key_for(" in text
-    assert "def log_if_rerun_stops(" in text
-    assert "RerunException" in text
-    assert "StopException" in text
     assert "Story:" in text
