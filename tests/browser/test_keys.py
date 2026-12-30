@@ -12,11 +12,9 @@ from browser_drive import (
 
 def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
     """Empty enter and empty click do not mark pending."""
-    sync_playwright, expect = drive.import_playwright()
+    _sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1100, "height": 900})
+        with drive.browser_page(viewport={"width": 1100, "height": 900}) as page:
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
             drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
@@ -34,16 +32,13 @@ def test_empty_enter_and_empty_click_do_not_mark_pending() -> None:
             page.wait_for_timeout(400)
             assert not drive.pending(page)
             assert drive.finished_cards(page) == cards_before
-            browser.close()
 
 
 def test_right_click_ask_does_not_mark_pending() -> None:
     """Right click ask does not mark pending."""
-    sync_playwright, expect = drive.import_playwright()
+    _sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1100, "height": 900})
+        with drive.browser_page(viewport={"width": 1100, "height": 900}) as page:
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
             drive.ask_and_wait(page, expect, TERM_QUESTION, expect_text="Three years.", min_cards=1)
@@ -54,14 +49,13 @@ def test_right_click_ask_does_not_mark_pending() -> None:
             send.click(button="right")
             page.wait_for_timeout(400)
             assert not drive.pending(page)
-            browser.close()
 
 
 def test_enter_sets_pending_for_typed_value_without_ask_button() -> None:
     """Enter marks pending even if the Ask button is disabled or the value lands on keyup."""
-    sync_playwright, _expect = drive.import_playwright()
-    with sync_playwright() as playwright:
-        browser, page = drive.open_pending_sim(playwright)
+    drive.import_playwright()
+    page = drive.open_pending_sim()
+    try:
         page.evaluate(
             """() => {
               const button = document.querySelector('[class*="st-key-ask_submit"] button');
@@ -106,4 +100,5 @@ def test_enter_sets_pending_for_typed_value_without_ask_button() -> None:
             }"""
         )
         assert not drive.pending(page)
-        browser.close()
+    finally:
+        page.close()
