@@ -1,0 +1,1510 @@
+/* Page frame: shell, stepper, panes, and footer. */
+/* cascade 0001 */
+/* Page shell, stepper, header, and footer. */
+html, body, [class*="css"], .stApp, button, input, textarea {
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+/* cascade 0002 */
+
+.stApp {
+    background: var(--app-bg);
+}
+/* cascade 0003 */
+
+section.main .block-container {
+    padding-top: 7rem;
+    padding-bottom: 5rem;
+    max-width: 1120px;
+}
+/* cascade 0004 */
+
+[data-testid="stMain"]:has([data-tour-step]) .block-container {
+    padding-top: 5rem !important;
+    padding-bottom: 0.75rem !important;
+}
+/* cascade 0005 */
+
+[data-testid="stMain"]:has([data-tour-step]) [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+    gap: 0 !important;
+    row-gap: 0 !important;
+}
+/* cascade 0006 */
+
+[data-testid="stMain"]:has([data-tour-step]) [data-testid="stLayoutWrapper"]:has(.app-step), [data-testid="stMain"]:has([data-tour-step]) [data-testid="stLayoutWrapper"]:has([class*="st-key-step_back_"]) {
+    margin-bottom: 0.4rem !important;
+}
+/* cascade 0007 */
+
+html[data-theme="dark"] .stApp, html[data-theme="dark"] [data-testid="stAppViewContainer"], html[data-theme="dark"] [data-testid="stMain"], html[data-theme="dark"] section.main, html[data-theme="dark"] [data-testid="stHeader"], html[data-theme="dark"] [data-testid="stBottom"] {
+    background: var(--app-bg) !important;
+    color: var(--app-ink);
+}
+/* cascade 0008 */
+
+html[data-theme="dark"] [data-testid="stTextInput"] input, html[data-theme="dark"] [data-testid="stTextArea"] textarea {
+    background: var(--app-panel) !important;
+    color: var(--app-ink) !important;
+    border-color: var(--app-line) !important;
+}
+/* cascade 0009 */
+
+html[data-theme="dark"] [data-testid="stTextInput"] input::placeholder, html[data-theme="dark"] [data-testid="stTextArea"] textarea::placeholder {
+    color: var(--app-muted) !important;
+    opacity: 1;
+}
+/* cascade 0010 */
+
+section.main h1 {
+    color: var(--app-ink);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    margin-bottom: 0.45rem;
+}
+/* cascade 0011 */
+
+[data-testid="stHeading"] h1 {
+    font-size: 1.45rem !important;
+    line-height: 1.3 !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em;
+}
+/* cascade 0013 */
+
+.app-toolbar-mark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+/* cascade 0014 */
+
+.app-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: nowrap;
+    min-height: var(--app-header-min-height);
+    margin: 0 0 1.75rem 0;
+}
+/* cascade 0015 */
+
+/* Outermost Streamlit block wraps the page; never inherit card or button :has() styles. */
+section.main .block-container > div[data-testid="stVerticalBlock"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+/* cascade 0016 */
+
+.app-status {
+    display: block;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0.15rem 0;
+    border: none;
+    background: transparent;
+    color: var(--app-muted);
+    white-space: normal;
+    overflow: visible;
+    min-height: var(--app-status-line);
+    box-sizing: border-box;
+}
+/* cascade 0017 */
+
+@media (max-width: 40rem) {
+  section.main .block-container {
+        max-width: 100%;
+      
+  }
+
+}
+/* cascade 0018 */
+
+.app-status--reading, .app-status--answering {
+    color: var(--app-accent);
+}
+/* cascade 0019 */
+
+.app-status--ready {
+    color: var(--app-muted);
+}
+/* cascade 0020 */
+
+.app-status--error {
+    color: var(--app-err);
+}
+/* cascade 0026 */
+
+[class*="st-key-privacy_open"] button, [class*="st-key-privacy_open"] [data-testid^="stBaseButton"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--app-muted) !important;
+    font-weight: 500 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+}
+/* cascade 0034 */
+
+/* Skeletons stay invisible until real content paints. */
+[data-testid="stMain"] [data-testid="stSkeleton"], section.main [data-testid="stSkeleton"], [data-testid="stSkeleton"], .stSkeleton {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: transparent !important;
+    opacity: 0 !important;
+}
+/* cascade 0035 */
+
+/*
+  Earlier answer cards stay on screen while the next one loads.
+  The busy line still replaces the status text, below.
+*/
+/*
+  Show the busy line in-place on Streamlit's status node (CSS only). Copy comes
+  from --app-doc-answering (set from page_copy at inject time).
+*/
+body.app-ask-pending .app-status {
+    font-size: 0 !important;
+    line-height: 0 !important;
+    color: transparent !important;
+    min-height: 1.5rem;
+}
+/* cascade 0036 */
+
+body.app-ask-pending .app-status::before {
+    content: var(--app-doc-answering);
+    font-size: 0.95rem;
+    line-height: 1.5rem;
+    color: var(--app-slate);
+}
+/* cascade 0037 */
+
+/* Streamlit marks element containers stale on rerun (opacity 1s ease-in, 0.5s delay).
+   Keep the status row solid so that fade cannot hide the busy line. */
+body.app-ask-pending .stElementContainer:has(.app-status) {
+    opacity: 1 !important;
+    transition: none !important;
+}
+/* cascade 0062 */
+
+/* Streamlit hides every footer tag and paints markdown links blue. */
+footer.dk-footer, footer.dk-footer * {
+    visibility: visible !important;
+}
+/* cascade 0063 */
+
+footer.dk-footer .dk-footer-slot a {
+    color: var(--color-text, var(--app-ink)) !important;
+    font-weight: 650;
+    text-decoration: none !important;
+}
+/* cascade 0064 */
+
+footer.dk-footer .dk-footer-slot a:hover {
+    color: var(--app-accent) !important;
+}
+/* cascade 0065 */
+
+html[data-theme="dark"] footer.dk-footer .dk-footer-slot a:hover {
+    color: var(--app-accent) !important;
+}
+/* cascade 0067 */
+
+[data-testid="stCaptionContainer"] {
+    color: var(--app-muted);
+}
+/* cascade 0068 */
+
+/* Opaque bar. A translucent header lets the page text show through on scroll. */
+.dk-header {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* cascade 0077 */
+
+.stAppDeployButton, [data-testid="stAppDeployButton"], [data-testid="stToolbar"], [data-testid="stHeader"] {
+    display: none !important;
+}
+/* cascade 0078 */
+
+#MainMenu {
+    visibility: hidden;
+}
+/* cascade 0079 */
+
+footer {
+    visibility: hidden;
+}
+/* cascade 0080 */
+
+.app-step {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3.1rem;
+    margin: 0;
+    background: #EEF1F5;
+    border-radius: 0;
+    padding: 0.4rem 0.85rem 0.4rem 1.15rem;
+    font-size: 0.74rem;
+    line-height: 1.15;
+    font-weight: 500;
+    white-space: nowrap;
+    color: #525B6E;
+    border: none;
+    box-shadow: none;
+    clip-path: polygon(
+      0 0,
+      calc(100% - 14px) 0,
+      100% 50%,
+      calc(100% - 14px) 100%,
+      0 100%,
+      14px 50%
+    );
+}
+/* cascade 0081 */
+
+.app-step-count {
+    display: none;
+    margin: 0 0 0.35rem;
+    font-weight: 650;
+    color: var(--app-ink);
+}
+/* cascade 0082 */
+
+.app-step.is-waiting {
+    background: #EEF1F5;
+    color: #525B6E;
+    box-shadow: none;
+    cursor: default;
+}
+/* cascade 0083 */
+
+[data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) {
+    gap: 0 !important;
+}
+/* cascade 0084 */
+
+[data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) > div + div {
+    margin-left: -8px;
+}
+/* cascade 0085 */
+
+[data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) > div:first-child .app-step, [data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) > div:first-child button {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+    padding-left: 0.75rem !important;
+    border-radius: 10px 0 0 10px !important;
+}
+/* cascade 0086 */
+
+[data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) [data-testid="stColumn"], [data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]):not(:has([class*="st-key-tour_restart"])) [data-testid="column"] {
+    flex: 1 1 0 !important;
+    width: 0 !important;
+    min-width: 0 !important;
+}
+/* cascade 0087 */
+
+[data-testid="stHorizontalBlock"]:has([class*="st-key-step_back_"]) [data-testid="stElementContainer"], [class*="st-key-step_back_"], [class*="st-key-step_back_"] [data-testid="stButton"] {
+    width: 100% !important;
+}
+/* cascade 0088 */
+
+[class*="st-key-step_back_"] button {
+  width: 100% !important;
+  min-height: 3.1rem !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 0.4rem 0.85rem 0.4rem 1.15rem !important;
+  background: #FCE6E3 !important;
+  color: var(--app-ink) !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+  font-size: 0.74rem !important;
+  font-weight: 500 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+}
+/* cascade 0089 */
+
+[class*="st-key-step_back_"] [data-testid="stBaseButton-primary"] {
+    background: var(--app-accent) !important;
+    color: var(--app-accent-ink) !important;
+}
+/* cascade 0098 */
+
+/* One filled style for the step buttons. Quiet controls stay outlined. */
+[data-testid="stBaseButton-primary"] {
+    background-color: var(--app-accent) !important;
+    color: var(--app-accent-ink) !important;
+    border: none !important;
+    border-radius: 12px !important;
+}
+/* cascade 0099 */
+
+.stApp:has(.app-step-later) [data-testid="stHeading"] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    clip: rect(0, 0, 0, 0);
+}
+/* cascade 0100 */
+
+.stApp:has(.app-step-later) [data-testid="stHorizontalBlock"] [data-testid="stHeading"] {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+}
+/* cascade 0106 */
+
+[class*="st-key-privacy_open"] button {
+  background: transparent !important;
+  border: none !important;
+  color: var(--app-slate) !important;
+  box-shadow: none !important;
+}
+/* cascade 0107 */
+
+[class*="st-key-privacy_open"] button::before {
+    content: "\1F512";
+    margin-right: 0.35rem;
+}
+/* cascade 0108 */
+
+.dk-wordmark-dev, .dk-wordmark:hover .dk-wordmark-dev {
+    color: var(--app-accent) !important;
+}
+/* cascade 0109 */
+
+.dk-header {
+  position: fixed !important;
+  top: var(--app-chrome-gap);
+  left: var(--app-chrome-gap);
+  right: var(--app-chrome-gap);
+  z-index: 1000000 !important;
+  background: var(--app-card) !important;
+  border: 1px solid var(--app-card-line) !important;
+  border-radius: 16px;
+  box-shadow: var(--app-card-shadow);
+}
+/* cascade 0110 */
+
+.app-footer-source {
+    display: none !important;
+}
+/* cascade 0111 */
+
+footer.dk-footer {
+    position: fixed !important;
+    bottom: 10px !important;
+    left: var(--app-chrome-gap) !important;
+    right: var(--app-chrome-gap) !important;
+    width: auto !important;
+    z-index: 40 !important;
+    display: flex !important;
+    justify-content: center !important;
+    background: var(--app-card);
+    border: 1px solid var(--app-card-line);
+    border-radius: 16px;
+    box-shadow: var(--app-card-shadow);
+    box-sizing: border-box;
+    margin: 0 !important;
+}
+/* cascade 0112 */
+
+footer.dk-footer .dk-footer-slot {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center;
+    gap: 0.35rem;
+    width: auto !important;
+    margin: 0 auto !important;
+    padding: 0.7rem 1.05rem !important;
+    text-align: center;
+}
+/* cascade 0113 */
+
+.app-pane__head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    flex: 0 0 2.75rem;
+    box-sizing: border-box;
+    white-space: nowrap;
+    border-bottom: 1px solid #F0DFDC;
+}
+/* cascade 0120 */
+
+[data-testid="stElementContainer"]:has(.app-toolbar-mark), [data-testid="stElementContainer"]:has(.app-step-later) {
+    display: none !important;
+}
+/* cascade 0121 */
+
+[data-testid="stLayoutWrapper"]:has(.app-step), [data-testid="stLayoutWrapper"]:has([class*="st-key-step_back_"]) {
+    min-height: 3.1rem;
+}
+/* cascade 0122 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:first-child {
+    position: relative;
+}
+/* cascade 0124 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child
+  [data-testid="stVerticalBlock"] > :has([class*="st-key-pane_scroll"]) {
+    order: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+/* cascade 0125 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child
+  [data-testid="stVerticalBlock"] > :has([class*="st-key-act_"]) {
+    order: 2;
+    flex: 0 0 auto;
+}
+/* cascade 0127 */
+
+[class*="st-key-pane_scroll"] {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 420px;
+    overflow: auto;
+}
+/* cascade 0128 */
+
+@media (max-width: 40rem) {
+  [class*="st-key-pane_scroll"] {
+        max-height: 280px;
+      
+  }
+}
+/* cascade 0129 */
+
+[class*="st-key-act_"]:has(.app-action-hold),
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child
+  [data-testid="stVerticalBlock"] > :has(.app-action-hold) {
+    display: none !important;
+}
+/* cascade 0130 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child
+  [data-testid="stVerticalBlock"] > div:has([class*="st-key-pane_scroll"]) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+/* cascade 0131 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane)
+  [class*="st-key-step_next_"],
+[data-testid="stHorizontalBlock"]:has(.app-pane)
+  [class*="st-key-step_finish"] {
+    flex: 0 0 auto;
+    margin-top: 0.65rem;
+    position: static;
+    width: auto !important;
+    align-self: flex-start;
+    background: transparent;
+}
+/* cascade 0151 */
+
+.app-search-note {
+    color: var(--app-slate);
+    margin: 0.35rem 0 0.6rem 0;
+    line-height: 1.5;
+}
+/* cascade 0152 */
+
+.app-search-note {
+    background: rgba(16, 30, 64, 0.1);
+    border: none;
+    border-radius: 12px;
+    padding: 0.45rem 0.7rem;
+    color: var(--app-ink);
+}
+/* cascade 0153 */
+
+body:not(.app-ask-pending) [data-testid="stElementContainer"]:has(.app-status) {
+    display: none !important;
+}
+/* cascade 0156 */
+
+[class*="st-key-step_back_"], [class*="st-key-step_back_"] [data-testid="stButton"] {
+    width: 100% !important;
+}
+/* cascade 0157 */
+
+[class*="st-key-step_back_"] button, .app-step {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    min-height: 3.1rem;
+    width: 100% !important;
+    text-align: left;
+}
+/* cascade 0158 */
+
+[class*="st-key-privacy_open"] button {
+  white-space: normal;
+  text-align: left;
+}
+/* cascade 0159 */
+
+/* Your turn: the field sits flush with the pane, and the model cannot switch. */
+
+body.app-ask-pending [data-testid="stElementContainer"]:has(.app-status) {
+    display: none !important;
+}
+/* cascade 0160 */
+
+body.app-ask-pending .app-search-note {
+    display: none !important;
+}
+/* cascade 0161 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-step_finish"] {
+    align-self: flex-end;
+}
+/* cascade 0162 */
+
+[class*="st-key-step_finish"] button {
+    background: transparent !important;
+    color: var(--tour-navy) !important;
+    border: 1px solid var(--app-accent) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+/* cascade 0167 */
+
+[data-testid="stElementContainer"]:has(.app-guide), [data-testid="stElementContainer"]:has(.app-benefits) {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+/* cascade 0168 */
+
+.app-guide, .app-benefits {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 1.2rem 1.25rem 1.1rem;
+  box-sizing: border-box;
+  cursor: default;
+}
+/* cascade 0169 */
+
+.app-guide__list, .app-benefits__list {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    flex: 1 1 auto;
+    gap: 0.65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+/* cascade 0170 */
+
+.app-guide__list li, .app-benefits__list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    color: var(--tour-navy);
+    cursor: default;
+}
+/* cascade 0174 */
+
+.app-guide__title, .app-benefits__list strong {
+    font-weight: 700;
+    color: var(--tour-navy);
+}
+/* cascade 0175 */
+
+.app-guide__pay, .app-benefits__list li span {
+    color: var(--tour-navy);
+    line-height: 1.35;
+}
+/* cascade 0188 */
+
+[data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"]:has(.app-benefits) > div:first-child [data-testid="stVerticalBlock"], [data-testid="stElementContainer"]:has(.app-guide), [data-testid="stElementContainer"]:has(.app-benefits) {
+    justify-content: center !important;
+}
+/* cascade 0189 */
+
+/* The document pane and the chat. */
+.app-guide, .app-benefits {
+  height: auto;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+}
+/* cascade 0208 */
+
+@keyframes app-typing {
+    0%,
+    80%,
+    100% {
+      opacity: 0.28;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+}
+/* cascade 0210 */
+
+.is-cited-page {
+    outline: 3px solid var(--app-accent);
+    outline-offset: 2px;
+}
+/* cascade 0211 */
+
+body:has(.app-chat-pane) [class*="st-key-tour_prep"] {
+    display: none !important;
+}
+/* cascade 0226 */
+
+[class*="st-key-tour_chat"] > div > [data-testid="stVerticalBlock"][class*="st-key-answer_card_"], [class*="st-key-tour_chat"] > div > [data-testid="stVerticalBlock"][class*="st-key-refusal_card_"], [class*="st-key-tour_chat"] [class*="st-key-answer_card_"], [class*="st-key-tour_chat"] [class*="st-key-refusal_card_"] {
+    max-width: 85% !important;
+    width: auto !important;
+    align-self: flex-start !important;
+    margin: 0.2rem 0 0.65rem !important;
+    padding: 1.05rem 1.15rem 1.1rem !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    height: auto !important;
+}
+/* cascade 0239 */
+
+@keyframes app-send-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(16, 30, 64, 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(16, 30, 64, 0);
+    }
+}
+/* cascade 0246 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) {
+    position: relative !important;
+    overflow: visible !important;
+    margin-bottom: 4rem !important;
+}
+/* cascade 0247 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child, [data-testid="stHorizontalBlock"]:has(.app-pane) > div:last-child > [data-testid="stVerticalBlock"] {
+    position: static !important;
+    overflow: visible !important;
+}
+/* cascade 0249 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-act_"]:has(.app-action-live) {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+}
+/* cascade 0250 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_"] {
+    position: absolute !important;
+    top: calc(100% + 14px) !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    z-index: 6;
+}
+/* cascade 0255 */
+
+.app-answer-bubble .app-page-badge {
+    background: var(--app-card) !important;
+    background-color: var(--tour-white) !important;
+    color: var(--app-accent) !important;
+    border: 1px solid var(--app-accent) !important;
+    border-radius: 6px !important;
+    min-height: 0 !important;
+    padding: 0.18rem 0.45rem !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em;
+}
+/* cascade 0256 */
+
+html[data-theme="dark"] .app-answer-bubble .app-page-badge {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: var(--app-accent) !important;
+    border-color: var(--app-accent) !important;
+}
+/* cascade 0270 */
+
+.app-answer-foot .app-source-more {
+    display: contents;
+}
+/* cascade 0271 */
+
+.app-answer-foot .app-source-more summary {
+    order: 0;
+    margin: 0;
+    padding: 0;
+    font-size: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--tour-slate);
+    text-decoration: underline;
+}
+/* cascade 0272 */
+
+.app-answer-foot .app-timing--chat {
+    order: 2;
+}
+/* cascade 0273 */
+
+.app-answer-foot details.app-source-more > blockquote.app-inline-quote {
+    order: 3;
+    flex-basis: 100%;
+    display: none !important;
+    -webkit-line-clamp: unset;
+}
+/* cascade 0274 */
+
+.app-answer-foot details.app-source-more[open] > blockquote.app-inline-quote {
+    display: block !important;
+}
+/* cascade 0276 */
+
+[class*="st-key-step_next_story"] button, [class*="st-key-step_next_ask"] button, [class*="st-key-step_next_try"] button, [class*="st-key-step_finish"] button {
+    background: var(--color-cta) !important;
+    color: var(--color-on-cta) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+    font-size: 16px !important;
+    min-height: 48px !important;
+    height: auto !important;
+    padding: 0.65rem 1.3rem !important;
+    box-shadow: none !important;
+}
+/* cascade 0277 */
+
+[class*="st-key-step_next_story"] button:not(:disabled), [class*="st-key-step_next_ask"] button:not(:disabled), [class*="st-key-step_next_try"] button:not(:disabled), [class*="st-key-step_finish"] button:not(:disabled) {
+    animation: app-next-pulse 1.8s ease-in-out infinite;
+}
+/* cascade 0278 */
+
+[class*="st-key-step_next_ask"] button:disabled, [class*="st-key-step_next_try"] button:disabled, [class*="st-key-step_finish"] button:disabled, [class*="st-key-step_next_story"] button.app-pulse-off, [class*="st-key-step_next_ask"] button.app-pulse-off, [class*="st-key-step_next_try"] button.app-pulse-off, [class*="st-key-step_finish"] button.app-pulse-off {
+    animation: none !important;
+    box-shadow: none !important;
+}
+/* cascade 0279 */
+
+[class*="st-key-step_next_ask"] button:disabled, [class*="st-key-step_next_try"] button:disabled, [class*="st-key-step_finish"] button:disabled {
+    background: var(--color-cta) !important;
+    color: var(--color-on-cta) !important;
+    border: none !important;
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+}
+/* cascade 0280 */
+
+@keyframes app-next-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(16, 30, 64, 0.45);
+    }
+    50% {
+      box-shadow: 0 0 0 8px rgba(16, 30, 64, 0);
+    }
+}
+/* cascade 0283 */
+
+.app-tipbar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.45rem 2rem 0.45rem 0.7rem;
+  background: var(--app-paper);
+  border: 1px solid var(--app-line);
+  border-radius: 8px;
+  color: var(--app-ink);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  box-sizing: border-box;
+}
+/* cascade 0284 */
+
+.app-tipbar p {
+    margin: 0;
+}
+/* cascade 0286 */
+
+[class*="st-key-chat_tip"]:not([class*="chat_tip_close"]) {
+    position: relative !important;
+    margin: 1.15rem 0.85rem 0.15rem !important;
+    padding: 0 !important;
+    width: auto !important;
+}
+/* cascade 0287 */
+
+[class*="st-key-chat_tip"]:not([class*="chat_tip_close"]) [data-testid="stElementContainer"]:has(.app-tipbar), [class*="st-key-chat_tip"]:not([class*="chat_tip_close"]) [data-testid="stMarkdown"], [class*="st-key-chat_tip"]:not([class*="chat_tip_close"]) [data-testid="stMarkdown"] > div, [class*="st-key-chat_tip"]:not([class*="chat_tip_close"]) [data-testid="stMarkdownContainer"] {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+}
+/* cascade 0288 */
+
+.app-tipbar {
+  width: 100%;
+}
+/* cascade 0289 */
+
+[class*="st-key-chat_tip_close"] {
+    position: absolute !important;
+    top: 50% !important;
+    right: 0.35rem !important;
+    width: 1.4rem !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    z-index: 2;
+}
+/* cascade 0290 */
+
+[class*="st-key-chat_tip_close"] button {
+    min-height: 0 !important;
+    width: 1.4rem !important;
+    height: 1.4rem !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: var(--tour-slate) !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 1rem !important;
+    line-height: 1 !important;
+}
+/* cascade 0315 */
+
+.app-suggest {
+    position: relative;
+    width: fit-content;
+    margin: 0 0.85rem 0;
+}
+/* cascade 0316 */
+
+.app-suggest__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0;
+    border: none;
+    background: transparent;
+    color: var(--tour-slate);
+    font-size: 0.85rem;
+    cursor: default;
+}
+/* cascade 0317 */
+
+.app-suggest__pop {
+    display: none;
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 0.25rem);
+    z-index: 4;
+    min-width: 15rem;
+    padding: 0.4rem 0.7rem;
+    background: var(--app-card);
+    border: 1px solid #F0DFDC;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(16, 30, 64, 0.08);
+}
+/* cascade 0318 */
+
+.app-suggest__pop p {
+    margin: 0.22rem 0;
+    color: var(--tour-slate);
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+/* cascade 0319 */
+
+.app-suggest:hover .app-suggest__pop, .app-suggest:focus-within .app-suggest__pop {
+    display: block;
+}
+/* cascade 0328 */
+
+.app-guide__headline, .app-benefits__headline, .app-hero__title, .app-close h2 {
+    font-family: Fraunces, "Iowan Old Style", Georgia, serif !important;
+    font-weight: 400 !important;
+    letter-spacing: -0.02em;
+}
+/* cascade 0329 */
+
+/* A rerun marks the previous elements stale and fades them. Keep them painted.
+   The rule below still drops a pane row that is entirely stale during a step change. */
+[data-stale="true"] {
+    opacity: 1 !important;
+    transition: none !important;
+    animation: none !important;
+}
+/* cascade 0330 */
+
+/* The column cards are not themselves stale. A previous step's row stays
+   mounted under the new one until the script run finishes, so hide a pane
+   row once every element inside it is stale. */
+[data-testid="stHorizontalBlock"]:has(.app-pane):has([data-stale="true"]):not(
+    :has([data-testid="stElementContainer"]:not([data-stale="true"]))
+  ) {
+    display: none !important;
+}
+/* cascade 0331 */
+
+/* The painted mark is a signal for the step hold. It must not add a row. */
+[data-testid="stElementContainer"]:has(.app-step-painted) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+/* cascade 0333 */
+
+/* Let's talk: the promises and the contact close. */
+.app-guide__rule, .app-benefits__rule, .app-hero__rule {
+    display: block;
+    width: 100%;
+    height: 1px;
+    margin: 0.7rem 0 0.9rem;
+    background: #F0DFDC;
+}
+/* cascade 0334 */
+
+.app-hero__rule, .app-benefits__rule {
+    width: 2.4rem;
+    height: 2px;
+    margin: 0.7rem 0 0.75rem;
+    background: var(--app-accent);
+}
+/* cascade 0339 */
+
+.app-guide__sub, .app-benefits__sub {
+    margin: 0.55rem 0 0;
+    color: var(--tour-slate);
+    font-size: 0.98rem;
+    line-height: 1.4;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+}
+/* cascade 0340 */
+
+.app-hero__lead, .app-close > p {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+}
+/* cascade 0344 */
+
+[data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stElementContainer"]:has(.app-guide), [data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stMarkdown"]:has(.app-guide), [data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stMarkdown"]:has(.app-guide) > div, [data-testid="stHorizontalBlock"]:has(.app-guide) > div:first-child [data-testid="stMarkdownContainer"]:has(.app-guide), [data-testid="stHorizontalBlock"]:has(.app-benefits) [data-testid="stElementContainer"]:has(.app-benefits), [data-testid="stHorizontalBlock"]:has(.app-benefits) [data-testid="stMarkdown"]:has(.app-benefits), [data-testid="stHorizontalBlock"]:has(.app-benefits) [data-testid="stMarkdown"]:has(.app-benefits) > div, [data-testid="stHorizontalBlock"]:has(.app-benefits) [data-testid="stMarkdownContainer"]:has(.app-benefits), [data-testid="stHorizontalBlock"]:has(.app-close) [data-testid="stElementContainer"]:has(.app-close), [data-testid="stHorizontalBlock"]:has(.app-close) [data-testid="stMarkdown"]:has(.app-close), [data-testid="stHorizontalBlock"]:has(.app-close) [data-testid="stMarkdown"]:has(.app-close) > div, [data-testid="stHorizontalBlock"]:has(.app-close) [data-testid="stMarkdownContainer"]:has(.app-close) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+/* cascade 0349 */
+
+.app-benefits .app-guide__tile {
+  width: 52px !important;
+  height: 52px !important;
+  padding: 0 !important;
+  border-radius: 999px;
+  background: var(--app-card-soft);
+  color: var(--app-accent);
+  position: relative;
+  z-index: 1;
+}
+/* cascade 0350 */
+
+.app-benefits .app-guide__tile svg {
+    width: 24px;
+    height: 24px;
+}
+/* cascade 0364 */
+
+[class*="st-key-pane_row"] {
+    position: relative !important;
+    margin-bottom: 4rem !important;
+    gap: 0 !important;
+    padding: 0 !important;
+}
+/* cascade 0365 */
+
+[class*="st-key-pane_row"] [data-testid="stHorizontalBlock"]:has(.app-pane) {
+    margin-bottom: 0 !important;
+}
+/* cascade 0366 */
+
+[class*="st-key-pane_row"] [class*="st-key-act_"] {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+/* cascade 0367 */
+
+[class*="st-key-pane_row"] [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_"] {
+    position: absolute !important;
+    top: calc(100% + 14px) !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    z-index: 6;
+}
+/* cascade 0378 */
+
+[data-testid="stHorizontalBlock"]:has(.app-story) [class*="st-key-act_"]:has(.app-action-live) [class*="st-key-step_next_story"] {
+    position: absolute !important;
+    top: calc(100% + 14px) !important;
+    right: 0 !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 6;
+}
+/* cascade 0440 */
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="st-key-step_next_story"] button, [class*="st-key-step_next_ask"] button, [class*="st-key-step_next_try"] button, [class*="st-key-step_finish"] button, [class*="st-key-your_box"] input.app-await-type, .app-close__send.is-hint, .app-close__send.is-ready, [class*="st-key-chat_frame"] [data-testid="stFormSubmitButton"] button.app-send-live {
+        animation: none !important;
+      
+  }
+
+  [class*="st-key-step_next_story"] button:not(:disabled), [class*="st-key-step_next_ask"] button:not(:disabled), [class*="st-key-step_next_try"] button:not(:disabled), [class*="st-key-step_finish"] button:not(:disabled) {
+        box-shadow: 0 0 0 3px rgba(16, 30, 64, 0.45) !important;
+      
+  }
+
+  [class*="st-key-your_box"] input.app-await-type {
+        box-shadow: 0 0 0 3px rgba(16, 30, 64, 0.4) !important;
+      
+  }
+}
+/* cascade 0441 */
+
+/* Header, footer, type, and the dark surfaces those tokens drive. */
+html,
+body {
+    background: var(--app-bg) !important;
+}
+/* cascade 0442 */
+
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+section.main {
+    background: var(--app-bg) !important;
+    color: var(--app-ink);
+}
+/* cascade 0443 */
+
+.app-guide__headline,
+.app-benefits__headline,
+.app-hero__title,
+.app-close h2 {
+    font-size: var(--type-headline) !important;
+    line-height: var(--type-headline-line) !important;
+}
+/* cascade 0444 */
+
+.app-guide__sub,
+.app-guide .app-guide__pay,
+.app-benefits__copy span,
+footer.dk-footer,
+footer.dk-footer .dk-footer-slot,
+.dk-footer-care {
+    font-size: var(--type-small);
+    line-height: var(--type-small-line);
+}
+/* cascade 0445 */
+
+.app-step,
+[class*="st-key-step_back_"] button {
+    font-size: var(--type-fine) !important;
+}
+/* cascade 0446 */
+
+.app-step,
+.app-step.is-waiting {
+    background: var(--app-step-bg);
+    color: var(--app-step-muted);
+}
+/* cascade 0447 */
+
+[class*="st-key-step_back_"] button {
+    background: var(--app-step-done-bg) !important;
+    color: var(--app-ink) !important;
+}
+/* cascade 0448 */
+
+[class*="st-key-step_back_"] [data-testid="stBaseButton-primary"] {
+    background: var(--app-accent) !important;
+    color: var(--app-accent-ink) !important;
+}
+/* cascade 0449 */
+
+/* Floating header card. */
+.dk-header {
+    position: fixed !important;
+    top: var(--app-chrome-gap);
+    left: var(--app-chrome-gap);
+    right: var(--app-chrome-gap);
+    width: auto !important;
+    z-index: 1000000 !important;
+    background: var(--app-card) !important;
+    border: 1px solid var(--app-card-line) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--app-card-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* cascade 0450 */
+
+.dk-header .dk-bar {
+    height: auto;
+    min-height: 3.5rem;
+    max-width: none;
+    padding: 0.55rem 0.85rem 0.55rem 0.75rem;
+}
+/* cascade 0451 */
+
+.dk-header .dk-brand {
+    gap: 0.75rem;
+}
+/* cascade 0452 */
+
+.dk-header .dk-mark {
+    width: 36px;
+    height: 36px;
+    filter: none;
+}
+/* cascade 0453 */
+
+.dk-header .dk-wordmark {
+    gap: 0.35rem;
+    min-height: 0;
+    font-family: var(--wordmark-font);
+    font-size: var(--type-wordmark);
+    font-weight: var(--wordmark-weight);
+    color: var(--app-ink);
+}
+/* cascade 0454 */
+
+.dk-header .dk-wordmark-name,
+.dk-header .dk-wordmark:hover .dk-wordmark-name {
+    color: var(--app-ink) !important;
+}
+/* cascade 0455 */
+
+.dk-header .dk-wordmark-dev,
+.dk-header .dk-wordmark:hover .dk-wordmark-dev {
+    color: var(--app-accent) !important;
+}
+/* cascade 0456 */
+
+.dk-header .dk-divider {
+    height: 28px;
+    background: var(--app-line);
+}
+/* cascade 0457 */
+
+.dk-header .dk-titles {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    min-width: 0;
+}
+/* cascade 0458 */
+
+.dk-header .dk-product {
+    color: var(--app-slate);
+    font-size: var(--type-small);
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: normal;
+}
+/* cascade 0459 */
+
+.dk-header .dk-tools {
+    gap: 0.75rem;
+}
+/* cascade 0460 */
+
+.theme-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--app-muted);
+}
+/* cascade 0461 */
+
+.theme-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 3.85rem;
+    height: 2rem;
+    padding: 0.2rem 0.35rem;
+    border: 1px solid var(--app-line);
+    border-radius: 999px;
+    background: var(--app-paper);
+    color: var(--app-slate);
+    cursor: pointer;
+}
+/* cascade 0462 */
+
+.theme-pill:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+/* cascade 0463 */
+
+.theme-sun,
+.theme-moon {
+    display: block;
+    width: 1.125rem;
+    height: 1.125rem;
+    flex: 0 0 auto;
+}
+/* cascade 0464 */
+
+.theme-knob {
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: var(--app-accent);
+}
+/* cascade 0465 */
+
+html[data-theme="dark"] .theme-pill {
+    flex-direction: row-reverse;
+}
+/* cascade 0466 */
+
+html[data-theme="dark"] .theme-moon {
+    color: var(--app-accent);
+}
+/* cascade 0467 */
+
+html:not([data-operator="true"]) .dk-header .dk-exit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0 0.85rem !important;
+    border: 1px solid var(--app-card-line) !important;
+    border-radius: 12px !important;
+    background: var(--app-card) !important;
+    color: var(--app-muted) !important;
+    font-size: var(--type-fine) !important;
+    font-weight: 400 !important;
+    box-shadow: none !important;
+}
+/* cascade 0468 */
+
+html:not([data-operator="true"]) .dk-header .dk-exit:hover {
+    border-color: var(--app-accent) !important;
+    color: var(--app-ink) !important;
+    background: var(--app-card) !important;
+}
+/* cascade 0469 */
+
+html[data-operator="true"] .dk-header .dk-exit {
+    background: var(--app-accent) !important;
+    border-color: transparent !important;
+    color: var(--app-accent-ink) !important;
+}
+/* cascade 0470 */
+
+html[data-operator="true"] .dk-exit-arrow {
+    display: none;
+}
+/* cascade 0471 */
+
+/* Matching footer card. */
+footer.dk-footer {
+    position: fixed !important;
+    left: var(--app-chrome-gap) !important;
+    right: var(--app-chrome-gap) !important;
+    bottom: 10px !important;
+    width: auto !important;
+    margin: 0 !important;
+    background: var(--app-card) !important;
+    border: 1px solid var(--app-card-line) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--app-card-shadow) !important;
+    color: var(--app-ink);
+}
+/* cascade 0472 */
+
+footer.dk-footer .dk-footer-slot {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center;
+    gap: 1rem;
+    width: 100% !important;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0.7rem 1.05rem !important;
+    text-align: left;
+}
+/* cascade 0473 */
+
+.dk-footer-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    min-width: 0;
+}
+/* cascade 0474 */
+
+.dk-dot {
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 999px;
+    background: var(--app-accent);
+    flex: 0 0 auto;
+}
+/* cascade 0475 */
+
+footer.dk-footer .dk-footer-slot,
+.dk-footer-care {
+    font-size: var(--type-fine);
+    font-weight: 400;
+}
+/* cascade 0476 */
+
+footer.dk-footer .dk-footer-slot a {
+    color: var(--app-muted) !important;
+    font-weight: 400;
+}
+/* cascade 0477 */
+
+footer.dk-footer .dk-footer-slot a:hover {
+    color: var(--app-accent) !important;
+}
+/* cascade 0478 */
+
+.dk-footer-care {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--app-slate);
+    white-space: nowrap;
+}
+/* cascade 0479 */
+
+.dk-heart {
+    color: var(--app-accent);
+    flex: 0 0 auto;
+}
+/* cascade 0480 */
+
+/* Tour cards share the header shadow. */
+[data-testid="stHorizontalBlock"]:has(.app-pane) > div {
+    background: var(--app-card);
+    border: 1px solid var(--app-card-line);
+    box-shadow: var(--app-card-shadow);
+}
+/* cascade 0481 */
+
+[data-testid="stHorizontalBlock"]:has(.app-pane):not(:has(.app-close-fill)) > div:last-child,
+[data-testid="stHorizontalBlock"]:has(.app-story) > div:last-child {
+    background: var(--app-card-soft) !important;
+    background-color: var(--app-card-soft) !important;
+}
+/* cascade 0483 */
+
+html[data-theme="dark"] .app-guide .app-guide__tile,
+html[data-theme="dark"] .app-benefits .app-guide__tile {
+    background: var(--app-accent-soft);
+    color: #F4B6AA;
+}
+/* cascade 0489 */
+
+html[data-theme="dark"] .app-guide__rule,
+html[data-theme="dark"] .app-hero__rule,
+html[data-theme="dark"] .app-benefits__rule,
+html[data-theme="dark"] .app-guide .app-guide__list::before {
+    background: var(--app-line);
+}
+/* cascade 0490 */
+
+@media (max-width: 520px) {
+    .dk-header .dk-titles {
+        grid-area: product;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .dk-header .dk-product {
+        display: block;
+        max-width: 100%;
+        overflow: visible;
+        text-overflow: unset;
+        white-space: normal;
+    }
+}
+/* cascade 0491 */
+
+@media (max-width: 52rem) {
+    .dk-footer-care span {
+        display: none;
+    }
+}
+/* cascade 0492 */
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-pill {
+        transition: none;
+    }
+}

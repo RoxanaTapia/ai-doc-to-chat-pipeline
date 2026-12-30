@@ -7,8 +7,8 @@ import html
 import streamlit as st
 
 from tour.copy.page_copy import PROGRESS_STEPS
-from tour.steps.markers import mark_step_count
-from tour.steps.state import current_step, furthest_step, reopen
+from tour.page.markers import mark_step_count
+from tour.page.state import current_step, furthest_step, reopen
 
 
 def render_stepper() -> None:

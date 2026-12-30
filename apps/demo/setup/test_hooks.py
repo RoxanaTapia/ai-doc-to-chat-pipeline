@@ -21,7 +21,7 @@ def open_your_turn_for_stub() -> None:
     Steps: require the stub flag and the query, then open Your turn if needed.
     Downstream: the tour paints Your turn on this visit.
     """
-    from tour.steps.state import YOURS, current_step, go_to
+    from tour.page.state import YOURS, current_step, go_to
 
     # Step 1: only a stub run with the query.
     if not stub_llm_on():

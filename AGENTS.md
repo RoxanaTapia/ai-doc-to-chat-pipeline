@@ -28,6 +28,7 @@ One issue, one branch, one pull request.
 | [docs/try/](docs/try/demo-script.md) | Try-it walkthrough |
 | [docs/product/](docs/product/sample-nda.md) | Sample NDA for the pilot. The PDF stays at `docs/product/sample-nda.pdf` |
 | [docs/client-handoff.md](docs/client-handoff.md) | Client handoff checklist |
+| [scripts/](scripts/build_sample_nda.py) | Rebuilds the sample NDA PDF. The image does not copy this folder |
 | [vendor/demo-kit/](vendor/demo-kit/) | Shared header, theme, icons, and fonts |
 | [.env.example](.env.example) | Product knobs. Copy to `.env`. Never commit a filled file |
 | [AGENTS.md](AGENTS.md) | This guide |

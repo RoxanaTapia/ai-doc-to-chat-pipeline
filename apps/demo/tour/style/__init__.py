@@ -1,4 +1,4 @@
-"""Tour, theme: load the demo CSS and the waiting-state client into the page.
+"""Tour, style: load the demo CSS and the waiting-state client into the page.
 
 Kit tokens, light and dark, keyed on data-theme. The boot patch sets that
 attribute before first paint. Waiting-state CSS lives in the theme files and
@@ -12,30 +12,65 @@ Startup writes the stylesheet and the script into ``static/generated/``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import streamlit as st
 
-_THEME_DIR = Path(__file__).resolve().parent
-_DEMO_DIR = _THEME_DIR.parents[1]
+_STYLE_DIR = Path(__file__).resolve().parent
+_TOUR_DIR = _STYLE_DIR.parent
+_DEMO_DIR = _TOUR_DIR.parent
 _STATIC_DIR = _DEMO_DIR / "static"
 _GENERATED_DIR = _STATIC_DIR / "generated"
 _THEME_FILE = "theme.css"
 _WAITING_FILE = "chat-waiting.js"
-# One stylesheet, split by area. Order is the cascade: later files win.
-_THEME_PARTS = ("tokens.css", "layout.css", "story.css", "chat.css", "lets-talk.css", "chrome.css")
-_THEME_CSS = "\n".join((_THEME_DIR / name).read_text(encoding="utf-8") for name in _THEME_PARTS)
+# Each area owns its rules. The cascade marks keep the old load order.
+_AREA_CSS = (
+    _TOUR_DIR / "page" / "page.css",
+    _TOUR_DIR / "screens" / "story.css",
+    _TOUR_DIR / "screens" / "done.css",
+    _TOUR_DIR / "chat" / "chat.css",
+    _TOUR_DIR / "document" / "document.css",
+    _TOUR_DIR / "answer" / "answer.css",
+)
 # One client script. The parts share one closure and stay in this order.
-_JS_PARTS = ("busy.js", "viewer.js", "form.js", "scroll.js", "pulses.js", "footer.js")
+_JS_PARTS = (
+    _TOUR_DIR / "chat" / "chat.js",
+    _TOUR_DIR / "document" / "document.js",
+    _TOUR_DIR / "page" / "form.js",
+    _TOUR_DIR / "chat" / "scroll.js",
+    _TOUR_DIR / "page" / "page.js",
+)
+
+
+def _area_rules(path: Path) -> str:
+    """Drop the file title. Cascade marks, not file order, decide the join."""
+    text = path.read_text(encoding="utf-8")
+    if text.startswith("/* cascade"):
+        return text
+    end = text.find("*/")
+    if text.startswith("/*") and end != -1:
+        return text[end + 2 :].lstrip("\n")
+    return text
+
+
+def _area_css() -> str:
+    """Join the area stylesheets in the cascade order marked on each rule."""
+    text = "".join(_area_rules(path) for path in _AREA_CSS)
+    pieces = re.split(r"/\* cascade (\d{4}) \*/\n", text)
+    ordered = sorted((int(pieces[index]), pieces[index + 1]) for index in range(1, len(pieces), 2))
+    return "".join(chunk for _, chunk in ordered)
+
+
+_THEME_CSS = (_STYLE_DIR / "tokens.css").read_text(encoding="utf-8") + "\n" + _area_css()
 
 
 def ask_pending_source() -> str:
     """The ask-pending client, joined from the part files."""
-    client = _THEME_DIR / "client"
-    return "".join((client / name).read_text(encoding="utf-8") for name in _JS_PARTS)
+    return "".join(path.read_text(encoding="utf-8") for path in _JS_PARTS)
 
 
-_HIDE_SIDEBAR_CSS = (_THEME_DIR / "hide_sidebar.css").read_text(encoding="utf-8")
+_HIDE_SIDEBAR_CSS = (_TOUR_DIR / "page" / "hide_sidebar.css").read_text(encoding="utf-8")
 # baseUrlPath is "app", and Streamlit serves ./static under /app/static.
 STATIC_URL = "/app/app/static/"
 _FONT = (

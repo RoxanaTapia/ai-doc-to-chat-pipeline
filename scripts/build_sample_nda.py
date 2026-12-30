@@ -1,8 +1,15 @@
 """Rebuild docs/product/sample-nda.pdf with a filmable layout.
 
+Story: the walkthrough PDF is committed. This script rebuilds it after the
+sample text changes. It is not part of the running app.
+Steps: draw three pages, write docs/product/sample-nda.pdf.
+Downstream: the demo copies that PDF. The running app does not import this file.
+
 Keeps term on page 2, governing law on page 3, and Remedies with its body.
-This script is not part of the running app. From the repo root, install
-PyMuPDF with ``pip install -e '.[sample-nda]'`` before running it.
+From the repo root, install PyMuPDF with ``pip install -e '.[sample-nda]'``
+before running:
+
+    python scripts/build_sample_nda.py
 """
 
 from __future__ import annotations
@@ -11,7 +18,8 @@ from pathlib import Path
 
 import pymupdf
 
-OUT = Path(__file__).with_name("sample-nda.pdf")
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "product" / "sample-nda.pdf"
 PAGE_W, PAGE_H = 595.0, 842.0
 MARGIN_X = 64.0
 MARGIN_TOP = 62.0
@@ -260,6 +268,7 @@ def build() -> Path:
     )
     _footer(page, 3)
 
+    # Step 1: write the walkthrough PDF at the committed path.
     OUT.write_bytes(doc.tobytes())
     doc.close()
     return OUT

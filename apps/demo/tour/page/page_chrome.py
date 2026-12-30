@@ -15,7 +15,7 @@ from tour.copy.page_copy import (
     PORTFOLIO_URL,
 )
 from tour.copy.page_lines import hosted_model_menu, privacy_line_for_provider
-from tour.theme import inject_theme
+from tour.style import inject_theme
 
 
 def inject_demo_styles() -> None:

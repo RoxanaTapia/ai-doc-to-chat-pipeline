@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from tour.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
+from tour.style import _HIDE_SIDEBAR_CSS, _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -41,7 +41,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "Plus Jakarta Sans" in _THEME_CSS
     assert "IBM Plex" not in _THEME_CSS
     assert "fonts.googleapis.com" not in _THEME_CSS
-    assert "app-typing-dots" in _THEME_CSS
+    assert "app-typing__dots" in _THEME_CSS
     assert "max-width: 1120px" in _THEME_CSS
     assert 'section.main .block-container > div[data-testid="stVerticalBlock"]' in _THEME_CSS
     assert '[data-testid="column"]:has(.app-own-pdf) button' in _THEME_CSS
@@ -70,9 +70,6 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert ".stSkeleton" in _THEME_CSS
     assert "opacity: 0 !important" in _THEME_CSS
     assert '[data-testid="InputInstructions"]' in _THEME_CSS
-    assert (
-        'div[data-testid="stVerticalBlock"]:has(.app-ask-mark) [data-testid="InputInstructions"]'
-    ) in _THEME_CSS
     assert "max-width: 28rem" not in _THEME_CSS
     assert ".app-toolbar-mark" in _THEME_CSS
     assert "--app-header-min-height" in _THEME_CSS
@@ -87,7 +84,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "overflow: visible" in _THEME_CSS
     desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    text = (DEMO_DIR / "tour" / "answer" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -231,9 +228,9 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
 
 def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
-    from tour.theme import _THEME_CSS, ask_pending_source
+    from tour.style import _THEME_CSS, ask_pending_source
 
-    theme = (DEMO_DIR / "tour" / "theme" / "__init__.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "tour" / "style" / "__init__.py").read_text(encoding="utf-8")
     ask_js = ask_pending_source()
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS

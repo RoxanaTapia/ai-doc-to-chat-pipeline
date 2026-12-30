@@ -25,7 +25,7 @@ from .answer_text import build_sources_payload
 from .cards import append_chat_message
 
 if TYPE_CHECKING:
-    from tour.answer.busy_screen import TypingLine
+    from tour.answer.timing import TypingLine
 
 
 @dataclass(frozen=True)

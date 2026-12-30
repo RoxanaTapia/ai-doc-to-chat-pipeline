@@ -1,0 +1,189 @@
+/* Answer card, sources, proof, and timing. */
+/* cascade 0027 */
+
+[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"] {
+  scroll-margin-bottom: 8rem;
+}
+/* cascade 0041 */
+
+[class*="st-key-answer_card_"], [class*="st-key-refusal_card_"] {
+  background: var(--app-panel);
+  border: 1px solid var(--app-line);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
+  padding: 1.15rem 1.35rem 1.2rem 1.35rem;
+  margin: 0 0 1.1rem 0;
+}
+/* cascade 0042 */
+
+[class*="st-key-refusal_card_"] {
+    background: var(--app-warn-bg);
+    border-color: color-mix(in srgb, var(--app-warn) 18%, var(--app-line));
+    box-shadow: none;
+}
+/* cascade 0043 */
+
+.app-answer-q {
+    margin: 0 0 0.55rem 0;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--app-muted);
+}
+/* cascade 0044 */
+
+.app-not-found {
+    margin: 0 0 0.35rem 0;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--app-warn);
+}
+/* cascade 0045 */
+
+.app-page-badge, [class*="st-key-preview_"] button, [class*="st-key-preview_"] [data-testid^="stBaseButton"] {
+    display: inline-flex;
+    align-items: center;
+    margin: 0.35rem 0 0.2rem 0;
+    padding: 0.35rem 0.75rem !important;
+    border-radius: 999px !important;
+    background: var(--app-accent) !important;
+    background-color: var(--app-accent) !important;
+    color: var(--app-accent-ink) !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    width: auto !important;
+    min-height: 2.25rem !important;
+    cursor: pointer;
+}
+/* cascade 0046 */
+
+[class*="st-key-preview_"] button:hover, [class*="st-key-preview_"] [data-testid^="stBaseButton"]:hover {
+    background: var(--app-accent) !important;
+    background-color: var(--app-accent) !important;
+    color: var(--app-accent-ink) !important;
+}
+/* cascade 0051 */
+
+.app-inline-quote {
+    margin: 0 0 0.35rem 0;
+    padding: 0.25rem 0 0.1rem 0.85rem;
+    border-left: 2px solid color-mix(in srgb, var(--app-accent) 45%, var(--app-line));
+    color: var(--app-slate);
+    font-size: 0.92rem;
+    font-weight: 400;
+    line-height: 1.5;
+}
+/* cascade 0053 */
+
+.app-no-sources {
+    margin: 0.45rem 0 0 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--app-muted);
+}
+/* cascade 0054 */
+
+/* Beat Streamlit markdown `p` font-size so timing stays 0.9rem muted. */
+[data-testid="stMarkdownContainer"] p.app-timing, div[data-testid="stMarkdownContainer"] p.app-timing, p.app-timing {
+    margin: 0.4rem 0 0 0 !important;
+    font-size: 0.9rem !important;
+    line-height: 1.3 !important;
+    font-weight: 400 !important;
+    color: var(--app-muted) !important;
+    /* Same letter case as the PAGE badge (text-transform on .app-page-badge). */
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+/* cascade 0055 */
+
+.app-timing__unit {
+    text-transform: lowercase;
+    letter-spacing: 0;
+}
+/* cascade 0056 */
+
+/* The browser time replaces the caption visually without moving React's nodes. */
+p.app-timing[data-time], p.app-timing[data-time] span, .app-timing--chat[data-time] {
+    font-size: 0 !important;
+    line-height: 0 !important;
+}
+/* cascade 0057 */
+
+[data-testid="stMarkdownContainer"] p.app-timing[data-time], [data-testid="stMarkdownContainer"] p.app-timing[data-time] span {
+    font-size: 0 !important;
+    line-height: 0 !important;
+}
+/* cascade 0058 */
+
+p.app-timing[data-time]::before, p.app-timing[data-unit]::after, .app-timing--chat[data-time]::before, .app-timing--chat[data-unit]::after {
+    font-size: 0.85rem !important;
+    line-height: 1.3 !important;
+    font-weight: 400;
+    color: var(--app-muted);
+}
+/* cascade 0059 */
+
+p.app-timing[data-time]::before {
+    content: attr(data-time);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+/* cascade 0060 */
+
+p.app-timing[data-unit]::after, .app-timing--chat[data-unit]::after {
+    content: "s";
+    text-transform: lowercase;
+    letter-spacing: 0;
+}
+/* cascade 0061 */
+
+.app-timing--chat[data-time]::before {
+    content: attr(data-time);
+    text-transform: none;
+    letter-spacing: 0;
+}
+/* cascade 0241 */
+
+details.app-source-more {
+    display: flex;
+    flex-direction: column;
+}
+/* cascade 0242 */
+
+details.app-source-more > blockquote.app-inline-quote {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    order: 1;
+    margin: 0.35rem 0 0;
+}
+/* cascade 0243 */
+
+details.app-source-more[open] > blockquote.app-inline-quote {
+    display: block !important;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+/* cascade 0244 */
+
+details.app-source-more summary {
+    order: 2;
+    position: relative;
+    z-index: 1;
+    width: fit-content;
+    margin-top: 0.2rem;
+    color: var(--tour-slate);
+    font-size: 0.85rem;
+    cursor: pointer;
+    list-style: none;
+}
+/* cascade 0245 */
+
+details.app-source-more summary::-webkit-details-marker {
+    display: none;
+}

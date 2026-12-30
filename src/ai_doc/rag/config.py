@@ -63,11 +63,10 @@ def load_yaml_config() -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def load_retrieval_settings() -> RetrievalSettings:
-    """Load retrieval settings once so demo and measure scripts share defaults.
+    """Load retrieval settings once so the demo uses one set of defaults.
 
-    Why: app.py and measure_first_answer.py used to parse the same YAML block
-    by hand. One reader keeps the frozen RetrievalConfig and the hard-filter
-    knobs in sync.
+    Why: the demo used to parse the same YAML block by hand. One reader keeps
+    the frozen RetrievalConfig and the hard-filter knobs in sync.
     """
     raw = load_yaml_config()
     rag = raw.get("rag", {}) or {}
