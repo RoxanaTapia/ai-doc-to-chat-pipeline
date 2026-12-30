@@ -13,10 +13,10 @@ import re
 import streamlit as st
 
 from setup.session import INDEXED_DOC_STATS
-from tour.answer.answer_text import display_answer_parts, sources_the_answer_uses
-from tour.answer.cards import highlighted_quote_html, source_chip_label
-from tour.answer.timing import answer_timing_line
-from tour.copy.page_lines import checked_all_pages_note, visitor_not_found
+from tour.answer_card.answer_text import display_answer_parts, sources_the_answer_uses
+from tour.answer_card.cards import highlighted_quote_html, source_chip_label
+from tour.answer_card.timing import answer_timing_line
+from tour.copy.pick_sentence import checked_all_pages_note, visitor_not_found
 
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 _ABBREV_RE = re.compile(r"(?i)^(?:e\.g|i\.e|sec|mr|mrs|ms|dr|no|fig|vs|etc|approx|jr|sr|st)\.$")

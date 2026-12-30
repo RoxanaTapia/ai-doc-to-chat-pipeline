@@ -1,4 +1,4 @@
-"""Tour, document: the sample PDF in a pane the visitor can scroll and zoom."""
+"""Tour, pdf_view: the sample PDF in a pane the visitor can scroll and zoom."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from setup.session import (
     PAGE_CHECKED,
     UPLOADED_PDF_BYTES,
 )
-from tour.copy.page_copy import SAMPLE_DOCUMENT_TITLE
-from tour.document.preview import painted_page
+from tour.copy.sentences import SAMPLE_DOCUMENT_TITLE
+from tour.pdf_view.preview import painted_page
 
 
 @st.fragment(key="doc_viewer")
@@ -94,7 +94,7 @@ def _paint_viewer_title(*, note: str | None, pages: int) -> None:
 
 def _open_passage() -> tuple[int | None, str, str]:
     """The cited page, when a badge is open. That also checks the page step."""
-    from tour.answer.proof import _sheet_request
+    from tour.answer_card.proof import _sheet_request
 
     found = _sheet_request()
     if found is None:

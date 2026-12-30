@@ -1,4 +1,4 @@
-"""Tour, answer: save the look-up as an assistant turn, then rerun.
+"""Tour, chat: save the look-up as an assistant turn, then rerun.
 
 Every path ends in ``st.rerun()`` so the idle pass paints the new card.
 """
@@ -19,13 +19,12 @@ from ask.timeout import AskTimeoutError
 from document.status import paint_status
 from setup.session import LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
-from tour.copy.page_copy import CLIENT_COPY
-
-from .answer_text import build_sources_payload
-from .cards import append_chat_message
+from tour.answer_card.answer_text import build_sources_payload
+from tour.answer_card.cards import append_chat_message
+from tour.copy.sentences import CLIENT_COPY
 
 if TYPE_CHECKING:
-    from tour.answer.timing import TypingLine
+    from tour.answer_card.timing import TypingLine
 
 
 @dataclass(frozen=True)

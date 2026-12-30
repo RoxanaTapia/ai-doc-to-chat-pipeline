@@ -30,7 +30,7 @@ from setup.session import (
     LAST_RETRIEVAL_MODE,
 )
 from setup.settings import DemoSettings
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 from .placeholder import shape_placeholder_answer
 from .usage_caps import ModelCallPermit, begin_model_call, visitor_key

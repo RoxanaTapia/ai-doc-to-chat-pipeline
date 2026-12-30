@@ -6,7 +6,7 @@ import html
 
 import streamlit as st
 
-from tour.copy.page_copy import PROGRESS_STEPS
+from tour.copy.sentences import PROGRESS_STEPS
 from tour.page.markers import mark_step_count
 from tour.page.state import current_step, furthest_step, reopen
 

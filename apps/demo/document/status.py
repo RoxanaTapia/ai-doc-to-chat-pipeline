@@ -21,8 +21,8 @@ from setup.session import (
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
 )
-from tour.copy.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
-from tour.copy.page_lines import human_document_name, sample_document_line
+from tour.copy.pick_sentence import human_document_name, sample_document_line
+from tour.copy.sentences import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
 
 _STATUS_KINDS = frozenset({"empty", "reading", "ready", "answering", "error"})
 

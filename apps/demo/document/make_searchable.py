@@ -36,7 +36,7 @@ from setup.session import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
 

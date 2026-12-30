@@ -28,7 +28,7 @@ from document.upload_limits import (
     upload_max_bytes,
 )
 from setup.env import DEFAULT_UPLOAD_MAX_MB, upload_max_mb, visitor_uploads_enabled
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"

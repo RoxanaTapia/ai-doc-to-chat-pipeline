@@ -1,12 +1,12 @@
-"""Tour, answer: the readable page in a sheet, with the full PDF only inside it."""
+"""Tour, answer_card: the readable page in a sheet, with the full PDF only inside it."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 from setup.session import MESSAGES, OPEN_PAGE_PREVIEW, SAMPLE_PAGE_PREVIEW, UPLOADED_PDF_BYTES
-from tour.document.preview import painted_page
-from tour.page.page_chrome import open_pdf_anchor
+from tour.page.footer import open_pdf_anchor
+from tour.pdf_view.preview import painted_page
 
 from .answer_text import paired_turns, sources_the_answer_uses
 

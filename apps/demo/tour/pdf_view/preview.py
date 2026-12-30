@@ -1,4 +1,4 @@
-"""Tour, document: render a PDF page with the cited passage highlighted.
+"""Tour, pdf_view: render a PDF page with the cited passage highlighted.
 
 Story: the source chip opens the page with the passage marked.
 Steps: render the page, search the quote once, multiply a yellow marker on top.
@@ -12,7 +12,7 @@ import io
 from PIL import Image, ImageChops, ImageDraw
 
 from ai_doc.rag.ingest.pdfium import render_page_png
-from tour.document.marks import HighlightRect, PaintedPage, page_index, search_page, top_ratio
+from document.find_quote import HighlightRect, PaintedPage, page_index, search_page, top_ratio
 
 # Yellow marker. Multiply keeps the text readable.
 _HIGHLIGHT_RGB = (255, 234, 114)

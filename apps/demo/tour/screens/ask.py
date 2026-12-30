@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from setup.settings import DemoSettings
 from tour.chat.chat import ScriptedQuestion, render_scripted_chat
-from tour.copy.page_copy import STARTER_CHIPS
+from tour.copy.sentences import STARTER_CHIPS
 from tour.page.markers import mark_later_step
 from tour.page.state import ASK
 

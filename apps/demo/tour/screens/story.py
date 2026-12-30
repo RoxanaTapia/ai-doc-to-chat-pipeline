@@ -9,7 +9,7 @@ from pathlib import Path
 import streamlit as st
 
 from tour.chat.highlight import clear_highlight
-from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.sentences import CLIENT_COPY
 from tour.page.actions import pin_actions
 from tour.page.markers import mark_later_step
 from tour.page.panes import render_split

@@ -30,8 +30,8 @@ from setup.session import (
     VECTOR_STORE,
 )
 from setup.settings import DemoSettings
-from tour.copy.page_copy import CLIENT_COPY
-from tour.copy.page_lines import sample_preload_error_copy, should_preload_sample
+from tour.copy.pick_sentence import sample_preload_error_copy, should_preload_sample
+from tour.copy.sentences import CLIENT_COPY
 
 
 def enforce_sample_only(*, upload_open: bool) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from demo_text import demo_text
 from paths import repo_root
 
-from tour.copy.page_copy import (
+from tour.copy.sentences import (
     CLIENT_COPY,
 )
 
@@ -30,15 +30,15 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
         "ask/answer_once.py",
         "tour/chat/chat.py",
         "tour/chat/transcript.py",
-        "tour/chat/lookup.py",
+        "tour/chat/answer_queued.py",
         "tour/chat/input.py",
         "ask/retrieve/pipeline.py",
         "ask/retrieve/resources.py",
         "ask/retrieve/session.py",
         "ask/look_up.py",
-        "ask/generate/generate_step.py",
-        "tour/answer/store_reply.py",
-        "tour/answer/cards.py",
+        "ask/generate/call_model.py",
+        "tour/chat/save_reply.py",
+        "tour/answer_card/cards.py",
     )
     assert "QUEUED_QUESTION" in text
     assert "st.write_stream(" not in text
@@ -55,7 +55,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
 
 def test_followup_keeps_answering_until_cards_paint() -> None:
     """Success path must not paint ready before the post-ask rerun (busy gap)."""
-    text = demo_text("tour/answer/store_reply.py", "tour/chat/chat.py", "tour/chat/transcript.py")
+    text = demo_text("tour/chat/save_reply.py", "tour/chat/chat.py", "tour/chat/transcript.py")
     success_marker = "for_question=question,"
     success_at = text.find(success_marker)
     assert success_at != -1
@@ -76,9 +76,9 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
         "ask/answer_once.py",
         "tour/chat/chat.py",
         "tour/chat/transcript.py",
-        "tour/chat/lookup.py",
+        "tour/chat/answer_queued.py",
         "tour/chat/input.py",
-        "tour/answer/cards.py",
+        "tour/answer_card/cards.py",
     )
     assert "pending_question" not in text
     assert "queued_question = chip" not in text
@@ -92,7 +92,7 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 
 
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
-    text = (DEMO_DIR / "tour" / "answer" / "cards.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer_card" / "cards.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
@@ -102,7 +102,7 @@ def test_show_page_button_label_is_in_the_sources_panel() -> None:
 
 def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
     """An ask rerun can skip the button. The click still opens or closes the page."""
-    from tour.answer import cards as sources_panel
+    from tour.answer_card import cards as sources_panel
 
     class _State(dict):
         def __getattr__(self, name):
@@ -205,8 +205,8 @@ def test_stopped_ask_is_logged_and_the_queue_is_not_popped() -> None:
     text = demo_text(
         "app.py",
         "tour/chat/chat.py",
-        "tour/chat/lookup.py",
-        "ask/generate/generate_step.py",
+        "tour/chat/answer_queued.py",
+        "ask/generate/call_model.py",
     )
     question = (DEMO_DIR / "ask" / "answer_once.py").read_text(encoding="utf-8")
     assert 'pop("queued_question"' not in text

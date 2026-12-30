@@ -1,4 +1,4 @@
-"""Setup: every environment variable the demo reads, with the same names and defaults."""
+"""Setup: visitor environment variables the demo reads, with the same names and defaults."""
 
 from __future__ import annotations
 
@@ -47,11 +47,6 @@ def env_int(name: str, default: int) -> int:
     return value
 
 
-def dummy_generator_only() -> bool:
-    """True when USE_DUMMY_GENERATOR is on. Empty stays off."""
-    return env_bool("USE_DUMMY_GENERATOR", False)
-
-
 def visitor_uploads_enabled() -> bool:
     """True only when DEMO_ALLOW_UPLOAD is turned on. Empty stays off."""
     return env_bool(ALLOW_UPLOAD_ENV, False)
@@ -80,18 +75,3 @@ def usage_store_setting() -> str:
 def booking_url_setting() -> str:
     """DEMO_BOOKING_URL, stripped. Empty hides the booking line."""
     return (os.getenv(BOOKING_URL_ENV) or "").strip()
-
-
-def stub_llm_on() -> bool:
-    """True only when DEMO_STUB_LLM is exactly 1."""
-    return os.getenv("DEMO_STUB_LLM") == "1"
-
-
-def hold_wait_on() -> bool:
-    """True only when DEMO_HOLD_WAIT is exactly 1."""
-    return os.getenv("DEMO_HOLD_WAIT") == "1"
-
-
-def storyboard_capture_on() -> bool:
-    """True when DEMO_CAPTURE_STORYBOARD is on. Empty stays off."""
-    return env_bool("DEMO_CAPTURE_STORYBOARD", False)

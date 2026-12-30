@@ -17,11 +17,11 @@ import streamlit as st
 import yaml
 from dotenv import load_dotenv
 
-from document.page import prepare_document
+from document.prepare import prepare_document
 from setup.settings import APP_ROOT, CONFIG_PATH, DemoSettings, load_demo_settings
 from setup.start import start_session
 from tour.flow import render_guided_demo
-from tour.page.page_chrome import render_client_footer
+from tour.page.footer import render_client_footer
 
 _FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon.png"
 

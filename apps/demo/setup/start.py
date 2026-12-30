@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from setup.env import dummy_generator_only
+from setup.dev_switches import dummy_generator_only
 from setup.session import init_session_state
 from setup.settings import DemoSettings
 

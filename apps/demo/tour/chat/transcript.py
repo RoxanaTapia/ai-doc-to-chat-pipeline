@@ -10,8 +10,8 @@ from setup.session import CHAT_TIP_CLOSED, DOC_STATUS, MESSAGES, QUEUED_QUESTION
 from tour.chat.bubble import answer_bubble, bubble
 from tour.chat.highlight import cite_question, clear_highlight, highlight_latest
 from tour.chat.input import still_open
-from tour.copy.page_copy import YOUR_TURN_CHIPS
-from tour.copy.page_lines import answered_questions
+from tour.copy.pick_sentence import answered_questions
+from tour.copy.sentences import YOUR_TURN_CHIPS
 
 _WAIT = "Reading the document"
 

@@ -1,4 +1,4 @@
-"""Document: the page entry. Sample or upload, then make it searchable.
+"""Document: prepare the sample or upload, then make it searchable.
 
 Flow, in order:
 1. load_sample: first-paint sample NDA
@@ -34,7 +34,7 @@ from document.take_upload import (
 )
 from document.upload_limits import upload_controls_open
 from setup.settings import DemoSettings
-from tour.page.page_chrome import request_is_operator
+from tour.page.footer import request_is_operator
 
 
 @dataclass(frozen=True)

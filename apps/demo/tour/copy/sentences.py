@@ -1,6 +1,6 @@
 """Tour, copy: the visitor sentences, chips, and links.
 
-No Streamlit here. The rules that pick between these lines live in tour.copy.page_lines.
+No Streamlit here. The rules that pick between these lines live in tour.copy.pick_sentence.
 """
 
 from __future__ import annotations

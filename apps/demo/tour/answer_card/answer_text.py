@@ -1,4 +1,4 @@
-"""Tour, answer: plain-text helpers for the headline, panel titles, and source payloads."""
+"""Tour, answer_card: plain-text helpers for the headline, panel titles, and source payloads."""
 
 from __future__ import annotations
 
