@@ -240,6 +240,8 @@ def test_ask_pending_ships_via_theme_and_st_html() -> None:
     assert "unsafe_allow_javascript=True" in theme
     assert "app-ask-pending" in ask_js
     assert "inject_ask_pending_client" in theme
+    assert "generated/theme.css" in theme
+    assert "generated/chat-waiting.js" in theme
 
 
 def test_readme_hero_shows_the_answer_and_the_marked_page() -> None:
@@ -260,7 +262,7 @@ def test_readme_hero_shows_the_answer_and_the_marked_page() -> None:
 def test_tour_hero_uses_blush_navy_and_has_no_teal() -> None:
     from PIL import Image
 
-    hero = Image.open(DEMO_DIR / "static" / "tour-hero-bg.jpg").convert("RGB")
+    hero = Image.open(DEMO_DIR / "static" / "hero.jpg").convert("RGB")
     teal_hits = 0
     navy_hits = 0
     blush_hits = 0
@@ -323,9 +325,9 @@ def test_story_hero_url_includes_content_hash(stub_env) -> None:
 
     digest = hashlib.sha256(_HERO.read_bytes()).hexdigest()[:10]
     assert re.fullmatch(r"[0-9a-f]{10}", digest)
-    expected = f"tour-hero-bg.jpg?v={digest}"
+    expected = f"hero.jpg?v={digest}"
     assert _HERO_URL.endswith(expected)
-    missing = DEMO_DIR / "static" / "missing-tour-hero-bg.jpg"
+    missing = DEMO_DIR / "static" / "missing-hero.jpg"
     assert _hero_url(missing) == _HERO_URL.split("?", 1)[0]
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

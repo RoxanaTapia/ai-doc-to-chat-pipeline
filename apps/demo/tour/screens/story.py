@@ -17,12 +17,12 @@ from tour.steps.panes import render_split
 from tour.steps.state import STORY
 from tour.theme import STATIC_URL
 
-_HERO = Path(__file__).resolve().parents[2] / "static" / "tour-hero-bg.jpg"
+_HERO = Path(__file__).resolve().parents[2] / "static" / "hero.jpg"
 
 
 def _hero_url(path: Path = _HERO) -> str:
     """Hero image URL. A short content hash busts caches when the file exists."""
-    url = f"{STATIC_URL}tour-hero-bg.jpg"
+    url = f"{STATIC_URL}hero.jpg"
     if not path.is_file():
         return url
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:10]
