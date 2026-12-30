@@ -11,11 +11,9 @@ from browser_drive import (
 
 def test_twenty_four_asks_clear_busy_line_at_history_cap() -> None:
     """Three questions in one sitting. Each answer stays in its bubble."""
-    sync_playwright, expect = drive.import_playwright()
+    _sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server() as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1100, "height": 900})
+        with drive.browser_page(viewport={"width": 1100, "height": 900}) as page:
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
             drive.ask_and_wait(
@@ -31,17 +29,14 @@ def test_twenty_four_asks_clear_busy_line_at_history_cap() -> None:
             assert "doesn't cover that" in body
             assert not drive.pending(page)
             assert drive.finished_cards(page) >= 3
-            browser.close()
 
 
 def test_type_ask_once_then_enter_keeps_every_card() -> None:
     """Send once, then Enter. Each question shows one bubble, and earlier bubbles stay."""
     drive.ensure_streamlit_unpatched()
-    sync_playwright, expect = drive.import_playwright()
+    _sync_playwright, expect = drive.import_playwright()
     with drive.streamlit_server(DEMO_STUB_STREAM_DELAY_MS="25") as url:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1100, "height": 1400})
+        with drive.browser_page(viewport={"width": 1100, "height": 1400}) as page:
             page.goto(url, wait_until="domcontentloaded")
             drive.wait_ready(page, expect)
             drive.ask_and_wait(page, expect, drive.LAW_QUESTION, expect_text="Spain", min_cards=1)
@@ -73,5 +68,4 @@ def test_type_ask_once_then_enter_keeps_every_card() -> None:
             assert "Three years." in body
             assert "Spain" in body
             assert not drive.pending(page)
-            browser.close()
     drive.ensure_streamlit_unpatched()

@@ -8,6 +8,8 @@ real submit, and escaped HTML.
 
 from __future__ import annotations
 
+import atexit
+import hashlib
 import os
 import re
 import shutil
@@ -41,6 +43,10 @@ STUB_ENV = {
     "USE_DUMMY_GENERATOR": "1",
     "TOKENIZERS_PARALLELISM": "false",
 }
+
+_SERVERS: dict[tuple, tuple[subprocess.Popen, str]] = {}
+_PLAYWRIGHT = None
+_BROWSER = None
 
 
 def ensure_streamlit_unpatched() -> None:
@@ -98,6 +104,76 @@ def import_playwright():
     return sync_playwright, expect
 
 
+def _install_token() -> str:
+    """Fingerprint the Streamlit install the next server will load."""
+    static = Path(st.__file__).resolve().parent / "static"
+    digest = hashlib.sha256((static / "index.html").read_bytes()).hexdigest()[:16]
+    kit = "kit" if (static / "demo-kit").exists() else "stock"
+    return f"{digest}:{kit}"
+
+
+def _stop_process(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+    except (ProcessLookupError, PermissionError, OSError):
+        proc.terminate()
+    try:
+        proc.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError, OSError):
+            proc.kill()
+
+
+def stop_servers() -> None:
+    """Stop every Streamlit process started for the browser checks."""
+    while _SERVERS:
+        _key, (proc, _url) = _SERVERS.popitem()
+        _stop_process(proc)
+
+
+def stop_browser() -> None:
+    """Close the shared Chromium, if a browser check started one."""
+    global _PLAYWRIGHT, _BROWSER
+    if _BROWSER is not None:
+        _BROWSER.close()
+        _BROWSER = None
+    if _PLAYWRIGHT is not None:
+        _PLAYWRIGHT.stop()
+        _PLAYWRIGHT = None
+
+
+def stop_browser_runtime() -> None:
+    stop_servers()
+    stop_browser()
+
+
+atexit.register(stop_browser_runtime)
+
+
+def shared_browser():
+    """Chromium for the suite. One launch is enough for every browser check."""
+    global _PLAYWRIGHT, _BROWSER
+    if _BROWSER is None:
+        sync_playwright, _expect = import_playwright()
+        _PLAYWRIGHT = sync_playwright().start()
+        _BROWSER = _PLAYWRIGHT.chromium.launch(headless=True)
+    return _BROWSER
+
+
+@contextmanager
+def browser_page(**kwargs) -> Iterator:
+    """A fresh page on the shared browser. The page closes when the test ends."""
+    page = shared_browser().new_page(**kwargs)
+    try:
+        yield page
+    finally:
+        page.close()
+
+
 def free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -133,8 +209,14 @@ def server_env(**extra: str) -> dict[str, str]:
     return env
 
 
-@contextmanager
-def streamlit_server(**extra_env: str) -> Iterator[str]:
+def _drop_stale_servers(token: str) -> None:
+    stale = [key for key in _SERVERS if key[1] != token]
+    for key in stale:
+        proc, _url = _SERVERS.pop(key)
+        _stop_process(proc)
+
+
+def _start_server(**extra_env: str) -> tuple[subprocess.Popen, str]:
     port = free_port()
     env = server_env(**extra_env)
     proc = subprocess.Popen(
@@ -158,20 +240,21 @@ def streamlit_server(**extra_env: str) -> Iterator[str]:
     url = f"http://127.0.0.1:{port}/app"
     try:
         wait_http(url, timeout=90)
-        yield url
-    finally:
-        if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGTERM)
-            except (ProcessLookupError, PermissionError, OSError):
-                proc.terminate()
-            try:
-                proc.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except (ProcessLookupError, PermissionError, OSError):
-                    proc.kill()
+    except Exception:
+        _stop_process(proc)
+        raise
+    return proc, url
+
+
+@contextmanager
+def streamlit_server(**extra_env: str) -> Iterator[str]:
+    """Reuse one Streamlit process per env and install fingerprint."""
+    token = _install_token()
+    _drop_stale_servers(token)
+    key = (tuple(sorted(extra_env.items())), token)
+    if key not in _SERVERS:
+        _SERVERS[key] = _start_server(**extra_env)
+    yield _SERVERS[key][1]
 
 
 def wait_ready(page, expect, timeout_ms: int = 60000) -> None:
@@ -275,16 +358,15 @@ def raf_settle(page) -> None:
     )
 
 
-def open_pending_sim(playwright):
-    browser = playwright.chromium.launch(headless=True)
-    page = browser.new_page()
+def open_pending_sim():
+    page = shared_browser().new_page()
     page.set_content(SIM_HTML)
     from tour.style import ask_pending_source
 
     page.evaluate("() => { window.__APP_ASK_TEST_HOOKS = true; }")
     page.add_script_tag(content=ask_pending_source())
     page.wait_for_function("() => window.__appAskPending && window.__appAskBootBound")
-    return browser, page
+    return page
 
 
 def cap_question(n: int) -> str:
