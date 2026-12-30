@@ -1,13 +1,13 @@
 """The no-model sample answers open with the fact and do not repeat the quote."""
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-from answer.generate.placeholder import (
+from engine.generate.placeholder import (
     LAW_PLACEHOLDER,
     TERM_PLACEHOLDER,
     shape_placeholder_answer,
 )
-from shared.page_copy import VISITOR_NOT_FOUND
-from shared.page_lines import visitor_not_found
+from tour.copy.page_copy import VISITOR_NOT_FOUND
+from tour.copy.page_lines import visitor_not_found
 
 
 def test_term_placeholder_keeps_the_fact_and_drops_the_quote() -> None:

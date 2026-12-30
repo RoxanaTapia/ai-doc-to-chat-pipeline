@@ -1,4 +1,4 @@
-"""Phase A, setup: create every session key once so later phases can read it."""
+"""Setup: create every session key once so later folders can read it."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ from setup.session_keys import (
     USE_PAGE_SEPARATORS,
     VECTOR_STORE,
 )
-from shared.page_copy import CLIENT_COPY
+from tour.copy.page_copy import CLIENT_COPY
 
 
 def init_session_state(
@@ -48,7 +48,7 @@ def init_session_state(
 
     Story: a new visit starts with empty document, chat, and tour keys.
     Steps: build the default table, then write only the keys that are missing.
-    Downstream: later phases read these keys without creating them again.
+    Downstream: later folders read these keys without creating them again.
     """
     defaults = _session_defaults(
         developer_mode=developer_mode,

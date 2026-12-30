@@ -1,4 +1,4 @@
-"""Phase B, document: extract, chunk, and index one new PDF on the status line."""
+"""Document: extract, chunk, and index one new PDF on the status line."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from document.upload import (
 )
 from setup.session_keys import BM25_STATE, CHUNKS, DEVELOPER_MODE, ENABLE_OCR, VECTOR_STORE
 from setup.settings import DemoSettings
-from shared.page_copy import CLIENT_COPY
+from tour.copy.page_copy import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
 

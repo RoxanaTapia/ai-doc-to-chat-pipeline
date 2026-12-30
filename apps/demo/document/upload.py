@@ -1,4 +1,4 @@
-"""Phase B, document: the upload cache, the sample NDA, and the document resets."""
+"""Document: the upload cache, the sample NDA, and the document resets."""
 
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ from setup.session_keys import (
     UPLOADER_WIDGET_HAD_FILE,
     VECTOR_STORE,
 )
-from shared.page_copy import CLIENT_COPY
-from shared.page_lines import sample_preload_error_copy, should_preload_sample
+from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.page_lines import sample_preload_error_copy, should_preload_sample
 
 # Stable for the lifetime of the Streamlit process (survives reruns, changes on container restart).
 _APP_BOOT_ID = str(os.getpid())

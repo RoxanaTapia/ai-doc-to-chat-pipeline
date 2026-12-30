@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 from paths import load_deploy, repo_root
 
-from shared.page_copy import BOOKING_PAGE_URL
+from tour.copy.page_copy import BOOKING_PAGE_URL
 
 PROJECT_ROOT = repo_root()
 SRC_DIR = PROJECT_ROOT / "src"

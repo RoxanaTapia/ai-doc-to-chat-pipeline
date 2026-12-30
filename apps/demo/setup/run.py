@@ -1,4 +1,4 @@
-"""Phase A, setup: session keys, presentation locks, and the developer sidebar."""
+"""Setup: session keys, presentation locks, and the developer sidebar."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from setup.sidebar import render_sidebar
 
 
 def run_setup(*, settings: DemoSettings) -> bool:
-    """Phase A: session keys, presentation locks, and the developer sidebar.
+    """Setup: session keys, presentation locks, and the developer sidebar.
 
     Story: every visit starts with a clean session and the right presentation mode.
     Steps: session defaults, a new browser session, the mode lock, then the sidebar.

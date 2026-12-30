@@ -68,7 +68,7 @@ def test_second_ask_clears_prior_sources_while_loading(
 
     import ai_doc.rag as rag
     import ai_doc.rag.answer.generate as generation
-    from answer.cite import sources_panel
+    from tour.answer import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)
@@ -198,7 +198,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     import ai_doc.rag as rag
     import ai_doc.rag.answer.generate as generation
-    from answer.cite import sources_panel
+    from tour.answer import sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
     at.run(timeout=30)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from shared.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
+from tour.theme import _HIDE_SIDEBAR_CSS, _THEME_CSS
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -87,7 +87,7 @@ def test_theme_hides_sidebar_and_keeps_one_accent() -> None:
     assert "overflow: visible" in _THEME_CSS
     desktop, _, _mobile = _THEME_CSS.partition("@media (max-width: 40rem)")
     assert "flex: 1 1 100%" not in desktop
-    text = (DEMO_DIR / "answer" / "cite" / "sources_panel.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "tour" / "answer" / "sources_panel.py").read_text(encoding="utf-8")
     assert 'st.container(key=f"{card_kind}_{card_key}")' in text
     assert 'card_kind = "refusal_card" if is_refusal else "answer_card"' in text
 
@@ -231,9 +231,9 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
 
 def test_ask_pending_ships_via_theme_and_st_html() -> None:
     """#207 ask-pending CSS/JS load through the app, not the first-load index patch."""
-    from shared.theme import _THEME_CSS, ask_pending_source
+    from tour.theme import _THEME_CSS, ask_pending_source
 
-    theme = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
+    theme = (DEMO_DIR / "tour" / "theme" / "__init__.py").read_text(encoding="utf-8")
     ask_js = ask_pending_source()
     assert "app-ask-pending" in _THEME_CSS
     assert "var(--app-doc-answering)" in _THEME_CSS
@@ -319,7 +319,7 @@ def test_story_hero_url_includes_content_hash(stub_env) -> None:
     import session_page as page
     from streamlit.testing.v1 import AppTest
 
-    from steps.screens.story import _HERO, _HERO_URL, _hero_url
+    from tour.screens.story import _HERO, _HERO_URL, _hero_url
 
     digest = hashlib.sha256(_HERO.read_bytes()).hexdigest()[:10]
     assert re.fullmatch(r"[0-9a-f]{10}", digest)

@@ -5,16 +5,16 @@ from __future__ import annotations
 from paths import repo_root
 
 from ai_doc.rag.ingest.pdfium import read_page_texts
-from answer.cite.answer_text import (
+from tour.answer.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
     sources_the_answer_uses,
 )
-from answer.cite.timing import live_timing_html, response_timing_caption
-from document.marks import highlight_rects
-from shared.page_copy import CLIENT_COPY
-from shared.page_lines import sample_document_line
-from shared.theme import _THEME_CSS
+from tour.answer.timing import live_timing_html, response_timing_caption
+from tour.copy.page_copy import CLIENT_COPY
+from tour.copy.page_lines import sample_document_line
+from tour.theme import _THEME_CSS
+from tour.viewer.marks import highlight_rects
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -22,7 +22,7 @@ SAMPLE_NDA = PROJECT_ROOT / "docs" / "product" / "sample-nda.pdf"
 
 
 def _ask_js() -> str:
-    from shared.theme import ask_pending_source
+    from tour.theme import ask_pending_source
 
     return ask_pending_source()
 
@@ -54,8 +54,8 @@ def test_sample_document_card_links_the_pdf() -> None:
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
     text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
-    viewer = (DEMO_DIR / "document" / "viewer.py").read_text(encoding="utf-8")
-    sheet = (DEMO_DIR / "answer" / "cite" / "proof_panel.py").read_text(encoding="utf-8")
+    viewer = (DEMO_DIR / "tour" / "viewer" / "viewer.py").read_text(encoding="utf-8")
+    sheet = (DEMO_DIR / "tour" / "answer" / "proof_panel.py").read_text(encoding="utf-8")
     assert "sample_doc_chip" not in text
     assert "app-doc-flat" in viewer
     assert 'key="page_sheet"' in sheet
@@ -93,7 +93,7 @@ def test_long_first_sentence_stays_in_the_body() -> None:
     assert (
         ".app-answer-headline"
         not in (
-            (DEMO_DIR / "answer" / "cite" / "sources_panel.py")
+            (DEMO_DIR / "tour" / "answer" / "sources_panel.py")
             .read_text(encoding="utf-8")
             .split("def _paint_answer_body", 1)[1]
             .split("def _render_inline_sources", 1)[0]

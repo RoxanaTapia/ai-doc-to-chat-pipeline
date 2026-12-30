@@ -61,7 +61,7 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     from streamlit.testing.v1 import AppTest
 
     import ai_doc.rag as rag
-    from shared import runtime as ask_runtime
+    from engine import runtime as ask_runtime
 
     ask_runtime.reset_call_state()
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)

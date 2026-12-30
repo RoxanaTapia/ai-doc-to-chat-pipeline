@@ -6,12 +6,12 @@ from paths import repo_root
 
 from ai_doc.rag.chunking.chunk import Chunk
 from ai_doc.rag.ingest.pages import page_text_counts
-from answer.cite.answer_text import (
+from tour.answer.answer_text import (
     display_answer_parts,
     strip_headline_markup,
 )
-from answer.cite.timing import format_elapsed_ms, response_timing_caption
-from document.boxes import page_index
+from tour.answer.timing import format_elapsed_ms, response_timing_caption
+from tour.viewer.boxes import page_index
 
 PROJECT_ROOT = repo_root()
 

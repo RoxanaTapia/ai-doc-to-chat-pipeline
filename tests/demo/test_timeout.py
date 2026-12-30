@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from shared.runtime import (
+from engine.runtime import (
     ASK_LOGGER,
     AskTimeoutError,
     call_once,

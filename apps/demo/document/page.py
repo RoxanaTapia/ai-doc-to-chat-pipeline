@@ -1,7 +1,7 @@
-"""Phase B, document: load the sample or the visitor's PDF and make it searchable.
+"""Document: load the sample or the visitor's PDF and make it searchable.
 
 The status line, the uploader, and the own-PDF toggle live in the header row
-painted here. The question phase needs the status slot and the upload it saw.
+painted here. The tour needs the status slot and the upload it saw.
 """
 
 from __future__ import annotations
@@ -42,13 +42,13 @@ from setup.session_keys import (
 )
 from setup.settings import DemoSettings
 from setup.uploads import upload_controls_open, upload_exceeds_cap, upload_limit_label
-from shared.page_chrome import request_is_operator
-from shared.page_copy import CLIENT_COPY
+from tour.chrome.page_chrome import request_is_operator
+from tour.copy.page_copy import CLIENT_COPY
 
 
 @dataclass(frozen=True)
 class DocumentView:
-    """What the question phase needs from the document phase."""
+    """What the tour needs from the document load."""
 
     status_slot: DeltaGenerator
     uploaded_file: Any

@@ -8,10 +8,10 @@ from demo_text import demo_text
 from paths import repo_root
 
 from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from answer.generate import anthropic_user_reason
-from shared.page_chrome import client_footer_html, request_is_operator
-from shared.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
-from shared.page_lines import (
+from engine.generate import anthropic_user_reason
+from tour.chrome.page_chrome import client_footer_html, request_is_operator
+from tour.copy.page_copy import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
+from tour.copy.page_lines import (
     booking_cta,
     booking_url,
     checked_all_pages_note,
@@ -85,7 +85,7 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "Claude" not in html
     assert "Exit demo" not in html
     assert "fonts.googleapis.com" not in html
-    from shared.theme import _THEME_CSS
+    from tour.theme import _THEME_CSS
 
     theme = _THEME_CSS
     assert "footer.dk-footer" in theme
@@ -150,8 +150,8 @@ def test_anthropic_badge_never_says_private_local_or_offline() -> None:
 
 def test_model_menu_keeps_claude_and_greys_the_others() -> None:
     """Claude is selected. OpenAI and Grok are disabled and do not switch models."""
-    from shared.page_chrome import model_menu_html
-    from shared.page_lines import hosted_model_menu, progress_marks
+    from tour.chrome.page_chrome import model_menu_html
+    from tour.copy.page_lines import hosted_model_menu, progress_marks
 
     menu = hosted_model_menu("anthropic")
     assert menu["current"] == "Claude"
@@ -170,7 +170,7 @@ def test_model_menu_keeps_claude_and_greys_the_others() -> None:
 
 
 def test_earlier_turn_label_is_question_and_page() -> None:
-    from answer.cite.sources_panel import collapsed_turn_label
+    from tour.answer.sources_panel import collapsed_turn_label
 
     label = collapsed_turn_label(
         "How long does this last?",
@@ -194,7 +194,7 @@ def test_anthropic_chat_hides_raw_provider_error(caplog) -> None:
         "{'type': 'error', 'error': {'type': 'invalid_request_error', "
         "'message': 'temperature: Extra inputs are not permitted'}}"
     )
-    with caplog.at_level(logging.WARNING, logger="answer.generate.errors"):
+    with caplog.at_level(logging.WARNING, logger="engine.generate.errors"):
         reason = anthropic_user_reason(exc)
     assert reason == "The answer service could not use these settings. Please try again."
     assert "Extra inputs are not permitted" not in reason
@@ -338,9 +338,9 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         elif isinstance(value, tuple):
             assert "\u2014" not in "".join(value)
     panel = demo_text(
-        "answer/cite/sources_panel.py",
-        "answer/cite/answer_text.py",
-        "answer/cite/timing.py",
+        "tour/answer/sources_panel.py",
+        "tour/answer/answer_text.py",
+        "tour/answer/timing.py",
     )
     assert "\u2014" not in panel
     app = demo_text("document/page.py")
@@ -356,14 +356,14 @@ def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
     text = demo_text("document/page.py")
     status = demo_text("document/status.py")
-    viewer = demo_text("document/viewer.py")
+    viewer = demo_text("tour/viewer/viewer.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([4.2, 1.2])" in text
     assert "render_privacy_badge(" not in text
     assert "sample_doc_chip" not in status
     assert "app-doc-flat" in viewer
     assert 'key="own_pdf_toggle"' in text
-    badge = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
+    badge = (DEMO_DIR / "tour" / "chrome" / "page_chrome.py").read_text(encoding="utf-8")
     assert "@st.dialog" in badge
     assert 'key="privacy_open"' in badge
     assert "<details" not in badge

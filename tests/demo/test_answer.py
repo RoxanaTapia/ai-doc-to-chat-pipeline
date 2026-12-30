@@ -49,8 +49,8 @@ def test_demo_settings_carries_ask_timeout() -> None:
 
 def test_look_up_lives_beside_the_chat_step() -> None:
     """The live look-up stays in look_up.py, and the chat step is what calls it."""
-    look_up_text = (DEMO_DIR / "answer" / "look_up.py").read_text(encoding="utf-8")
-    chat_text = (DEMO_DIR / "steps" / "chat" / "lookup.py").read_text(encoding="utf-8")
+    look_up_text = (DEMO_DIR / "engine" / "look_up.py").read_text(encoding="utf-8")
+    chat_text = (DEMO_DIR / "tour" / "chat" / "lookup.py").read_text(encoding="utf-8")
     assert "def look_up(" in look_up_text
     assert "def look_up_failed(" in look_up_text
     assert "look_up(" in chat_text
@@ -60,7 +60,7 @@ def test_look_up_lives_beside_the_chat_step() -> None:
 
 def test_attempt_lives_beside_the_look_up() -> None:
     """Ask attempt lifecycle is its own module."""
-    text = (DEMO_DIR / "answer" / "attempt.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "engine" / "attempt.py").read_text(encoding="utf-8")
     assert "def start_or_resume_attempt(" in text
     assert "def ask_key_for(" in text
     assert "Story:" in text

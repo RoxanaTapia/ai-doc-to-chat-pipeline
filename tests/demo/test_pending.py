@@ -12,7 +12,7 @@ DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
 
 
 def _ask_js() -> str:
-    from shared.theme import ask_pending_source
+    from tour.theme import ask_pending_source
 
     return ask_pending_source()
 
@@ -59,8 +59,8 @@ def test_ask_pending_js_guards_and_failsafe() -> None:
 
 
 def test_theme_busy_uses_css_var_not_literal_copy() -> None:
-    from shared.page_copy import CLIENT_COPY
-    from shared.theme import _THEME_CSS, inject_theme
+    from tour.copy.page_copy import CLIENT_COPY
+    from tour.theme import _THEME_CSS, inject_theme
 
     assert "app-ask-pending" in _THEME_CSS
     assert "app-status::before" in _THEME_CSS
@@ -68,20 +68,20 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     assert 'content: "Looking through the document"' not in _THEME_CSS
     assert "stElementContainer:has(.app-status)" in _THEME_CSS
     assert "transition: none !important" in _THEME_CSS
-    chat_src = (DEMO_DIR / "steps" / "chat" / "lookup.py").read_text(encoding="utf-8")
+    chat_src = (DEMO_DIR / "tour" / "chat" / "lookup.py").read_text(encoding="utf-8")
     assert "save_answer_and_repaint(" in chat_src
     assert CLIENT_COPY["doc_answering"] == "Looking through the document"
-    src = (DEMO_DIR / "shared" / "theme" / "__init__.py").read_text(encoding="utf-8")
+    src = (DEMO_DIR / "tour" / "theme" / "__init__.py").read_text(encoding="utf-8")
     assert "unsafe_allow_javascript=True" in src
     assert "inject_ask_pending_client" in src
     assert "busy_label" in src
     assert inject_theme.__name__ == "inject_theme"
-    chrome = (DEMO_DIR / "shared" / "page_chrome.py").read_text(encoding="utf-8")
+    chrome = (DEMO_DIR / "tour" / "chrome" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'busy_label=CLIENT_COPY["doc_answering"]' in chrome
 
 
 def test_app_timing_specificity_beats_markdown_p() -> None:
-    from shared.theme import _THEME_CSS
+    from tour.theme import _THEME_CSS
 
     assert '[data-testid="stMarkdownContainer"] p.app-timing' in _THEME_CSS
     assert "font-size: 0.9rem !important" in _THEME_CSS

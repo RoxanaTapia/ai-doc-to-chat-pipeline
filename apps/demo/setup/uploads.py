@@ -1,4 +1,4 @@
-"""Phase A, setup: whether a visitor may upload, and how large a PDF may be."""
+"""Setup: whether a visitor may upload, and how large a PDF may be."""
 
 from __future__ import annotations
 

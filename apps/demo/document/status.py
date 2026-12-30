@@ -1,4 +1,4 @@
-"""Phase B, document: the one status line that tells the visitor when they can ask."""
+"""Document: the one status line that tells the visitor when they can ask."""
 
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ from setup.session_keys import (
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
 )
-from shared.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
-from shared.page_lines import human_document_name, sample_document_line
+from tour.copy.page_copy import CLIENT_COPY, SAMPLE_DOCUMENT_TITLE
+from tour.copy.page_lines import human_document_name, sample_document_line
 
 _STATUS_KINDS = frozenset({"empty", "reading", "ready", "answering", "error"})
 
