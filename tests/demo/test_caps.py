@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from paths import repo_root
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 from ask.generate import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,

@@ -11,7 +11,7 @@ from session_page import (
     TERM_QUESTION,
 )
 
-from ai_doc.rag.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
 
 
 def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
@@ -67,8 +67,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     """
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.rag as rag
-    import ai_doc.rag.answer.generate as generation
+    import ai_doc.answer.generate as answer_generate
     from tour.answer_card import cards as sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -86,7 +85,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     source_paint_events: list[str] = []
     real_inline = sources_panel._render_inline_sources
     real_preview = sources_panel._render_page_badge
-    real_stream = generation.generate_answer_stream
+    real_stream = answer_generate.generate_answer_stream
     loading_snapshots: list[dict[str, object]] = []
 
     def _track_inline(*args, **kwargs):
@@ -113,8 +112,7 @@ def test_second_ask_clears_prior_sources_while_loading(
 
     monkeypatch.setattr(sources_panel, "_render_inline_sources", _track_inline)
     monkeypatch.setattr(sources_panel, "_render_page_badge", _track_preview)
-    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
-    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(answer_generate, "generate_answer_stream", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception
@@ -197,8 +195,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     """Earlier cards stay visible for the whole busy window."""
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.rag as rag
-    import ai_doc.rag.answer.generate as generation
+    import ai_doc.answer.generate as answer_generate
     from tour.answer_card import cards as sources_panel
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -210,7 +207,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     loading_snapshots: list[dict[str, object]] = []
     card_paints_while_cleared = 0
-    real_stream = generation.generate_answer_stream
+    real_stream = answer_generate.generate_answer_stream
     real_card = sources_panel.render_answer_card
     real_inline = sources_panel._render_inline_sources
     source_paints = 0
@@ -241,8 +238,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     monkeypatch.setattr(sources_panel, "_render_inline_sources", _count_inline)
     monkeypatch.setattr(sources_panel, "render_answer_card", _guard_card)
-    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
-    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(answer_generate, "generate_answer_stream", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception

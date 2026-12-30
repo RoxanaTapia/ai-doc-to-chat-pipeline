@@ -4,22 +4,22 @@ from __future__ import annotations
 
 from paths import repo_root
 
-from ai_doc.rag.answer.checks import (
+from ai_doc.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
     is_insufficient_answer,
     visitor_refusal_answer,
 )
-from ai_doc.rag.answer.sources import (
+from ai_doc.answer.sources import (
     build_sources_payload,
 )
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.chunking.sections import chunk_pages
-from ai_doc.rag.config import load_rag_prompt
-from ai_doc.rag.index.bm25 import build_bm25_index, tokenize_for_bm25
-from ai_doc.rag.ingest.pages import extract_pdf
-from ai_doc.rag.retrieve.clauses import prefer_clause_chunks
-from ai_doc.rag.retrieve.context import (
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.chunking.sections import chunk_pages
+from ai_doc.index.bm25 import build_bm25_index, tokenize_for_bm25
+from ai_doc.ingest.pages import extract_pdf
+from ai_doc.prompt_template import load_rag_prompt
+from ai_doc.retrieve.clauses import prefer_clause_chunks
+from ai_doc.retrieve.context import (
     assemble_context,
 )
 

@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> None:
     # Step 1: imports below need src and the demo on the path.
     root = prepare_import_path()
     os.chdir(root)
-    from ai_doc.rag.index.sample import warm_sample_index
+    from ai_doc.index.sample import warm_sample_index
 
     # Step 2: the sample index, when the PDF is present.
     started = time.perf_counter()

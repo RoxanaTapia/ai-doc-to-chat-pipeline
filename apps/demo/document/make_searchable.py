@@ -14,10 +14,10 @@ from pathlib import Path
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.chunking.sections import chunk_pages
-from ai_doc.rag.index.sample import build_faiss_index
-from ai_doc.rag.ingest.pages import extract_pdf, page_text_counts
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.chunking.sections import chunk_pages
+from ai_doc.index.sample import build_faiss_index
+from ai_doc.ingest.pages import extract_pdf, page_text_counts
 from document.status import document_is_indexed, paint_status, reading_message, ready_message
 from document.take_upload import (
     cache_upload,

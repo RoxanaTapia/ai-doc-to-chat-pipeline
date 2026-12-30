@@ -19,8 +19,8 @@ PROVIDER_ENV = (
 
 def clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Drop provider keys and stub flags, then forget the cached generation config."""
-    import ai_doc.rag as rag
+    from ai_doc.generation_settings import load_generation_config
 
     for name in PROVIDER_ENV:
         monkeypatch.delenv(name, raising=False)
-    rag.load_generation_config.cache_clear()
+    load_generation_config.cache_clear()

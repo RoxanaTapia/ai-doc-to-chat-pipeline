@@ -53,7 +53,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 @pytest.fixture(scope="session")
 def embedding_model():
     """MiniLM embeddings, loaded once for the session."""
-    from ai_doc.rag.index.sample import embeddings_for, index_settings
+    from ai_doc.index.sample import embeddings_for, index_settings
 
     model_name, _chunk_size, _chunk_overlap, _header_split = index_settings()
     return embeddings_for(model_name)
@@ -62,7 +62,7 @@ def embedding_model():
 @pytest.fixture(scope="session")
 def sample_nda_index() -> dict:
     """FAISS index and chunks for the sample NDA, built once for the session."""
-    from ai_doc.rag.index.sample import index_settings, sample_index_for
+    from ai_doc.index.sample import index_settings, sample_index_for
 
     model_name, chunk_size, chunk_overlap, header_split = index_settings()
     return sample_index_for(model_name, chunk_size, chunk_overlap, header_split)
@@ -71,6 +71,6 @@ def sample_nda_index() -> dict:
 @pytest.fixture(scope="session")
 def retrieval_settings():
     """Retrieval config from configs/config.yaml."""
-    from ai_doc.rag.config import load_retrieval_settings
+    from ai_doc.retrieval_settings import load_retrieval_settings
 
     return load_retrieval_settings()

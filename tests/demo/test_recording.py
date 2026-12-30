@@ -5,7 +5,7 @@ from __future__ import annotations
 from highlight_area import covered_area
 from paths import repo_root
 
-from ai_doc.rag.ingest.pdfium import read_page_texts
+from ai_doc.ingest.page_text import read_page_texts
 from document.find_quote import highlight_rects
 from tour.answer_card.answer_text import (
     detach_sentence_after_list,

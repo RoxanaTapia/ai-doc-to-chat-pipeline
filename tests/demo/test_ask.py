@@ -6,24 +6,24 @@ from dataclasses import dataclass
 
 import pytest
 
-from ai_doc.rag.answer.checks import (
+from ai_doc.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
-from ai_doc.rag.answer.generate import generate_answer
-from ai_doc.rag.answer.providers import DUMMY_UI_RESPONSE
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.index.bm25 import build_bm25_index
-from ai_doc.rag.retrieve import (
+from ai_doc.answer.generate import generate_answer
+from ai_doc.answer.providers import DUMMY_UI_RESPONSE
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.index.bm25 import build_bm25_index
+from ai_doc.retrieve import (
     SearchIndexes,
     find_candidates,
     keep_top_k,
 )
-from ai_doc.rag.retrieve.context import (
+from ai_doc.retrieve.context import (
     assemble_context,
 )
-from ai_doc.rag.retrieve.sections import apply_hard_section_context_filter
+from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
 from ask.generate import ModelCallPermit, begin_model_call, reset_usage_store
 from tour.copy.sentences import CLIENT_COPY
 

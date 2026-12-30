@@ -1,21 +1,22 @@
-from ai_doc.rag.chunking.chunk import Chunk
-from ai_doc.rag.chunking.sections import (
+from ai_doc.chunking.annotate import (
     annotate_chunk_sections,
     dominant_section_in_chunk,
-    find_legal_headers,
-    find_section_headers,
-    limit_chunks_per_page,
     section_at_offset,
-    split_documents_by_legal_headers,
 )
-from ai_doc.rag.retrieve.sections import (
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.chunking.header_split import split_documents_by_legal_headers
+from ai_doc.chunking.headers import find_legal_headers, find_section_headers
+from ai_doc.chunking.page_cap import limit_chunks_per_page
+from ai_doc.retrieve.query_section import extract_target_section
+from ai_doc.retrieve.section_boost import apply_section_aware_retrieval
+from ai_doc.retrieve.section_filter import (
     apply_hard_section_context_filter,
-    apply_section_aware_retrieval,
+    trim_document_to_section,
+)
+from ai_doc.retrieve.section_match import (
     chunk_contains_section,
     chunk_on_section,
     extract_section_text,
-    extract_target_section,
-    trim_document_to_section,
 )
 
 NDA_PAGE_1 = """\
