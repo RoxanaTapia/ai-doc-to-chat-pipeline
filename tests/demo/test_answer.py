@@ -44,7 +44,7 @@ def test_ask_timeout_default_min_and_fallback(monkeypatch: pytest.MonkeyPatch) -
 def test_demo_settings_carries_ask_timeout() -> None:
     demo_settings.load_demo_settings.cache_clear()
     settings = demo_settings.load_demo_settings()
-    assert settings.ask_timeout_seconds == 90.0
+    assert settings.ask.timeout_seconds == 90.0
 
 
 def test_look_up_lives_beside_the_chat_step() -> None:

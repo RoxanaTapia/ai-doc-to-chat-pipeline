@@ -6,8 +6,9 @@ from collections.abc import Callable
 
 import streamlit as st
 
+from setup.env import dev_toggle_allowed, env_bool, presentation_mode
 from setup.session_keys import DEVELOPER_MODE, ENABLE_RERANKER
-from setup.settings import DemoSettings, dev_toggle_allowed, env_bool, presentation_mode
+from setup.settings import DemoSettings
 from setup.sidebar import render_sidebar
 
 
@@ -25,8 +26,8 @@ def run_setup(*, settings: DemoSettings) -> bool:
     init_session_state(
         developer_mode=presentation_mode() == "developer",
         dummy_generator_only=env_bool("USE_DUMMY_GENERATOR", False),
-        retrieval_strategy_default=settings.retrieval_strategy_default,
-        reranker_enabled_default=settings.reranker_enabled_default,
+        retrieval_strategy_default=settings.search.strategy,
+        reranker_enabled_default=settings.search.reranker_enabled,
     )
     # Step 2: a new browser session.
     on_new_browser_session()

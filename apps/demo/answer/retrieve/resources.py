@@ -26,7 +26,7 @@ def read_retrieval_knobs(settings: DemoSettings) -> RetrievalKnobs:
     Downstream: ``retrieve_chunks`` passes these into ``engine.retrieve``.
     """
     enable_reranker = st.session_state[ENABLE_RERANKER]
-    config = settings.retrieval_config
+    config = settings.search.retrieval_config
     candidate_limit = max(config.top_k, config.reranker_top_n) if enable_reranker else config.top_k
     chunks = st.session_state[CHUNKS] or []
     bm25_index, bm25_warning = cached_bm25_index()

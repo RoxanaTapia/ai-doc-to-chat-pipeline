@@ -12,7 +12,7 @@ import time
 
 import streamlit as st
 
-from setup.settings import env_bool
+from setup.env import env_bool
 
 
 def open_your_turn_for_stub() -> None:

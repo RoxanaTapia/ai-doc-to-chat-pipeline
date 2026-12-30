@@ -184,8 +184,8 @@ def _reply_for(
         look_up.retrieved.retrieved_docs,
         query=question,
         answer=message,
-        display_max=settings.sources_display_max,
-        preview_chars=settings.source_preview_chars,
+        display_max=settings.sources.display_max,
+        preview_chars=settings.sources.preview_chars,
     )
     return Reply(
         message=message,

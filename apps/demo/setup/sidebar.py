@@ -7,6 +7,7 @@ from collections.abc import Callable
 import streamlit as st
 
 from ai_doc.rag import load_generation_config, resolve_llm_provider_name
+from setup.env import dev_toggle_allowed
 from setup.session_keys import (
     DEVELOPER_MODE,
     DUMMY_GENERATOR_ONLY,
@@ -15,7 +16,7 @@ from setup.session_keys import (
     RETRIEVAL_STRATEGY,
     USE_PAGE_SEPARATORS,
 )
-from setup.settings import DemoSettings, dev_toggle_allowed
+from setup.settings import GITHUB_REPO_URL, DemoSettings
 from shared.page_chrome import render_sidebar_footer, render_sidebar_pitch
 
 _PROVIDER_CAPTION = {
@@ -62,7 +63,7 @@ def render_sidebar(
     # Step 4: generator caption and repo link.
     render_sidebar_footer(
         generator_label=active_generator_label(st.session_state[DUMMY_GENERATOR_ONLY]),
-        github_url=settings.github_url,
+        github_url=GITHUB_REPO_URL,
     )
     return True
 
@@ -102,14 +103,15 @@ def _render_advanced_options(*, settings: DemoSettings) -> None:
                 "Non-empty LLM_PROVIDER (anthropic, openai, or xai) always wins."
             ),
         )
+        header_split = "ON" if settings.document.split_on_legal_headers else "OFF"
         st.caption(
-            f"**Chunking:** header split **{'ON' if settings.split_on_legal_headers else 'OFF'}** "
-            f"· size={settings.chunk_size} · overlap={settings.chunk_overlap}"
+            f"**Chunking:** header split **{header_split}** "
+            f"· size={settings.document.chunk_size} · overlap={settings.document.chunk_overlap}"
         )
         st.caption(
-            f"**Retrieval defaults:** {settings.retrieval_strategy_default} · "
-            f"dedupe {'ON' if settings.dedupe_similar_chunks else 'OFF'} · "
-            f"context guard {'ON' if settings.context_sufficiency_guard else 'OFF'}"
+            f"**Retrieval defaults:** {settings.search.strategy} · "
+            f"dedupe {'ON' if settings.search.retrieval_config.dedupe_similar_chunks else 'OFF'} · "
+            f"context guard {'ON' if settings.search.context_guard else 'OFF'}"
         )
 
 
@@ -127,7 +129,7 @@ def _render_retrieval_controls(*, settings: DemoSettings) -> None:
         value=st.session_state[ENABLE_RERANKER],
         help=(
             "Second-stage reranking of top candidates using a cross-encoder "
-            f"({settings.reranker_model_name})."
+            f"({settings.search.reranker_model_name})."
         ),
     )
 

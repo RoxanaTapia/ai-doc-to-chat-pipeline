@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from setup.settings import env_bool, env_int
+from setup.env import env_bool, env_int
 
 ALLOW_UPLOAD_ENV = "DEMO_ALLOW_UPLOAD"
 UPLOAD_MAX_MB_ENV = "DEMO_UPLOAD_MAX_MB"

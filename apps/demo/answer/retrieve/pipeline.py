@@ -47,19 +47,19 @@ def search_chunks(
         if knobs.enable_reranker:
 
             def predict(pairs):
-                return cross_encoder(settings.reranker_model_name).predict(pairs)
+                return cross_encoder(settings.search.reranker_model_name).predict(pairs)
 
             reranker = predict
         return engine.retrieve(
             question,
             indexes=knobs.indexes,
-            config=settings.retrieval_config,
+            config=settings.search.retrieval_config,
             reranker=reranker,
             options=engine.RetrieveOptions(
                 strategy=knobs.strategy,
                 limit=knobs.candidate_limit,
-                hard_section_filter=settings.section_hard_context_filter,
-                section_min_chunks=settings.section_context_min_chunks,
+                hard_section_filter=settings.search.hard_context_filter,
+                section_min_chunks=settings.search.context_min_chunks,
                 use_page_separators=knobs.use_page_separators,
             ),
         )

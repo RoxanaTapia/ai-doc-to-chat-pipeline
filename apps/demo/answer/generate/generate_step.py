@@ -68,7 +68,7 @@ def generate_answer(
     dummy_mode = bool(st.session_state[DUMMY_GENERATOR_ONLY])
     # Step 1: the context guard. The model is not called and no cap slot is used.
     context_ok, _context_gap = context_sufficient_for_query(attempt.question, retrieved.context)
-    if settings.context_sufficiency_guard and not context_ok:
+    if settings.search.context_guard and not context_ok:
         return _skip_for_context_guard(attempt)
     # Step 2: the usage cap.
     permit = _model_call_permit(attempt)
