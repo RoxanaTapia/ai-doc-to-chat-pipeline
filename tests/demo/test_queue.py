@@ -33,7 +33,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
         "tour/chat/transcript.py",
         "tour/chat/answer_queued.py",
         "tour/chat/input.py",
-        "ask/retrieve/pipeline.py",
+        "ask/retrieve/search.py",
         "ask/retrieve/resources.py",
         "ask/retrieve/session.py",
         "ask/look_up.py",
@@ -95,38 +95,12 @@ def test_ask_ui_has_no_form_that_can_flash_missing_submit() -> None:
 def test_show_page_button_label_is_in_the_sources_panel() -> None:
     """Show page button label is in the sources panel."""
     text = (DEMO_DIR / "tour" / "answer_card" / "cards.py").read_text(encoding="utf-8")
+    bubble = (DEMO_DIR / "tour" / "chat" / "bubble.py").read_text(encoding="utf-8")
     assert "def source_chip_label" in text
     assert 'return f"Page {page} · Section {section}"' in text
     assert "click the quote" not in text.lower()
-    # The toggle runs in on_click, before an ask rerun can skip the button body.
-    assert "on_click=_toggle_page_preview" in text
-
-
-def test_show_page_click_is_remembered_without_reaching_the_button(monkeypatch) -> None:
-    """An ask rerun can skip the button. The click still opens or closes the page."""
-    from tour.answer_card import cards as sources_panel
-
-    class _State(dict):
-        def __getattr__(self, name):
-            try:
-                return self[name]
-            except KeyError as exc:
-                raise AttributeError(name) from exc
-
-        def __setattr__(self, name, value):
-            self[name] = value
-
-    state = _State()
-
-    class _St:
-        session_state = state
-
-    monkeypatch.setattr(sources_panel, "st", _St())
-    preview_id = "1_0:2:Section 4 - Term"
-    sources_panel._toggle_page_preview(preview_id)
-    assert state.open_page_preview == preview_id
-    sources_panel._toggle_page_preview(preview_id)
-    assert state.open_page_preview is None
+    # The live bubble jumps the page in the browser, with no Streamlit rerun.
+    assert 'data-pdf-jump="{page}"' in bubble
 
 
 def test_enter_and_ask_queue_the_same_question_once() -> None:

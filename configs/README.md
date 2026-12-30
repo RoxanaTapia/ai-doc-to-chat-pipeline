@@ -44,7 +44,7 @@ Change a value only when you mean to change how a new document is cut, searched,
 | `rag.generation` | `do_sample` | `false` keeps the answer deterministic | You want sampled answers |
 | `rag.generation` | `timeout_seconds` | Seconds to wait for the model | Calls time out too soon, or hang too long |
 
-`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder or Claude. Each hosted provider needs its own key. Dummy mode needs no key.
+`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder, or `generation.provider` from this file. Each hosted provider needs its own key. Dummy mode needs no key.
 
 ## prompts.yaml
 
@@ -57,7 +57,7 @@ Rewrite the `template` key under `rag_prompt` so it matches your documents.
 Keep these parts:
 
 - Answer only from the provided context.
-- Cite the page and the header text the excerpt actually shows.
+- Do not quote the document, and do not write a page citation. The screen already shows the source quote.
 - If the document does not cover the question, reply with exactly: "This isn't in the document, so I won't guess. Ask about something it covers."
 
 Leave `{context}` and `{question}` in the template. The app fills those in.

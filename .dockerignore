@@ -13,7 +13,7 @@
 # Local environments
 .venv
 venv/
-__pycache__/
+**/__pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
@@ -21,8 +21,8 @@ htmlcov/
 .coverage
 
 # Secrets
-.env
-.env.*
+**/.env
+**/.env.*
 !.env.example
 
 # Streamlit local extras (keep the committed theme config)
@@ -43,5 +43,5 @@ tests/
 scripts/
 
 # Client PDFs stay out; the walkthrough sample is copied into the image
-*.pdf
+**/*.pdf
 !docs/product/sample-nda.pdf

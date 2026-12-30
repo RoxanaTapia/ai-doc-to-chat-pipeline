@@ -101,7 +101,7 @@ def generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
 
     Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
     `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
-    `USE_DUMMY_GENERATOR`) maps to dummy vs the default, Anthropic.
+    `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
     """
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):
@@ -125,7 +125,8 @@ def generate_answer_stream(
 
     Same provider selection and input validation as `generate_answer`. Providers
     that support native streaming use `.stream()`; if streaming fails before any
-    chunk, the full `generate()` result is yielded as one chunk.
+    chunk and a retry can help, the full `generate()` result is yielded as one
+    chunk. A missing or bad key is not retried.
     """
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):

@@ -1,6 +1,6 @@
 """Pick the generation backend from LLM_PROVIDER or dummy mode.
 
-Story: an explicit provider name wins; otherwise dummy mode chooses dummy or the default.
+Story: an explicit provider name wins; otherwise dummy mode chooses dummy or config.
 Steps: resolve the name, then construct that provider.
 Downstream: generate_answer asks for the provider once per call.
 """
@@ -32,16 +32,17 @@ def resolve_llm_provider_name(dummy_mode: bool = True) -> str:
 
     Resolution:
     1. `LLM_PROVIDER` env (non-empty) wins: anthropic, openai, xai, or dummy
-    2. Else `dummy` when `dummy_mode` is set, otherwise `anthropic`
+    2. Else `dummy` when `dummy_mode` is set
+    3. Else `generation.provider` from configs/config.yaml (default anthropic)
     """
     raw = os.getenv("LLM_PROVIDER")
     if raw is not None and (normalized := raw.strip()):
         return normalized.lower()
     if dummy_mode:
         return "dummy"
-    from ai_doc.generation_settings import DEFAULT_LLM_PROVIDER
+    from ai_doc.generation_settings import load_generation_config
 
-    return DEFAULT_LLM_PROVIDER
+    return str(load_generation_config()["provider"]).lower()
 
 
 def get_llm_provider(

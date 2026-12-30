@@ -12,7 +12,6 @@ DAILY_CAP_ENV = "DEMO_DAILY_CAP"
 USAGE_STORE_ENV = "DEMO_USAGE_STORE"
 DEFAULT_VISITOR_HOURLY_CAP = 20
 DEFAULT_DAILY_CAP = 200
-BOOKING_URL_ENV = "DEMO_BOOKING_URL"
 
 
 def env_bool(name: str, default: bool) -> bool:
@@ -70,8 +69,3 @@ def daily_cap() -> int:
 def usage_store_setting() -> str:
     """DEMO_USAGE_STORE, stripped. Empty means the caller picks the default path."""
     return (os.getenv(USAGE_STORE_ENV) or "").strip()
-
-
-def booking_url_setting() -> str:
-    """DEMO_BOOKING_URL, stripped. Empty hides the booking line."""
-    return (os.getenv(BOOKING_URL_ENV) or "").strip()

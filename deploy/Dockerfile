@@ -34,7 +34,8 @@ ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0 \
     PYTHONPATH=/app/src:/app/apps/demo
 
 # Bake the embedding weights so container start does not download them.
-RUN python -c "import yaml; from sentence_transformers import SentenceTransformer; cfg=yaml.safe_load(open('configs/config.yaml', encoding='utf-8')); SentenceTransformer(cfg['embeddings']['model_name'])"
+COPY deploy/start/download_model.py deploy/start/download_model.py
+RUN python deploy/start/download_model.py
 
 COPY src/ src/
 COPY apps/demo/ apps/demo/

@@ -3,7 +3,7 @@
 Front door for the retrieve stage. Code outside this folder imports only from here.
 """
 
-from .pipeline import retrieve_chunks
+from .search import retrieve_chunks
 from .session import publish_retrieval
 
 __all__ = [

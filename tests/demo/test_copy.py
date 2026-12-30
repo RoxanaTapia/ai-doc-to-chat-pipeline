@@ -10,17 +10,14 @@ from paths import repo_root
 from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from ask.generate import anthropic_user_reason
 from tour.copy.pick_sentence import (
-    booking_cta,
-    booking_url,
     checked_all_pages_note,
     privacy_badge_for_provider,
     privacy_line_for_provider,
     sample_preload_error_copy,
     should_preload_sample,
-    should_show_booking,
     should_show_starter_chips,
 )
-from tour.copy.sentences import BOOKING_URL_ENV, CLIENT_COPY, STARTER_CHIPS
+from tour.copy.sentences import BOOKING_PAGE_URL, CLIENT_COPY, STARTER_CHIPS
 from tour.page.footer import client_footer_html, request_is_operator
 
 PROJECT_ROOT = repo_root()
@@ -229,29 +226,12 @@ def test_should_preload_sample_only_on_first_paint() -> None:
     assert not should_preload_sample(own_pdf_mode=False, has_upload=False, is_indexed=True)
 
 
-def test_booking_cta_hides_when_blank(monkeypatch) -> None:
-    monkeypatch.delenv(BOOKING_URL_ENV, raising=False)
-    empty = booking_cta("")
-    assert empty["href"] is None
-    assert empty["prompt"] == ""
-    assert empty["action"] == ""
-    assert not should_show_booking("")
-    assert not should_show_booking("  ")
-    assert booking_url("") == ""
-    assert booking_url("  ") == ""
-
-    filled = booking_cta("https://www.upwork.com/freelancers/roxanadev")
-    assert filled["href"] == "https://www.upwork.com/freelancers/roxanadev"
-    assert filled["prompt"] == "Want this on your documents?"
-    assert filled["action"] == "Message me on Upwork."
-    assert should_show_booking("https://www.upwork.com/freelancers/roxanadev")
-    monkeypatch.setenv(BOOKING_URL_ENV, "https://www.upwork.com/freelancers/roxanadev")
-    assert booking_url() == "https://www.upwork.com/freelancers/roxanadev"
-
-
-def test_booking_env_is_documented() -> None:
+def test_booking_links_stay_on_the_page() -> None:
+    footer = client_footer_html()
+    assert f'href="{BOOKING_PAGE_URL}"' in footer
+    assert "Book a call" in footer
     example = (PROJECT_ROOT / ".env.example").read_text(encoding="utf-8")
-    assert "DEMO_BOOKING_URL=https://www.upwork.com/freelancers/roxanadev" in example
+    assert "DEMO_BOOKING_URL" not in example
     assert "cal.com" not in example.lower()
     assert "calendar" not in example.lower()
 

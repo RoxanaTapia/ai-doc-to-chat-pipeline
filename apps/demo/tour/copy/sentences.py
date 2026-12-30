@@ -45,6 +45,7 @@ CLIENT_COPY = {
         "This demo has reached its limit for now. "
         "Please try again later, or book a short call and I'll walk you through it."
     ),
+    "usage_store_failed": "Something went wrong on our side. Please try again in a moment.",
     "booking_prompt": "Want this on your documents?",
     "booking_action": "Message me on Upwork.",
     "progress_prepare": "preparing",
@@ -127,8 +128,6 @@ STARTER_CHIPS = (
         "hint": "Watch it say so instead of guessing.",
     },
 )
-
-BOOKING_URL_ENV = "DEMO_BOOKING_URL"
 
 PORTFOLIO_URL = "https://roxanatapia.dev/"
 CONTACT_EMAIL = "hello@roxanatapia.dev"

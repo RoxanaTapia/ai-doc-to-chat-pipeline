@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-from ai_doc.answer.providers.api_key import require_api_key
-from ai_doc.answer.providers.call_settings import chat_call, settings_or_loaded
 from ai_doc.answer.providers.hosted import HostedLLMProvider
-from ai_doc.answer.providers.openai import complete_openai, openai_client, stream_openai
-from ai_doc.answer.providers.prompt import prompt_for_generation
-from ai_doc.generation_settings import DEFAULT_XAI_MODEL, XAI_BASE_URL
+from ai_doc.answer.providers.openai_compat import (
+    XAI_PROVIDER,
+    generate_with_openai_compat,
+    stream_with_openai_compat,
+)
 
 
 def _generate_with_xai(
@@ -34,16 +34,7 @@ def _generate_with_xai(
     ----------
     `XAILLMProvider.generate`.
     """
-    api_key = require_api_key("xai")
-    resolved = settings_or_loaded(settings)
-    call = chat_call(resolved, model_key="xai_model", default_model=DEFAULT_XAI_MODEL)
-    client = openai_client(
-        api_key=api_key,
-        timeout_seconds=call.timeout_seconds,
-        base_url=XAI_BASE_URL,
-    )
-    prompt = prompt_for_generation(context, query)
-    return complete_openai(client, call, prompt)
+    return generate_with_openai_compat(context, query, settings, XAI_PROVIDER)
 
 
 def _stream_with_xai(
@@ -67,16 +58,7 @@ def _stream_with_xai(
     ----------
     `XAILLMProvider.stream`.
     """
-    api_key = require_api_key("xai")
-    resolved = settings_or_loaded(settings)
-    call = chat_call(resolved, model_key="xai_model", default_model=DEFAULT_XAI_MODEL)
-    client = openai_client(
-        api_key=api_key,
-        timeout_seconds=call.timeout_seconds,
-        base_url=XAI_BASE_URL,
-    )
-    prompt = prompt_for_generation(context, query)
-    yield from stream_openai(client, call, prompt)
+    yield from stream_with_openai_compat(context, query, settings, XAI_PROVIDER)
 
 
 class XAILLMProvider(HostedLLMProvider):
