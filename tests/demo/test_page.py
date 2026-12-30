@@ -173,7 +173,7 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
     assert 'baseUrlPath = "app"' in text
     assert "gatherUsageStats = false" in text
     # Page colour for chrome; keep secondary white so inputs stay contrasted.
-    # First-paint flash is handled by deploy/streamlit_boot.css, keyed on data-theme.
+    # First-paint flash is handled by deploy/first_paint/boot.css, keyed on data-theme.
     assert 'backgroundColor = "#FDF8F7"' in text
     assert 'secondaryBackgroundColor = "#FFFFFF"' in text
     assert 'primaryColor = "#101E40"' in text
@@ -185,9 +185,11 @@ def test_page_keeps_the_base_path_and_skips_usage_stats() -> None:
 
 def test_boot_hides_the_skeleton_on_first_paint() -> None:
     """Static boot CSS/JS must exist before Python theme CSS can load."""
-    boot_css = (PROJECT_ROOT / "deploy" / "streamlit_boot.css").read_text(encoding="utf-8")
-    boot_js = (PROJECT_ROOT / "deploy" / "streamlit_boot.js").read_text(encoding="utf-8")
-    patcher = (PROJECT_ROOT / "deploy" / "patch_streamlit_index.py").read_text(encoding="utf-8")
+    boot_css = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    boot_js = (PROJECT_ROOT / "deploy" / "first_paint" / "boot.js").read_text(encoding="utf-8")
+    patcher = (PROJECT_ROOT / "deploy" / "first_paint" / "patch_index.py").read_text(
+        encoding="utf-8"
+    )
     dockerfile = (PROJECT_ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
     assert 'id="app-boot"' in boot_js or 'getElementById("app-boot")' in boot_js
     assert "Reading the contract" in patcher
@@ -214,11 +216,11 @@ def test_boot_hides_the_skeleton_on_first_paint() -> None:
     assert 'body:has([data-testid="stHeading"] h1)' in boot_css
     assert ':has([data-testid="stTextInput"] input)' in boot_css
     assert ":has(.app-status--ready)" in boot_css
-    assert "python deploy/patch_streamlit_index.py" in dockerfile
-    assert "deploy/warm_start.py" in dockerfile
-    assert "deploy/streamlit_boot.css" in dockerfile
+    assert "python deploy/first_paint/patch_index.py" in dockerfile
+    assert "deploy/start/warm_start.py" in dockerfile
+    assert "deploy/first_paint/" in dockerfile
     assert "vendor/demo-kit/" in dockerfile
-    assert "deploy/ai_doc_ops.py" in dockerfile
+    assert "deploy/operator_mark/" in dockerfile
     assert "apps/demo/app.py" in dockerfile
     assert "COPY apps/demo/ apps/demo/" in dockerfile
     # Follow-up busy (#207) must not ride this first-load patch.

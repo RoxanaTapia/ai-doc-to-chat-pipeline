@@ -1,6 +1,6 @@
 """Browser checks for first-load loader / chip gate (production boot patch).
 
-Applies the same ``deploy/patch_streamlit_index.py`` step as the Dockerfile, then
+Applies the same ``deploy/first_paint/patch_index.py`` step as the Dockerfile, then
 asserts the #app-boot loader covers the first paint, skeletons stay hidden, and
 starter chips at 390 px do not jump.
 """
@@ -67,7 +67,7 @@ def _strip_boot_patch(text: str) -> str:
 @pytest.fixture(scope="module")
 def _production_boot_patch() -> Iterator[None]:
     """Match the Dockerfile: patch Streamlit's index with boot CSS/JS, then restore."""
-    _patch = load_deploy("patch_streamlit_index")
+    _patch = load_deploy("first_paint/patch_index")
     _index_path = _patch._index_path
     install_server_hook = _patch.install_server_hook
     patch = _patch.patch
@@ -75,8 +75,8 @@ def _production_boot_patch() -> Iterator[None]:
     index = _index_path()
     original = _strip_boot_patch(index.read_text(encoding="utf-8"))
     index.write_text(original, encoding="utf-8")
-    css = (DEPLOY_DIR / "streamlit_boot.css").read_text(encoding="utf-8")
-    js = (DEPLOY_DIR / "streamlit_boot.js").read_text(encoding="utf-8")
+    css = (DEPLOY_DIR / "first_paint" / "boot.css").read_text(encoding="utf-8")
+    js = (DEPLOY_DIR / "first_paint" / "boot.js").read_text(encoding="utf-8")
     assert patch(index, css, js) is True
     hooked = index.parent  # kit is copied beside index.html
     assert (hooked / "demo-kit" / "theme-init.js").is_file()
@@ -89,7 +89,7 @@ def _production_boot_patch() -> Iterator[None]:
         / "starlette"
         / "starlette_static_routes.py"
     )
-    ops_copy = routes.parent / "ai_doc_ops.py"
+    ops_copy = routes.parent / "operator_mark.py"
     original_routes = routes.read_text(encoding="utf-8")
     had_ops = ops_copy.exists()
     install_server_hook()

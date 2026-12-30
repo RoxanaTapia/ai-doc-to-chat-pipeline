@@ -1,5 +1,6 @@
 # Build context is the repo root. The image copies requirements.txt,
-# vendor/demo-kit/, deploy/, configs/, src/, apps/demo/,
+# vendor/demo-kit/, deploy/first_paint/, deploy/operator_mark/,
+# deploy/start/warm_start.py, configs/, src/, apps/demo/,
 # .streamlit/config.toml, and docs/product/sample-nda.pdf.
 # typings/ and scripts/ stay out. The image does not use them.
 
