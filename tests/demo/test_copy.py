@@ -96,7 +96,7 @@ def test_client_footer_is_the_kit_footer() -> None:
     assert "--app-card-shadow" in theme
     app = (DEMO_DIR / "app.py").read_text(encoding="utf-8")
     assert "page_icon=str(_FAVICON)" in app
-    assert 'vendor" / "demo-kit" / "favicon-32.png"' in app or "favicon-32.png" in app
+    assert 'static" / "brand" / "favicon.png"' in app
 
 
 def _hosted_privacy(vendor: str) -> str:

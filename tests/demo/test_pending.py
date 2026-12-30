@@ -75,6 +75,8 @@ def test_theme_busy_uses_css_var_not_literal_copy() -> None:
     assert "unsafe_allow_javascript=True" in src
     assert "inject_ask_pending_client" in src
     assert "busy_label" in src
+    assert "generated/theme.css" in src
+    assert "generated/chat-waiting.js" in src
     assert inject_theme.__name__ == "inject_theme"
     chrome = (DEMO_DIR / "tour" / "chrome" / "page_chrome.py").read_text(encoding="utf-8")
     assert 'busy_label=CLIENT_COPY["doc_answering"]' in chrome
