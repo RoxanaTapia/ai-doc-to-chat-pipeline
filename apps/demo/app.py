@@ -23,7 +23,7 @@ from setup.start import start_session
 from tour.chrome.page_chrome import render_client_footer
 from tour.flow import render_guided_demo
 
-_FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon-32.png"
+_FAVICON = Path(__file__).resolve().parent / "static" / "brand" / "favicon.png"
 
 
 def configure_page() -> None:

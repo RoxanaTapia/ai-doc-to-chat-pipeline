@@ -34,8 +34,9 @@ def test_boot_script_is_injected_once(tmp_path: Path) -> None:
     assert text.index("</style>") < text.index("</head>")
     assert text.index("app-boot") < text.index("</body>")
     assert 'src="/app/demo-kit/theme-init.js"' in text
-    assert 'href="/app/app/static/brand/favicon-32.png"' in text
+    assert 'href="/app/app/static/brand/favicon.png"' in text
     assert 'href="/app/app/static/brand/apple-touch-icon.png"' in text
+    assert 'src="/app/app/static/brand/mark.png"' in text
     assert "plus-jakarta-sans-latin.woff2" in text
     assert "bricolage-grotesque-latin.woff2" not in text
     assert 'content="#FDF8F7"' in text
