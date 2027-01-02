@@ -147,6 +147,21 @@ flowchart LR
   end
 ```
 
+**Settings map**
+
+Order: index, find, rank, narrow, generate, sources.
+
+| Group | Settings | Used by |
+| --- | --- | --- |
+| index | `chunk_size`, `chunk_overlap`, `split_on_legal_headers`, `embedding_model` | `apps/demo/pdf/make_searchable.py`, `apps/demo/pdf/load_sample.py`, `src/ai_doc/index/sample.py` |
+| find | `strategy`, `fetch_k`, `bm25_fetch_k`, `early_page_max`, `rrf_k`, `dense_weight`, `bm25_weight` | `src/ai_doc/retrieve/find.py` |
+| rank | `top_k`, `max_chunks_per_page`, `dedupe`, `section_boost`, `reranker` | `src/ai_doc/retrieve/rank.py` |
+| narrow | `hard_filter`, `min_chunks` | `src/ai_doc/retrieve/narrow.py` |
+| generate | `context_guard`, `provider` and model ids, `max_new_tokens`, `temperature`, `top_p`, `do_sample`, `timeout_seconds` | `apps/demo/question/generate.py`, `apps/demo/question/handle.py`, `src/ai_doc/generate/providers/` |
+| sources | `display_max`, `preview_chars` | `apps/demo/tour/chat/save_reply.py` |
+
+In the demo, two session picks override the config: strategy, and the reranker on or off.
+
 ## 🛠️ How I work
 
 Each change is its own issue and pull request that I review and merge, with automated tests on every change. Work is delivered in milestones, with a handover guide.

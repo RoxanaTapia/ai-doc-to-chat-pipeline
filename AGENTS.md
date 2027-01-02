@@ -23,7 +23,7 @@ One issue, one branch, one pull request.
 | [src/ai_doc/retrieve/](src/ai_doc/retrieve/) | Retrieve stage: `retrieve.py`, then `find.py`, `rank.py`, `narrow.py`, `context.py`, `results.py` |
 | [src/ai_doc/generate/](src/ai_doc/generate/) | Generate stage: `generate.py`, then `prompt.py`, `checks.py`, `sources.py`, `providers/` |
 | [apps/demo/](apps/demo/) | Streamlit demo, the reference client. Layout notes are in [apps/demo/README.md](apps/demo/README.md) |
-| [configs/](configs/) | Chunking, retrieval, and prompts |
+| [configs/](configs/) | Index, find, rank, narrow, generate, sources, and the prompt |
 | [tests/](tests/) | Automated tests |
 | [deploy/](deploy/) | App image, Compose, first paint, operator mark, and warm start |
 | [docs/](docs/) | Docs map, grouped by reader |
@@ -48,6 +48,7 @@ Stages under `src/ai_doc` are deep modules.
 - Helpers stay private, with a leading underscore.
 - Do not import an underscore name across files.
 - Do not add pass-through modules or tiny one-function modules.
+- Each step reads only its own settings group, and only routing code passes the whole settings object.
 
 Retrieve's public step functions are `find_candidates`, `rank`, `narrow_to_section`, and `build_context`. `find.py` also exports `normalize_scores`. `narrow.py` also exports the section helpers that rank and generate's sources use. Generate's public stage function is `generate`. Hosted providers fill the prompt from `prompt.py`. `providers/` keeps one file per hosted AI.
 
