@@ -5,10 +5,10 @@ import time
 import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
+import ai_doc.generate.prompt as provider_prompt
 import ai_doc.generate.providers as providers
-import ai_doc.generate.providers.prompt as provider_prompt
-import ai_doc.generate.write_answer as generate
 import ai_doc.generation_settings as generation_settings
+from ai_doc.generate import generate
 from ai_doc.generate.providers.anthropic import _stream_with_anthropic
 from ai_doc.generate.providers.dummy import DUMMY_UI_RESPONSE, DummyLLMProvider
 from ai_doc.generate.providers.openai import _stream_with_openai
@@ -30,7 +30,7 @@ _SAMPLE_SETTINGS = {
 def test_generate_answer_stream_dummy_yields_placeholder() -> None:
     """Generate answer stream dummy yields placeholder."""
     chunks = list(
-        generate.generate(
+        generate(
             context="Section A says notice period is 30 days.",
             query="What is the notice period?",
             dummy_mode=True,
@@ -46,7 +46,7 @@ def test_stub_llm_streams_canned_answer_token_by_token(monkeypatch) -> None:
     monkeypatch.setenv("DEMO_STUB_LLM", "1")
     monkeypatch.delenv("DEMO_STUB_STREAM_DELAY_MS", raising=False)
     chunks = list(
-        generate.generate(
+        generate(
             context="Section 4 - Term. Three years from signing.",
             query="How long does this agreement last?",
             dummy_mode=True,
@@ -62,7 +62,7 @@ def test_stub_llm_stream_delay_pauses_between_tokens(monkeypatch) -> None:
     monkeypatch.setenv("DEMO_STUB_STREAM_DELAY_MS", "20")
     start = time.perf_counter()
     chunks = list(
-        generate.generate(
+        generate(
             context="Section 4 - Term. Three years from signing.",
             query="How long does this agreement last?",
             dummy_mode=True,
@@ -76,7 +76,7 @@ def test_stub_llm_stream_delay_pauses_between_tokens(monkeypatch) -> None:
 def test_generate_answer_stream_empty_query_yields_error() -> None:
     """Generate answer stream empty query yields error."""
     chunks = list(
-        generate.generate(
+        generate(
             context="Some context",
             query="   ",
             dummy_mode=True,
@@ -183,7 +183,7 @@ def test_generate_answer_stream_anthropic_env(monkeypatch) -> None:
     monkeypatch.setattr(providers.anthropic, "_stream_with_anthropic", _fake_stream)
 
     chunks = list(
-        generate.generate(
+        generate(
             context="Clause text",
             query="What applies?",
             dummy_mode=True,
@@ -238,7 +238,7 @@ def test_generate_answer_stream_openai_falls_back_to_generate(monkeypatch) -> No
     )
 
     chunks = list(
-        generate.generate(
+        generate(
             context="Clause text",
             query="What applies?",
             dummy_mode=True,

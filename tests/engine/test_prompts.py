@@ -1,7 +1,7 @@
 from paths import repo_root
 
 from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
-from ai_doc.generate.providers.prompt import load_rag_prompt
+from ai_doc.generate.prompt import load_rag_prompt
 
 PROJECT_ROOT = repo_root()
 

@@ -3,9 +3,9 @@
 import pytest
 from fake_clients import FakeOpenAI
 
+import ai_doc.generate.prompt as provider_prompt
 import ai_doc.generate.providers as providers
-import ai_doc.generate.providers.prompt as provider_prompt
-import ai_doc.generate.write_answer as generate
+from ai_doc.generate import generate
 from ai_doc.generate.providers.openai import _generate_with_openai
 from ai_doc.generate.providers.xai import _generate_with_xai
 from ai_doc.generation_settings import (
@@ -16,6 +16,12 @@ from ai_doc.generation_settings import (
     XAI_BASE_URL,
     load_generation_config,
 )
+
+
+def _joined_answer(context: str, query: str, dummy_mode: bool = True) -> str:
+    """Join the generate stream into one answer string."""
+    return "".join(generate(context, query, dummy_mode=dummy_mode))
+
 
 _SAMPLE_SETTINGS = {
     "anthropic_model": "claude-haiku-4-5-20251001",
@@ -116,7 +122,7 @@ def test_selected_provider_missing_key_is_a_clear_error(
     monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _refuse_client)
     monkeypatch.setattr(providers.openai.openai, "OpenAI", _refuse_client)
     with pytest.raises(RuntimeError, match=key_env) as exc_info:
-        generate._generate_answer(
+        _joined_answer(
             context="Section A says notice period is 30 days.",
             query="What is the notice period?",
             dummy_mode=True,
@@ -135,7 +141,7 @@ def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
 
     monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _refuse_client)
     monkeypatch.setattr(providers.openai.openai, "OpenAI", _refuse_client)
-    answer = generate._generate_answer(
+    answer = _joined_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=True,
