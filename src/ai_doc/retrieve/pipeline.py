@@ -91,17 +91,17 @@ def retrieve(
     progress = Retrieval()
     started = time.perf_counter()
     try:
-        # Step 1: Find candidates.
+        # Step 1: find candidates.
         candidates = search_candidates(question, indexes=indexes, config=config, options=options)
         progress = after_search(progress, candidates)
-        # Step 2: Rank.
+        # Step 2: rank.
         ranked = rank(question, candidates, reranker=reranker, config=config)
         progress = after_ranking(progress, ranked, candidates, started=started)
-        # Step 3: Narrow to the asked section.
+        # Step 3: narrow to the asked section.
         progress, section_chunks = narrow_to_section(
             question, progress, ranked, indexes=indexes, config=config, options=options
         )
-        # Step 4: Build context.
+        # Step 4: build context.
         return with_context(progress, ranked, section_chunks, options=options)
     except RETRIEVE_ERRORS as error:
         raise RetrievalFailed(error, partial=progress) from error

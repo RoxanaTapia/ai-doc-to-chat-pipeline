@@ -48,13 +48,13 @@ def test_demo_settings_carries_ask_timeout() -> None:
     assert settings.ask.timeout_seconds == 90.0
 
 
-def test_look_up_lives_beside_the_chat_step() -> None:
-    """The live look-up stays in look_up.py, and the chat step is what calls it."""
-    look_up_text = (DEMO_DIR / "ask" / "look_up.py").read_text(encoding="utf-8")
+def test_answer_question_lives_beside_the_chat_step() -> None:
+    """The live answer stays in answer_question.py, and the chat step is what calls it."""
+    answer_text = (DEMO_DIR / "ask" / "answer_question.py").read_text(encoding="utf-8")
     chat_text = (DEMO_DIR / "tour" / "chat" / "answer_queued.py").read_text(encoding="utf-8")
-    assert "def look_up(" in look_up_text
-    assert "def look_up_failed(" in look_up_text
-    assert "look_up(" in chat_text
+    assert "def answer_question(" in answer_text
+    assert "def _failed_answer(" in answer_text
+    assert "answer_question(" in chat_text
     assert "start_or_resume_attempt(question)" in chat_text
     assert "save_answer_and_repaint(" in chat_text
 

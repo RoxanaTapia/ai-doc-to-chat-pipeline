@@ -44,12 +44,12 @@ def input_row(field_key: str, *, scripted: str | None) -> str | None:
     return cleaned or None
 
 
-def has_reply(question: str, floor: int) -> bool:
+def has_reply(question: str, since: int) -> bool:
     """True once this slice of the transcript has answered the question."""
-    return not still_open(question, floor)
+    return not still_open(question, since)
 
 
-def still_open(question: str, floor: int) -> bool:
+def still_open(question: str, since: int) -> bool:
     """True until this slice of the transcript has a reply for the question."""
-    messages = list(st.session_state.get(MESSAGES) or [])[floor:]
+    messages = list(st.session_state.get(MESSAGES) or [])[since:]
     return not reply_is_stored(messages, question)

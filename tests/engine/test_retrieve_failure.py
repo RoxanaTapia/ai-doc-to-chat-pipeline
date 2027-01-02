@@ -16,11 +16,12 @@ from paths import repo_root
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieve import FinalizeResult, SearchIndexes
 from ai_doc.retrieve import pipeline as engine_pipeline
+from ai_doc.retrieve import steps as engine_steps
 from ask.models import (
     LookUpClock,
     RetrievalFailed,
-    RetrievalKnobs,
     Retrieved,
+    SearchInputs,
 )
 from ask.retrieve import search as demo_pipeline
 from ask.timeout import AskTimeoutError
@@ -33,14 +34,14 @@ def _doc(text: str, *, page: int = 1) -> Chunk:
     return Chunk(page_content=text, metadata={"page": page, "start_index": 0})
 
 
-def _knobs(
+def _search(
     *,
     chunks: list[Chunk] | None = None,
     enable_reranker: bool = False,
-) -> RetrievalKnobs:
+) -> SearchInputs:
     docs = chunks or [_doc("alpha")]
     indexes = SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=docs)
-    return RetrievalKnobs(
+    return SearchInputs(
         strategy="hybrid",
         indexes=indexes,
         candidate_limit=2,
@@ -60,6 +61,12 @@ def _settings() -> SimpleNamespace:
         section_hard_context_filter=True,
         section_context_min_chunks=2,
         reranker_model_name="unused",
+        search=SimpleNamespace(
+            retrieval_config=SimpleNamespace(top_k=2),
+            hard_context_filter=True,
+            context_min_chunks=2,
+            reranker_model_name="unused",
+        ),
     )
 
 
@@ -79,17 +86,17 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     """Rerank failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
 
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
 
-    monkeypatch.setattr(engine_pipeline, "rerank", _boom)
+    monkeypatch.setattr(engine_steps, "rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "term?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -109,9 +116,9 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     """Keep top k failure partial keeps first stage diag only."""
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning=None
@@ -121,12 +128,12 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     def _boom(*_a, **_k):
         raise RuntimeError("keep top k down")
 
-    monkeypatch.setattr(engine_pipeline, "keep_top_k", _boom)
+    monkeypatch.setattr(engine_steps, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "term?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -147,16 +154,16 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     candidates = _candidates()
     clock_before = time.perf_counter()
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "rerank",
         lambda *_a, **_k: SimpleNamespace(
             ranked=candidates.ranked, mode="hybrid_rrf", warning="rerank soft"
         ),
     )
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "keep_top_k",
         lambda *_a, **_k: FinalizeResult(
             ranked=[(_doc("alpha"), 0.9)],
@@ -168,12 +175,12 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     def _boom(*_a, **_k):
         raise RuntimeError("section filter down")
 
-    monkeypatch.setattr(engine_pipeline, "apply_hard_section_context_filter", _boom)
+    monkeypatch.setattr(engine_steps, "apply_hard_section_context_filter", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
         engine_pipeline.retrieve(
             "Section 1?",
-            indexes=_knobs().indexes,
+            indexes=_search().indexes,
             config=_settings().retrieval_config,
         )
 
@@ -195,18 +202,18 @@ def test_rerank_ms_positive_only_when_reranker_on(
     candidates = _candidates()
     pool = candidates.ranked
 
-    monkeypatch.setattr(engine_pipeline, "find_candidates", lambda *a, **k: candidates)
+    monkeypatch.setattr(engine_steps, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "keep_top_k",
         lambda *_a, **_k: FinalizeResult(ranked=pool[:1], mode="hybrid_rrf", warning=None),
     )
     monkeypatch.setattr(
-        engine_pipeline,
+        engine_steps,
         "apply_hard_section_context_filter",
         lambda *_a, **_k: (pool[:1], None),
     )
-    monkeypatch.setattr(engine_pipeline, "assemble_context", lambda *_a, **_k: "ctx")
+    monkeypatch.setattr(engine_steps, "assemble_context", lambda *_a, **_k: "ctx")
 
     def _passthrough(query, *, candidate_pool, mode, enable_reranker, rerank_predict, config):
         if enable_reranker and rerank_predict is not None:
@@ -216,11 +223,11 @@ def test_rerank_ms_positive_only_when_reranker_on(
             return SimpleNamespace(ranked=candidate_pool, mode=f"{mode}_reranked", warning=None)
         return SimpleNamespace(ranked=candidate_pool, mode=mode, warning=None)
 
-    monkeypatch.setattr(engine_pipeline, "rerank", _passthrough)
+    monkeypatch.setattr(engine_steps, "rerank", _passthrough)
 
     off = engine_pipeline.retrieve(
         "term?",
-        indexes=_knobs().indexes,
+        indexes=_search().indexes,
         config=_settings().retrieval_config,
         reranker=None,
     )
@@ -228,7 +235,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     on = engine_pipeline.retrieve(
         "term?",
-        indexes=_knobs().indexes,
+        indexes=_search().indexes,
         config=_settings().retrieval_config,
         reranker=lambda pairs: [1.0 for _ in pairs],
     )
@@ -239,13 +246,15 @@ def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     """The ask time budget wraps engine.retrieve, not only stage 1."""
     text = (DEMO_DIR / "ask" / "retrieve" / "search.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
-    assert "engine.retrieve(" in text
+    assert "engine.retrieve" in text
     assert "hybrid_rrf_search" not in text
-    timeout_at = text.find("run_with_timeout")
-    retrieve_at = text.find("engine.retrieve(")
-    assert timeout_at != -1 and retrieve_at != -1
-    # The timeout call wraps the function that invokes engine.retrieve.
-    assert text.find("def run()") < retrieve_at < timeout_at or "run_with_timeout(run," in text
+    retrieve_at = text.find("engine.retrieve,")
+    wrap_at = text.find("def _within_time_limit(")
+    timeout_call_at = text.find("run_with_timeout(call,")
+    assert retrieve_at != -1 and wrap_at != -1 and timeout_call_at != -1
+    # The timeout helper wraps the prepared engine.retrieve call.
+    assert retrieve_at < wrap_at < timeout_call_at
+    assert "_within_time_limit(retrieve_once, clock)" in text
 
 
 def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -255,11 +264,11 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
         raise AskTimeoutError("Look-up exceeded 1 seconds")
 
     monkeypatch.setattr(demo_pipeline, "run_with_timeout", _timeout)
+    monkeypatch.setattr(demo_pipeline, "read_search_inputs", lambda _settings: _search())
 
     with pytest.raises(RetrievalFailed) as raised:
         demo_pipeline.search_chunks(
             "term?",
-            knobs=_knobs(),
             settings=_settings(),
             clock=_clock(),
         )

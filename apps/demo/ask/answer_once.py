@@ -2,7 +2,7 @@
 
 Story: Send queues one question. A rerun resumes that look-up. The reply is stored once.
 Steps: queue, start or resume, call the model once, finish.
-Downstream: look_up stays the entry. The chat queues, looks up, then stores the reply.
+Downstream: answer_question stays the entry. The chat queues, answers, then stores the reply.
 """
 
 from __future__ import annotations

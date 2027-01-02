@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from setup.settings import DemoSettings
-from tour.chat.chat import ScriptedQuestion, render_scripted_chat
+from tour.chat.chat import render_scripted_chat
+from tour.chat.highlight import Highlight
+from tour.chat.pane_spec import ScriptedQuestion
 from tour.copy.sentences import STARTER_CHIPS
 from tour.page.markers import mark_later_step
 from tour.page.state import TRY
 
 TRY_QUESTION = ScriptedQuestion(
     question=STARTER_CHIPS[2]["question"],
-    intro="Ask something not in the document.",
+    empty_text="Ask something not in the document.",
     tip=None,
-    field_key="try_box_script",
-    highlight="clear",
+    input_key="try_box_script",
+    highlight=Highlight.CLEAR,
 )
 
 

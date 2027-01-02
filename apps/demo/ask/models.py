@@ -39,8 +39,8 @@ class AskStart:
 
 
 @dataclass(frozen=True)
-class RetrievalKnobs:
-    """Session knobs read once at the start of a look-up."""
+class SearchInputs:
+    """Search settings and indexes read once for a fresh search."""
 
     strategy: str
     indexes: SearchIndexes
@@ -66,6 +66,11 @@ class LookUp:
     retrieved: Retrieved
     generated: Generated
     retrieval_error: BaseException | None = None
+    started: float = 0.0
+
+    def total_ms(self) -> float:
+        """Milliseconds since this answer started."""
+        return elapsed_ms(self.started)
 
 
 @dataclass(frozen=True)

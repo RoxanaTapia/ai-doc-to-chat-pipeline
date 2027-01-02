@@ -7,6 +7,8 @@ Downstream: the viewer reads those session keys and paints the passage.
 
 from __future__ import annotations
 
+from enum import Enum
+
 import streamlit as st
 
 from setup.session import (
@@ -17,6 +19,14 @@ from setup.session import (
     MESSAGES,
     OPEN_PAGE_PREVIEW,
 )
+
+
+class Highlight(Enum):
+    """Which page mark a chat pane wants before the viewer paints."""
+
+    CITE = "cite"
+    LATEST = "latest"
+    CLEAR = "clear"
 
 
 def clear_highlight(*, close_sheet: bool = False) -> None:
@@ -55,10 +65,10 @@ def cite_question(question: str) -> None:
     mark_source(list(found.get("sources") or [])[0])
 
 
-def highlight_latest(floor: int) -> None:
+def highlight_latest(since: int) -> None:
     """Highlight the latest open-chat answer. A refusal clears the mark."""
     latest: dict | None = None
-    for message in list(st.session_state.get(MESSAGES) or [])[floor:]:
+    for message in list(st.session_state.get(MESSAGES) or [])[since:]:
         if message.get("role") == "user":
             continue
         if message.get("role") != "assistant":

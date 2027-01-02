@@ -36,7 +36,7 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
         "ask/retrieve/search.py",
         "ask/retrieve/resources.py",
         "ask/retrieve/session.py",
-        "ask/look_up.py",
+        "ask/answer_question.py",
         "ask/generate/call_model.py",
         "tour/chat/save_reply.py",
         "tour/answer_card/cards.py",

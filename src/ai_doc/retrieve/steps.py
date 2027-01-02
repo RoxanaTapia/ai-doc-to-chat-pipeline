@@ -12,8 +12,13 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from ai_doc.retrieval_settings import RetrievalConfig
+from ai_doc.retrieve.context import assemble_context
 from ai_doc.retrieve.indexes import FirstStageResult, SearchIndexes
+from ai_doc.retrieve.rerank import rerank
 from ai_doc.retrieve.results import Ranked, RankedPool, Retrieval, RetrieveOptions
+from ai_doc.retrieve.search import find_candidates
+from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
+from ai_doc.retrieve.top_k import keep_top_k
 
 
 def candidate_limit(options: RetrieveOptions, config: RetrievalConfig) -> int:
@@ -29,9 +34,7 @@ def search_candidates(
     options: RetrieveOptions,
 ) -> FirstStageResult:
     """Run stage 1 search with the caller's strategy and limit."""
-    from ai_doc.retrieve import pipeline
-
-    return pipeline.find_candidates(
+    return find_candidates(
         question,
         strategy=options.strategy,
         indexes=indexes,
@@ -53,11 +56,9 @@ def rank(
     config: RetrievalConfig,
 ) -> RankedPool:
     """Rerank when given, keep top k, and tag each chunk's similarity score."""
-    from ai_doc.retrieve import pipeline
-
     enable_reranker = reranker is not None
     timer_start = time.perf_counter() if enable_reranker else None
-    reranked = pipeline.rerank(
+    reranked = rerank(
         question,
         candidate_pool=candidates.ranked,
         mode=candidates.mode,
@@ -65,7 +66,7 @@ def rank(
         rerank_predict=reranker,
         config=config,
     )
-    top = pipeline.keep_top_k(
+    top = keep_top_k(
         question,
         pool=reranked.ranked,
         mode=reranked.mode,
@@ -107,9 +108,7 @@ def narrow_to_section(
     options: RetrieveOptions,
 ) -> tuple[Retrieval, Ranked]:
     """Keep only the asked-for section when the question names one."""
-    from ai_doc.retrieve import pipeline
-
-    section_chunks, section_warning = pipeline.apply_hard_section_context_filter(
+    section_chunks, section_warning = apply_hard_section_context_filter(
         question,
         ranked.chunks,
         all_chunks=indexes.chunks,
@@ -134,11 +133,7 @@ def with_context(
     options: RetrieveOptions,
 ) -> Retrieval:
     """Attach the pre-filter ranking and the model context string."""
-    from ai_doc.retrieve import pipeline
-
-    context = pipeline.assemble_context(
-        section_chunks, use_page_separators=options.use_page_separators
-    )
+    context = assemble_context(section_chunks, use_page_separators=options.use_page_separators)
     return replace(
         progress,
         raw_results=ranked.chunks,
