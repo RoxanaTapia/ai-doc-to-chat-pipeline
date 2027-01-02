@@ -14,8 +14,8 @@ from ai_doc.retrieve.indexes import FirstStageResult
 from ai_doc.retrieve.results import RetrieveOptions
 
 retrieve_mod = import_module("ai_doc.retrieve.retrieve")
-reranker_predict = retrieve_mod.reranker_predict
-retrieve_options = retrieve_mod.retrieve_options
+_reranker_predict = retrieve_mod._reranker_predict
+_retrieve_options = retrieve_mod._retrieve_options
 
 SECTION_1_A = (
     "1. Definition of Confidential Information\n"
@@ -99,7 +99,7 @@ def _indexes() -> SearchIndexes:
 
 def test_retrieve_options_use_top_k_when_reranker_is_off() -> None:
     """Retrieve options use top k when reranker is off."""
-    options = retrieve_options(_settings(), use_page_separators=True)
+    options = _retrieve_options(_settings(), use_page_separators=True)
     assert options == RetrieveOptions(
         strategy="semantic",
         limit=3,
@@ -111,7 +111,7 @@ def test_retrieve_options_use_top_k_when_reranker_is_off() -> None:
 
 def test_retrieve_options_raise_the_limit_when_reranker_is_on() -> None:
     """Retrieve options raise the limit when reranker is on."""
-    options = retrieve_options(
+    options = _retrieve_options(
         _settings(reranker_enabled=True),
         strategy="semantic",
         enable_reranker=True,
@@ -122,7 +122,7 @@ def test_retrieve_options_raise_the_limit_when_reranker_is_on() -> None:
 
 def test_strategy_and_reranker_overrides_change_the_options() -> None:
     """Strategy and reranker overrides change the options."""
-    options = retrieve_options(
+    options = _retrieve_options(
         _settings(strategy="hybrid", reranker_enabled=False),
         strategy="semantic",
         enable_reranker=True,
@@ -133,7 +133,7 @@ def test_strategy_and_reranker_overrides_change_the_options() -> None:
 
 def test_reranker_predict_is_none_when_rerank_is_off() -> None:
     """Reranker predict is none when rerank is off."""
-    assert reranker_predict(_settings(), enable_reranker=False) is None
+    assert _reranker_predict(_settings(), enable_reranker=False) is None
 
 
 def test_reranker_predict_uses_the_passed_loader() -> None:
@@ -148,7 +148,7 @@ def test_reranker_predict_uses_the_passed_loader() -> None:
         loaded.append(model_name)
         return FakeCrossEncoder()
 
-    predict = reranker_predict(
+    predict = _reranker_predict(
         _settings(reranker_enabled=True, reranker_model_name="demo-reranker"),
         load_reranker=load,
     )
@@ -172,7 +172,7 @@ def test_default_loader_fallback_loads_when_none_is_passed(
         return FakeCrossEncoder()
 
     monkeypatch.setattr(retrieve_mod, "_load_cross_encoder", fake_load)
-    predict = reranker_predict(
+    predict = _reranker_predict(
         _settings(reranker_enabled=True, reranker_model_name="fallback-reranker")
     )
     assert predict is not None

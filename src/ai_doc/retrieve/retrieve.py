@@ -29,8 +29,8 @@ from ai_doc.retrieve.search import find_candidates
 from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
 from ai_doc.retrieve.top_k import keep_top_k
 
-LoadReranker = Callable[[str], Any]
-RerankPredict = Callable[..., object]
+_LoadReranker = Callable[[str], Any]
+_RerankPredict = Callable[..., object]
 
 
 def retrieve(
@@ -41,7 +41,7 @@ def retrieve(
     strategy: str | None = None,
     enable_reranker: bool | None = None,
     use_page_separators: bool = False,
-    load_reranker: LoadReranker | None = None,
+    load_reranker: _LoadReranker | None = None,
 ) -> Retrieval:
     """Find the chunks that answer one question.
 
@@ -55,44 +55,28 @@ def retrieve(
     """
     rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
     # Step 1: the retrieve options and the reranker for this search.
-    options = retrieve_options(
+    options = _retrieve_options(
         settings,
         strategy=strategy,
         enable_reranker=rerank_on,
         use_page_separators=use_page_separators,
     )
-    reranker = reranker_predict(
+    reranker = _reranker_predict(
         settings,
         enable_reranker=rerank_on,
         load_reranker=load_reranker,
     )
-    progress = Retrieval()
-    started = time.perf_counter()
-    try:
-        # Step 2: find candidates.
-        candidates = _search_candidates(
-            question, indexes=indexes, config=settings.config, options=options
-        )
-        progress = _after_search(progress, candidates)
-        # Step 3: rank.
-        ranked = _rank(question, candidates, reranker=reranker, config=settings.config)
-        progress = _after_ranking(progress, ranked, candidates, started=started)
-        # Step 4: narrow to the asked section.
-        progress, section_chunks = _narrow_to_section(
-            question,
-            progress,
-            ranked,
-            indexes=indexes,
-            config=settings.config,
-            options=options,
-        )
-        # Step 5: build context.
-        return _with_context(progress, ranked, section_chunks, options=options)
-    except RETRIEVE_ERRORS as error:
-        raise RetrievalFailed(error, partial=progress) from error
+    # Steps 2-5: find candidates, rank, narrow, then build context.
+    return _run_steps(
+        question,
+        indexes=indexes,
+        config=settings.config,
+        reranker=reranker,
+        options=options,
+    )
 
 
-def retrieve_options(
+def _retrieve_options(
     settings: RetrievalSettings,
     *,
     strategy: str | None = None,
@@ -110,12 +94,12 @@ def retrieve_options(
     )
 
 
-def reranker_predict(
+def _reranker_predict(
     settings: RetrievalSettings,
     *,
     enable_reranker: bool | None = None,
-    load_reranker: LoadReranker | None = None,
-) -> RerankPredict | None:
+    load_reranker: _LoadReranker | None = None,
+) -> _RerankPredict | None:
     """The cross-encoder predict call, or None when rerank is off."""
     rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
     if not rerank_on:
@@ -128,7 +112,7 @@ def reranker_predict(
     return predict
 
 
-def run_pipeline(
+def _run_steps(
     question: str,
     *,
     indexes: SearchIndexes,
@@ -136,7 +120,7 @@ def run_pipeline(
     reranker: Callable[..., object] | None = None,
     options: RetrieveOptions = RetrieveOptions(),
 ) -> Retrieval:
-    """Turn one question into ranked chunks when the caller already has options.
+    """Find candidates, rank, narrow to the asked section, then build context.
 
     Story: meaning search and word search feed a ranking; a reranker may reshape
     it; the asked section is kept; then the chunks become one context string.
@@ -148,17 +132,17 @@ def run_pipeline(
     progress = Retrieval()
     started = time.perf_counter()
     try:
-        # Step 1: find candidates.
+        # Step 2: find candidates.
         candidates = _search_candidates(question, indexes=indexes, config=config, options=options)
         progress = _after_search(progress, candidates)
-        # Step 2: rank.
+        # Step 3: rank.
         ranked = _rank(question, candidates, reranker=reranker, config=config)
         progress = _after_ranking(progress, ranked, candidates, started=started)
-        # Step 3: narrow to the asked section.
+        # Step 4: narrow to the asked section.
         progress, section_chunks = _narrow_to_section(
             question, progress, ranked, indexes=indexes, config=config, options=options
         )
-        # Step 4: build context.
+        # Step 5: build context.
         return _with_context(progress, ranked, section_chunks, options=options)
     except RETRIEVE_ERRORS as error:
         raise RetrievalFailed(error, partial=progress) from error

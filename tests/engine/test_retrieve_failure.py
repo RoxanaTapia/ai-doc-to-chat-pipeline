@@ -95,7 +95,7 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     monkeypatch.setattr(engine_retrieve, "rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve.run_pipeline(
+        engine_retrieve._run_steps(
             "term?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -132,7 +132,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     monkeypatch.setattr(engine_retrieve, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve.run_pipeline(
+        engine_retrieve._run_steps(
             "term?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -179,7 +179,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     monkeypatch.setattr(engine_retrieve, "apply_hard_section_context_filter", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve.run_pipeline(
+        engine_retrieve._run_steps(
             "Section 1?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -226,7 +226,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     monkeypatch.setattr(engine_retrieve, "rerank", _passthrough)
 
-    off = engine_retrieve.run_pipeline(
+    off = engine_retrieve._run_steps(
         "term?",
         indexes=_search().indexes,
         config=_settings().retrieval_config,
@@ -234,7 +234,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
     )
     assert off.rerank_ms == 0.0
 
-    on = engine_retrieve.run_pipeline(
+    on = engine_retrieve._run_steps(
         "term?",
         indexes=_search().indexes,
         config=_settings().retrieval_config,

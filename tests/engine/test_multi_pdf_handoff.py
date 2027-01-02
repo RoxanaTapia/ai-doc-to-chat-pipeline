@@ -21,7 +21,7 @@ from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
 from ai_doc.retrieval_settings import load_retrieval_settings
 from ai_doc.retrieve import RetrieveOptions, SearchIndexes
-from ai_doc.retrieve.retrieve import run_pipeline
+from ai_doc.retrieve.retrieve import _run_steps
 from ai_doc.yaml_config import load_yaml_config
 
 OUT_OF_SCOPE_QUESTION = "What is the penalty fee if the vendor misses a shipment?"
@@ -280,7 +280,7 @@ def ask(corpus: IndexedCorpus, question: str):
     settings = load_retrieval_settings()
     yaml_config = load_yaml_config()
     ui = (yaml_config.get("rag") or {}).get("ui") or {}
-    retrieved = run_pipeline(
+    retrieved = _run_steps(
         question,
         indexes=corpus.indexes,
         config=settings.config,
