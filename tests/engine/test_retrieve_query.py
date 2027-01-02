@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+from importlib import import_module
 from types import SimpleNamespace
 
 import pytest
 
-import ai_doc.retrieve.query as retrieve_mod
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
 from ai_doc.retrieve import SearchIndexes, retrieve
-from ai_doc.retrieve.query import reranker_predict, retrieve_options
-from ai_doc.retrieve.results import Retrieval, RetrieveOptions
+from ai_doc.retrieve.indexes import FirstStageResult
+from ai_doc.retrieve.results import RetrieveOptions
+
+retrieve_mod = import_module("ai_doc.retrieve.retrieve")
+reranker_predict = retrieve_mod.reranker_predict
+retrieve_options = retrieve_mod.retrieve_options
 
 SECTION_1_A = (
     "1. Definition of Confidential Information\n"
@@ -176,18 +180,34 @@ def test_default_loader_fallback_loads_when_none_is_passed(
     assert loaded == ["fallback-reranker"]
 
 
-def test_retrieve_calls_the_pipeline_with_settings_options(
+def test_retrieve_uses_settings_options_for_the_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retrieve calls the pipeline with settings options."""
+    """Retrieve uses settings options for the search."""
     captured: dict[str, object] = {}
 
-    def _fake_pipeline(question: str, **kwargs: object) -> Retrieval:
+    def _fake_candidates(question: str, **kwargs: object) -> FirstStageResult:
         captured["question"] = question
         captured.update(kwargs)
-        return Retrieval(context="ctx", mode="semantic")
+        return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
 
-    monkeypatch.setattr(retrieve_mod, "run_pipeline", _fake_pipeline)
+    monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
+    monkeypatch.setattr(
+        retrieve_mod,
+        "rerank",
+        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+    )
+    monkeypatch.setattr(
+        retrieve_mod,
+        "keep_top_k",
+        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+    )
+    monkeypatch.setattr(
+        retrieve_mod,
+        "apply_hard_section_context_filter",
+        lambda *_a, **_k: ([], None),
+    )
+    monkeypatch.setattr(retrieve_mod, "assemble_context", lambda *_a, **_k: "ctx")
     settings = _settings(reranker_enabled=True)
     indexes = _indexes()
     result = retrieve(
@@ -201,11 +221,8 @@ def test_retrieve_calls_the_pipeline_with_settings_options(
     assert captured["question"] == "term?"
     assert captured["indexes"] is indexes
     assert captured["config"] is settings.config
-    options = captured["options"]
-    assert isinstance(options, RetrieveOptions)
-    assert options.limit == 8
-    assert options.use_page_separators is True
-    assert captured["reranker"] is not None
+    assert captured["limit"] == 8
+    assert captured["strategy"] == "semantic"
 
 
 def test_retrieve_skips_the_reranker_when_settings_leave_it_off(
@@ -214,16 +231,33 @@ def test_retrieve_skips_the_reranker_when_settings_leave_it_off(
     """Retrieve skips the reranker when settings leave it off."""
     captured: dict[str, object] = {}
 
-    def _fake_pipeline(question: str, **kwargs: object) -> Retrieval:
+    def _fake_candidates(question: str, **kwargs: object) -> FirstStageResult:
         captured.update(kwargs)
-        return Retrieval()
+        return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
 
-    monkeypatch.setattr(retrieve_mod, "run_pipeline", _fake_pipeline)
+    monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
+
+    def _fake_rerank(query: str, **kwargs: object) -> SimpleNamespace:
+        del query
+        captured.update(kwargs)
+        return SimpleNamespace(ranked=[], mode="semantic", warning=None)
+
+    monkeypatch.setattr(retrieve_mod, "rerank", _fake_rerank)
+    monkeypatch.setattr(
+        retrieve_mod,
+        "keep_top_k",
+        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+    )
+    monkeypatch.setattr(
+        retrieve_mod,
+        "apply_hard_section_context_filter",
+        lambda *_a, **_k: ([], None),
+    )
+    monkeypatch.setattr(retrieve_mod, "assemble_context", lambda *_a, **_k: "")
     retrieve("term?", indexes=_indexes(), settings=_settings())
-    assert captured["reranker"] is None
-    options = captured["options"]
-    assert isinstance(options, RetrieveOptions)
-    assert options.limit == 3
+    assert captured["rerank_predict"] is None
+    assert captured["enable_reranker"] is False
+    assert captured["limit"] == 3
 
 
 def test_retrieve_uses_the_injected_loader_end_to_end() -> None:

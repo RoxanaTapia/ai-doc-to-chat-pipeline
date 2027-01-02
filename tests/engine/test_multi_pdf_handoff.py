@@ -21,7 +21,7 @@ from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
 from ai_doc.retrieval_settings import load_retrieval_settings
 from ai_doc.retrieve import RetrieveOptions, SearchIndexes
-from ai_doc.retrieve.pipeline import run_pipeline
+from ai_doc.retrieve.retrieve import run_pipeline
 from ai_doc.yaml_config import load_yaml_config
 
 OUT_OF_SCOPE_QUESTION = "What is the penalty fee if the vendor misses a shipment?"

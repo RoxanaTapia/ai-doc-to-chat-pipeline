@@ -15,15 +15,13 @@ from ai_doc.generate.checks import (
 from ai_doc.generate.providers import DUMMY_UI_RESPONSE
 from ai_doc.generate.write_answer import _generate_answer
 from ai_doc.index.bm25 import build_bm25_index
-from ai_doc.retrieve import (
-    SearchIndexes,
-    find_candidates,
-    keep_top_k,
-)
+from ai_doc.retrieve import SearchIndexes
 from ai_doc.retrieve.context import (
     assemble_context,
 )
+from ai_doc.retrieve.search import find_candidates
 from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
+from ai_doc.retrieve.top_k import keep_top_k
 from question.usage_caps import ModelCallPermit, begin_model_call, reset_usage_store
 from tour.copy.sentences import CLIENT_COPY
 
