@@ -14,13 +14,22 @@ from typing import Any
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.page_cap import limit_chunks_per_page
 from ai_doc.retrieval_settings import RetrievalConfig
-from ai_doc.retrieve.context import _dedupe_similar_chunks
-from ai_doc.retrieve.find import _doc_key, _normalize_scores
-from ai_doc.retrieve.narrow import _apply_section_aware_retrieval
+from ai_doc.retrieve.find import normalize_scores
+from ai_doc.retrieve.narrow import (
+    chunk_content_matches_section,
+    extract_target_section,
+    section_chunk_key,
+)
 from ai_doc.retrieve.results import FinalizeResult, FirstStageResult, RankedPool, RerankResult
 
 # Maximum passage length sent to the cross-encoder reranker.
 _RERANKER_MAX_PASSAGE_CHARS = 2000
+# Snippets longer than this may count as near-duplicates of a containing snippet.
+_NEAR_DUPLICATE_MIN_CHARS = 40
+# Default prefix used when the caller does not pass a config value.
+_DEFAULT_DEDUPE_PREFIX_CHARS = 180
+# A short chunk on a page that also has a much longer chunk is treated as boilerplate.
+_TINY_CHUNK_RATIO = 2
 
 
 def _apply_reranker(
@@ -46,7 +55,7 @@ def _apply_reranker(
             score_values = [float(score) for score in raw_scores.tolist()]
         else:
             score_values = [float(score) for score in raw_scores]
-        normalized = _normalize_scores(score_values)
+        normalized = normalize_scores(score_values)
         reranked = [
             (doc, normalized_score)
             for (doc, _original_score), normalized_score in zip(limited_candidates, normalized)
@@ -55,9 +64,9 @@ def _apply_reranker(
 
         final_results = reranked[:top_k]
         if len(final_results) < top_k:
-            seen_keys = {_doc_key(doc) for doc, _score in final_results}
+            seen_keys = {doc.key for doc, _score in final_results}
             for doc, score in candidates:
-                key = _doc_key(doc)
+                key = doc.key
                 if key in seen_keys:
                     continue
                 final_results.append((doc, score))
@@ -69,6 +78,130 @@ def _apply_reranker(
         return candidates[:top_k], (
             f"Reranker unavailable ({exc}). Falling back to first-stage ranking."
         )
+
+
+def _section_matches(doc: Chunk, target: str) -> bool:
+    """Metadata or content confirms the chunk belongs to the target section."""
+    if chunk_content_matches_section(doc.page_content, target):
+        return True
+    return str(doc.metadata.get("section") or "") == target
+
+
+def _apply_section_aware_retrieval(
+    query: str,
+    candidates: list[tuple[Chunk, float]],
+    *,
+    top_k: int,
+    boost: float = 1.5,
+    min_matching: int = 2,
+) -> tuple[list[tuple[Chunk, float]], str | None]:
+    """Prefer chunks from the named section when the question asks for one."""
+    target = extract_target_section(query)
+    if not target or not candidates:
+        return candidates[:top_k], None
+
+    boosted: list[tuple[Chunk, float]] = []
+    for doc, score in candidates:
+        if _section_matches(doc, target):
+            boosted.append((doc, score * boost))
+        else:
+            boosted.append((doc, score))
+    boosted.sort(key=lambda item: item[1], reverse=True)
+
+    matching = [item for item in boosted if _section_matches(item[0], target)]
+    unknown = [
+        item
+        for item in boosted
+        if not item[0].metadata.get("section")
+        and not chunk_content_matches_section(item[0].page_content, target)
+    ]
+    off_section = [item for item in boosted if item not in matching and item not in unknown]
+
+    if len(matching) >= min_matching:
+        pool = matching + unknown
+    elif matching:
+        pool = matching + unknown + off_section
+    else:
+        pool = boosted
+
+    final: list[tuple[Chunk, float]] = []
+    seen: set[tuple] = set()
+    for doc, score in pool:
+        key = section_chunk_key(doc)
+        if key in seen:
+            continue
+        seen.add(key)
+        final.append((doc, score))
+        if len(final) >= top_k:
+            break
+
+    in_top = sum(1 for doc, _score in final if _section_matches(doc, target))
+    warning = None
+    if in_top < min_matching:
+        warning = (
+            f"Section {target}: only {in_top} tagged chunk(s) in top-{top_k}; "
+            "showing best-effort matches."
+        )
+    return final[:top_k], warning
+
+
+def _normalize_snippet(text: str, prefix_chars: int) -> str:
+    return " ".join((text or "").split())[:prefix_chars].lower()
+
+
+def _is_near_duplicate(snippet: str, seen: list[str]) -> bool:
+    if not snippet:
+        return True
+    for prev in seen:
+        if snippet == prev:
+            return True
+        if (
+            len(snippet) > _NEAR_DUPLICATE_MIN_CHARS
+            and len(prev) > _NEAR_DUPLICATE_MIN_CHARS
+            and (snippet in prev or prev in snippet)
+        ):
+            return True
+    return False
+
+
+def _dedupe_similar_chunks(
+    candidates: list[tuple[Chunk, float]],
+    *,
+    top_k: int,
+    prefix_chars: int = _DEFAULT_DEDUPE_PREFIX_CHARS,
+    min_tiny_chars: int = _NEAR_DUPLICATE_MIN_CHARS,
+) -> list[tuple[Chunk, float]]:
+    """Drop near-duplicate chunks (same page, overlapping prefix, or tiny boilerplate)."""
+    if not candidates:
+        return []
+
+    page_max_lens: dict[object, int] = {}
+    for doc, _score in candidates:
+        page = doc.metadata.get("page")
+        length = len((doc.page_content or "").strip())
+        page_max_lens[page] = max(page_max_lens.get(page, 0), length)
+
+    final: list[tuple[Chunk, float]] = []
+    seen_snippets: list[str] = []
+
+    for doc, score in candidates:
+        text = (doc.page_content or "").strip()
+        snippet = _normalize_snippet(text, prefix_chars)
+        if _is_near_duplicate(snippet, seen_snippets):
+            continue
+
+        page = doc.metadata.get("page")
+        too_short = len(text) < min_tiny_chars
+        longer_on_page = page_max_lens.get(page, 0) > len(text) * _TINY_CHUNK_RATIO
+        if too_short and longer_on_page:
+            continue
+
+        seen_snippets.append(snippet)
+        final.append((doc, score))
+        if len(final) >= top_k:
+            break
+
+    return final
 
 
 def _rerank(

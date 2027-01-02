@@ -15,7 +15,7 @@ from ai_doc.generate.sources import (
     sort_source_docs,
     token_overlap_score,
 )
-from ai_doc.retrieve.context import _dedupe_similar_chunks
+from ai_doc.retrieve.rank import _dedupe_similar_chunks
 
 
 def test_query_expects_obligations_detects_prohibition_questions() -> None:
@@ -102,7 +102,7 @@ def test_dedupe_drops_tiny_boilerplate_when_longer_chunk_on_page() -> None:
 def test_context_has_obligation_markers() -> None:
     """Context has obligation markers."""
     assert context_has_obligation_markers("The party shall not disclose secrets.")
-    assert not context_has_obligation_markers("7. Miscellaneous — laws of Spain.")
+    assert not context_has_obligation_markers("7. Miscellaneous: laws of Spain.")
 
 
 def test_sort_source_docs_on_section_before_off_section() -> None:
@@ -162,7 +162,7 @@ def test_token_overlap_score_jaccard_on_content_tokens() -> None:
     """Token overlap score jaccard on content tokens."""
     answer = "The Receiving Party must hold Confidential Information in confidence."
     match = "3. Obligations\nHold Confidential Information in strict confidence."
-    unrelated = "7. Miscellaneous — governing law of Spain and venue."
+    unrelated = "7. Miscellaneous: governing law of Spain and venue."
     assert token_overlap_score(answer, match) > token_overlap_score(answer, unrelated)
     assert token_overlap_score(answer, match) >= DEFAULT_ANSWER_OVERLAP_MIN_SCORE
     assert token_overlap_score("", match) == 0.0
@@ -183,7 +183,7 @@ def test_filter_docs_overlapping_answer_keeps_matching_chunks() -> None:
         metadata={"page": 2, "similarity": 0.9},
     )
     unrelated = Chunk(
-        page_content="7. Miscellaneous — governing law of Spain and exclusive venue.",
+        page_content="7. Miscellaneous: governing law of Spain and exclusive venue.",
         metadata={"page": 4, "similarity": 0.85},
     )
     filtered = filter_docs_overlapping_answer([matching, unrelated], answer)

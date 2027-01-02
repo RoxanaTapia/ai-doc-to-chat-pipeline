@@ -7,43 +7,46 @@ Downstream: rank reshapes this pool.
 
 from __future__ import annotations
 
-import hashlib
+import re
 from collections import defaultdict
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.index.bm25 import tokenize_for_bm25
 from ai_doc.retrieval_settings import RetrievalConfig
-from ai_doc.retrieve.narrow import _prefer_clause_chunks
 
 from .results import HYBRID_STRATEGY, FirstStageResult, SearchIndexes
 
 _HYBRID_RRF_MODE = "hybrid_rrf"
 _BM25_UNAVAILABLE = "bm25_unavailable"
 _EMPTY_QUERY_TOKENS = "empty_query_tokens"
-# Fingerprint length for stable document identity across retrieval stages.
-_DOC_KEY_FINGERPRINT_CHARS = 300
 # Tolerance below which normalized score ranges are treated as identical.
 _SCORE_NORMALIZATION_EPSILON = 1e-12
 
-
-def _doc_key(doc: Chunk) -> tuple[str | int, str | int, str]:
-    """Stable key for merging dense and sparse retrieval results."""
-    stable_fingerprint = hashlib.blake2b(
-        doc.page_content[:_DOC_KEY_FINGERPRINT_CHARS].encode("utf-8", errors="ignore"),
-        digest_size=12,
-    ).hexdigest()
-    return (
-        doc.metadata.get("page", "N/A"),
-        doc.metadata.get("start_index", "N/A"),
-        stable_fingerprint,
-    )
+# Questions that should open on a specific kind of clause, even when the
+# first-stage ranking prefers a later boilerplate sentence.
+_DURATION_QUERY_RE = re.compile(r"(?i)\b(how long|how many years|does this last|agreement last)\b")
+_DURATION_CHUNK_RE = re.compile(r"(?i)(section\s+4\b|remain in effect|three \(3\) years)")
+_LAW_QUERY_RE = re.compile(
+    r"(?i)\b(which law|what law|law applies|governing law|country'?s law|disputes settled)\b"
+)
+_LAW_CHUNK_RE = re.compile(r"(?i)(section\s+7\b|governed by the laws|governing law)")
+_PARTIES_QUERY_RE = re.compile(
+    r"(?i)\bwho are the parties\b|\bparties to (?:this|the) (?:agreement|nda|contract)\b"
+)
+_PARTY_INTRO_RE = re.compile(
+    r"(?i)\bentered into\b.{0,240}\bbetween\b.{0,240}\b(?:disclosing party|receiving party)\b"
+)
+_ENTIRE_AGREEMENT_RE = re.compile(
+    r"(?i)\bentire agreement\b|\bentire understanding between the parties\b"
+)
 
 
 def _distance_to_ui_similarity(distance: float) -> float:
     return 1.0 / (1.0 + max(distance, 0.0))
 
 
-def _normalize_scores(scores: list[float]) -> list[float]:
+def normalize_scores(scores: list[float]) -> list[float]:
+    """Scale scores to the unit interval. Rank uses this too."""
     if not scores:
         return []
     if len(scores) == 1:
@@ -173,18 +176,18 @@ def _merge_with_rrf(
     doc_map: dict[tuple[str | int, str | int, str], Chunk] = {}
 
     for rank, (doc, _distance) in enumerate(dense_results, start=1):
-        key = _doc_key(doc)
+        key = doc.key
         doc_map[key] = doc
         fused_scores[key] += config.dense_weight / (config.rrf_k + rank)
 
     for rank, doc in enumerate(sparse_docs, start=1):
-        key = _doc_key(doc)
+        key = doc.key
         doc_map[key] = doc
         fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
 
     ranked_keys = sorted(fused_scores, key=lambda key: fused_scores[key], reverse=True)
     top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:limit]]
-    normalized_scores = _normalize_scores([score for _doc, score in top_candidates])
+    normalized_scores = normalize_scores([score for _doc, score in top_candidates])
     normalized_candidates = [
         (doc, normalized_score)
         for (doc, _original_score), normalized_score in zip(top_candidates, normalized_scores)
@@ -268,6 +271,77 @@ def _hybrid_search(
         limit=effective_limit,
     )
     return FirstStageResult(ranked=ranked, mode=_HYBRID_RRF_MODE, warning=None, diag=diag)
+
+
+def _query_asks_for_parties(query: str) -> bool:
+    """True when the question asks who signed, not what the whole agreement says."""
+    return bool(_PARTIES_QUERY_RE.search(query or ""))
+
+
+def _chunk_introduces_parties(text: str) -> bool:
+    """True for the opening 'between X and Y' sentence, not the entire-agreement clause."""
+    body = text or ""
+    if not _PARTY_INTRO_RE.search(body):
+        return False
+    if _ENTIRE_AGREEMENT_RE.search(body) and "entered into" not in body.lower():
+        return False
+    return True
+
+
+def _first_matching_chunk(chunks: list[Chunk], pattern: re.Pattern[str]) -> Chunk | None:
+    for chunk in chunks:
+        if pattern.search(chunk.page_content or ""):
+            return chunk
+    return None
+
+
+def _preferred_documents(query: str, chunks: list[Chunk]) -> list[Chunk]:
+    """One supporting chunk for duration, governing law, or the party introduction."""
+    if _DURATION_QUERY_RE.search(query or ""):
+        hit = _first_matching_chunk(chunks, _DURATION_CHUNK_RE)
+        return [hit] if hit is not None else []
+    if _LAW_QUERY_RE.search(query or ""):
+        hit = _first_matching_chunk(chunks, _LAW_CHUNK_RE)
+        return [hit] if hit is not None else []
+    if _query_asks_for_parties(query):
+        for chunk in chunks:
+            if _chunk_introduces_parties(chunk.page_content or ""):
+                return [chunk]
+    return []
+
+
+def _chunk_identity(doc: Chunk) -> tuple[object, str]:
+    return (doc.metadata.get("page"), (doc.page_content or "")[:180])
+
+
+def _prefer_clause_chunks(
+    query: str,
+    ranked: list[tuple[Chunk, float]],
+    chunks: list[Chunk] | None = None,
+) -> list[tuple[Chunk, float]]:
+    """Put the clause that answers the question ahead of a higher boilerplate score.
+
+    Semantic search can rank "between the parties" in the entire-agreement
+    clause above the sentence that names the parties. The same happens for
+    term and governing law. The preferred chunk is taken from the full
+    document, so a weak first-stage list still cites the right page.
+    """
+    picked = _preferred_documents(query, list(chunks or []))
+    if not picked:
+        return ranked
+    picked_keys = {_chunk_identity(doc) for doc in picked}
+    rest = [(doc, score) for doc, score in ranked if _chunk_identity(doc) not in picked_keys]
+    lifted: list[tuple[Chunk, float]] = []
+    for doc in picked:
+        score = 1.0
+        for existing, existing_score in ranked:
+            if _chunk_identity(existing) == _chunk_identity(doc):
+                score = existing_score
+                break
+        # Chunk is frozen. The metadata dict is not, so the score is written in place.
+        doc.metadata["similarity"] = score
+        lifted.append((doc, score))
+    return lifted + rest
 
 
 def find_candidates(

@@ -8,7 +8,7 @@ are not changed.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from ai_doc.chunking.chunk import Chunk
@@ -280,16 +280,10 @@ def ask(corpus: IndexedCorpus, question: str):
     settings = load_retrieval_settings()
     yaml_config = load_yaml_config()
     ui = (yaml_config.get("rag") or {}).get("ui") or {}
-    # Public retrieve asks for top_k hits when rerank is off. This handoff still
-    # searches a fetch_k pool, so raise top_k to fetch_k.
-    handoff = replace(
-        settings,
-        config=replace(settings.config, top_k=settings.config.fetch_k),
-    )
     retrieved = retrieve(
         question,
         indexes=corpus.indexes,
-        settings=handoff,
+        settings=settings,
         use_page_separators=True,
     )
     enough, _gap = context_sufficient_for_query(question, retrieved.context)
@@ -311,6 +305,8 @@ def _assert_target_hit(corpus: IndexedCorpus, target: TargetClause) -> float:
     started = time.perf_counter()
     retrieved, answer, sources = ask(corpus, target.question)
     elapsed = time.perf_counter() - started
+    settings = load_retrieval_settings()
+    assert len(retrieved.retrieved_docs) <= settings.config.top_k
     hits = [
         doc
         for doc in retrieved.retrieved_docs

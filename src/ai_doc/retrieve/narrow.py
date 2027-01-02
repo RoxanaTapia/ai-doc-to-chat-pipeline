@@ -1,7 +1,7 @@
 """Narrow to the asked section: parse the question, match clauses, boost, then filter.
 
 Story: a named section, or a definition question, should keep that clause.
-Steps: parse the target, prefer the asked clause, boost matches, then keep only that section.
+Steps: parse the target, match the clause, then keep only that section.
 Downstream: retrieve builds the model context from these chunks.
 """
 
@@ -29,24 +29,6 @@ _DEFINITION_QUERY_RE = re.compile(
 )
 _OBLIGATION_HINT_RE = re.compile(
     r"(?i)\b(obligat|shall not|must not|duties|prohibit|requirements)\b"
-)
-
-# Questions that should open on a specific kind of clause, even when the
-# first-stage ranking prefers a later boilerplate sentence.
-_DURATION_QUERY_RE = re.compile(r"(?i)\b(how long|how many years|does this last|agreement last)\b")
-_DURATION_CHUNK_RE = re.compile(r"(?i)(section\s+4\b|remain in effect|three \(3\) years)")
-_LAW_QUERY_RE = re.compile(
-    r"(?i)\b(which law|what law|law applies|governing law|country'?s law|disputes settled)\b"
-)
-_LAW_CHUNK_RE = re.compile(r"(?i)(section\s+7\b|governed by the laws|governing law)")
-_PARTIES_QUERY_RE = re.compile(
-    r"(?i)\bwho are the parties\b|\bparties to (?:this|the) (?:agreement|nda|contract)\b"
-)
-_PARTY_INTRO_RE = re.compile(
-    r"(?i)\bentered into\b.{0,240}\bbetween\b.{0,240}\b(?:disclosing party|receiving party)\b"
-)
-_ENTIRE_AGREEMENT_RE = re.compile(
-    r"(?i)\bentire agreement\b|\bentire understanding between the parties\b"
 )
 
 
@@ -94,8 +76,8 @@ def _chunk_contains_section(text: str, target_section: str) -> bool:
     return False
 
 
-def _chunk_content_matches_section(text: str, target_section: str) -> bool:
-    """Whether chunk text belongs to the target section (header or section-1 definition)."""
+def chunk_content_matches_section(text: str, target_section: str) -> bool:
+    """Whether chunk text belongs to the target section. Rank uses this too."""
     target = str(target_section)
     if _chunk_contains_section(text, target):
         return True
@@ -123,7 +105,7 @@ def _extract_section_text(text: str, target_section: str) -> str | None:
 def chunk_on_section(doc: Chunk, target_section: str) -> bool:
     """Whether a chunk belongs to the named section. Generate's sources use this."""
     target = str(target_section)
-    if not _chunk_content_matches_section(doc.page_content, target):
+    if not chunk_content_matches_section(doc.page_content, target):
         return False
     trimmed = _extract_section_text(doc.page_content, target)
     if trimmed and _chunk_contains_section(doc.page_content, target):
@@ -145,79 +127,8 @@ def _text_looks_on_section(chunk_text: str, target_section: str) -> bool:
     )
 
 
-def _query_asks_for_parties(query: str) -> bool:
-    """True when the question asks who signed, not what the whole agreement says."""
-    return bool(_PARTIES_QUERY_RE.search(query or ""))
-
-
-def _chunk_introduces_parties(text: str) -> bool:
-    """True for the opening 'between X and Y' sentence, not the entire-agreement clause."""
-    body = text or ""
-    if not _PARTY_INTRO_RE.search(body):
-        return False
-    if _ENTIRE_AGREEMENT_RE.search(body) and "entered into" not in body.lower():
-        return False
-    return True
-
-
-def _first_matching_chunk(chunks: list[Chunk], pattern: re.Pattern[str]) -> Chunk | None:
-    for chunk in chunks:
-        if pattern.search(chunk.page_content or ""):
-            return chunk
-    return None
-
-
-def _preferred_documents(query: str, chunks: list[Chunk]) -> list[Chunk]:
-    """One supporting chunk for duration, governing law, or the party introduction."""
-    if _DURATION_QUERY_RE.search(query or ""):
-        hit = _first_matching_chunk(chunks, _DURATION_CHUNK_RE)
-        return [hit] if hit is not None else []
-    if _LAW_QUERY_RE.search(query or ""):
-        hit = _first_matching_chunk(chunks, _LAW_CHUNK_RE)
-        return [hit] if hit is not None else []
-    if _query_asks_for_parties(query):
-        for chunk in chunks:
-            if _chunk_introduces_parties(chunk.page_content or ""):
-                return [chunk]
-    return []
-
-
-def _chunk_identity(doc: Chunk) -> tuple[object, str]:
-    return (doc.metadata.get("page"), (doc.page_content or "")[:180])
-
-
-def _prefer_clause_chunks(
-    query: str,
-    ranked: list[tuple[Chunk, float]],
-    chunks: list[Chunk] | None = None,
-) -> list[tuple[Chunk, float]]:
-    """Put the clause that answers the question ahead of a higher boilerplate score.
-
-    Semantic search can rank "between the parties" in the entire-agreement
-    clause above the sentence that names the parties. The same happens for
-    term and governing law. The preferred chunk is taken from the full
-    document, so a weak first-stage list still cites the right page.
-    """
-    picked = _preferred_documents(query, list(chunks or []))
-    if not picked:
-        return ranked
-    picked_keys = {_chunk_identity(doc) for doc in picked}
-    rest = [(doc, score) for doc, score in ranked if _chunk_identity(doc) not in picked_keys]
-    lifted: list[tuple[Chunk, float]] = []
-    for doc in picked:
-        score = 1.0
-        for existing, existing_score in ranked:
-            if _chunk_identity(existing) == _chunk_identity(doc):
-                score = existing_score
-                break
-        # Chunk is frozen. The metadata dict is not, so the score is written in place.
-        doc.metadata["similarity"] = score
-        lifted.append((doc, score))
-    return lifted + rest
-
-
-def _section_chunk_key(doc: Chunk) -> tuple:
-    """Identify a chunk so the same text is not kept twice."""
+def section_chunk_key(doc: Chunk) -> tuple:
+    """Identify a chunk so the same text is not kept twice. Rank uses this too."""
     fingerprint = hashlib.blake2b(
         doc.page_content[:300].encode("utf-8", errors="ignore"),
         digest_size=8,
@@ -225,74 +136,9 @@ def _section_chunk_key(doc: Chunk) -> tuple:
     return (doc.metadata.get("page"), fingerprint)
 
 
-def _section_matches(doc: Chunk, target: str) -> bool:
-    """Metadata or content confirms the chunk belongs to the target section."""
-    if _chunk_content_matches_section(doc.page_content, target):
-        return True
-    return str(doc.metadata.get("section") or "") == target
-
-
-def _apply_section_aware_retrieval(
-    query: str,
-    candidates: list[tuple[Chunk, float]],
-    *,
-    top_k: int,
-    boost: float = 1.5,
-    min_matching: int = 2,
-) -> tuple[list[tuple[Chunk, float]], str | None]:
-    """Prefer chunks from the named section when the question asks for one."""
-    target = extract_target_section(query)
-    if not target or not candidates:
-        return candidates[:top_k], None
-
-    boosted: list[tuple[Chunk, float]] = []
-    for doc, score in candidates:
-        if _section_matches(doc, target):
-            boosted.append((doc, score * boost))
-        else:
-            boosted.append((doc, score))
-    boosted.sort(key=lambda item: item[1], reverse=True)
-
-    matching = [item for item in boosted if _section_matches(item[0], target)]
-    unknown = [
-        item
-        for item in boosted
-        if not item[0].metadata.get("section")
-        and not _chunk_content_matches_section(item[0].page_content, target)
-    ]
-    off_section = [item for item in boosted if item not in matching and item not in unknown]
-
-    if len(matching) >= min_matching:
-        pool = matching + unknown
-    elif matching:
-        pool = matching + unknown + off_section
-    else:
-        pool = boosted
-
-    final: list[tuple[Chunk, float]] = []
-    seen: set[tuple] = set()
-    for doc, score in pool:
-        key = _section_chunk_key(doc)
-        if key in seen:
-            continue
-        seen.add(key)
-        final.append((doc, score))
-        if len(final) >= top_k:
-            break
-
-    in_top = sum(1 for doc, _score in final if _section_matches(doc, target))
-    warning = None
-    if in_top < min_matching:
-        warning = (
-            f"Section {target}: only {in_top} tagged chunk(s) in top-{top_k}; "
-            "showing best-effort matches."
-        )
-    return final[:top_k], warning
-
-
 def _trim_document_to_section(doc: Chunk, target: str) -> Chunk | None:
     """Return a copy with page_content trimmed to the target section only."""
-    if not _chunk_content_matches_section(doc.page_content, target):
+    if not chunk_content_matches_section(doc.page_content, target):
         return None
     trimmed = _extract_section_text(doc.page_content, target)
     if not trimmed:
@@ -329,14 +175,14 @@ def _apply_hard_section_context_filter(
             matching.append(prepared)
 
     if len(matching) < min_chunks and all_chunks:
-        seen = {_section_chunk_key(doc) for doc, _score in matching}
+        seen = {section_chunk_key(doc) for doc, _score in matching}
         for chunk in all_chunks:
-            if not _chunk_content_matches_section(chunk.page_content, target):
+            if not chunk_content_matches_section(chunk.page_content, target):
                 continue
             trimmed = _trim_document_to_section(chunk, target)
             if trimmed is None:
                 continue
-            key = _section_chunk_key(trimmed)
+            key = section_chunk_key(trimmed)
             if key in seen:
                 continue
             seen.add(key)

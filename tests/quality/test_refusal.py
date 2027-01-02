@@ -19,7 +19,7 @@ from ai_doc.generate.sources import (
 from ai_doc.index.bm25 import build_bm25_index, tokenize_for_bm25
 from ai_doc.ingest.pages import extract_pdf
 from ai_doc.retrieve.context import _assemble_context
-from ai_doc.retrieve.narrow import _prefer_clause_chunks
+from ai_doc.retrieve.find import _prefer_clause_chunks
 
 PROJECT_ROOT = repo_root()
 
