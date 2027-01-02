@@ -1,11 +1,12 @@
-"""One-call retrieve: find candidates, rank, narrow, then build context.
+"""Internal retrieve pipeline: find candidates, rank, narrow, then build context.
 
 Story: meaning search and word search feed a ranking; a reranker may reshape
 it; the asked section is kept; then the chunks become one context string.
 Steps: find candidates, rank, narrow, then build context.
 Downstream: generate answers from context; the demo shows raw_results and diag.
 
-The retrieve types live in results.py. The four steps live in steps.py.
+The public retrieve() lives in query.py. The retrieve types live in results.py.
+The four steps live in steps.py.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ __all__ = [
     "RetrievalFailed",
     "RetrieveOptions",
     "RankedPool",
-    "retrieve",
+    "run_pipeline",
     "after_ranking",
     "after_search",
     "candidate_limit",
@@ -67,7 +68,7 @@ __all__ = [
 ]
 
 
-def retrieve(
+def run_pipeline(
     question: str,
     *,
     indexes: SearchIndexes,
@@ -85,7 +86,7 @@ def retrieve(
         3. Narrow: keep only the section the question asks about.
         4. Build context: join the chunks into the text the model reads.
     Downstream: generate answers from ``context``; the demo shows ``raw_results``
-    and ``diag``.
+    and ``diag``. Public retrieve() builds the options, then calls this step.
     Raises: ``RetrievalFailed`` with everything learned before the failing step.
     """
     progress = Retrieval()

@@ -69,15 +69,16 @@ import ai_doc
 import ai_doc.generate
 import ai_doc.build_index
 import ai_doc.chunking
-import ai_doc.retrieve_chunks
 import ai_doc.index
 import ai_doc.ingest
 import ai_doc.retrieve
 from ai_doc import resolve_llm_provider_name
 from ai_doc.generate import generate
+from ai_doc.retrieve import retrieve
 assert ai_doc.__version__ == "2.0.0"
 assert callable(generate)
 assert callable(resolve_llm_provider_name)
+assert callable(retrieve)
 assert "app" not in ai_doc.__all__
 demo = {
     "apps",

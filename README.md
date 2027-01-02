@@ -72,8 +72,8 @@ Indexing:
 
 Query:
 
-- `apps/demo/ask/answer_question.py` calls engine `retrieve_chunks` in `src/ai_doc/retrieve_chunks.py`.
-- `retrieve_chunks` calls `retrieve` in `src/ai_doc/retrieve/pipeline.py`.
+- `apps/demo/ask/answer_question.py` calls engine `retrieve` in `src/ai_doc/retrieve`.
+- `retrieve` builds the options and the reranker, then runs `run_pipeline` in `src/ai_doc/retrieve/pipeline.py`.
 - The same demo function then calls `ask/generate`, which calls `ai_doc.answer.generate_answer_stream`. The package also exports `generate_answer`.
 
 Call diagram, from the page entry to retrieve and generate. Paths are relative to `apps/demo/` unless they start with `src/`.
@@ -97,8 +97,8 @@ flowchart TD
 
   subgraph engine ["Engine"]
     build["src/ai_doc/build_index.py build_index()"]
-    chunks["src/ai_doc/retrieve_chunks.py retrieve_chunks()"]
-    retrieve["src/ai_doc/retrieve/pipeline.py retrieve()"]
+    chunks["src/ai_doc/retrieve retrieve()"]
+    retrieve["src/ai_doc/retrieve/pipeline.py run_pipeline()"]
     stream["src/ai_doc/answer generate_answer_stream()"]
   end
 

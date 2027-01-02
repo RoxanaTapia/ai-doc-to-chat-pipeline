@@ -6,7 +6,7 @@ import functools
 import time
 from dataclasses import replace
 
-import ai_doc.retrieve_chunks as engine_retrieve
+import ai_doc.retrieve as engine_retrieve
 from ai_doc.retrieval_settings import RetrievalSettings
 from ask.answer_once import start_or_resume_attempt
 from ask.generate import generate_answer
@@ -55,7 +55,7 @@ def answer_question(question: str, *, settings: DemoSettings) -> LookUp:
     retrieved: Retrieved | None = None
     try:
         # Step 2: reuse the search a rerun already finished, or run
-        # ai_doc.retrieve_chunks within the time limit and save it.
+        # ai_doc.retrieve within the time limit and save it.
         if not attempt.resuming:
             log_ask_stage("start", attempt=attempt.log_id)
         saved = load_saved_search(attempt)
@@ -87,7 +87,7 @@ def _within_time_limit(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Run engine retrieve_chunks once under the ask time budget.
+    """Run engine retrieve once under the ask time budget.
 
     Story: one question becomes ranked chunks and a context string.
     Steps: read the search inputs, prepare one engine retrieve, then run it
@@ -96,9 +96,9 @@ def _within_time_limit(
     """
     # Step 1: read the search inputs (indexes, strategy, reranker on or off).
     search = read_search_inputs(settings)
-    # Step 2: prepare one engine retrieve_chunks call from the retrieval settings.
+    # Step 2: prepare one engine retrieve call from the retrieval settings.
     retrieve_once = functools.partial(
-        engine_retrieve.retrieve_chunks,
+        engine_retrieve.retrieve,
         question,
         indexes=search.indexes,
         settings=_retrieval_settings(search, settings),
