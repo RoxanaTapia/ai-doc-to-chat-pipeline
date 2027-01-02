@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ai_doc.answer.checks import visitor_refusal_answer
+from ai_doc.generate.checks import visitor_refusal_answer
 from ask.answer_once import finish_ask
 from ask.generate import generation_failure_reason
 from ask.models import LookUp, PageSlots
