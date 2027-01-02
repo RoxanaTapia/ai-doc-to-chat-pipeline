@@ -81,57 +81,37 @@ Call diagram, from the page entry to retrieve and generate. Paths are relative t
 ```mermaid
 flowchart TD
   main["app.py main()"]
-  prep["document/prepare.py prepare_document()"]
-  tour["tour/flow.py render_guided_demo()"]
-  askStep["tour/screens/ask.py render_ask_step()"]
-  tryStep["tour/screens/try_unanswerable.py render_try_step()"]
-  yours["tour/screens/your_turn.py render_your_turn()"]
-  scripted["tour/chat/chat.py render_scripted_chat()"]
-  openChat["tour/chat/chat.py render_open_chat()"]
-  row["tour/chat/chat.py _draw_chat_row()"]
-  pane["tour/chat/chat.py _live_chat_pane()"]
-  lookup["tour/chat/answer_queued.py run_lookup()"]
-  ready["document/prepare.py render_document()"]
-  indexDoc["document/make_searchable.py index_document()"]
-  readIndex["document/make_searchable.py read_and_index()"]
-  build["src/ai_doc/build_index.py build_index()"]
-  answer["ask/answer_question.py answer_question()"]
-  timed["ask/answer_question.py _within_time_limit()"]
-  timeout["ask/timeout.py run_with_timeout()"]
-  chunks["src/ai_doc/retrieve_chunks.py retrieve_chunks()"]
-  retrieve["src/ai_doc/retrieve/pipeline.py retrieve()"]
-  gen["ask/generate/call_model.py generate_answer()"]
-  once["ask/generate/call_model.py _call_model_once()"]
-  modelText["ask/generate/call_model.py _model_text()"]
-  collect["ask/generate/call_model.py _collect_generated_answer()"]
-  stream["src/ai_doc/answer generate_answer_stream()"]
 
-  main --> prep
+  subgraph tourUi ["Tour UI"]
+    tour["tour/flow.py render_guided_demo()"]
+    pane["tour/chat/chat.py _live_chat_pane()"]
+    lookup["tour/chat/answer_queued.py run_lookup()"]
+  end
+
+  searchable["document/make_searchable.py"]
+
+  subgraph askLayer ["Demo ask layer"]
+    answer["ask/answer_question.py answer_question()"]
+    gen["ask/generate/call_model.py generate_answer()"]
+  end
+
+  subgraph engine ["Engine"]
+    build["src/ai_doc/build_index.py build_index()"]
+    chunks["src/ai_doc/retrieve_chunks.py retrieve_chunks()"]
+    retrieve["src/ai_doc/retrieve/pipeline.py retrieve()"]
+    stream["src/ai_doc/answer generate_answer_stream()"]
+  end
+
   main --> tour
-  tour --> askStep
-  tour --> tryStep
-  tour --> yours
-  askStep --> scripted
-  tryStep --> scripted
-  yours --> openChat
-  scripted --> row
-  openChat --> row
-  row --> pane
+  tour --> pane
   pane --> lookup
-  lookup --> ready
-  ready --> indexDoc
-  indexDoc --> readIndex
-  readIndex --> build
+  lookup --> searchable
+  searchable --> build
   lookup --> answer
-  answer --> timed
-  timed --> timeout
-  timeout --> chunks
+  answer --> chunks
   chunks --> retrieve
   answer --> gen
-  gen --> once
-  once --> modelText
-  modelText --> collect
-  collect --> stream
+  gen --> stream
 ```
 
 ## 🛠️ How I work
