@@ -1,12 +1,13 @@
 """Result types and errors for one retrieve call.
 
 Story: retrieve returns ranked chunks, the model context, and what it learned if a step fails.
-Steps: hold options, the retrieval record, and RetrievalFailed with a partial result.
+Steps: hold options, the retrieval record, the index types, and RetrievalFailed with a partial.
 Downstream: generate reads context; the demo shows raw_results and diag.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 
 from ai_doc.chunking.chunk import Chunk
@@ -60,3 +61,52 @@ class RankedPool:
     mode: str
     warning: str | None
     rerank_ms: float
+
+
+@dataclass(frozen=True)
+class FirstStageResult:
+    """Dense or hybrid candidates before rerank and section routing."""
+
+    ranked: list[tuple[Chunk, float]]
+    mode: str
+    warning: str | None
+    diag: Mapping[str, int]
+
+    def __iter__(self) -> Iterator[object]:
+        yield self.ranked
+        yield self.mode
+        yield self.warning
+        yield self.diag
+
+
+@dataclass(frozen=True)
+class FinalizeResult:
+    """Top-k pages after rerank, section boost, page cap, and dedupe."""
+
+    ranked: list[tuple[Chunk, float]]
+    mode: str
+    warning: str | None
+
+    def __iter__(self) -> Iterator[object]:
+        yield self.ranked
+        yield self.mode
+        yield self.warning
+
+
+@dataclass(frozen=True)
+class RerankResult:
+    """Pool after the optional cross-encoder pass, before keep-top-k."""
+
+    ranked: list[tuple[Chunk, float]]
+    mode: str
+    warning: str | None
+
+
+@dataclass(frozen=True)
+class SearchIndexes:
+    """FAISS, BM25, and the chunk list the first stage searches."""
+
+    faiss: object
+    bm25: object | None
+    bm25_warning: str | None
+    chunks: list[Chunk]

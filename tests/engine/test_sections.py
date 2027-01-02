@@ -7,16 +7,22 @@ from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.header_split import split_documents_by_legal_headers
 from ai_doc.chunking.headers import find_legal_headers, find_section_headers
 from ai_doc.chunking.page_cap import limit_chunks_per_page
-from ai_doc.retrieve.query_section import extract_target_section
-from ai_doc.retrieve.section_boost import apply_section_aware_retrieval
-from ai_doc.retrieve.section_filter import (
-    apply_hard_section_context_filter,
-    trim_document_to_section,
-)
-from ai_doc.retrieve.section_match import (
-    chunk_contains_section,
+from ai_doc.retrieval_settings import RetrievalConfig
+from ai_doc.retrieve.narrow import (
+    _chunk_contains_section,
+    _extract_section_text,
+    _trim_document_to_section,
     chunk_on_section,
-    extract_section_text,
+    extract_target_section,
+    narrow_to_section,
+)
+from ai_doc.retrieve.rank import rank
+from ai_doc.retrieve.results import (
+    FirstStageResult,
+    RankedPool,
+    Retrieval,
+    RetrieveOptions,
+    SearchIndexes,
 )
 
 NDA_PAGE_1 = """\
@@ -163,17 +169,38 @@ def test_dominant_section_tags_boundary_chunk_as_section_three() -> None:
 
 def test_extract_section_text_trims_at_next_header() -> None:
     """Extract section text trims at next header."""
-    trimmed = extract_section_text(BOUNDARY_CHUNK, "3")
+    trimmed = _extract_section_text(BOUNDARY_CHUNK, "3")
     assert trimmed is not None
     assert trimmed.startswith("3. Obligations")
     assert "fourth duty" in trimmed
     assert "4. Duration" not in trimmed
-    assert chunk_contains_section(trimmed, "3")
-    assert not chunk_contains_section(trimmed, "4")
+    assert _chunk_contains_section(trimmed, "3")
+    assert not _chunk_contains_section(trimmed, "4")
 
 
-def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
-    """Apply section aware retrieval prefers matching section."""
+def _rank_config(**overrides: object) -> RetrievalConfig:
+    base = dict(
+        top_k=3,
+        fetch_k=10,
+        early_page_max=5,
+        bm25_fetch_k=10,
+        rrf_k=60,
+        dense_weight=1.0,
+        bm25_weight=1.0,
+        reranker_top_n=8,
+        section_aware_enabled=True,
+        section_aware_boost=1.5,
+        section_aware_min_chunks=2,
+        max_chunks_per_page=0,
+        dedupe_similar_chunks=False,
+        dedupe_prefix_chars=180,
+    )
+    base.update(overrides)
+    return RetrievalConfig(**base)  # type: ignore[arg-type]
+
+
+def test_rank_prefers_matching_section() -> None:
+    """Rank prefers matching section."""
     candidates = [
         (Chunk(page_content="2. Exclusions", metadata={"section": "2"}), 0.9),
         (Chunk(page_content="3. Obligations", metadata={"section": "3"}), 0.7),
@@ -181,31 +208,31 @@ def test_apply_section_aware_retrieval_prefers_matching_section() -> None:
         (Chunk(page_content="4. Duration", metadata={"section": "4"}), 0.6),
         (Chunk(page_content="more sec 3", metadata={"section": "3"}), 0.55),
     ]
-    results, warning = apply_section_aware_retrieval(
+    ranked = rank(
         "What does Section 3 impose?",
-        candidates,
-        top_k=3,
-        boost=1.5,
-        min_matching=2,
+        FirstStageResult(ranked=candidates, mode="semantic", warning=None, diag={}),
+        reranker=None,
+        config=_rank_config(top_k=3),
     )
-    sections = [doc.metadata.get("section") for doc, _score in results]
+    sections = [doc.metadata.get("section") for doc, _score in ranked.chunks]
     assert sections.count("3") >= 2
-    assert warning is None
+    assert ranked.warning is None
 
 
-def test_apply_section_aware_retrieval_unchanged_without_section_in_query() -> None:
-    """Apply section aware retrieval unchanged without section in query."""
+def test_rank_keeps_order_without_section_in_query() -> None:
+    """Rank keeps order without section in query."""
     candidates = [
         (Chunk(page_content="a", metadata={"section": "1"}), 0.5),
         (Chunk(page_content="b", metadata={"section": "2"}), 0.9),
     ]
-    results, warning = apply_section_aware_retrieval(
+    ranked = rank(
         "liquidated damages?",
-        candidates,
-        top_k=2,
+        FirstStageResult(ranked=candidates, mode="semantic", warning=None, diag={}),
+        reranker=None,
+        config=_rank_config(top_k=2),
     )
-    assert warning is None
-    assert [doc.page_content for doc, _score in results] == ["a", "b"]
+    assert ranked.warning is None
+    assert [doc.page_content for doc, _score in ranked.chunks] == ["a", "b"]
 
 
 def test_hard_context_filter_keeps_only_target_section() -> None:
@@ -226,17 +253,18 @@ def test_hard_context_filter_keeps_only_target_section() -> None:
     ]
     corpus_docs = [doc for doc, _ in corpus]
 
-    filtered, warning = apply_hard_section_context_filter(
+    progress, filtered = narrow_to_section(
         "What does Section 3 require?",
-        ranked,
-        all_chunks=corpus_docs,
-        top_k=5,
-        min_chunks=2,
+        Retrieval(),
+        RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
+        indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=corpus_docs),
+        config=_rank_config(top_k=5),
+        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=2),
     )
     sections = {doc.metadata.get("section") for doc, _ in filtered}
     assert sections == {"3"}
     assert len(filtered) >= 2
-    assert warning is None
+    assert progress.warning is None
 
 
 def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
@@ -255,12 +283,13 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
     )
     ranked = [(mis_tagged, 1.0), (valid, 0.9)]
 
-    filtered, _warning = apply_hard_section_context_filter(
+    _progress, filtered = narrow_to_section(
         "What does Section 3 require?",
-        ranked,
-        all_chunks=[valid],
-        top_k=5,
-        min_chunks=1,
+        Retrieval(),
+        RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
+        indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[valid]),
+        config=_rank_config(top_k=5),
+        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=1),
     )
     assert len(filtered) == 1
     assert "4. Duration" not in filtered[0][0].page_content
@@ -270,14 +299,15 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
 def test_hard_context_filter_trims_multi_section_chunks() -> None:
     """Hard context filter trims multi section chunks."""
     ranked = [(Chunk(page_content=BOUNDARY_CHUNK, metadata={"section": "3"}), 1.0)]
-    filtered, warning = apply_hard_section_context_filter(
+    progress, filtered = narrow_to_section(
         "What does Section 3 require?",
-        ranked,
-        all_chunks=[],
-        top_k=5,
-        min_chunks=1,
+        Retrieval(),
+        RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
+        indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[]),
+        config=_rank_config(top_k=5),
+        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=1),
     )
-    assert warning is None
+    assert progress.warning is None
     assert len(filtered) == 1
     content = filtered[0][0].page_content
     assert content.startswith("3.")
@@ -289,14 +319,16 @@ def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
     ranked = [
         (Chunk(page_content="damages", metadata={"section": "6"}), 1.0),
     ]
-    filtered, warning = apply_hard_section_context_filter(
+    progress, filtered = narrow_to_section(
         "liquidated damages?",
-        ranked,
-        all_chunks=[],
-        top_k=5,
+        Retrieval(),
+        RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
+        indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[]),
+        config=_rank_config(top_k=5),
+        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=2),
     )
     assert filtered == ranked
-    assert warning is None
+    assert progress.warning is None
 
 
 def test_chunk_on_section_uses_content_not_metadata_alone() -> None:
@@ -330,7 +362,7 @@ def test_limit_chunks_per_page_caps_same_page_results() -> None:
 def test_trim_document_to_section_returns_copy() -> None:
     """Trim document to section returns copy."""
     doc = Chunk(page_content=BOUNDARY_CHUNK, metadata={"page": 2, "section": "3"})
-    trimmed = trim_document_to_section(doc, "3")
+    trimmed = _trim_document_to_section(doc, "3")
     assert trimmed is not None
     assert trimmed.page_content != doc.page_content
     assert trimmed.metadata["section"] == "3"
@@ -366,7 +398,7 @@ def test_chunk_contains_section_matches_title_slug() -> None:
         page_content="Confidentiality.\nI agree not to disclose information.",
         metadata={"section": "confidentiality", "section_title": "Confidentiality"},
     )
-    assert chunk_contains_section(doc.page_content, "confidentiality")
+    assert _chunk_contains_section(doc.page_content, "confidentiality")
     assert doc.metadata.get("section") == "confidentiality"
 
 

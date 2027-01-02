@@ -40,7 +40,7 @@ def sort_source_docs(
     if not target_section:
         return sorted(docs, key=_similarity_score, reverse=True)
 
-    from ai_doc.retrieve.section_match import chunk_on_section
+    from ai_doc.retrieve.narrow import chunk_on_section
 
     return sorted(
         docs,
@@ -56,7 +56,7 @@ def _content_tokens(text: str) -> set[str]:
 
 def token_overlap_score(answer: str, chunk_text: str) -> float:
     """
-    Deterministic token Jaccard between answer and chunk (0.0–1.0).
+    Deterministic token Jaccard between answer and chunk (0.0 to 1.0).
 
     Empty answer or empty chunk → 0.0. No LLM calls.
     """
@@ -160,8 +160,7 @@ def build_sources_payload(
     checklist_preview_chars: int = 80,
 ) -> list[dict]:
     """Create a compact serializable source payload per assistant answer."""
-    from ai_doc.retrieve.query_section import extract_target_section
-    from ai_doc.retrieve.section_match import chunk_on_section
+    from ai_doc.retrieve.narrow import chunk_on_section, extract_target_section
 
     if is_insufficient_answer(answer or "", query):
         return []

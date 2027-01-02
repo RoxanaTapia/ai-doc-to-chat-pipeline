@@ -15,7 +15,9 @@ import pytest
 from paths import repo_root
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieve import FinalizeResult, SearchIndexes
+from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
+from ai_doc.retrieve import retrieve
+from ai_doc.retrieve.results import FirstStageResult, RankedPool, SearchIndexes
 from question import retrieve as demo_retrieve
 from question.models import (
     LookUpClock,
@@ -26,6 +28,8 @@ from question.models import (
 from question.timeout import AskTimeoutError
 
 engine_retrieve = import_module("ai_doc.retrieve.retrieve")
+rank_mod = import_module("ai_doc.retrieve.rank")
+narrow_mod = import_module("ai_doc.retrieve.narrow")
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -35,16 +39,52 @@ def _doc(text: str, *, page: int = 1) -> Chunk:
     return Chunk(page_content=text, metadata={"page": page, "start_index": 0})
 
 
+def _config() -> RetrievalConfig:
+    return RetrievalConfig(
+        top_k=2,
+        fetch_k=10,
+        early_page_max=5,
+        bm25_fetch_k=10,
+        rrf_k=60,
+        dense_weight=1.0,
+        bm25_weight=1.0,
+        reranker_top_n=8,
+        section_aware_enabled=False,
+        section_aware_boost=1.5,
+        section_aware_min_chunks=2,
+        max_chunks_per_page=0,
+        dedupe_similar_chunks=False,
+        dedupe_prefix_chars=180,
+    )
+
+
+def _settings(**overrides: object) -> RetrievalSettings:
+    values = dict(
+        config=_config(),
+        strategy="hybrid",
+        reranker_enabled=False,
+        reranker_model_name="unused",
+        hard_context_filter=True,
+        context_min_chunks=2,
+        context_sufficiency_guard=True,
+    )
+    values.update(overrides)
+    return RetrievalSettings(**values)  # type: ignore[arg-type]
+
+
+def _indexes(*, chunks: list[Chunk] | None = None) -> SearchIndexes:
+    docs = chunks or [_doc("alpha")]
+    return SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=docs)
+
+
 def _search(
     *,
     chunks: list[Chunk] | None = None,
     enable_reranker: bool = False,
 ) -> SearchInputs:
-    docs = chunks or [_doc("alpha")]
-    indexes = SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=docs)
     return SearchInputs(
         strategy="hybrid",
-        indexes=indexes,
+        indexes=_indexes(chunks=chunks),
         enable_reranker=enable_reranker,
         use_page_separators=False,
     )
@@ -55,7 +95,7 @@ def _clock() -> LookUpClock:
     return LookUpClock(total_start=now, retrieval_start=now, timeout_s=90.0)
 
 
-def _settings() -> SimpleNamespace:
+def _demo_settings() -> SimpleNamespace:
     return SimpleNamespace(
         retrieval_config=SimpleNamespace(top_k=2),
         section_hard_context_filter=True,
@@ -71,9 +111,9 @@ def _settings() -> SimpleNamespace:
     )
 
 
-def _candidates(*, diag: dict[str, int] | None = None):
+def _candidates(*, diag: dict[str, int] | None = None) -> FirstStageResult:
     ranked = [(_doc("alpha"), 0.9), (_doc("beta", page=2), 0.8)]
-    return SimpleNamespace(
+    return FirstStageResult(
         ranked=ranked,
         mode="hybrid_rrf",
         warning=None,
@@ -92,13 +132,14 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     def _boom(*_a, **_k):
         raise RuntimeError("rerank down")
 
-    monkeypatch.setattr(engine_retrieve, "rerank", _boom)
+    monkeypatch.setattr(rank_mod, "_rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve._run_steps(
+        retrieve(
             "term?",
-            indexes=_search().indexes,
-            config=_settings().retrieval_config,
+            indexes=_indexes(),
+            settings=_settings(reranker_enabled=True),
+            load_reranker=lambda _name: SimpleNamespace(predict=lambda pairs: [1.0]),
         )
 
     partial = raised.value.partial
@@ -118,25 +159,14 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     candidates = _candidates(diag={"dense_candidates": 3, "fused_candidates": 3})
 
     monkeypatch.setattr(engine_retrieve, "find_candidates", lambda *a, **k: candidates)
-    monkeypatch.setattr(
-        engine_retrieve,
-        "rerank",
-        lambda *_a, **_k: SimpleNamespace(
-            ranked=candidates.ranked, mode="hybrid_rrf", warning=None
-        ),
-    )
 
     def _boom(*_a, **_k):
         raise RuntimeError("keep top k down")
 
-    monkeypatch.setattr(engine_retrieve, "keep_top_k", _boom)
+    monkeypatch.setattr(rank_mod, "_keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve._run_steps(
-            "term?",
-            indexes=_search().indexes,
-            config=_settings().retrieval_config,
-        )
+        retrieve("term?", indexes=_indexes(), settings=_settings())
 
     partial = raised.value.partial
     assert partial == Retrieved(diag=dict(candidates.diag))
@@ -158,32 +188,22 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     monkeypatch.setattr(engine_retrieve, "find_candidates", lambda *a, **k: candidates)
     monkeypatch.setattr(
         engine_retrieve,
-        "rerank",
-        lambda *_a, **_k: SimpleNamespace(
-            ranked=candidates.ranked, mode="hybrid_rrf", warning="rerank soft"
-        ),
-    )
-    monkeypatch.setattr(
-        engine_retrieve,
-        "keep_top_k",
-        lambda *_a, **_k: FinalizeResult(
-            ranked=[(_doc("alpha"), 0.9)],
+        "rank",
+        lambda *_a, **_k: RankedPool(
+            chunks=[(_doc("alpha"), 0.9)],
             mode="hybrid_rrf",
             warning="rerank soft",
+            rerank_ms=0.0,
         ),
     )
 
     def _boom(*_a, **_k):
         raise RuntimeError("section filter down")
 
-    monkeypatch.setattr(engine_retrieve, "apply_hard_section_context_filter", _boom)
+    monkeypatch.setattr(narrow_mod, "_apply_hard_section_context_filter", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_retrieve._run_steps(
-            "Section 1?",
-            indexes=_search().indexes,
-            config=_settings().retrieval_config,
-        )
+        retrieve("Section 1?", indexes=_indexes(), settings=_settings())
 
     partial = raised.value.partial
     assert partial.diag == dict(candidates.diag)
@@ -200,45 +220,40 @@ def test_rerank_ms_positive_only_when_reranker_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rerank ms positive only when reranker on."""
-    candidates = _candidates()
-    pool = candidates.ranked
+    docs = [_doc("alpha"), _doc("beta", page=2)]
 
-    monkeypatch.setattr(engine_retrieve, "find_candidates", lambda *a, **k: candidates)
-    monkeypatch.setattr(
-        engine_retrieve,
-        "keep_top_k",
-        lambda *_a, **_k: FinalizeResult(ranked=pool[:1], mode="hybrid_rrf", warning=None),
-    )
-    monkeypatch.setattr(
-        engine_retrieve,
-        "apply_hard_section_context_filter",
-        lambda *_a, **_k: (pool[:1], None),
-    )
-    monkeypatch.setattr(engine_retrieve, "assemble_context", lambda *_a, **_k: "ctx")
+    class FakeVectorStore:
+        def similarity_search_with_score(self, query: str, k: int):
+            del query
+            return [(docs[0], 0.1), (docs[1], 0.2)][:k]
 
-    def _passthrough(query, *, candidate_pool, mode, enable_reranker, rerank_predict, config):
-        if enable_reranker and rerank_predict is not None:
+    indexes = SearchIndexes(
+        faiss=FakeVectorStore(),
+        bm25=None,
+        bm25_warning=None,
+        chunks=docs,
+    )
+
+    class SlowCrossEncoder:
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
             end = time.perf_counter() + 0.002
             while time.perf_counter() < end:
                 pass
-            return SimpleNamespace(ranked=candidate_pool, mode=f"{mode}_reranked", warning=None)
-        return SimpleNamespace(ranked=candidate_pool, mode=mode, warning=None)
+            return [1.0 for _ in pairs]
 
-    monkeypatch.setattr(engine_retrieve, "rerank", _passthrough)
-
-    off = engine_retrieve._run_steps(
+    off = retrieve(
         "term?",
-        indexes=_search().indexes,
-        config=_settings().retrieval_config,
-        reranker=None,
+        indexes=indexes,
+        settings=_settings(strategy="semantic", hard_context_filter=False),
     )
     assert off.rerank_ms == 0.0
 
-    on = engine_retrieve._run_steps(
+    on = retrieve(
         "term?",
-        indexes=_search().indexes,
-        config=_settings().retrieval_config,
-        reranker=lambda pairs: [1.0 for _ in pairs],
+        indexes=indexes,
+        settings=_settings(strategy="semantic", hard_context_filter=False),
+        enable_reranker=True,
+        load_reranker=lambda _name: SlowCrossEncoder(),
     )
     assert on.rerank_ms > 0.0
 
@@ -270,7 +285,7 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
     with pytest.raises(RetrievalFailed) as raised:
         demo_retrieve._within_time_limit(
             "term?",
-            settings=_settings(),
+            settings=_demo_settings(),
             clock=_clock(),
         )
 

@@ -15,13 +15,8 @@ from ai_doc.generate.checks import (
 )
 from ai_doc.generate.providers import DUMMY_UI_RESPONSE
 from ai_doc.index.bm25 import build_bm25_index
-from ai_doc.retrieve import SearchIndexes
-from ai_doc.retrieve.context import (
-    assemble_context,
-)
-from ai_doc.retrieve.search import find_candidates
-from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
-from ai_doc.retrieve.top_k import keep_top_k
+from ai_doc.retrieve import retrieve
+from ai_doc.retrieve.results import SearchIndexes
 from question.usage_caps import ModelCallPermit, begin_model_call, reset_usage_store
 from tour.copy.sentences import CLIENT_COPY
 
@@ -44,38 +39,21 @@ def retrieve_pages(
     bundle: dict,
     settings,
 ) -> tuple[list[tuple[Chunk, float]], str, str]:
-    """First-stage hybrid retrieve, keep top k without rerank, then hard-filter context."""
-    config = settings.config
+    """Retrieve through the public engine call, then return the kept rows."""
     bm25_index, bm25_warning = build_bm25_index(bundle["chunks"])
-    first = find_candidates(
+    retrieved = retrieve(
         question,
-        strategy="hybrid",
         indexes=SearchIndexes(
             faiss=bundle["vector_store"],
             bm25=bm25_index,
             bm25_warning=bm25_warning,
             chunks=bundle["chunks"],
         ),
-        config=config,
-        limit=config.top_k,
+        settings=settings,
+        use_page_separators=True,
     )
-    finalized = keep_top_k(
-        question,
-        pool=first.ranked,
-        mode=first.mode,
-        reranker_warning=None,
-        config=config,
-    )
-    context_rows, _note = apply_hard_section_context_filter(
-        question,
-        finalized.ranked,
-        all_chunks=bundle["chunks"],
-        top_k=config.top_k,
-        enabled=settings.hard_context_filter,
-        min_chunks=settings.context_min_chunks,
-    )
-    context = assemble_context(context_rows, use_page_separators=True)
-    return context_rows, finalized.mode, context
+    rows = [(doc, float(doc.metadata.get("similarity") or 0.0)) for doc in retrieved.retrieved_docs]
+    return rows, retrieved.mode or "", retrieved.context
 
 
 def decide_after_context(

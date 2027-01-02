@@ -9,9 +9,14 @@ import pytest
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
-from ai_doc.retrieve import SearchIndexes, retrieve
-from ai_doc.retrieve.indexes import FirstStageResult
-from ai_doc.retrieve.results import RetrieveOptions
+from ai_doc.retrieve import retrieve
+from ai_doc.retrieve.results import (
+    FirstStageResult,
+    RankedPool,
+    Retrieval,
+    RetrieveOptions,
+    SearchIndexes,
+)
 
 retrieve_mod = import_module("ai_doc.retrieve.retrieve")
 _reranker_predict = retrieve_mod._reranker_predict
@@ -194,20 +199,24 @@ def test_retrieve_uses_settings_options_for_the_search(
     monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
     monkeypatch.setattr(
         retrieve_mod,
-        "rerank",
-        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+        "rank",
+        lambda *_a, **_k: RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0),
     )
     monkeypatch.setattr(
         retrieve_mod,
-        "keep_top_k",
-        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+        "narrow_to_section",
+        lambda _q, progress, _ranked, **_k: (progress, []),
     )
     monkeypatch.setattr(
         retrieve_mod,
-        "apply_hard_section_context_filter",
-        lambda *_a, **_k: ([], None),
+        "build_context",
+        lambda progress, *_a, **_k: Retrieval(
+            context="ctx",
+            mode=progress.mode,
+            warning=progress.warning,
+            diag=progress.diag,
+        ),
     )
-    monkeypatch.setattr(retrieve_mod, "assemble_context", lambda *_a, **_k: "ctx")
     settings = _settings(reranker_enabled=True)
     indexes = _indexes()
     result = retrieve(
@@ -225,6 +234,62 @@ def test_retrieve_uses_settings_options_for_the_search(
     assert captured["strategy"] == "semantic"
 
 
+def test_retrieve_passes_reranker_and_page_separators_to_later_steps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Public retrieve passes the reranker and the page-separator option through."""
+    captured: dict[str, object] = {}
+
+    def _fake_candidates(question: str, **kwargs: object) -> FirstStageResult:
+        del question, kwargs
+        return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
+
+    def _fake_rank(question: str, candidates: FirstStageResult, **kwargs: object) -> RankedPool:
+        del question, candidates
+        reranker = kwargs.get("reranker")
+        captured["reranker"] = reranker
+        if callable(reranker):
+            captured["rerank_scores"] = reranker([("term?", "passage")])
+        return RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0)
+
+    def _fake_narrow(question, progress, ranked, **kwargs):
+        del question, ranked, kwargs
+        return progress, []
+
+    def _fake_context(progress, ranked, section_chunks, *, options):
+        del ranked, section_chunks
+        captured["use_page_separators"] = options.use_page_separators
+        return Retrieval(context="ctx", diag=progress.diag)
+
+    monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
+    monkeypatch.setattr(retrieve_mod, "rank", _fake_rank)
+    monkeypatch.setattr(retrieve_mod, "narrow_to_section", _fake_narrow)
+    monkeypatch.setattr(retrieve_mod, "build_context", _fake_context)
+
+    loaded: list[str] = []
+
+    class FakeCrossEncoder:
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [1.0 for _ in pairs]
+
+    def load(model_name: str) -> FakeCrossEncoder:
+        loaded.append(model_name)
+        return FakeCrossEncoder()
+
+    result = retrieve(
+        "term?",
+        indexes=_indexes(),
+        settings=_settings(reranker_enabled=True, reranker_model_name="demo-reranker"),
+        use_page_separators=True,
+        load_reranker=load,
+    )
+    assert result.context == "ctx"
+    assert captured["reranker"] is not None
+    assert captured["use_page_separators"] is True
+    assert loaded == ["demo-reranker"]
+    assert captured["rerank_scores"] == [1.0]
+
+
 def test_retrieve_skips_the_reranker_when_settings_leave_it_off(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -235,28 +300,25 @@ def test_retrieve_skips_the_reranker_when_settings_leave_it_off(
         captured.update(kwargs)
         return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
 
+    def _fake_rank(question: str, candidates: FirstStageResult, **kwargs: object) -> RankedPool:
+        del question, candidates
+        captured["reranker"] = kwargs.get("reranker")
+        return RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0)
+
     monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
-
-    def _fake_rerank(query: str, **kwargs: object) -> SimpleNamespace:
-        del query
-        captured.update(kwargs)
-        return SimpleNamespace(ranked=[], mode="semantic", warning=None)
-
-    monkeypatch.setattr(retrieve_mod, "rerank", _fake_rerank)
+    monkeypatch.setattr(retrieve_mod, "rank", _fake_rank)
     monkeypatch.setattr(
         retrieve_mod,
-        "keep_top_k",
-        lambda *_a, **_k: SimpleNamespace(ranked=[], mode="semantic", warning=None),
+        "narrow_to_section",
+        lambda _q, progress, _ranked, **_k: (progress, []),
     )
     monkeypatch.setattr(
         retrieve_mod,
-        "apply_hard_section_context_filter",
-        lambda *_a, **_k: ([], None),
+        "build_context",
+        lambda progress, *_a, **_k: Retrieval(context="", diag=progress.diag),
     )
-    monkeypatch.setattr(retrieve_mod, "assemble_context", lambda *_a, **_k: "")
     retrieve("term?", indexes=_indexes(), settings=_settings())
-    assert captured["rerank_predict"] is None
-    assert captured["enable_reranker"] is False
+    assert captured["reranker"] is None
     assert captured["limit"] == 3
 
 

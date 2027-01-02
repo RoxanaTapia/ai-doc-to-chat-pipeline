@@ -11,8 +11,12 @@ minimal diff size. Later steps will rename fields and remove the splitter.
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass
 from typing import Any
+
+# Fingerprint length for stable document identity across retrieval stages.
+_KEY_FINGERPRINT_CHARS = 300
 
 
 @dataclass(frozen=True)
@@ -31,3 +35,16 @@ class Chunk:
 
     page_content: str
     metadata: dict[str, Any]  # pyright: ignore[reportExplicitAny]
+
+    @property
+    def key(self) -> tuple[str | int, str | int, str]:
+        """Stable key for merging dense and sparse retrieval results."""
+        stable_fingerprint = hashlib.blake2b(
+            self.page_content[:_KEY_FINGERPRINT_CHARS].encode("utf-8", errors="ignore"),
+            digest_size=12,
+        ).hexdigest()
+        return (
+            self.metadata.get("page", "N/A"),
+            self.metadata.get("start_index", "N/A"),
+            stable_fingerprint,
+        )

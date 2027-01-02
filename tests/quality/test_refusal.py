@@ -18,10 +18,8 @@ from ai_doc.generate.sources import (
 )
 from ai_doc.index.bm25 import build_bm25_index, tokenize_for_bm25
 from ai_doc.ingest.pages import extract_pdf
-from ai_doc.retrieve.clauses import prefer_clause_chunks
-from ai_doc.retrieve.context import (
-    assemble_context,
-)
+from ai_doc.retrieve.context import _assemble_context
+from ai_doc.retrieve.find import _prefer_clause_chunks
 
 PROJECT_ROOT = repo_root()
 
@@ -73,7 +71,7 @@ def test_answer_uses_the_refusal_sentence_when_the_penalty_is_missing() -> None:
     # Then the page shows no sources.
     retrieved = _retrieve_sample_nda(PENALTY_QUESTION)
     assert retrieved, "retrieval should still return nearby passages from the NDA"
-    context = assemble_context(
+    context = _assemble_context(
         [(doc, float(idx)) for idx, doc in enumerate(retrieved, start=1)],
         use_page_separators=True,
     )
@@ -102,7 +100,7 @@ def test_answer_refuses_when_the_penalty_fee_is_not_in_the_document() -> None:
     # Then the visitor sees the refusal sentence and no sources.
     retrieved = _retrieve_sample_nda(PENALTY_QUESTION)
     assert retrieved, "retrieval should still return nearby passages from the NDA"
-    context = assemble_context(
+    context = _assemble_context(
         [(doc, float(idx)) for idx, doc in enumerate(retrieved, start=1)],
         use_page_separators=True,
     )
@@ -169,7 +167,7 @@ def test_answer_cites_page_one_when_the_question_asks_who_the_parties_are() -> N
     )
     entire = next(doc for doc in chunks if "Entire Agreement" in (doc.page_content or ""))
     ranked = [(entire, 0.95)] + [(doc, 0.1) for doc in chunks if doc is not entire]
-    lifted = prefer_clause_chunks("Who are the parties?", ranked, chunks)
+    lifted = _prefer_clause_chunks("Who are the parties?", ranked, chunks)
     assert int(lifted[0][0].metadata.get("page")) == 1
     assert "Acme Corp" in (lifted[0][0].page_content or "")
     assert "Entire Agreement" not in (lifted[0][0].page_content or "")

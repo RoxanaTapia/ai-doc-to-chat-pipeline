@@ -20,8 +20,8 @@ from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
 from ai_doc.retrieval_settings import load_retrieval_settings
-from ai_doc.retrieve import RetrieveOptions, SearchIndexes
-from ai_doc.retrieve.retrieve import _run_steps
+from ai_doc.retrieve import retrieve
+from ai_doc.retrieve.results import SearchIndexes
 from ai_doc.yaml_config import load_yaml_config
 
 OUT_OF_SCOPE_QUESTION = "What is the penalty fee if the vendor misses a shipment?"
@@ -280,17 +280,11 @@ def ask(corpus: IndexedCorpus, question: str):
     settings = load_retrieval_settings()
     yaml_config = load_yaml_config()
     ui = (yaml_config.get("rag") or {}).get("ui") or {}
-    retrieved = _run_steps(
+    retrieved = retrieve(
         question,
         indexes=corpus.indexes,
-        config=settings.config,
-        options=RetrieveOptions(
-            strategy=settings.strategy,
-            limit=settings.config.fetch_k,
-            hard_section_filter=settings.hard_context_filter,
-            section_min_chunks=settings.context_min_chunks,
-            use_page_separators=True,
-        ),
+        settings=settings,
+        use_page_separators=True,
     )
     enough, _gap = context_sufficient_for_query(question, retrieved.context)
     if settings.context_sufficiency_guard and not enough:
@@ -311,6 +305,8 @@ def _assert_target_hit(corpus: IndexedCorpus, target: TargetClause) -> float:
     started = time.perf_counter()
     retrieved, answer, sources = ask(corpus, target.question)
     elapsed = time.perf_counter() - started
+    settings = load_retrieval_settings()
+    assert len(retrieved.retrieved_docs) <= settings.config.top_k
     hits = [
         doc
         for doc in retrieved.retrieved_docs
