@@ -16,7 +16,7 @@ from question.answer_once import finish_ask, user_turn_open
 from question.handle import handle_question
 from question.models import LookUp, PageSlots
 from setup.session import MESSAGES, QUEUED_QUESTION
-from setup.settings import DemoSettings
+from setup.settings import DemoSettings, IndexSettings, SourcesSettings
 from tour.answer_card import append_chat_message
 from tour.answer_card.timing import TypingLine
 from tour.chat.input import still_open
@@ -47,19 +47,23 @@ def run_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
     # while the chat pane is on the page.
     with st.container(key=PREP_CONTAINER):
         # Step 3: make sure the document is ready to search.
-        doc = _ready_document(settings)
+        doc = _ready_document(settings.index)
         if doc is None:
             return
         # Step 4: record the visitor's question, unless a rerun already did.
         _record_visitor_question(question)
         # Step 5: answer the question.
-        answer = handle_question(question, settings=settings)
+        answer = handle_question(
+            question,
+            retrieve_settings=settings.retrieve,
+            generate_settings=settings.generate,
+        )
         # Step 6: save it and repaint the bubble.
         _save_and_repaint(
             answer,
             question=question,
             doc=doc,
-            settings=settings,
+            sources=settings.sources,
         )
 
 
@@ -81,9 +85,9 @@ def _drop_if_step_closed(question: str, since: int) -> bool:
     return True
 
 
-def _ready_document(settings: DemoSettings) -> DocumentView | None:
+def _ready_document(index: IndexSettings) -> DocumentView | None:
     """The searchable document, or None when the chat cannot ask yet."""
-    doc = render_document(settings=settings)
+    doc = render_document(index=index)
     if not doc.chat_ready:
         return None
     return doc
@@ -111,7 +115,7 @@ def _save_and_repaint(
     *,
     question: str,
     doc: DocumentView,
-    settings: DemoSettings,
+    sources: SourcesSettings,
 ) -> None:
     """Store the reply and rerun so the idle pass paints the card."""
     typing = _typing_line(answer.started)
@@ -122,5 +126,5 @@ def _save_and_repaint(
         total_ms=answer.total_ms(),
         typing=typing,
         slots=slots,
-        settings=settings,
+        sources=sources,
     )

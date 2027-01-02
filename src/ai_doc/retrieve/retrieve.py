@@ -139,7 +139,6 @@ def _run_steps(
             indexes=indexes,
             settings=find,
             limit=limit,
-            top_k=rank_settings.top_k,
         )
         progress = _after_search(progress, candidates)
         # Step 3: rank.

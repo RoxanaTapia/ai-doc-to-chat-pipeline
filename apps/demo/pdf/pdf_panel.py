@@ -24,7 +24,7 @@ from pdf.take_upload import (
     take_pdf_upload,
 )
 from pdf.upload_limits import upload_controls_open
-from setup.settings import DemoSettings
+from setup.settings import IndexSettings
 from tour.page.footer import request_is_operator
 
 
@@ -38,7 +38,7 @@ class DocumentView:
     chat_ready: bool
 
 
-def render_document(*, settings: DemoSettings) -> DocumentView:
+def render_document(*, index: IndexSettings) -> DocumentView:
     """Load the sample or the visitor's PDF and make it searchable.
 
     Story: visitors get the sample NDA on first paint; operators may upload.
@@ -65,7 +65,7 @@ def render_document(*, settings: DemoSettings) -> DocumentView:
     )
     render_sample_preload_error()
     if resolved_upload is not None:
-        index_document(resolved_upload, status_slot=status_slot, settings=settings)
+        index_document(resolved_upload, status_slot=status_slot, index=index)
     return DocumentView(
         status_slot=status_slot,
         uploaded_file=uploaded_file,

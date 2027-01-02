@@ -12,11 +12,11 @@ from pdf.load_sample import (
     preload_sample_nda,
 )
 from pdf.upload_limits import upload_controls_open
-from setup.settings import DemoSettings
+from setup.settings import IndexSettings
 from tour.page.footer import request_is_operator
 
 
-def prepare_document(*, settings: DemoSettings) -> None:
+def prepare_document(*, index: IndexSettings) -> None:
     """Load the sample index before either pane paints.
 
     Story: the viewer needs the PDF bytes, and the chat needs the index.
@@ -29,4 +29,4 @@ def prepare_document(*, settings: DemoSettings) -> None:
     enforce_sample_only(upload_open=upload_open)
     # Step 2: the sample NDA, from the warm index.
     if preload_sample_nda():
-        load_sample_index(settings=settings)
+        load_sample_index(index=index)

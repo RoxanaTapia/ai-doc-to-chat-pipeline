@@ -226,25 +226,29 @@ def test_default_loader_fallback_loads_when_none_is_passed(
 def test_retrieve_uses_settings_options_for_the_search(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retrieve uses settings options for the search."""
+    """Public retrieve forwards the find, rank, and narrow groups to the steps."""
     captured: dict[str, object] = {}
 
     def _fake_candidates(question: str, **kwargs: object) -> FirstStageResult:
         captured["question"] = question
-        captured.update(kwargs)
+        captured["find"] = kwargs["settings"]
+        captured["indexes"] = kwargs["indexes"]
+        captured["limit"] = kwargs["limit"]
         return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
 
+    def _fake_rank(question: str, candidates: FirstStageResult, **kwargs: object) -> RankedPool:
+        del question, candidates
+        captured["rank"] = kwargs["settings"]
+        return RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0)
+
+    def _fake_narrow(question, progress, ranked, **kwargs):
+        del question, ranked
+        captured["narrow"] = kwargs["settings"]
+        return progress, []
+
     monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
-    monkeypatch.setattr(
-        retrieve_mod,
-        "rank",
-        lambda *_a, **_k: RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0),
-    )
-    monkeypatch.setattr(
-        retrieve_mod,
-        "narrow_to_section",
-        lambda _q, progress, _ranked, **_k: (progress, []),
-    )
+    monkeypatch.setattr(retrieve_mod, "rank", _fake_rank)
+    monkeypatch.setattr(retrieve_mod, "narrow_to_section", _fake_narrow)
     monkeypatch.setattr(
         retrieve_mod,
         "build_context",
@@ -267,10 +271,11 @@ def test_retrieve_uses_settings_options_for_the_search(
     assert result.context == "ctx"
     assert captured["question"] == "term?"
     assert captured["indexes"] is indexes
-    assert captured["settings"] is not None
-    assert captured["settings"].strategy == "semantic"
+    assert captured["find"] is settings.find
+    assert captured["find"].strategy == "semantic"
+    assert captured["rank"] is settings.rank
+    assert captured["narrow"] is settings.narrow
     assert captured["limit"] == 8
-    assert captured["top_k"] == 3
 
 
 def test_retrieve_passes_reranker_and_page_separators_to_later_steps(

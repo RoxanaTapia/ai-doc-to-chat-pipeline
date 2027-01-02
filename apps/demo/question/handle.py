@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from dataclasses import replace
 
+from ai_doc.retrieve import RetrieveSettings
 from question.answer_once import start_or_resume_attempt
 from question.generate import generate
 from question.models import (
@@ -19,13 +20,18 @@ from question.models import (
 from question.retrieve import publish_retrieval, retrieve
 from question.stage_log import log_ask_stage
 from setup.dev_switches import hold_scripted_wait
-from setup.settings import DemoSettings
+from setup.settings import GenerateSettings
 
 RETRIEVAL_FAILED_MODE = "retrieval_failed"
 ANSWER_ERRORS = (RetrievalFailed, *LOOKUP_ERRORS)
 
 
-def handle_question(question: str, *, settings: DemoSettings) -> LookUp:
+def handle_question(
+    question: str,
+    *,
+    retrieve_settings: RetrieveSettings,
+    generate_settings: GenerateSettings,
+) -> LookUp:
     """Handle one question: open the attempt, retrieve, then generate.
 
     Story: the waiting bubble is already painted. This call pauses for the
@@ -40,18 +46,23 @@ def handle_question(question: str, *, settings: DemoSettings) -> LookUp:
     hold_scripted_wait()
     attempt = start_or_resume_attempt(question)
     started = time.perf_counter()
-    clock = LookUpClock.start(started, timeout_s=settings.generate.timeout_seconds)
+    clock = LookUpClock.start(started, timeout_s=generate_settings.timeout_seconds)
     retrieved: Retrieved | None = None
     try:
         # Step 2: reuse the search a rerun already finished, or run
         # retrieve within the time limit and save it.
         if not attempt.resuming:
             log_ask_stage("start", attempt=attempt.log_id)
-        retrieved = retrieve(attempt, settings=settings, clock=clock)
+        retrieved = retrieve(attempt, settings=retrieve_settings, clock=clock)
         # Step 3: log and publish the chunks for the page.
         retrieved = publish_retrieval(attempt.question, retrieved)
         # Step 4: generate the answer (usage cap and store guard stay in generate).
-        generated = generate(attempt, retrieved=retrieved, settings=settings, clock=clock)
+        generated = generate(
+            attempt,
+            retrieved=retrieved,
+            context_guard=generate_settings.context_guard,
+            clock=clock,
+        )
     except ANSWER_ERRORS as error:
         # Any failure becomes the error card.
         return _failed_answer(

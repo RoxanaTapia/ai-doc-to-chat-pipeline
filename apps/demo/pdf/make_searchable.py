@@ -31,7 +31,7 @@ from setup.session import (
     LAST_PROCESSED_HASH,
     VECTOR_STORE,
 )
-from setup.settings import DemoSettings
+from setup.settings import IndexSettings
 from tour.copy.sentences import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
@@ -48,7 +48,7 @@ def index_document(
     resolved_upload: tuple[bytes, str],
     *,
     status_slot: DeltaGenerator,
-    settings: DemoSettings,
+    index: IndexSettings,
 ) -> None:
     """Reuse the index for the same file; otherwise read and index it.
 
@@ -61,7 +61,7 @@ def index_document(
     uploaded_hash = cache_upload(file_bytes, file_name)
     # Step 2: the same hash with a live index is reused.
     if uploaded_hash == st.session_state[LAST_PROCESSED_HASH] and document_is_indexed():
-        _reuse_index(file_name, settings=settings)
+        _reuse_index(file_name, index=index)
         return
     # Step 3: a new file is extracted, chunked, and indexed.
     read_and_index(
@@ -69,11 +69,11 @@ def index_document(
         file_name=file_name,
         uploaded_hash=uploaded_hash,
         status_slot=status_slot,
-        settings=settings,
+        index=index,
     )
 
 
-def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
+def _reuse_index(file_name: str, *, index: IndexSettings) -> None:
     """Keep the live index and mark the stats as reused."""
     st.session_state[CURRENT_FILE] = file_name
     prev = st.session_state[INDEXED_DOC_STATS] or {}
@@ -82,7 +82,7 @@ def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
         pages=int(prev.get("pages", 0)),
         chars=int(prev.get("chars", 0)),
         reused_index=True,
-        header_split=settings.index.split_on_legal_headers,
+        header_split=index.split_on_legal_headers,
         chunks=prev.get("chunks"),
         text_pages=prev.get("text_pages"),
         blank_pages=prev.get("blank_pages"),
@@ -95,7 +95,7 @@ def read_and_index(
     file_name: str,
     uploaded_hash: str,
     status_slot: DeltaGenerator,
-    settings: DemoSettings,
+    index: IndexSettings,
 ) -> None:
     """Extract, chunk, and index one PDF, painting each step on the status line.
 
@@ -119,10 +119,10 @@ def read_and_index(
         indexed = build_index(
             tmp_path,
             enable_ocr=st.session_state[ENABLE_OCR],
-            chunk_size=settings.index.chunk_size,
-            chunk_overlap=settings.index.chunk_overlap,
-            split_on_legal_headers=settings.index.split_on_legal_headers,
-            embedding_model=settings.index.embedding_model,
+            chunk_size=index.chunk_size,
+            chunk_overlap=index.chunk_overlap,
+            split_on_legal_headers=index.split_on_legal_headers,
+            embedding_model=index.embedding_model,
             on_step=lambda step: _paint_index_step(status_slot, file_name, step),
         )
         # Step 3: store the index, or a calm "no text" line.
@@ -132,7 +132,7 @@ def read_and_index(
                 file_name=file_name,
                 uploaded_hash=uploaded_hash,
                 status_slot=status_slot,
-                settings=settings,
+                index=index,
             )
         else:
             _store_index(
@@ -140,7 +140,7 @@ def read_and_index(
                 file_name=file_name,
                 uploaded_hash=uploaded_hash,
                 status_slot=status_slot,
-                settings=settings,
+                index=index,
             )
     except (OSError, ValueError, RuntimeError):
         logger.exception("Could not read uploaded PDF %s", file_name)
@@ -177,7 +177,7 @@ def _mark_no_text(
     file_name: str,
     uploaded_hash: str,
     status_slot: DeltaGenerator,
-    settings: DemoSettings,
+    index: IndexSettings,
 ) -> None:
     reset_document_state()
     st.session_state[CHUNKS] = []
@@ -187,7 +187,7 @@ def _mark_no_text(
         pages=len(indexed.page_docs),
         chars=indexed.char_count,
         reused_index=False,
-        header_split=settings.index.split_on_legal_headers,
+        header_split=index.split_on_legal_headers,
         text_pages=indexed.text_pages,
         blank_pages=indexed.blank_pages,
     )
@@ -204,7 +204,7 @@ def _store_index(
     file_name: str,
     uploaded_hash: str,
     status_slot: DeltaGenerator,
-    settings: DemoSettings,
+    index: IndexSettings,
 ) -> None:
     """Keep the engine index in session and mark the document ready."""
     st.session_state[CHUNKS] = indexed.chunks
@@ -216,7 +216,7 @@ def _store_index(
         pages=len(indexed.page_docs),
         chars=indexed.char_count,
         reused_index=False,
-        header_split=settings.index.split_on_legal_headers,
+        header_split=index.split_on_legal_headers,
         chunks=len(indexed.chunks),
         text_pages=indexed.text_pages,
         blank_pages=indexed.blank_pages,

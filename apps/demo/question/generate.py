@@ -32,7 +32,6 @@ from setup.session import (
     LAST_GENERATION_ERROR,
     LAST_RETRIEVAL_MODE,
 )
-from setup.settings import DemoSettings
 from tour.copy.sentences import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
@@ -49,7 +48,7 @@ def generate(
     attempt: AskStart,
     *,
     retrieved: Retrieved,
-    settings: DemoSettings,
+    context_guard: bool,
     clock: LookUpClock,
 ) -> Generated:
     """Write the answer from the retrieved chunks: guard, usage cap, then the model.
@@ -62,7 +61,7 @@ def generate(
     dummy_mode = bool(st.session_state[DUMMY_GENERATOR_ONLY])
     # Step 1: the context guard. The model is not called and no cap slot is used.
     context_ok, _context_gap = context_sufficient_for_query(attempt.question, retrieved.context)
-    if settings.generate.context_guard and not context_ok:
+    if context_guard and not context_ok:
         skipped = _skip_for_context_guard(attempt)
         if skipped is None:
             return _block_for_store_failure(attempt)

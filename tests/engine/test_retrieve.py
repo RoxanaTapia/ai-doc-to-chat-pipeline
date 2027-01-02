@@ -123,7 +123,6 @@ def test_first_stage_falls_back_when_bm25_index_missing() -> None:
         indexes=_indexes(store, [early, late], warning="BM25 missing"),
         settings=settings,
         limit=2,
-        top_k=2,
     )
 
     assert mode == "semantic_early_page_bm25_unavailable"
@@ -148,7 +147,6 @@ def test_first_stage_falls_back_on_empty_query_tokens() -> None:
         indexes=_indexes(store, [early, late], bm25=bm25),
         settings=settings,
         limit=2,
-        top_k=2,
     )
 
     assert mode == "semantic_early_page_empty_query_tokens"
@@ -170,7 +168,6 @@ def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
         indexes=_indexes(store, [late_a, late_b]),
         settings=settings,
         limit=2,
-        top_k=2,
     )
 
     assert mode == "semantic_global_fallback"
@@ -196,7 +193,6 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
         indexes=_indexes(store, [dense_only, both, sparse_only], bm25=bm25),
         settings=settings,
         limit=3,
-        top_k=3,
     )
 
     assert mode == "hybrid_rrf"
