@@ -7,16 +7,14 @@ This pass finds the page and writes the answer. The next paint shows the bubble.
 from __future__ import annotations
 
 import threading
-import time
 
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ask.answer_once import finish_ask, start_or_resume_attempt, user_turn_open
+from ask.answer_once import finish_ask, user_turn_open
 from ask.answer_question import answer_question
 from ask.models import LookUp, PageSlots
 from document.prepare import DocumentView, render_document
-from setup.dev_switches import hold_scripted_wait
 from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
 from tour.answer_card import append_chat_message
@@ -55,7 +53,7 @@ def run_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
         # Step 4: record the visitor's question, unless a rerun already did.
         _record_visitor_question(question)
         # Step 5: answer the question.
-        answer = _answer_question(question, settings=settings)
+        answer = answer_question(question, settings=settings)
         # Step 6: save it and repaint the bubble.
         _save_and_repaint(
             answer,
@@ -95,22 +93,6 @@ def _record_visitor_question(question: str) -> None:
     """Store the user turn unless a rerun already stored it."""
     if not user_turn_open(st.session_state[MESSAGES], question):
         append_chat_message("user", question)
-
-
-def _answer_question(question: str, *, settings: DemoSettings) -> LookUp:
-    """Answer one queued question. The transcript already painted the waiting bubble.
-
-    Story: the chat bookkeeping stays here. Retrieve and generate stay behind
-    one domain call.
-    Steps: pause for the smoke server, open or resume the attempt, then answer.
-    """
-    # Step 1: pause for the smoke server only.
-    hold_scripted_wait()
-    # Step 2: open or resume the attempt.
-    attempt = start_or_resume_attempt(question)
-    # Step 3: answer the question.
-    started = time.perf_counter()
-    return answer_question(attempt, settings=settings, started=started)
 
 
 def _typing_line(started: float) -> TypingLine:

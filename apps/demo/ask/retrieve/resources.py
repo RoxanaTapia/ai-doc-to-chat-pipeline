@@ -23,7 +23,7 @@ def read_search_inputs(settings: DemoSettings) -> SearchInputs:
 
     Story: strategy, FAISS, chunks, BM25, and reranker flags for one look-up.
     Steps: read the session, ensure BM25, pack the search settings.
-    Downstream: ``search_chunks`` passes these into ``engine_retrieve.retrieve_chunks``.
+    Downstream: ``answer_question`` passes these into ``engine_retrieve.retrieve_chunks``.
     """
     enable_reranker = st.session_state[ENABLE_RERANKER]
     chunks = st.session_state[CHUNKS] or []
