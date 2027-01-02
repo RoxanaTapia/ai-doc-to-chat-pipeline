@@ -33,7 +33,6 @@ def test_ask_path_queues_then_generates_without_write_stream() -> None:
         "tour/chat/transcript.py",
         "tour/chat/answer_queued.py",
         "tour/chat/input.py",
-        "ask/retrieve/search.py",
         "ask/retrieve/resources.py",
         "ask/retrieve/session.py",
         "ask/answer_question.py",

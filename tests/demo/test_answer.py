@@ -54,8 +54,9 @@ def test_answer_question_lives_beside_the_chat_step() -> None:
     chat_text = (DEMO_DIR / "tour" / "chat" / "answer_queued.py").read_text(encoding="utf-8")
     assert "def answer_question(" in answer_text
     assert "def _failed_answer(" in answer_text
-    assert "answer_question(" in chat_text
-    assert "start_or_resume_attempt(question)" in chat_text
+    assert "start_or_resume_attempt(question)" in answer_text
+    assert "engine_retrieve.retrieve_chunks" in answer_text
+    assert "answer_question(question, settings=settings)" in chat_text
     assert "save_answer_and_repaint(" in chat_text
 
 

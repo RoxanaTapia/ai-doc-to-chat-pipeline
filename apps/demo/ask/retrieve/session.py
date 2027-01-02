@@ -25,7 +25,7 @@ def load_saved_search(attempt: AskStart) -> Retrieved | None:
 
     Story: a stopped ask already found its chunks; reuse them.
     Steps: peek only while resuming, then rebuild the Retrieved result.
-    Downstream: ``retrieve_chunks`` publishes and returns without searching again.
+    Downstream: ``answer_question`` publishes and returns without searching again.
     """
     if not attempt.resuming:
         return None
