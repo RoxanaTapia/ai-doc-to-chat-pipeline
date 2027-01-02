@@ -2,7 +2,7 @@
 
 A rerank or keep-top-k failure keeps only the first-stage diag. A section-filter
 failure keeps the ranking fields recorded before that step. The ask timeout
-wraps the whole engine.retrieve call.
+wraps the whole engine.query call.
 """
 
 from __future__ import annotations
@@ -66,6 +66,7 @@ def _settings() -> SimpleNamespace:
             hard_context_filter=True,
             context_min_chunks=2,
             reranker_model_name="unused",
+            context_guard=True,
         ),
     )
 
@@ -243,16 +244,16 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
 
 def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
-    """The ask time budget wraps engine.retrieve, not only stage 1."""
+    """The ask time budget wraps engine.query, not only stage 1."""
     text = (DEMO_DIR / "ask" / "retrieve" / "search.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
-    assert "engine.retrieve" in text
+    assert "engine.query" in text
     assert "hybrid_rrf_search" not in text
-    retrieve_at = text.find("engine.retrieve,")
+    retrieve_at = text.find("engine.query,")
     wrap_at = text.find("def _within_time_limit(")
     timeout_call_at = text.find("run_with_timeout(call,")
     assert retrieve_at != -1 and wrap_at != -1 and timeout_call_at != -1
-    # The timeout helper wraps the prepared engine.retrieve call.
+    # The timeout helper wraps the prepared engine.query call.
     assert retrieve_at < wrap_at < timeout_call_at
     assert "_within_time_limit(retrieve_once, clock)" in text
 

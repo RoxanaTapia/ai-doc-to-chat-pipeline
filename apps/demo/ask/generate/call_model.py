@@ -8,7 +8,7 @@ import time
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ai_doc.answer import generate as answer_generate
+from ai_doc import answer as answer_stage
 from ai_doc.answer.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
@@ -273,7 +273,7 @@ def _collect_generated_answer(
         start_stage, end_stage, timeout_stage = stages
         text = call_with_stage_timeout(
             lambda: "".join(
-                answer_generate.generate_answer_stream(
+                answer_stage.generate_answer_stream(
                     context=context, query=query, dummy_mode=dummy_mode
                 )
             ),
@@ -285,9 +285,7 @@ def _collect_generated_answer(
         )
     else:
         text = "".join(
-            answer_generate.generate_answer_stream(
-                context=context, query=query, dummy_mode=dummy_mode
-            )
+            answer_stage.generate_answer_stream(context=context, query=query, dummy_mode=dummy_mode)
         )
     # Step 2: shape a sample answer, then stash before the script can stop.
     answer = shape_placeholder_answer(text if isinstance(text, str) else "")

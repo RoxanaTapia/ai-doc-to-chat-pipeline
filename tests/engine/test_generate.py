@@ -28,6 +28,21 @@ _SAMPLE_SETTINGS = {
 }
 
 
+def test_answer_package_exposes_generate_entry() -> None:
+    """The answer package is the generate entry the demo can call."""
+    from ai_doc.answer import generate_answer, generate_answer_stream
+
+    assert generate_answer is not None
+    assert callable(generate_answer)
+    assert callable(generate_answer_stream)
+    answer = generate_answer(
+        context="Section A says notice period is 30 days.",
+        query="What is the notice period?",
+        dummy_mode=True,
+    )
+    assert "no AI model is running here" in answer
+
+
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:
     """Generate answer dummy mode returns placeholder."""
     answer = generate.generate_answer(

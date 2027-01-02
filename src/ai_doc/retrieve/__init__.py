@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ai_doc.retrieval_settings import RetrievalConfig
 
+from .from_settings import query
 from .indexes import FinalizeResult, FirstStageResult, RerankResult, SearchIndexes
 from .pipeline import Retrieval, RetrievalFailed, RetrieveOptions, retrieve
 from .rerank import apply_reranker, rerank
@@ -45,6 +46,7 @@ __all__ = [
     "meaning_search",
     "merge_with_rrf",
     "normalize_scores",
+    "query",
     "rerank",
     "retrieve",
     "select_early_or_global",

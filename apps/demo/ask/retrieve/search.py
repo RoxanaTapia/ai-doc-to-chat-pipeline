@@ -6,6 +6,7 @@ import functools
 from collections.abc import Callable
 
 from ai_doc import retrieve as engine
+from ai_doc.retrieval_settings import RetrievalSettings
 from ask.models import AskStart, LookUpClock, RetrievalFailed, Retrieved, SearchInputs
 from ask.stage_log import log_ask_stage
 from ask.timeout import AskTimeoutError, run_with_timeout
@@ -64,26 +65,39 @@ def search_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Run ``engine.retrieve`` once under the ask time budget.
+    """Run ``engine.query`` once under the ask time budget.
 
     Story: one question becomes ranked chunks and a context string.
-    Steps: read the search inputs, prepare one retrieve call, then run it
+    Steps: read the search inputs, prepare one engine query, then run it
     within the ask time limit.
     Downstream: retrieve_chunks saves and publishes the result.
     """
     # Step 1: read the search inputs (indexes, strategy, reranker on or off).
     search = read_search_inputs(settings)
-    # Step 2: prepare one engine.retrieve call with its options and reranker.
+    # Step 2: prepare one engine.query call from the retrieval settings.
     retrieve_once = functools.partial(
-        engine.retrieve,
+        engine.query,
         question,
         indexes=search.indexes,
-        config=settings.search.retrieval_config,
-        reranker=_reranker(search, settings),
-        options=_retrieve_options(search, settings),
+        settings=_retrieval_settings(search, settings),
+        use_page_separators=search.use_page_separators,
+        load_reranker=cross_encoder,
     )
     # Step 3: run it once within the ask time limit.
     return _within_time_limit(retrieve_once, clock)
+
+
+def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> RetrievalSettings:
+    """Pack the demo search knobs into the engine retrieval settings."""
+    return RetrievalSettings(
+        config=settings.search.retrieval_config,
+        strategy=search.strategy,
+        reranker_enabled=search.enable_reranker,
+        reranker_model_name=settings.search.reranker_model_name,
+        hard_context_filter=settings.search.hard_context_filter,
+        context_min_chunks=settings.search.context_min_chunks,
+        context_sufficiency_guard=settings.search.context_guard,
+    )
 
 
 def _within_time_limit(call: Callable[[], Retrieved], clock: LookUpClock) -> Retrieved:
@@ -92,28 +106,3 @@ def _within_time_limit(call: Callable[[], Retrieved], clock: LookUpClock) -> Ret
         return run_with_timeout(call, clock.seconds_left())
     except AskTimeoutError as error:
         raise RetrievalFailed(error, partial=Retrieved()) from error
-
-
-def _retrieve_options(search: SearchInputs, settings: DemoSettings) -> engine.RetrieveOptions:
-    """The retrieve options for this search."""
-    return engine.RetrieveOptions(
-        strategy=search.strategy,
-        limit=search.candidate_limit,
-        hard_section_filter=settings.search.hard_context_filter,
-        section_min_chunks=settings.search.context_min_chunks,
-        use_page_separators=search.use_page_separators,
-    )
-
-
-def _reranker(
-    search: SearchInputs,
-    settings: DemoSettings,
-) -> Callable[..., object] | None:
-    """The cross-encoder predict call, or None when rerank is off."""
-    if not search.enable_reranker:
-        return None
-
-    def predict(pairs: list[tuple[str, str]]) -> object:
-        return cross_encoder(settings.search.reranker_model_name).predict(pairs)
-
-    return predict
