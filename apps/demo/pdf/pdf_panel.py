@@ -1,11 +1,8 @@
-"""PDF: make sure the PDF is indexed before a question.
+"""PDF: paint the PDF panel and make sure it is indexed before a question.
 
-Flow, in order:
-1. take_upload: picker, cache, size cap
-2. upload_limits: who may upload and how large a PDF may be
-3. make_searchable: extract, chunk, and index
-4. status: the one line that says when they can ask
-
+Story: the tour and the close screen need the header, the uploader, the status
+line, and a searchable PDF.
+Steps: gate uploads, paint the header, take an upload, paint status, then index.
 The tour needs the status slot and the upload it saw.
 """
 

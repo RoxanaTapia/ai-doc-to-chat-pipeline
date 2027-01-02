@@ -323,7 +323,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         "tour/answer_card/timing.py",
     )
     assert "\u2014" not in panel
-    app = demo_text("pdf/open_pdf.py", "pdf/ensure_indexed.py", "pdf/take_upload.py")
+    app = demo_text("pdf/open_pdf.py", "pdf/pdf_panel.py", "pdf/take_upload.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -334,7 +334,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
-    text = demo_text("pdf/open_pdf.py", "pdf/ensure_indexed.py", "pdf/take_upload.py")
+    text = demo_text("pdf/open_pdf.py", "pdf/pdf_panel.py", "pdf/take_upload.py")
     status = demo_text("pdf/status.py")
     viewer = demo_text("tour/pdf_view/viewer.py")
     assert 'class="app-toolbar-mark"' in text

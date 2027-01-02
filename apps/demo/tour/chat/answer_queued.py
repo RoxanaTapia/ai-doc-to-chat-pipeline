@@ -14,7 +14,7 @@ from streamlit.runtime.scriptrunner import get_script_run_ctx
 from ask.answer_once import finish_ask, user_turn_open
 from ask.answer_question import answer_question
 from ask.models import LookUp, PageSlots
-from pdf.ensure_indexed import DocumentView, render_document
+from pdf.pdf_panel import DocumentView, render_document
 from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
 from tour.answer_card import append_chat_message

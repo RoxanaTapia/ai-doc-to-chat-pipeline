@@ -6,7 +6,7 @@ import html
 
 import streamlit as st
 
-from pdf.ensure_indexed import render_document
+from pdf.pdf_panel import render_document
 from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from tour.copy.sentences import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL

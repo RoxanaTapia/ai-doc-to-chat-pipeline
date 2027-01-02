@@ -1,11 +1,7 @@
-"""PDF: load the sample or upload when the page opens.
+"""PDF: load the sample when the page opens.
 
-Flow, in order:
-1. load_sample: first-paint sample NDA
-2. take_upload: picker, cache, size cap
-3. upload_limits: who may upload and how large a PDF may be
-
-The tour needs the status slot and the upload it saw.
+Story: the viewer needs the PDF bytes, and the chat needs the index.
+Steps: gate uploads, then preload the sample.
 """
 
 from __future__ import annotations
