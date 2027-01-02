@@ -1,4 +1,4 @@
-"""The retrieve_chunks entry turns retrieval settings into ranked chunks."""
+"""The public retrieve entry turns retrieval settings into ranked chunks."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import ai_doc.retrieve_chunks as retrieve_mod
+import ai_doc.retrieve.query as retrieve_mod
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
-from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve import SearchIndexes, retrieve
+from ai_doc.retrieve.query import reranker_predict, retrieve_options
 from ai_doc.retrieve.results import Retrieval, RetrieveOptions
-from ai_doc.retrieve_chunks import reranker_predict, retrieve_chunks, retrieve_options
 
 SECTION_1_A = (
     "1. Definition of Confidential Information\n"
@@ -176,21 +176,21 @@ def test_default_loader_fallback_loads_when_none_is_passed(
     assert loaded == ["fallback-reranker"]
 
 
-def test_retrieve_chunks_calls_retrieve_with_settings_options(
+def test_retrieve_calls_the_pipeline_with_settings_options(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retrieve chunks calls retrieve with settings options."""
+    """Retrieve calls the pipeline with settings options."""
     captured: dict[str, object] = {}
 
-    def _fake_retrieve(question: str, **kwargs: object) -> Retrieval:
+    def _fake_pipeline(question: str, **kwargs: object) -> Retrieval:
         captured["question"] = question
         captured.update(kwargs)
         return Retrieval(context="ctx", mode="semantic")
 
-    monkeypatch.setattr(retrieve_mod, "retrieve", _fake_retrieve)
+    monkeypatch.setattr(retrieve_mod, "run_pipeline", _fake_pipeline)
     settings = _settings(reranker_enabled=True)
     indexes = _indexes()
-    result = retrieve_chunks(
+    result = retrieve(
         "term?",
         indexes=indexes,
         settings=settings,
@@ -208,26 +208,26 @@ def test_retrieve_chunks_calls_retrieve_with_settings_options(
     assert captured["reranker"] is not None
 
 
-def test_retrieve_chunks_skips_the_reranker_when_settings_leave_it_off(
+def test_retrieve_skips_the_reranker_when_settings_leave_it_off(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Retrieve chunks skips the reranker when settings leave it off."""
+    """Retrieve skips the reranker when settings leave it off."""
     captured: dict[str, object] = {}
 
-    def _fake_retrieve(question: str, **kwargs: object) -> Retrieval:
+    def _fake_pipeline(question: str, **kwargs: object) -> Retrieval:
         captured.update(kwargs)
         return Retrieval()
 
-    monkeypatch.setattr(retrieve_mod, "retrieve", _fake_retrieve)
-    retrieve_chunks("term?", indexes=_indexes(), settings=_settings())
+    monkeypatch.setattr(retrieve_mod, "run_pipeline", _fake_pipeline)
+    retrieve("term?", indexes=_indexes(), settings=_settings())
     assert captured["reranker"] is None
     options = captured["options"]
     assert isinstance(options, RetrieveOptions)
     assert options.limit == 3
 
 
-def test_retrieve_chunks_uses_the_injected_loader_end_to_end() -> None:
-    """Retrieve chunks uses the injected loader end to end."""
+def test_retrieve_uses_the_injected_loader_end_to_end() -> None:
+    """Retrieve uses the injected loader end to end."""
     loaded: list[str] = []
 
     class FakeCrossEncoder:
@@ -238,7 +238,7 @@ def test_retrieve_chunks_uses_the_injected_loader_end_to_end() -> None:
         loaded.append(model_name)
         return FakeCrossEncoder()
 
-    result = retrieve_chunks(
+    result = retrieve(
         "What does Section 1 define?",
         indexes=_stub_indexes(),
         settings=_settings(reranker_enabled=False, hard_context_filter=False),
@@ -251,17 +251,17 @@ def test_retrieve_chunks_uses_the_injected_loader_end_to_end() -> None:
     assert result.context
 
 
-def test_retrieve_chunks_section_filter_on_and_off() -> None:
+def test_retrieve_section_filter_on_and_off() -> None:
     """Section filter on keeps the named clause. Off keeps the other hits too."""
     indexes = _stub_indexes()
     question = "What does Section 1 define?"
 
-    filtered = retrieve_chunks(
+    filtered = retrieve(
         question,
         indexes=indexes,
         settings=_settings(hard_context_filter=True, context_min_chunks=2),
     )
-    unfiltered = retrieve_chunks(
+    unfiltered = retrieve(
         question,
         indexes=indexes,
         settings=_settings(hard_context_filter=False),

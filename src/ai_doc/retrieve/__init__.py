@@ -8,7 +8,8 @@ from __future__ import annotations
 from ai_doc.retrieval_settings import RetrievalConfig
 
 from .indexes import FinalizeResult, FirstStageResult, RerankResult, SearchIndexes
-from .pipeline import Retrieval, RetrievalFailed, RetrieveOptions, retrieve
+from .pipeline import Retrieval, RetrievalFailed, RetrieveOptions
+from .query import retrieve
 from .rerank import apply_reranker, rerank
 from .scores import distance_to_ui_similarity, doc_key, normalize_scores
 from .search import (
