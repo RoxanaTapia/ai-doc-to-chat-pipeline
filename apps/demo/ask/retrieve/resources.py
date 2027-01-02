@@ -23,11 +23,9 @@ def read_search_inputs(settings: DemoSettings) -> SearchInputs:
 
     Story: strategy, FAISS, chunks, BM25, and reranker flags for one look-up.
     Steps: read the session, ensure BM25, pack the search settings.
-    Downstream: ``search_chunks`` passes these into ``engine.retrieve``.
+    Downstream: ``search_chunks`` passes these into ``engine_retrieve.retrieve_chunks``.
     """
     enable_reranker = st.session_state[ENABLE_RERANKER]
-    config = settings.search.retrieval_config
-    candidate_limit = max(config.top_k, config.reranker_top_n) if enable_reranker else config.top_k
     chunks = st.session_state[CHUNKS] or []
     bm25_index, bm25_warning = cached_bm25_index()
     indexes = SearchIndexes(
@@ -39,7 +37,6 @@ def read_search_inputs(settings: DemoSettings) -> SearchInputs:
     return SearchInputs(
         strategy=st.session_state[RETRIEVAL_STRATEGY],
         indexes=indexes,
-        candidate_limit=candidate_limit,
         enable_reranker=enable_reranker,
         use_page_separators=bool(st.session_state[USE_PAGE_SEPARATORS]),
     )
