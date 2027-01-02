@@ -33,7 +33,7 @@ def resolve_llm_provider_name(dummy_mode: bool = True) -> str:
     Resolution:
     1. `LLM_PROVIDER` env (non-empty) wins: anthropic, openai, xai, or dummy
     2. Else `dummy` when `dummy_mode` is set
-    3. Else `generation.provider` from configs/config.yaml (default anthropic)
+    3. Else `generate.provider` from configs/config.yaml (default anthropic)
     """
     raw = os.getenv("LLM_PROVIDER")
     if raw is not None and (normalized := raw.strip()):

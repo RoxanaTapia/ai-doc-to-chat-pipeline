@@ -2,7 +2,7 @@
 
 Story: every RAG loader reads the same YAML file from the repo root.
 Steps: resolve the root from this file, then parse YAML once.
-Downstream: retrieval, prompt, and generation loaders call load_yaml_config.
+Downstream: retrieve, prompt, and generate loaders call load_yaml_config.
 """
 
 from __future__ import annotations

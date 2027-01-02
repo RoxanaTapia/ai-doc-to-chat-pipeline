@@ -45,7 +45,7 @@ def test_demo_settings_carries_ask_timeout() -> None:
     """Demo settings carries ask timeout."""
     demo_settings.load_demo_settings.cache_clear()
     settings = demo_settings.load_demo_settings()
-    assert settings.ask.timeout_seconds == 90.0
+    assert settings.generate.timeout_seconds == 90.0
 
 
 def test_handle_question_lives_beside_the_chat_step() -> None:

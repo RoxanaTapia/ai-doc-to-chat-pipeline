@@ -278,8 +278,8 @@ def ask(corpus: IndexedCorpus, question: str):
     """Retrieve with the configured hybrid search, then write a dummy answer."""
     settings = load_retrieve_settings()
     yaml_config = load_yaml_config()
-    retrieval_yaml = (yaml_config.get("rag") or {}).get("retrieval") or {}
-    ui = (yaml_config.get("rag") or {}).get("ui") or {}
+    generate_yaml = yaml_config.get("generate") or {}
+    sources = yaml_config.get("sources") or {}
     retrieved = retrieve(
         question,
         indexes=corpus.indexes,
@@ -287,7 +287,7 @@ def ask(corpus: IndexedCorpus, question: str):
         use_page_separators=True,
     )
     enough, _gap = context_sufficient_for_query(question, retrieved.context)
-    context_guard = bool(retrieval_yaml.get("context_sufficiency_guard", True))
+    context_guard = bool(generate_yaml.get("context_guard", True))
     if context_guard and not enough:
         answer = INSUFFICIENT_CONTEXT_ANSWER
     else:
@@ -296,8 +296,8 @@ def ask(corpus: IndexedCorpus, question: str):
         retrieved.retrieved_docs,
         query=question,
         answer=answer,
-        display_max=int(ui.get("sources_display_max", 3)),
-        preview_chars=int(ui.get("source_preview_chars", 280)),
+        display_max=int(sources.get("display_max", 3)),
+        preview_chars=int(sources.get("preview_chars", 280)),
     )
     return retrieved, answer, sources
 

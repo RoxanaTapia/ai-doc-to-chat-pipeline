@@ -40,7 +40,7 @@ def handle_question(question: str, *, settings: DemoSettings) -> LookUp:
     hold_scripted_wait()
     attempt = start_or_resume_attempt(question)
     started = time.perf_counter()
-    clock = LookUpClock.start(started, timeout_s=settings.ask.timeout_seconds)
+    clock = LookUpClock.start(started, timeout_s=settings.generate.timeout_seconds)
     retrieved: Retrieved | None = None
     try:
         # Step 2: reuse the search a rerun already finished, or run

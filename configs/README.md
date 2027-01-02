@@ -1,50 +1,50 @@
 # Configs
 
-`config.yaml` holds the document, search, Sources panel, and answer knobs. `prompts.yaml` holds the prompt the hosted model follows.
+`config.yaml` holds the knobs in pipeline order: index, find, rank, narrow, generate, and sources. `prompts.yaml` holds the prompt the hosted AI follows.
 
-Change a value only when you mean to change how a new document is cut, searched, or answered. Re-index after a chunking or embedding change.
+Change a value only when you mean to change how a new document is cut, searched, or answered. Re-index after an index change.
 
 ## config.yaml
 
 | Section | Key | What it does | When to change it |
 |---|---|---|---|
-| `chunking` | `chunk_size` | Characters in one chunk | Chunks feel too long or too short for your documents |
-| `chunking` | `chunk_overlap` | Shared characters between neighboring chunks | A clause is often split across two chunks |
-| `chunking` | `split_on_legal_headers` | Split at numbered or title-style clause headers | Your files are not contracts with those headers |
-| `embeddings` | `model_name` | Local model that turns chunks into vectors | You need a different embedding model |
-| `rag` | `top_k` | Chunks kept for the answer | Answers miss a needed passage, or include too many |
-| `rag` | `fetch_k` | Dense candidates fetched before rerank | Search needs a wider or narrower first pool |
-| `rag` | `early_page_max` | Prefer dense hits from pages at or before this number | Useful text sits later in long files |
-| `rag.ui` | `sources_display_max` | Sources listed under an answer | The Sources panel should show more or fewer quotes |
-| `rag.ui` | `source_preview_chars` | Characters shown in each source preview | Previews are too short or too long |
-| `rag.retrieval` | `strategy` | `semantic`, or `hybrid` with BM25 | Keyword lookup matters more or less than meaning |
-| `rag.retrieval` | `bm25_fetch_k` | BM25 candidate pool | Hybrid search misses exact terms |
-| `rag.retrieval` | `rrf_k` | Reciprocal rank fusion constant | You are tuning how dense and BM25 ranks mix |
-| `rag.retrieval` | `dense_weight` | Dense rank weight in fusion | Meaning search should count more or less |
-| `rag.retrieval` | `bm25_weight` | BM25 rank weight in fusion | Keyword search should count more or less |
-| `rag.retrieval.reranker` | `enabled` | Cross-encoder after fusion | The live demo leaves this off so the first question stays fast |
-| `rag.retrieval.reranker` | `model_name` | Cross-encoder model | You are changing the reranker |
-| `rag.retrieval.reranker` | `top_n` | Candidates the reranker scores | Rerank should look at more or fewer hits |
-| `rag.retrieval` | `max_chunks_per_page` | Cap chunks kept from one page | One page crowds out the rest of the answer |
-| `rag.retrieval` | `dedupe_similar_chunks` | Drop near-duplicate source chunks | Repeated passages clutter Sources |
-| `rag.retrieval` | `dedupe_prefix_chars` | Prefix length used to spot those duplicates | Dedupe is too strict or too loose |
-| `rag.retrieval` | `context_sufficiency_guard` | Skip the model when context cannot answer | You want the model to try even on thin context |
-| `rag.retrieval.section_aware` | `enabled` | Boost or filter when the question names a section | Questions never name a section |
-| `rag.retrieval.section_aware` | `boost` | Score boost for chunks in that section | Section questions still miss the named clause |
-| `rag.retrieval.section_aware` | `min_chunks` | Matches needed before the section boost applies | The boost fires too often or too rarely |
-| `rag.retrieval.section_aware` | `hard_context_filter` | Answer and Sources use section-matching chunks only | A section question should still see nearby clauses |
-| `rag.retrieval.section_aware` | `context_min_chunks` | Matches needed before the hard filter applies | The hard filter fires too often or too rarely |
-| `rag.generation` | `provider` | Hosted default when `LLM_PROVIDER` is empty | You are changing the default hosted model family |
-| `rag.generation` | `anthropic_model` | Claude model id | You are changing the Claude model |
-| `rag.generation` | `openai_model` | OpenAI model id | You are changing the OpenAI model |
-| `rag.generation` | `xai_model` | Grok model id | You are changing the Grok model |
-| `rag.generation` | `max_new_tokens` | Longest answer the model may write | Answers are cut off, or run too long |
-| `rag.generation` | `temperature` | Sampling heat, used only when `do_sample` is true | You turned sampling on and want more or less variety |
-| `rag.generation` | `top_p` | Loaded with the other generation knobs | Leave this unless you are changing sampling |
-| `rag.generation` | `do_sample` | `false` keeps the answer deterministic | You want sampled answers |
-| `rag.generation` | `timeout_seconds` | Seconds to wait for the model | Calls time out too soon, or hang too long |
+| `index` | `chunk_size` | Characters in one chunk | Chunks feel too long or too short for your documents |
+| `index` | `chunk_overlap` | Shared characters between neighboring chunks | A clause is often split across two chunks |
+| `index` | `split_on_legal_headers` | Split at numbered or title-style clause headers | Your files are not contracts with those headers |
+| `index` | `embedding_model` | Local model that turns chunks into vectors | You need a different embedding model |
+| `find` | `strategy` | `semantic`, or `hybrid` with BM25 | Keyword lookup matters more or less than meaning |
+| `find` | `fetch_k` | Dense candidates fetched before rerank | Search needs a wider or narrower first pool |
+| `find` | `bm25_fetch_k` | BM25 candidate pool | Hybrid search misses exact terms |
+| `find` | `early_page_max` | Prefer dense hits from pages at or before this number | Useful text sits later in long files |
+| `find` | `rrf_k` | Reciprocal rank fusion constant | You are tuning how dense and BM25 ranks mix |
+| `find` | `dense_weight` | Dense rank weight in fusion | Meaning search should count more or less |
+| `find` | `bm25_weight` | BM25 rank weight in fusion | Keyword search should count more or less |
+| `rank` | `top_k` | Chunks kept for the answer | Answers miss a needed passage, or include too many |
+| `rank` | `max_chunks_per_page` | Cap chunks kept from one page | One page crowds out the rest of the answer |
+| `rank.dedupe` | `enabled` | Drop near-duplicate source chunks | Repeated passages clutter Sources |
+| `rank.dedupe` | `prefix_chars` | Prefix length used to spot those duplicates | Dedupe is too strict or too loose |
+| `rank.section_boost` | `enabled` | Boost when the question names a section | Questions never name a section |
+| `rank.section_boost` | `boost` | Score boost for chunks in that section | Section questions still miss the named clause |
+| `rank.section_boost` | `min_chunks` | Matches needed before the section boost applies | The boost fires too often or too rarely |
+| `rank.reranker` | `enabled` | Cross-encoder after fusion | The live demo leaves this off so the first question stays fast |
+| `rank.reranker` | `model_name` | Cross-encoder model | You are changing the reranker |
+| `rank.reranker` | `top_n` | Candidates the reranker scores | Rerank should look at more or fewer hits |
+| `narrow` | `hard_filter` | Answer and Sources use section-matching chunks only | A section question should still see nearby clauses |
+| `narrow` | `min_chunks` | Matches needed before the hard filter applies | The hard filter fires too often or too rarely |
+| `generate` | `context_guard` | Skip the model when context cannot answer | You want the model to try even on thin context |
+| `generate` | `provider` | Hosted default when `LLM_PROVIDER` is empty | You are changing the default hosted AI family |
+| `generate` | `anthropic_model` | Hosted AI model id | You are changing that hosted AI model |
+| `generate` | `openai_model` | Hosted AI model id | You are changing that hosted AI model |
+| `generate` | `xai_model` | Hosted AI model id | You are changing that hosted AI model |
+| `generate` | `max_new_tokens` | Longest answer the model may write | Answers are cut off, or run too long |
+| `generate` | `temperature` | Sampling heat, used only when `do_sample` is true | You turned sampling on and want more or less variety |
+| `generate` | `top_p` | Loaded with the other generation knobs | Leave this unless you are changing sampling |
+| `generate` | `do_sample` | `false` keeps the answer deterministic | You want sampled answers |
+| `generate` | `timeout_seconds` | Seconds to wait for the model | Calls time out too soon, or hang too long |
+| `sources` | `display_max` | Sources listed under an answer | The Sources panel should show more or fewer quotes |
+| `sources` | `preview_chars` | Characters shown in each source preview | Previews are too short or too long |
 
-`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder, or `generation.provider` from this file. Each hosted provider needs its own key. Dummy mode needs no key.
+`LLM_PROVIDER` wins when it is set. Otherwise dummy mode chooses the placeholder, or `generate.provider` from this file. Each hosted provider needs its own key. Dummy mode needs no key.
 
 ## prompts.yaml
 

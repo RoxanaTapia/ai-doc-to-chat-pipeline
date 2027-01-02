@@ -22,8 +22,8 @@ def start_session(*, settings: DemoSettings) -> None:
     # Step 1: create keys.
     init_session_state(
         dummy_generator_only=dummy_generator_only(),
-        retrieval_strategy_default=settings.search.strategy,
-        reranker_enabled_default=settings.search.reranker_enabled,
+        retrieval_strategy_default=settings.retrieve.find.strategy,
+        reranker_enabled_default=settings.retrieve.rank.reranker.enabled,
     )
     # Step 2: detect a new browser session.
     on_new_browser_session()

@@ -10,13 +10,12 @@ from __future__ import annotations
 
 import functools
 import threading
-from dataclasses import replace
 
 import streamlit as st
 
 import ai_doc.retrieve as engine_retrieve
 from ai_doc.index.bm25 import build_bm25_index
-from ai_doc.retrieve import RetrieveSettings, SearchIndexes
+from ai_doc.retrieve import SearchIndexes
 from question.answer_once import current_generation
 from question.models import (
     AskKey,
@@ -189,7 +188,9 @@ def _within_time_limit(
         engine_retrieve.retrieve,
         question,
         indexes=search.indexes,
-        settings=_retrieval_settings(search, settings),
+        settings=settings.retrieve,
+        strategy=search.strategy,
+        enable_reranker=search.enable_reranker,
         use_page_separators=search.use_page_separators,
         load_reranker=cross_encoder,
     )
@@ -198,19 +199,3 @@ def _within_time_limit(
         return run_with_timeout(retrieve_once, clock.seconds_left())
     except AskTimeoutError as error:
         raise RetrievalFailed(error, partial=Retrieved()) from error
-
-
-def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> RetrieveSettings:
-    """Pack the demo search knobs into the engine retrieve settings.
-
-    Session strategy and the reranker on/off flag override the config values.
-    """
-    loaded = settings.search.retrieve
-    return RetrieveSettings(
-        find=replace(loaded.find, strategy=search.strategy),
-        rank=replace(
-            loaded.rank,
-            reranker=replace(loaded.rank.reranker, enabled=search.enable_reranker),
-        ),
-        narrow=loaded.narrow,
-    )

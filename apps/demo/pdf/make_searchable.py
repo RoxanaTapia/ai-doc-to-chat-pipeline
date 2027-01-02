@@ -82,7 +82,7 @@ def _reuse_index(file_name: str, *, settings: DemoSettings) -> None:
         pages=int(prev.get("pages", 0)),
         chars=int(prev.get("chars", 0)),
         reused_index=True,
-        header_split=settings.document.split_on_legal_headers,
+        header_split=settings.index.split_on_legal_headers,
         chunks=prev.get("chunks"),
         text_pages=prev.get("text_pages"),
         blank_pages=prev.get("blank_pages"),
@@ -119,10 +119,10 @@ def read_and_index(
         indexed = build_index(
             tmp_path,
             enable_ocr=st.session_state[ENABLE_OCR],
-            chunk_size=settings.document.chunk_size,
-            chunk_overlap=settings.document.chunk_overlap,
-            split_on_legal_headers=settings.document.split_on_legal_headers,
-            embedding_model=settings.document.embedding_model,
+            chunk_size=settings.index.chunk_size,
+            chunk_overlap=settings.index.chunk_overlap,
+            split_on_legal_headers=settings.index.split_on_legal_headers,
+            embedding_model=settings.index.embedding_model,
             on_step=lambda step: _paint_index_step(status_slot, file_name, step),
         )
         # Step 3: store the index, or a calm "no text" line.
@@ -187,7 +187,7 @@ def _mark_no_text(
         pages=len(indexed.page_docs),
         chars=indexed.char_count,
         reused_index=False,
-        header_split=settings.document.split_on_legal_headers,
+        header_split=settings.index.split_on_legal_headers,
         text_pages=indexed.text_pages,
         blank_pages=indexed.blank_pages,
     )
@@ -216,7 +216,7 @@ def _store_index(
         pages=len(indexed.page_docs),
         chars=indexed.char_count,
         reused_index=False,
-        header_split=settings.document.split_on_legal_headers,
+        header_split=settings.index.split_on_legal_headers,
         chunks=len(indexed.chunks),
         text_pages=indexed.text_pages,
         blank_pages=indexed.blank_pages,
