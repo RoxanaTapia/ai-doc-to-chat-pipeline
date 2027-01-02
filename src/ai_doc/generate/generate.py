@@ -1,4 +1,10 @@
-"""Generate step: write the answer from the retrieved pages."""
+"""Generate step: write the answer from the retrieved pages.
+
+Story: check the inputs, use the sample stub when it is on, otherwise stream
+from the selected provider.
+Steps: check the inputs, the sample stub, stream from the provider.
+Downstream: the demo joins the chunks into the stored answer.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +14,7 @@ import time
 from collections.abc import Iterator
 
 from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
-from ai_doc.generate.providers import get_llm_provider, resolve_llm_provider_name
+from ai_doc.generate.providers import LLMProvider, get_llm_provider, resolve_llm_provider_name
 
 # Verbatim sample-NDA lines used when DEMO_STUB_LLM is on (no API key).
 _SAMPLE_TERM_LINE = (
@@ -96,16 +102,39 @@ def _prepare_generation_inputs(
     return safe_context, safe_query
 
 
+def _provider_for(dummy_mode: bool) -> LLMProvider:
+    """The selected answer provider for this call."""
+    provider_name = resolve_llm_provider_name(dummy_mode=dummy_mode)
+    return get_llm_provider(provider_name)
+
+
+def _stream_from_provider(context: str, query: str, dummy_mode: bool) -> Iterator[str]:
+    """Stream from the selected provider, or yield one full chunk.
+
+    Providers that support native streaming use `.stream()`. If streaming is
+    missing, the full provider result is yielded as one chunk. A missing or
+    bad key is not retried.
+    """
+    provider = _provider_for(dummy_mode)
+    stream_fn = getattr(provider, "stream", None)
+    if callable(stream_fn):
+        yield from stream_fn(context, query)
+        return
+    answer = provider.generate(context, query)
+    if answer:
+        yield answer
+
+
 def _generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
     """Write a full answer from retrieved context and the question.
 
-    Story: sanitize the inputs, then ask the stub or the provider for one string.
-    Steps: prepare, stub, provider.
+    Story: check the inputs, then ask the stub or the provider for one string.
+    Steps: check the inputs, the sample stub, the provider.
     Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
     `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
     `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
     """
-    # Step 1: refuse an empty question or empty pages.
+    # Step 1: check the inputs.
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):
         return prepared
@@ -114,11 +143,8 @@ def _generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
     canned = stub_demo_answer(safe_query)
     if canned is not None:
         return canned
-
     # Step 3: the selected provider writes the full answer.
-    provider_name = resolve_llm_provider_name(dummy_mode=dummy_mode)
-    provider = get_llm_provider(provider_name)
-    return provider.generate(safe_context, safe_query)
+    return _provider_for(dummy_mode).generate(safe_context, safe_query)
 
 
 def generate(
@@ -128,14 +154,11 @@ def generate(
 ) -> Iterator[str]:
     """Yield answer text chunks for progressive UI (`st.write_stream`).
 
-    Story: sanitize the inputs, then yield tokens from the stub or the provider.
-    Steps: prepare, stub, provider stream.
-    Same provider selection and input validation as `_generate_answer`. Providers
-    that support native streaming use `.stream()`; if streaming fails before any
-    chunk and a retry can help, the full provider result is yielded as one
-    chunk. A missing or bad key is not retried.
+    Story: check the inputs, then yield tokens from the stub or the provider.
+    Steps: check the inputs, the sample stub, stream from the provider.
+    Same provider selection and input validation as `_generate_answer`.
     """
-    # Step 1: refuse an empty question or empty pages.
+    # Step 1: check the inputs.
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):
         yield prepared
@@ -146,14 +169,5 @@ def generate(
     if canned_stream is not None:
         yield from canned_stream
         return
-
-    # Step 3: stream from the selected provider, or yield one full chunk.
-    provider_name = resolve_llm_provider_name(dummy_mode=dummy_mode)
-    provider = get_llm_provider(provider_name)
-    stream_fn = getattr(provider, "stream", None)
-    if callable(stream_fn):
-        yield from stream_fn(safe_context, safe_query)
-        return
-    answer = provider.generate(safe_context, safe_query)
-    if answer:
-        yield answer
+    # Step 3: stream from the selected provider.
+    yield from _stream_from_provider(safe_context, safe_query, dummy_mode)

@@ -3,10 +3,11 @@
 import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
+import ai_doc.generate.prompt as provider_prompt
 import ai_doc.generate.providers as providers
-import ai_doc.generate.providers.prompt as provider_prompt
-import ai_doc.generate.write_answer as generate
 import ai_doc.generation_settings as generation_settings
+from ai_doc.generate import generate
+from ai_doc.generate.generate import _generate_answer
 from ai_doc.generate.providers.anthropic import (
     AnthropicLLMProvider,
     _generate_with_anthropic,
@@ -30,9 +31,10 @@ _SAMPLE_SETTINGS = {
 
 def test_generate_package_exposes_generate_entry() -> None:
     """The generate package is the generate entry the demo can call."""
-    from ai_doc.generate import generate
+    import ai_doc.generate as generate_stage
 
     assert callable(generate)
+    assert callable(generate_stage.generate)
     chunks = list(
         generate(
             context="Section A says notice period is 30 days.",
@@ -46,7 +48,7 @@ def test_generate_package_exposes_generate_entry() -> None:
 
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:
     """Generate answer dummy mode returns placeholder."""
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=True,
@@ -67,7 +69,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 
     monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
 
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="Clause 5: Non-compete applies for 3 years.",
         query="Summarize restrictions.",
         dummy_mode=False,
@@ -82,7 +84,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 def test_generate_answer_llm_provider_dummy_env(monkeypatch) -> None:
     """Generate answer llm provider dummy env."""
     monkeypatch.setenv("LLM_PROVIDER", "dummy")
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=False,
@@ -99,7 +101,7 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
         "_generate_with_anthropic",
         lambda context, query, settings=None: "via anthropic",
     )
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="Clause text",
         query="What applies?",
         dummy_mode=True,
@@ -312,7 +314,7 @@ def test_generate_answer_empty_context_uses_refusal_copy() -> None:
     """Generate answer empty context uses refusal copy."""
     from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="   ",
         query="Does this specify liquidated damages?",
         dummy_mode=True,

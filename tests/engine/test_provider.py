@@ -3,9 +3,9 @@
 import pytest
 from fake_clients import FakeOpenAI
 
+import ai_doc.generate.prompt as provider_prompt
 import ai_doc.generate.providers as providers
-import ai_doc.generate.providers.prompt as provider_prompt
-import ai_doc.generate.write_answer as generate
+from ai_doc.generate.generate import _generate_answer
 from ai_doc.generate.providers.openai import _generate_with_openai
 from ai_doc.generate.providers.xai import _generate_with_xai
 from ai_doc.generation_settings import (
@@ -116,7 +116,7 @@ def test_selected_provider_missing_key_is_a_clear_error(
     monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _refuse_client)
     monkeypatch.setattr(providers.openai.openai, "OpenAI", _refuse_client)
     with pytest.raises(RuntimeError, match=key_env) as exc_info:
-        generate._generate_answer(
+        _generate_answer(
             context="Section A says notice period is 30 days.",
             query="What is the notice period?",
             dummy_mode=True,
@@ -135,7 +135,7 @@ def test_dummy_mode_answers_without_any_api_key(monkeypatch) -> None:
 
     monkeypatch.setattr(providers.anthropic.anthropic, "Anthropic", _refuse_client)
     monkeypatch.setattr(providers.openai.openai, "OpenAI", _refuse_client)
-    answer = generate._generate_answer(
+    answer = _generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=True,

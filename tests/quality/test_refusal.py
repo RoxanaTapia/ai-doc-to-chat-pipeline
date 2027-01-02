@@ -12,7 +12,7 @@ from ai_doc.generate.checks import (
     is_insufficient_answer,
     visitor_refusal_answer,
 )
-from ai_doc.generate.providers.prompt import load_rag_prompt
+from ai_doc.generate.prompt import load_rag_prompt
 from ai_doc.generate.sources import (
     build_sources_payload,
 )

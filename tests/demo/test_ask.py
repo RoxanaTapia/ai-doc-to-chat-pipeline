@@ -12,8 +12,8 @@ from ai_doc.generate.checks import (
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
+from ai_doc.generate.generate import _generate_answer
 from ai_doc.generate.providers import DUMMY_UI_RESPONSE
-from ai_doc.generate.write_answer import _generate_answer
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.retrieve import (
     SearchIndexes,
