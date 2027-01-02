@@ -20,6 +20,8 @@ One issue, one branch, one pull request.
 |---|---|
 | [README.md](README.md) | What the pilot is, written to you |
 | [src/ai_doc/](src/ai_doc/) | Retrieval core, grouped by stage: ingest, chunking, index, retrieve, generate |
+| [src/ai_doc/retrieve/](src/ai_doc/retrieve/) | Retrieve stage: `retrieve.py`, then `find.py`, `rank.py`, `narrow.py`, `context.py`, `results.py` |
+| [src/ai_doc/generate/](src/ai_doc/generate/) | Generate stage: `generate.py`, then `prompt.py`, `checks.py`, `sources.py`, `providers/` |
 | [apps/demo/](apps/demo/) | Streamlit demo, the reference client. Layout notes are in [apps/demo/README.md](apps/demo/README.md) |
 | [configs/](configs/) | Chunking, retrieval, and prompts |
 | [tests/](tests/) | Automated tests |
@@ -36,6 +38,18 @@ One issue, one branch, one pull request.
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Style check and automated tests |
 | [.github/ISSUE_TEMPLATE/card.md](.github/ISSUE_TEMPLATE/card.md) | Card form for a new issue |
 | [.github/pull_request_template.md](.github/pull_request_template.md) | Short form for a pull request |
+
+## Code structure
+
+Stages under `src/ai_doc` are deep modules.
+
+- An entry file named after the stage reads like a table of contents.
+- One file per step, with one public function.
+- Helpers stay private, with a leading underscore.
+- Do not import an underscore name across files.
+- Do not add pass-through modules or tiny one-function modules.
+
+Retrieve's public step functions are `find_candidates`, `rank`, `narrow_to_section`, and `build_context`. `find.py` also exports `normalize_scores`. `narrow.py` also exports the section helpers that rank and generate's sources use. Generate's public stage function is `generate`. Hosted providers fill the prompt from `prompt.py`. `providers/` keeps one file per hosted AI.
 
 ## Tests
 

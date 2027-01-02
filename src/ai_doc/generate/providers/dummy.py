@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 DUMMY_UI_RESPONSE = (
-    "This is a UI demo — no AI model is running here.\n\n"
+    "This is a UI demo: no AI model is running here.\n\n"
     "Upload and search work, but answers are not generated on this host.\n\n"
     "For real grounded answers on your documents, request access to the "
     "[live pilot](https://ai-doc-pilot.roxanatapia.dev)."
