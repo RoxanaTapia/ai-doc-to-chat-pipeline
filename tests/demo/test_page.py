@@ -119,15 +119,23 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
         "## ▶️ Run it yourself",
     ]
     assert "src/ai_doc/build_index.py" in text
-    assert "apps/demo/document/make_searchable.py" in text
+    assert "pdf/pdf_panel.py render_document()" in text
     assert "src/ai_doc/retrieve retrieve()" in text
-    assert "apps/demo/ask/answer_question.py" in text
+    assert "question/handle.py handle_question()" in text
+    assert "question/retrieve.py retrieve()" in text
+    assert "question/generate.py generate()" in text
+    assert "src/ai_doc/generate generate()" in text
+    assert "Demo question layer" in text
+    assert "ingest, chunking, index, retrieve, and generate" in text
     assert "flowchart TD" in text
     assert "app.py main()" in text
     assert "tour/flow.py render_guided_demo()" in text
     assert "run_lookup()" in text
-    assert "src/ai_doc/retrieve/pipeline.py run_pipeline()" in text
-    assert "generate_answer_stream()" in text
+    assert "apps/demo/ask/" not in text
+    assert "apps/demo/document/" not in text
+    assert "answer_question" not in text
+    assert "generate_answer_stream" not in text
+    assert "retrieve_chunks" not in text
     assert [line for line in text.splitlines() if line.startswith("### ")] == [
         "### 🌱 My principles",
     ]

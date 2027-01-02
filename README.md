@@ -44,7 +44,7 @@ They ask in plain language and see the matching page beside the answer.
 
 | Folder | What it holds |
 | --- | --- |
-| [src/](src/) | Retrieval core: ingest, chunk, index, retrieve, answer |
+| [src/](src/) | Retrieval core: ingest, chunking, index, retrieve, generate |
 | [apps/demo/](apps/demo/) | Streamlit pilot |
 | [configs/](configs/) | Search settings and the prompt |
 | [deploy/](deploy/) | App image and Compose |
@@ -61,20 +61,20 @@ Under the hood: embeddings use the model named in `configs/config.yaml`. The pil
 
 Three layers:
 
-- Tour UI: `apps/demo/tour/` paints the five screens and queues the question.
-- Demo ask layer: `apps/demo/ask/` opens the attempt, reuses a saved search, and keeps the time limit, logs, usage cap, and store guard.
-- Engine: `src/ai_doc` indexes a PDF, retrieves chunks, and writes the answer. It does not import Streamlit.
+- Demo UI: `apps/demo/tour/` paints the five screens and queues the question, and `apps/demo/pdf/` shows the PDF and makes it searchable.
+- Demo question layer: `apps/demo/question/` opens the attempt, then retrieves and generates.
+- Engine: `src/ai_doc` runs ingest, chunking, index, retrieve, and generate. It does not import Streamlit.
 
 Indexing:
 
-- `apps/demo/document/make_searchable.py` calls `build_index` in `src/ai_doc/build_index.py`.
-- `build_index` runs ingest, chunk, then index, and returns the chunks and the FAISS store.
+- `apps/demo/pdf/pdf_panel.py` `render_document()` makes the PDF searchable. That path calls `build_index` in `src/ai_doc/build_index.py`.
+- `build_index` runs ingest, chunking, then index, and returns the chunks and the FAISS store.
 
 Query:
 
-- `apps/demo/ask/answer_question.py` calls engine `retrieve` in `src/ai_doc/retrieve`.
-- `retrieve` builds the options and the reranker, then runs `run_pipeline` in `src/ai_doc/retrieve/pipeline.py`.
-- The same demo function then calls `ask/generate`, which calls `ai_doc.answer.generate_answer_stream`. The package also exports `generate_answer`.
+- `apps/demo/question/handle.py` `handle_question()` calls `question/retrieve.py` `retrieve()`, then `question/generate.py` `generate()`.
+- Demo `retrieve` reuses a saved search or calls engine `retrieve` in `src/ai_doc/retrieve` within the time limit.
+- Demo `generate` applies the context guard and the usage cap, then calls engine `generate` in `src/ai_doc/generate`.
 
 Call diagram, from the page entry to retrieve and generate. Paths are relative to `apps/demo/` unless they start with `src/`.
 
@@ -82,36 +82,35 @@ Call diagram, from the page entry to retrieve and generate. Paths are relative t
 flowchart TD
   main["app.py main()"]
 
-  subgraph tourUi ["Tour UI"]
+  subgraph demoUi ["Demo UI"]
     tour["tour/flow.py render_guided_demo()"]
     pane["tour/chat/chat.py _live_chat_pane()"]
     lookup["tour/chat/answer_queued.py run_lookup()"]
+    panel["pdf/pdf_panel.py render_document()"]
   end
 
-  searchable["document/make_searchable.py"]
-
-  subgraph askLayer ["Demo ask layer"]
-    answer["ask/answer_question.py answer_question()"]
-    gen["ask/generate/call_model.py generate_answer()"]
+  subgraph questionLayer ["Demo question layer"]
+    handle["question/handle.py handle_question()"]
+    demoRetrieve["question/retrieve.py retrieve()"]
+    demoGenerate["question/generate.py generate()"]
   end
 
   subgraph engine ["Engine"]
     build["src/ai_doc/build_index.py build_index()"]
-    chunks["src/ai_doc/retrieve retrieve()"]
-    retrieve["src/ai_doc/retrieve/pipeline.py run_pipeline()"]
-    stream["src/ai_doc/answer generate_answer_stream()"]
+    engineRetrieve["src/ai_doc/retrieve retrieve()"]
+    engineGenerate["src/ai_doc/generate generate()"]
   end
 
   main --> tour
   tour --> pane
   pane --> lookup
-  lookup --> searchable
-  searchable --> build
-  lookup --> answer
-  answer --> chunks
-  chunks --> retrieve
-  answer --> gen
-  gen --> stream
+  lookup --> panel
+  panel --> build
+  lookup --> handle
+  handle --> demoRetrieve
+  demoRetrieve --> engineRetrieve
+  handle --> demoGenerate
+  demoGenerate --> engineGenerate
 ```
 
 ## 🛠️ How I work

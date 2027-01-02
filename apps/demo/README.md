@@ -5,8 +5,8 @@ The Streamlit pilot. `app.py` is the short table of contents. From the repo root
 Visit order:
 
 - `setup/`: settings, env, session, and start
-- `pdf/`: sample or upload, then make the PDF searchable
-- `question/`: look up the question and write the answer with hosted AI
+- `pdf/`: sample or upload, then `render_document()` makes the PDF searchable
+- `question/`: `handle_question()`, then `retrieve()` and `generate()`
 - `tour/`: the five screens in `tour/flow.py`
 
 The five screens: story, ask, not in the document, your turn, done.

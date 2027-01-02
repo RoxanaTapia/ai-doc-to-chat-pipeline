@@ -4,6 +4,11 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 
 ## [Unreleased]
 
+### Changed
+
+- The engine's public API is now `ai_doc.retrieve.retrieve()` and `ai_doc.generate.generate()`. The `ai_doc.retrieve_chunks` module is removed, and `generate_answer` and `generate_answer_stream` are removed from the top-level exports.
+- The demo folders are renamed from `ask/` to `question/` and from `document/` to `pdf/`.
+
 ## [2.0.0] - 2026-12-30
 
 **Breaking**: the `ai_doc.rag` package level is gone (#406/#409). There is no `ai_doc.rag` compatibility package. `ai_doc.rag.prompt_template` is now `ai_doc.answer.providers.prompt`, after the prompt loader moved next to the filler.
