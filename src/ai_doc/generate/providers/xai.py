@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any
 
-from ai_doc.answer.providers.hosted import HostedLLMProvider
-from ai_doc.answer.providers.openai_compat import (
+from ai_doc.generate.providers.hosted import HostedLLMProvider
+from ai_doc.generate.providers.openai_compat import (
     XAI_PROVIDER,
     generate_with_openai_compat,
     stream_with_openai_compat,

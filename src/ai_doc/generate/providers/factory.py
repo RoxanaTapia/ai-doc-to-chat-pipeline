@@ -2,7 +2,7 @@
 
 Story: an explicit provider name wins; otherwise dummy mode chooses dummy or config.
 Steps: resolve the name, then construct that provider.
-Downstream: generate_answer asks for the provider once per call.
+Downstream: generate asks for the provider once per call.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ SUPPORTED_LLM_PROVIDERS = frozenset({"anthropic", "openai", "xai", "dummy"})
 
 @runtime_checkable
 class LLMProvider(Protocol):
-    """Swappable generation backend used by `generate_answer` / `generate_answer_stream`."""
+    """Swappable generation backend used by `generate`."""
 
     def generate(self, context: str, query: str) -> str:
         """Return an answer string grounded in `context` for `query`."""
@@ -50,10 +50,10 @@ def get_llm_provider(
     settings: dict[str, Any] | None = None,
 ) -> LLMProvider:
     """Factory for generation backends selected by `LLM_PROVIDER` / resolve helpers."""
-    from ai_doc.answer.providers.anthropic import AnthropicLLMProvider
-    from ai_doc.answer.providers.dummy import DummyLLMProvider
-    from ai_doc.answer.providers.openai import OpenAILLMProvider
-    from ai_doc.answer.providers.xai import XAILLMProvider
+    from ai_doc.generate.providers.anthropic import AnthropicLLMProvider
+    from ai_doc.generate.providers.dummy import DummyLLMProvider
+    from ai_doc.generate.providers.openai import OpenAILLMProvider
+    from ai_doc.generate.providers.xai import XAILLMProvider
 
     normalized = (name or "").strip().lower()
     if normalized == "dummy":

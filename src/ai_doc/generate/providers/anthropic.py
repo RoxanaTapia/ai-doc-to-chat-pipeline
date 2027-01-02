@@ -8,10 +8,10 @@ from typing import Any
 import anthropic
 from anthropic.types import Message, MessageParam, TextBlock
 
-from ai_doc.answer.providers.api_key import require_api_key
-from ai_doc.answer.providers.call_settings import ChatCall, chat_call, settings_or_loaded
-from ai_doc.answer.providers.hosted import HOSTED_MAX_RETRIES, HostedLLMProvider
-from ai_doc.answer.providers.prompt import prompt_for_generation
+from ai_doc.generate.providers.api_key import require_api_key
+from ai_doc.generate.providers.call_settings import ChatCall, chat_call, settings_or_loaded
+from ai_doc.generate.providers.hosted import HOSTED_MAX_RETRIES, HostedLLMProvider
+from ai_doc.generate.providers.prompt import prompt_for_generation
 from ai_doc.generation_settings import DEFAULT_ANTHROPIC_MODEL
 
 
