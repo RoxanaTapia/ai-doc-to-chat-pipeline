@@ -31,7 +31,7 @@ def _env_flag(name: str) -> bool:
     return (os.getenv(name) or "").strip().lower() in {"1", "true", "yes", "on"}
 
 
-def stub_demo_answer(query: str) -> str | None:
+def _stub_demo_answer(query: str) -> str | None:
     """Canned sample-NDA answers for captures. None when the env flag is off."""
     if not _env_flag("DEMO_STUB_LLM"):
         return None
@@ -60,9 +60,9 @@ def _stub_stream_delay_seconds() -> float:
         return 0.0
 
 
-def stub_demo_answer_stream(query: str) -> Iterator[str] | None:
+def _stub_demo_answer_stream(query: str) -> Iterator[str] | None:
     """Yield the canned answer in tokens, optionally pausing like a hosted model."""
-    canned = stub_demo_answer(query)
+    canned = _stub_demo_answer(query)
     if canned is None:
         return None
     delay = _stub_stream_delay_seconds()
@@ -77,12 +77,12 @@ def stub_demo_answer_stream(query: str) -> Iterator[str] | None:
     return _chunks()
 
 
-CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0B-\x1F\x7F]")
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x08\x0B-\x1F\x7F]")
 
 
 def _normalize_untrusted_text(text: str, max_chars: int) -> str:
     """Trim and sanitize untrusted user/document text for prompting."""
-    cleaned = CONTROL_CHARS_RE.sub("", text or "").strip()
+    cleaned = _CONTROL_CHARS_RE.sub("", text or "").strip()
     if len(cleaned) > max_chars:
         return cleaned[:max_chars]
     return cleaned
@@ -125,28 +125,6 @@ def _stream_from_provider(context: str, query: str, dummy_mode: bool) -> Iterato
         yield answer
 
 
-def _generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
-    """Write a full answer from retrieved context and the question.
-
-    Story: check the inputs, then ask the stub or the provider for one string.
-    Steps: check the inputs, the sample stub, the provider.
-    Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
-    `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
-    `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
-    """
-    # Step 1: check the inputs.
-    prepared = _prepare_generation_inputs(context, query)
-    if isinstance(prepared, str):
-        return prepared
-    safe_context, safe_query = prepared
-    # Step 2: the sample stub, when it is on.
-    canned = stub_demo_answer(safe_query)
-    if canned is not None:
-        return canned
-    # Step 3: the selected provider writes the full answer.
-    return _provider_for(dummy_mode).generate(safe_context, safe_query)
-
-
 def generate(
     context: str,
     query: str,
@@ -156,7 +134,9 @@ def generate(
 
     Story: check the inputs, then yield tokens from the stub or the provider.
     Steps: check the inputs, the sample stub, stream from the provider.
-    Same provider selection and input validation as `_generate_answer`.
+    Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
+    `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
+    `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
     """
     # Step 1: check the inputs.
     prepared = _prepare_generation_inputs(context, query)
@@ -165,7 +145,7 @@ def generate(
         return
     safe_context, safe_query = prepared
     # Step 2: the sample stub, when it is on.
-    canned_stream = stub_demo_answer_stream(safe_query)
+    canned_stream = _stub_demo_answer_stream(safe_query)
     if canned_stream is not None:
         yield from canned_stream
         return
