@@ -18,7 +18,7 @@ from question.errors import generation_failure_reason
 from question.models import LookUp, PageSlots
 from question.timeout import AskTimeoutError
 from setup.session import LAST_GENERATION_ERROR
-from setup.settings import DemoSettings
+from setup.settings import SourcesSettings
 from tour.answer_card.answer_text import build_sources_payload
 from tour.answer_card.cards import append_chat_message
 from tour.copy.sentences import CLIENT_COPY
@@ -43,7 +43,7 @@ def save_answer_and_repaint(
     total_ms: float,
     typing: TypingLine,
     slots: PageSlots,
-    settings: DemoSettings,
+    sources: SourcesSettings,
 ) -> None:
     """Route the look-up to the failure or answer store. Both end in ``st.rerun()``."""
     timing = _reply_timing(look_up, total_ms=total_ms)
@@ -72,7 +72,7 @@ def save_answer_and_repaint(
             slots=slots,
         )
     else:
-        _store_answer(look_up, question=question, timing=timing, typing=typing, settings=settings)
+        _store_answer(look_up, question=question, timing=timing, typing=typing, sources=sources)
 
 
 def _reply_timing(look_up: LookUp, *, total_ms: float) -> dict[str, float] | None:
@@ -135,10 +135,10 @@ def _store_answer(
     question: str,
     timing: dict[str, float] | None,
     typing: TypingLine,
-    settings: DemoSettings,
+    sources: SourcesSettings,
 ) -> None:
     """Store the answer (or the cap text) and rerun so the idle pass paints its card."""
-    reply = _reply_for(look_up, question=question, timing=timing, settings=settings)
+    reply = _reply_for(look_up, question=question, timing=timing, sources=sources)
     append_chat_message(
         "assistant",
         reply.message,
@@ -159,7 +159,7 @@ def _reply_for(
     *,
     question: str,
     timing: dict[str, float] | None,
-    settings: DemoSettings,
+    sources: SourcesSettings,
 ) -> Reply:
     if look_up.generated.usage_blocked:
         return Reply(
@@ -168,15 +168,15 @@ def _reply_for(
             timing=None,
         )
     message = visitor_refusal_answer(look_up.generated.answer or CLIENT_COPY["no_answer"], question)
-    sources = build_sources_payload(
+    source_rows = build_sources_payload(
         look_up.retrieved.retrieved_docs,
         query=question,
         answer=message,
-        display_max=settings.sources.display_max,
-        preview_chars=settings.sources.preview_chars,
+        display_max=sources.display_max,
+        preview_chars=sources.preview_chars,
     )
     return Reply(
         message=message,
-        sources=sources,
+        sources=source_rows,
         timing=timing,
     )

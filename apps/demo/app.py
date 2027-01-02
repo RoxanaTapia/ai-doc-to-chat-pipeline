@@ -51,9 +51,9 @@ def main() -> None:
     """One page, in the order the visitor sees it."""
     settings = load_settings()
     # Step 1: setup
-    start_session(settings=settings)
+    start_session(retrieve=settings.retrieve)
     # Step 2: document
-    prepare_document(settings=settings)
+    prepare_document(index=settings.index)
     # Step 3: tour. Story, question, not in the document, your turn, then the close.
     render_guided_demo(settings=settings)
     # Step 4: footer

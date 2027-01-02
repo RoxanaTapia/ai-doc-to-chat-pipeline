@@ -8,7 +8,7 @@ import streamlit as st
 
 from pdf.pdf_panel import render_document
 from setup.session import BENEFITS_PLAYED
-from setup.settings import DemoSettings
+from setup.settings import DemoSettings, IndexSettings
 from tour.copy.sentences import BOOKING_PAGE_URL, CONTACT_EMAIL, PORTFOLIO_URL
 from tour.page.actions import pin_actions
 from tour.page.markers import mark_later_step
@@ -28,7 +28,7 @@ def render_done_step(*, settings: DemoSettings) -> None:
     # Step 2: the promises on the left, the close card on the right.
     _paint_close()
     # Step 3: the document stays ready under the close.
-    _prep_document(settings=settings)
+    _prep_document(index=settings.index)
 
 
 def _paint_close() -> None:
@@ -49,10 +49,10 @@ def _close_actions() -> None:
     pin_actions(DONE)
 
 
-def _prep_document(*, settings: DemoSettings) -> None:
+def _prep_document(*, index: IndexSettings) -> None:
     """Keep the document ready under the close, in the same hidden prep container."""
     with st.container(key="tour_prep"):
-        render_document(settings=settings)
+        render_document(index=index)
 
 
 def _paint_card(*, play: bool) -> None:

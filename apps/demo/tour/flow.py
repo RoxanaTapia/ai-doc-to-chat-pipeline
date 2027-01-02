@@ -6,7 +6,7 @@ import streamlit as st
 
 from pdf.pdf_panel import render_document
 from setup.session import BENEFITS_PLAYED
-from setup.settings import DemoSettings
+from setup.settings import DemoSettings, IndexSettings
 from tour.answer_card import seed_capture_storyboard
 from tour.page.footer import inject_demo_styles, request_is_operator
 from tour.page.markers import mark_step_painted, mark_tour_step
@@ -69,15 +69,15 @@ def _paint_story(*, settings: DemoSettings) -> None:
     Downstream: Start the tour opens Ask.
     """
     # Step 1: an operator can open the document on the story.
-    _open_story_document(settings=settings)
+    _open_story_document(index=settings.index)
     # Step 2: the scene and the guide.
     render_story_step()
 
 
-def _open_story_document(*, settings: DemoSettings) -> None:
+def _open_story_document(*, index: IndexSettings) -> None:
     """The document on the story, only for an operator who can upload."""
     if request_is_operator():
-        render_document(settings=settings)
+        render_document(index=index)
 
 
 _SCREENS = {

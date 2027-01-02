@@ -29,7 +29,7 @@ from setup.session import (
     UPLOADED_PDF_NAME,
     VECTOR_STORE,
 )
-from setup.settings import DemoSettings
+from setup.settings import IndexSettings
 from tour.copy.pick_sentence import sample_preload_error_copy, should_preload_sample
 from tour.copy.sentences import CLIENT_COPY
 
@@ -102,7 +102,7 @@ def load_sample_nda() -> bool:
     return True
 
 
-def load_sample_index(*, settings: DemoSettings) -> None:
+def load_sample_index(*, index: IndexSettings) -> None:
     """Fill the session from the warm sample index.
 
     Story: the sample NDA is indexed once per process, then reused.
@@ -112,10 +112,10 @@ def load_sample_index(*, settings: DemoSettings) -> None:
     try:
         # Step 1: the warm index for this chunking and embedding setup.
         cached = sample_index_for(
-            settings.index.embedding_model,
-            settings.index.chunk_size,
-            settings.index.chunk_overlap,
-            settings.index.split_on_legal_headers,
+            index.embedding_model,
+            index.chunk_size,
+            index.chunk_overlap,
+            index.split_on_legal_headers,
         )
         # Step 2: bytes, chunks, and the ready stats.
         cache_upload(cached["bytes"], SAMPLE_NDA_NAME)
@@ -128,7 +128,7 @@ def load_sample_index(*, settings: DemoSettings) -> None:
             pages=cached["pages"],
             chars=cached["chars"],
             reused_index=True,
-            header_split=settings.index.split_on_legal_headers,
+            header_split=index.split_on_legal_headers,
             chunks=len(cached["chunks"]),
             text_pages=cached.get("text_pages"),
             blank_pages=cached.get("blank_pages"),

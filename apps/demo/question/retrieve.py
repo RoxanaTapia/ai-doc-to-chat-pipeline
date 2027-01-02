@@ -15,7 +15,7 @@ import streamlit as st
 
 import ai_doc.retrieve as engine_retrieve
 from ai_doc.index.bm25 import build_bm25_index
-from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve import RetrieveSettings, SearchIndexes
 from question.answer_once import current_generation
 from question.models import (
     AskKey,
@@ -36,7 +36,6 @@ from setup.session import (
     USE_PAGE_SEPARATORS,
     VECTOR_STORE,
 )
-from setup.settings import DemoSettings
 
 _SEARCH_LOCK = threading.Lock()
 _SAVED_SEARCH: dict[AskKey, tuple[int, Retrieved]] = {}
@@ -45,7 +44,7 @@ _SAVED_SEARCH: dict[AskKey, tuple[int, Retrieved]] = {}
 def retrieve(
     attempt: AskStart,
     *,
-    settings: DemoSettings,
+    settings: RetrieveSettings,
     clock: LookUpClock,
 ) -> Retrieved:
     """Reuse the search a rerun already finished, or run it within the time limit.
@@ -123,7 +122,7 @@ def publish_retrieval(question: str, retrieved: Retrieved) -> Retrieved:
     return retrieved
 
 
-def read_search_inputs(settings: DemoSettings) -> SearchInputs:
+def read_search_inputs() -> SearchInputs:
     """Search settings and indexes a fresh search needs, read once.
 
     Story: strategy, FAISS, chunks, BM25, and reranker flags for one look-up.
@@ -171,7 +170,7 @@ def cross_encoder(model_name: str):
 def _within_time_limit(
     question: str,
     *,
-    settings: DemoSettings,
+    settings: RetrieveSettings,
     clock: LookUpClock,
 ) -> Retrieved:
     """Run engine retrieve once under the ask time budget.
@@ -182,13 +181,13 @@ def _within_time_limit(
     Downstream: retrieve saves the result.
     """
     # Step 1: read the search inputs (indexes, strategy, reranker on or off).
-    search = read_search_inputs(settings)
+    search = read_search_inputs()
     # Step 2: prepare one engine retrieve call from the retrieval settings.
     retrieve_once = functools.partial(
         engine_retrieve.retrieve,
         question,
         indexes=search.indexes,
-        settings=settings.retrieve,
+        settings=settings,
         strategy=search.strategy,
         enable_reranker=search.enable_reranker,
         use_page_separators=search.use_page_separators,

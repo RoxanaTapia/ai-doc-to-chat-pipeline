@@ -57,7 +57,10 @@ def test_handle_question_lives_beside_the_chat_step() -> None:
     assert "def _failed_answer(" in handle_text
     assert "start_or_resume_attempt(question)" in handle_text
     assert "engine_retrieve.retrieve" in retrieve_text
-    assert "handle_question(question, settings=settings)" in chat_text
+    assert "retrieve_settings=settings.retrieve" in chat_text
+    assert "generate_settings=settings.generate" in chat_text
+    assert "_ready_document(settings.index)" in chat_text
+    assert "sources=settings.sources" in chat_text
     assert "save_answer_and_repaint(" in chat_text
 
 

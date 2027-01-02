@@ -110,11 +110,10 @@ def _semantic_search(
     *,
     vector_store,
     settings: FindSettings,
-    top_k: int,
-    limit: int | None = None,
+    limit: int,
 ) -> FirstStageResult:
     """Dense retrieval with early-page preference."""
-    effective_limit = max(1, int(limit or top_k))
+    effective_limit = max(1, int(limit))
     # Step 1: one meaning search, then early-or-global selection.
     dense_results = _meaning_search(query, vector_store=vector_store, fetch_k=settings.fetch_k)
     ranked, mode, diag = _select_early_or_global(
@@ -233,8 +232,7 @@ def _hybrid_search(
     chunks: list[Chunk],
     bm25_index,
     settings: FindSettings,
-    top_k: int,
-    limit: int | None = None,
+    limit: int,
 ) -> FirstStageResult:
     """Hybrid retrieval: meaning search, word search, then merge with RRF.
 
@@ -244,7 +242,7 @@ def _hybrid_search(
     Steps: 1 meaning search, 2 word search or meaning-only, 3 merge with RRF.
     Downstream: find_candidates may lift a preferred clause next.
     """
-    effective_limit = max(1, int(limit or top_k))
+    effective_limit = max(1, int(limit))
     # Step 1: meaning search (embeddings). Fallbacks reuse these hits.
     dense_results = _meaning_search(question, vector_store=vector_store, fetch_k=settings.fetch_k)
 
@@ -352,7 +350,6 @@ def find_candidates(
     indexes: SearchIndexes,
     settings: FindSettings,
     limit: int,
-    top_k: int,
 ) -> FirstStageResult:
     """Find the candidate pool that rank sorts next.
 
@@ -371,7 +368,6 @@ def find_candidates(
             chunks=indexes.chunks,
             bm25_index=indexes.bm25,
             settings=settings,
-            top_k=top_k,
             limit=limit,
         )
         warning = result.warning or indexes.bm25_warning
@@ -388,7 +384,6 @@ def find_candidates(
         question,
         vector_store=indexes.faiss,
         settings=settings,
-        top_k=top_k,
         limit=limit,
     )
     # Step 2: lift a preferred clause.

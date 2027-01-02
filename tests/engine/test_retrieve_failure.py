@@ -103,8 +103,8 @@ def _clock() -> LookUpClock:
     return LookUpClock(total_start=now, retrieval_start=now, timeout_s=90.0)
 
 
-def _demo_settings() -> SimpleNamespace:
-    return SimpleNamespace(retrieve=_settings())
+def _demo_settings() -> RetrieveSettings:
+    return _settings()
 
 
 def _candidates(*, diag: dict[str, int] | None = None) -> FirstStageResult:
@@ -276,7 +276,7 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
         raise AskTimeoutError("Look-up exceeded 1 seconds")
 
     monkeypatch.setattr(demo_retrieve, "run_with_timeout", _timeout)
-    monkeypatch.setattr(demo_retrieve, "read_search_inputs", lambda _settings: _search())
+    monkeypatch.setattr(demo_retrieve, "read_search_inputs", _search)
 
     with pytest.raises(RetrievalFailed) as raised:
         demo_retrieve._within_time_limit(
