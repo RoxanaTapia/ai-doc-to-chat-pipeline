@@ -137,12 +137,13 @@ flowchart LR
 
   subgraph generateStage ["Generate"]
     generateEntry["generate.py generate()"]
+    checkInputs["check the inputs"]
+    sampleStub["sample stub, when on"]
+    streamProviders["stream from providers/"]
     promptFile["prompt.py"]
-    checksFile["checks.py"]
-    sourcesFile["sources.py"]
     providersDir["providers/"]
-    generateEntry --> providersDir
-    providersDir --> promptFile
+    generateEntry --> checkInputs --> sampleStub --> streamProviders
+    promptFile --> providersDir
   end
 ```
 
