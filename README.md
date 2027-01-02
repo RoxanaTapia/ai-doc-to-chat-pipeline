@@ -34,21 +34,6 @@ flowchart LR
 - Search finds the best-matching pages in plain code. Only the writing step calls hosted AI, and only those pages are sent.
 - You see the matching page and a short quote. If the file doesn't cover the question, it says: "This isn't in the document, so I won't guess. Ask about something it covers."
 
-## Settings map
-
-Order: index, find, rank, narrow, generate, sources.
-
-| Group | Settings | Used by |
-| --- | --- | --- |
-| index | `chunk_size`, `chunk_overlap`, `split_on_legal_headers`, `embedding_model` | `apps/demo/pdf/make_searchable.py`, `apps/demo/pdf/load_sample.py`, `src/ai_doc/index/sample.py` |
-| find | `strategy`, `fetch_k`, `bm25_fetch_k`, `early_page_max`, `rrf_k`, `dense_weight`, `bm25_weight` | `src/ai_doc/retrieve/find.py` |
-| rank | `top_k`, `max_chunks_per_page`, `dedupe`, `section_boost`, `reranker` | `src/ai_doc/retrieve/rank.py` |
-| narrow | `hard_filter`, `min_chunks` | `src/ai_doc/retrieve/narrow.py` |
-| generate | `context_guard`, `provider`, `anthropic_model`, `openai_model`, `xai_model`, `max_new_tokens`, `temperature`, `top_p`, `do_sample`, `timeout_seconds` | `apps/demo/question/generate.py`, `apps/demo/question/handle.py`, `src/ai_doc/generate/providers/` |
-| sources | `display_max`, `preview_chars` | `apps/demo/tour/chat/save_reply.py` |
-
-In the demo, two session picks override the config: strategy, and the reranker on or off.
-
 ## 🧩 The problem
 
 Teams need answers from contracts, policies or manuals without reading every page.
@@ -161,6 +146,21 @@ flowchart LR
     promptFile --> providersDir
   end
 ```
+
+### Settings map
+
+Order: index, find, rank, narrow, generate, sources.
+
+| Group | Settings | Used by |
+| --- | --- | --- |
+| index | `chunk_size`, `chunk_overlap`, `split_on_legal_headers`, `embedding_model` | `apps/demo/pdf/make_searchable.py`, `apps/demo/pdf/load_sample.py`, `src/ai_doc/index/sample.py` |
+| find | `strategy`, `fetch_k`, `bm25_fetch_k`, `early_page_max`, `rrf_k`, `dense_weight`, `bm25_weight` | `src/ai_doc/retrieve/find.py` |
+| rank | `top_k`, `max_chunks_per_page`, `dedupe`, `section_boost`, `reranker` | `src/ai_doc/retrieve/rank.py` |
+| narrow | `hard_filter`, `min_chunks` | `src/ai_doc/retrieve/narrow.py` |
+| generate | `context_guard`, `provider` and model ids, `max_new_tokens`, `temperature`, `top_p`, `do_sample`, `timeout_seconds` | `apps/demo/question/generate.py`, `apps/demo/question/handle.py`, `src/ai_doc/generate/providers/` |
+| sources | `display_max`, `preview_chars` | `apps/demo/tour/chat/save_reply.py` |
+
+In the demo, two session picks override the config: strategy, and the reranker on or off.
 
 ## 🛠️ How I work
 
