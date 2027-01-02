@@ -16,7 +16,7 @@ from sentence_transformers import SentenceTransformer
 def model_name() -> str:
     """The embedding model named in configs/config.yaml."""
     cfg = yaml.safe_load(Path("configs/config.yaml").read_text(encoding="utf-8"))
-    return str(cfg["embeddings"]["model_name"])
+    return str(cfg["index"]["embedding_model"])
 
 
 def download_model() -> None:

@@ -2,9 +2,9 @@
 
 Story: find, rank, and narrow each take one frozen group, so a reader can map
 every knob to one file.
-Steps: read the current YAML shape, fill missing keys with today's defaults,
-then pack find, rank, and narrow.
-Downstream: retrieve hands each step its group. The next card changes the YAML.
+Steps: read the find, rank, and narrow YAML sections, fill missing keys with
+today's defaults, then pack find, rank, and narrow.
+Downstream: retrieve hands each step its group.
 """
 
 from __future__ import annotations
@@ -90,43 +90,60 @@ def load_retrieve_settings() -> RetrieveSettings:
     the find, rank, and narrow groups in sync with configs/config.yaml.
     """
     raw = load_yaml_config()
-    rag = raw.get("rag", {}) or {}
-    retrieval = rag.get("retrieval", {}) or {}
-    reranker = retrieval.get("reranker", {}) or {}
-    section = retrieval.get("section_aware", {}) or {}
-
-    top_k = int(rag.get("top_k", 4))
-    fetch_k = int(rag.get("fetch_k", 50))
     return RetrieveSettings(
-        find=FindSettings(
-            strategy=str(retrieval.get("strategy", "semantic")).strip().lower(),
-            fetch_k=fetch_k,
-            bm25_fetch_k=int(retrieval.get("bm25_fetch_k", fetch_k)),
-            early_page_max=int(rag.get("early_page_max", 20)),
-            rrf_k=int(retrieval.get("rrf_k", 60)),
-            dense_weight=float(retrieval.get("dense_weight", 1.0)),
-            bm25_weight=float(retrieval.get("bm25_weight", 1.0)),
+        find=_find_settings(_section(raw, "find")),
+        rank=_rank_settings(_section(raw, "rank")),
+        narrow=_narrow_settings(_section(raw, "narrow")),
+    )
+
+
+def _section(raw: dict, name: str) -> dict:
+    """One YAML mapping, or an empty mapping when the key is missing."""
+    return raw.get(name, {}) or {}
+
+
+def _find_settings(find: dict) -> FindSettings:
+    """Find knobs, with the same defaults as before the YAML regroup."""
+    fetch_k = int(find.get("fetch_k", 50))
+    return FindSettings(
+        strategy=str(find.get("strategy", "semantic")).strip().lower(),
+        fetch_k=fetch_k,
+        bm25_fetch_k=int(find.get("bm25_fetch_k", fetch_k)),
+        early_page_max=int(find.get("early_page_max", 20)),
+        rrf_k=int(find.get("rrf_k", 60)),
+        dense_weight=float(find.get("dense_weight", 1.0)),
+        bm25_weight=float(find.get("bm25_weight", 1.0)),
+    )
+
+
+def _rank_settings(rank: dict) -> RankSettings:
+    """Rank knobs, including the nested dedupe, section boost, and reranker."""
+    dedupe = _section(rank, "dedupe")
+    section_boost = _section(rank, "section_boost")
+    reranker = _section(rank, "reranker")
+    return RankSettings(
+        top_k=int(rank.get("top_k", 4)),
+        max_chunks_per_page=int(rank.get("max_chunks_per_page", 2)),
+        dedupe=DedupeSettings(
+            enabled=bool(dedupe.get("enabled", True)),
+            prefix_chars=int(dedupe.get("prefix_chars", 180)),
         ),
-        rank=RankSettings(
-            top_k=top_k,
-            max_chunks_per_page=int(retrieval.get("max_chunks_per_page", 2)),
-            dedupe=DedupeSettings(
-                enabled=bool(retrieval.get("dedupe_similar_chunks", True)),
-                prefix_chars=int(retrieval.get("dedupe_prefix_chars", 180)),
-            ),
-            section_boost=SectionBoostSettings(
-                enabled=bool(section.get("enabled", True)),
-                boost=float(section.get("boost", 1.5)),
-                min_chunks=int(section.get("min_chunks", 2)),
-            ),
-            reranker=RerankerSettings(
-                enabled=bool(reranker.get("enabled", False)),
-                model_name=str(reranker.get("model_name", "BAAI/bge-reranker-base")),
-                top_n=int(reranker.get("top_n", 50)),
-            ),
+        section_boost=SectionBoostSettings(
+            enabled=bool(section_boost.get("enabled", True)),
+            boost=float(section_boost.get("boost", 1.5)),
+            min_chunks=int(section_boost.get("min_chunks", 2)),
         ),
-        narrow=NarrowSettings(
-            hard_filter=bool(section.get("hard_context_filter", True)),
-            min_chunks=int(section.get("context_min_chunks", 2)),
+        reranker=RerankerSettings(
+            enabled=bool(reranker.get("enabled", False)),
+            model_name=str(reranker.get("model_name", "BAAI/bge-reranker-base")),
+            top_n=int(reranker.get("top_n", 50)),
         ),
+    )
+
+
+def _narrow_settings(narrow: dict) -> NarrowSettings:
+    """Hard section filter knobs."""
+    return NarrowSettings(
+        hard_filter=bool(narrow.get("hard_filter", True)),
+        min_chunks=int(narrow.get("min_chunks", 2)),
     )

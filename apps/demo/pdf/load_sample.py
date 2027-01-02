@@ -112,10 +112,10 @@ def load_sample_index(*, settings: DemoSettings) -> None:
     try:
         # Step 1: the warm index for this chunking and embedding setup.
         cached = sample_index_for(
-            settings.document.embedding_model,
-            settings.document.chunk_size,
-            settings.document.chunk_overlap,
-            settings.document.split_on_legal_headers,
+            settings.index.embedding_model,
+            settings.index.chunk_size,
+            settings.index.chunk_overlap,
+            settings.index.split_on_legal_headers,
         )
         # Step 2: bytes, chunks, and the ready stats.
         cache_upload(cached["bytes"], SAMPLE_NDA_NAME)
@@ -128,7 +128,7 @@ def load_sample_index(*, settings: DemoSettings) -> None:
             pages=cached["pages"],
             chars=cached["chars"],
             reused_index=True,
-            header_split=settings.document.split_on_legal_headers,
+            header_split=settings.index.split_on_legal_headers,
             chunks=len(cached["chunks"]),
             text_pages=cached.get("text_pages"),
             blank_pages=cached.get("blank_pages"),

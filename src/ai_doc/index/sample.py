@@ -54,12 +54,12 @@ def index_settings() -> tuple[str, int, int, bool]:
     from ai_doc.yaml_config import load_yaml_config
 
     config = load_yaml_config()
-    chunking = config["chunking"]
+    index = config["index"]
     return (
-        str(config["embeddings"]["model_name"]),
-        int(chunking["chunk_size"]),
-        int(chunking["chunk_overlap"]),
-        bool(chunking.get("split_on_legal_headers", True)),
+        str(index["embedding_model"]),
+        int(index["chunk_size"]),
+        int(index["chunk_overlap"]),
+        bool(index.get("split_on_legal_headers", True)),
     )
 
 

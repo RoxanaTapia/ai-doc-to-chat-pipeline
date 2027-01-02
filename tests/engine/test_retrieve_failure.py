@@ -104,7 +104,7 @@ def _clock() -> LookUpClock:
 
 
 def _demo_settings() -> SimpleNamespace:
-    return SimpleNamespace(search=SimpleNamespace(retrieve=_settings()))
+    return SimpleNamespace(retrieve=_settings())
 
 
 def _candidates(*, diag: dict[str, int] | None = None) -> FirstStageResult:

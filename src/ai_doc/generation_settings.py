@@ -29,7 +29,7 @@ DEFAULT_LLM_PROVIDER = "anthropic"
 def load_generation_config() -> dict[str, Any]:
     """Load generation config with optional env overrides."""
     config = load_yaml_config()
-    generation = (config.get("rag", {}) or {}).get("generation", {}) or {}
+    generation = config.get("generate", {}) or {}
 
     def _env_text(name: str) -> str | None:
         """Return stripped env var text, treating empty values as unset."""

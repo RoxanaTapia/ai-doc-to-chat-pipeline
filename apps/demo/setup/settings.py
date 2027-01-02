@@ -20,26 +20,13 @@ MIN_ASK_TIMEOUT_S = 1.0
 
 
 @dataclass(frozen=True)
-class DocumentSettings:
+class IndexSettings:
     """How the PDF is cut and embedded. The indexer and sample cache read this."""
 
     chunk_size: int  # characters in one chunk
     chunk_overlap: int  # shared characters between neighboring chunks
     split_on_legal_headers: bool  # split at numbered or title-style clause headers
-    embedding_model: str  # sentence-transformers model that builds the FAISS index
-
-
-@dataclass(frozen=True)
-class SearchSettings:
-    """How retrieval runs. The look-up pipeline and session defaults read this."""
-
-    retrieve: RetrieveSettings  # find, rank, and narrow groups for the engine
-    strategy: str  # semantic or hybrid
-    reranker_enabled: bool  # cross-encoder flag from configs/config.yaml
-    reranker_model_name: str  # cross-encoder used when reranking is on
-    hard_context_filter: bool  # keep section-matching chunks when the question names one
-    context_min_chunks: int  # matches needed before the hard section filter applies
-    context_guard: bool  # skip the model when the retrieved context cannot answer
+    embedding_model: str  # local embedding model that builds the FAISS index
 
 
 @dataclass(frozen=True)
@@ -51,9 +38,10 @@ class SourcesSettings:
 
 
 @dataclass(frozen=True)
-class AskSettings:
-    """Wall-clock cap for one look-up. The ask clock reads this."""
+class GenerateSettings:
+    """Context guard and the look-up wall-clock cap. Generate and the ask clock read this."""
 
+    context_guard: bool  # skip the model when the retrieved context cannot answer
     timeout_seconds: float  # seconds before a look-up stops
 
 
@@ -61,14 +49,14 @@ class AskSettings:
 class DemoSettings:
     """Frozen product knobs the Streamlit page reads once per process."""
 
-    document: DocumentSettings  # chunking and the embedding model
-    search: SearchSettings  # retrieval strategy, reranker, and section filter
+    index: IndexSettings  # chunking and the embedding model
+    retrieve: RetrieveSettings  # find, rank, and narrow groups for the engine
+    generate: GenerateSettings  # context guard and look-up timeout
     sources: SourcesSettings  # Sources panel length
-    ask: AskSettings  # look-up timeout
 
 
 def read_ask_timeout_seconds() -> float:
-    """Wall-clock cap for one look-up; matches generation.timeout_seconds."""
+    """Wall-clock cap for one look-up; matches generate.timeout_seconds."""
     try:
         configured = load_generation_config().get("timeout_seconds", DEFAULT_ASK_TIMEOUT_S)
         return max(MIN_ASK_TIMEOUT_S, float(configured))
@@ -78,7 +66,7 @@ def read_ask_timeout_seconds() -> float:
 
 @lru_cache(maxsize=1)
 def load_demo_settings() -> DemoSettings:
-    """Read chunking, retrieval, and UI knobs once for the demo page.
+    """Read index, retrieve, generate, and sources knobs once for the demo page.
 
     Story: the page reads one frozen settings object for the whole process.
     Steps: confirm the config file, read yaml, then build each settings part.
@@ -86,14 +74,14 @@ def load_demo_settings() -> DemoSettings:
     """
     # Step 1: the config file must be on disk.
     _require_config()
-    # Step 2: yaml, retrieval, and the UI block.
-    raw, retrieval, ui_cfg = _read_yaml()
+    # Step 2: yaml, retrieve groups, and the generate and sources blocks.
+    raw = load_yaml_config()
     # Step 3: one frozen settings object, built from the named parts.
     return DemoSettings(
-        document=_document_settings(raw),
-        search=_search_settings(raw, retrieval),
-        sources=_sources_settings(ui_cfg),
-        ask=_ask_settings(),
+        index=_index_settings(raw),
+        retrieve=load_retrieve_settings(),
+        generate=_generate_settings(raw),
+        sources=_sources_settings(raw),
     )
 
 
@@ -101,51 +89,33 @@ def _require_config() -> None:
     """Stop with the same missing-file error the page already shows."""
     if CONFIG_PATH.exists():
         return
-    raise FileNotFoundError(
-        f"Missing config file at {CONFIG_PATH}. Create it with chunking and embeddings settings."
-    )
+    raise FileNotFoundError(f"Missing config file at {CONFIG_PATH}. Create it with index settings.")
 
 
-def _read_yaml() -> tuple[dict, RetrieveSettings, dict]:
-    """The raw yaml, the retrieval block, and the UI block."""
-    raw = load_yaml_config()
-    retrieval = load_retrieve_settings()
-    ui_cfg = (raw.get("rag", {}) or {}).get("ui", {}) or {}
-    return raw, retrieval, ui_cfg
-
-
-def _document_settings(raw: dict) -> DocumentSettings:
+def _index_settings(raw: dict) -> IndexSettings:
     """Chunk size, overlap, header split, and the embedding model."""
-    return DocumentSettings(
-        chunk_size=int(raw["chunking"]["chunk_size"]),
-        chunk_overlap=int(raw["chunking"]["chunk_overlap"]),
-        split_on_legal_headers=bool(raw["chunking"].get("split_on_legal_headers", True)),
-        embedding_model=str(raw["embeddings"]["model_name"]),
+    index = raw["index"]
+    return IndexSettings(
+        chunk_size=int(index["chunk_size"]),
+        chunk_overlap=int(index["chunk_overlap"]),
+        split_on_legal_headers=bool(index.get("split_on_legal_headers", True)),
+        embedding_model=str(index["embedding_model"]),
     )
 
 
-def _search_settings(raw: dict, retrieval: RetrieveSettings) -> SearchSettings:
-    """Retrieval knobs the look-up and the session defaults share."""
-    retrieval_yaml = (raw.get("rag", {}) or {}).get("retrieval", {}) or {}
-    return SearchSettings(
-        retrieve=retrieval,
-        strategy=retrieval.find.strategy,
-        reranker_enabled=retrieval.rank.reranker.enabled,
-        reranker_model_name=retrieval.rank.reranker.model_name,
-        hard_context_filter=retrieval.narrow.hard_filter,
-        context_min_chunks=retrieval.narrow.min_chunks,
-        context_guard=bool(retrieval_yaml.get("context_sufficiency_guard", True)),
+def _generate_settings(raw: dict) -> GenerateSettings:
+    """Context guard from YAML, and the look-up timeout with env override."""
+    generate = raw.get("generate", {}) or {}
+    return GenerateSettings(
+        context_guard=bool(generate.get("context_guard", True)),
+        timeout_seconds=read_ask_timeout_seconds(),
     )
 
 
-def _sources_settings(ui_cfg: dict) -> SourcesSettings:
+def _sources_settings(raw: dict) -> SourcesSettings:
     """Sources panel length. Same defaults as before."""
+    sources = raw.get("sources", {}) or {}
     return SourcesSettings(
-        display_max=int(ui_cfg.get("sources_display_max", 3)),
-        preview_chars=int(ui_cfg.get("source_preview_chars", 280)),
+        display_max=int(sources.get("display_max", 3)),
+        preview_chars=int(sources.get("preview_chars", 280)),
     )
-
-
-def _ask_settings() -> AskSettings:
-    """Look-up timeout from generation.timeout_seconds."""
-    return AskSettings(timeout_seconds=read_ask_timeout_seconds())

@@ -1,53 +1,57 @@
-# Document: how the PDF is cut and embedded. Re-index after changing these.
-chunking:
+# Index: how the PDF is cut and embedded. Read by src/ai_doc/index/sample.py. Re-index after changing these.
+index:
   chunk_size: 1000  # characters per chunk
   chunk_overlap: 200  # shared characters between neighboring chunks
   split_on_legal_headers: true  # split at numbered or title-style clause headers
+  embedding_model: "all-MiniLM-L6-v2"  # local embedding model
 
-embeddings:
-  model_name: "all-MiniLM-L6-v2"  # local sentence-transformers model
-
-# Search: how many chunks to fetch, fuse, and keep.
-rag:
-  top_k: 5  # chunks kept for the answer
+# Find: how many chunks to fetch and how to fuse them. Read by src/ai_doc/retrieve/settings.py.
+find:
+  strategy: "hybrid"  # semantic, or hybrid with BM25
   fetch_k: 75  # dense candidate pool before rerank
+  bm25_fetch_k: 75  # BM25 candidate pool
   early_page_max: 20  # prefer dense hits from pages at or before this number
-  retrieval:
-    strategy: "hybrid"  # semantic, or hybrid with BM25
-    bm25_fetch_k: 75  # BM25 candidate pool
-    rrf_k: 60  # reciprocal rank fusion constant
-    dense_weight: 1.0  # dense rank weight in fusion
-    bm25_weight: 1.0  # BM25 rank weight in fusion
-    reranker:
-      enabled: false  # the live demo skips the cross-encoder so the first question stays fast
-      model_name: "BAAI/bge-reranker-base"
-      top_n: 50  # candidates the reranker scores
-    max_chunks_per_page: 2  # cap chunks kept from one page
-    dedupe_similar_chunks: true  # drop near-duplicate source chunks
-    dedupe_prefix_chars: 180  # prefix length used to spot those duplicates
-    context_sufficiency_guard: true  # skip the model when context cannot answer
-    section_aware:
-      enabled: true  # boost or filter when the question names a section
-      boost: 1.5  # score boost for chunks in that section
-      min_chunks: 2  # matches needed before the section boost applies
-      hard_context_filter: true  # answer and Sources use section-matching chunks only
-      context_min_chunks: 2  # matches needed before the hard filter applies
+  rrf_k: 60  # reciprocal rank fusion constant
+  dense_weight: 1.0  # dense rank weight in fusion
+  bm25_weight: 1.0  # BM25 rank weight in fusion
 
-  # Sources panel: how many quotes to show, and how long each preview is.
-  ui:
-    sources_display_max: 3  # sources listed under an answer
-    source_preview_chars: 280  # characters shown in each source preview
+# Rank: how hits are reranked, trimmed, capped, and deduped. Read by src/ai_doc/retrieve/settings.py.
+rank:
+  top_k: 5  # chunks kept for the answer
+  max_chunks_per_page: 2  # cap chunks kept from one page
+  dedupe:
+    enabled: true  # drop near-duplicate source chunks
+    prefix_chars: 180  # prefix length used to spot those duplicates
+  section_boost:
+    enabled: true  # boost when the question names a section
+    boost: 1.5  # score boost for chunks in that section
+    min_chunks: 2  # matches needed before the section boost applies
+  reranker:
+    enabled: false  # the live demo skips the cross-encoder so the first question stays fast
+    model_name: "BAAI/bge-reranker-base"
+    top_n: 50  # candidates the reranker scores
 
-  # Answer: hosted model names and generation limits. Keys stay in .env.
-  generation:
-    # LLM_PROVIDER wins when set. Otherwise dummy mode chooses dummy, or this provider.
-    # Each hosted provider needs its own key. Dummy mode needs no key.
-    provider: anthropic  # used when LLM_PROVIDER is empty
-    anthropic_model: "claude-haiku-4-5-20251001"  # override with ANTHROPIC_MODEL
-    openai_model: "gpt-4.1-mini"  # override with OPENAI_MODEL
-    xai_model: "grok-4.7"  # override with XAI_MODEL
-    max_new_tokens: 384  # room for a short answer
-    temperature: 0.3  # used only when do_sample is true
-    top_p: 0.9  # loaded with the other generation knobs; requests send temperature only
-    do_sample: false  # false keeps the answer deterministic
-    timeout_seconds: 90  # generation timeout
+# Narrow: the hard section filter. Read by src/ai_doc/retrieve/settings.py.
+narrow:
+  hard_filter: true  # answer and Sources use section-matching chunks only
+  min_chunks: 2  # matches needed before the hard filter applies
+
+# Generate: hosted AI names, generation limits, and the context guard. Read by src/ai_doc/generation_settings.py. Keys stay in .env.
+generate:
+  context_guard: true  # skip the model when context cannot answer
+  # LLM_PROVIDER wins when set. Otherwise dummy mode chooses dummy, or this provider.
+  # Each hosted provider needs its own key. Dummy mode needs no key.
+  provider: anthropic  # used when LLM_PROVIDER is empty
+  anthropic_model: "claude-haiku-4-5-20251001"  # override with ANTHROPIC_MODEL
+  openai_model: "gpt-4.1-mini"  # override with OPENAI_MODEL
+  xai_model: "grok-4.7"  # override with XAI_MODEL
+  max_new_tokens: 384  # room for a short answer
+  temperature: 0.3  # used only when do_sample is true
+  top_p: 0.9  # loaded with the other generation knobs; requests send temperature only
+  do_sample: false  # false keeps the answer deterministic
+  timeout_seconds: 90  # generation timeout
+
+# Sources: how many quotes to show, and how long each preview is. Read by apps/demo/setup/settings.py.
+sources:
+  display_max: 3  # sources listed under an answer
+  preview_chars: 280  # characters shown in each source preview

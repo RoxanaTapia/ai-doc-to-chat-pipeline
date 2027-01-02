@@ -62,7 +62,7 @@ def generate(
     dummy_mode = bool(st.session_state[DUMMY_GENERATOR_ONLY])
     # Step 1: the context guard. The model is not called and no cap slot is used.
     context_ok, _context_gap = context_sufficient_for_query(attempt.question, retrieved.context)
-    if settings.search.context_guard and not context_ok:
+    if settings.generate.context_guard and not context_ok:
         skipped = _skip_for_context_guard(attempt)
         if skipped is None:
             return _block_for_store_failure(attempt)

@@ -149,7 +149,7 @@ def app_window_settings() -> tuple[int, int]:
 
 
 def _config_int(text: str, name: str) -> int:
-    """Read one integer under the chunking block."""
+    """Read one integer under the index block."""
     match = re.search(rf"(?m)^  {name}:\s*(\d+)\b", text)
     if match is None:
         raise ValueError(name)

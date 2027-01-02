@@ -136,7 +136,7 @@ def generate(
     Steps: check the inputs, the sample stub, stream from the provider.
     Provider selection: an explicit `LLM_PROVIDER` env value wins; when unset,
     `dummy_mode` (Streamlit's `USE_DUMMY_GENERATOR`) picks the dummy provider,
-    otherwise `generation.provider` from config.
+    otherwise `generate.provider` from config.
     """
     # Step 1: check the inputs.
     prepared = _prepare_generation_inputs(context, query)
