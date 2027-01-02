@@ -6,7 +6,7 @@ What changed in the `ai-doc` core and the Streamlit demo. Release tags look like
 
 ### Changed
 
-- The engine's public API is now `ai_doc.retrieve.retrieve()` and `ai_doc.generate.generate()`. `retrieve_chunks`, `generate_answer`, and `generate_answer_stream` are removed from the top-level exports.
+- The engine's public API is now `ai_doc.retrieve.retrieve()` and `ai_doc.generate.generate()`. The `ai_doc.retrieve_chunks` module is removed, and `generate_answer` and `generate_answer_stream` are removed from the top-level exports.
 - The demo folders are renamed from `ask/` to `question/` and from `document/` to `pdf/`.
 
 ## [2.0.0] - 2026-12-30
