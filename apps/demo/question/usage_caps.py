@@ -1,4 +1,4 @@
-"""Ask, generate: model-call caps for the public demo.
+"""Question, generate: model-call caps for the public demo.
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
@@ -41,8 +41,8 @@ def usage_store_path() -> Path:
     raw = usage_store_setting()
     if raw:
         return Path(raw)
-    # apps/demo/ask/generate/usage_caps.py: the repo root is four folders up.
-    return Path(__file__).resolve().parents[4] / "data" / "usage.sqlite"
+    # apps/demo/question/usage_caps.py: the repo root is three folders up.
+    return Path(__file__).resolve().parents[3] / "data" / "usage.sqlite"
 
 
 def visitor_address(headers: object | None) -> str | None:

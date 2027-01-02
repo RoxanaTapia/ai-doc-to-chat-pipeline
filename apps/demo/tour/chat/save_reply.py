@@ -12,11 +12,11 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ai_doc.generate.checks import visitor_refusal_answer
-from ask.answer_once import finish_ask
-from ask.generate import generation_failure_reason
-from ask.models import LookUp, PageSlots
-from ask.timeout import AskTimeoutError
 from pdf.status import paint_status
+from question.answer_once import finish_ask
+from question.errors import generation_failure_reason
+from question.models import LookUp, PageSlots
+from question.timeout import AskTimeoutError
 from setup.session import LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from tour.answer_card.answer_text import build_sources_payload

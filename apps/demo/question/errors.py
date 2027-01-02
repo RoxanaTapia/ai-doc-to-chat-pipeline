@@ -1,4 +1,4 @@
-"""Ask, generate: visitor-facing copy for generation failures.
+"""Question, generate: visitor-facing copy for generation failures.
 
 Provider exceptions stay in the log. Chat and the error banner never repeat
 the raw API body.

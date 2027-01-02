@@ -48,21 +48,22 @@ def test_demo_settings_carries_ask_timeout() -> None:
     assert settings.ask.timeout_seconds == 90.0
 
 
-def test_answer_question_lives_beside_the_chat_step() -> None:
-    """The live answer stays in answer_question.py, and the chat step is what calls it."""
-    answer_text = (DEMO_DIR / "ask" / "answer_question.py").read_text(encoding="utf-8")
+def test_handle_question_lives_beside_the_chat_step() -> None:
+    """The live look-up stays in handle.py, and the chat step is what calls it."""
+    handle_text = (DEMO_DIR / "question" / "handle.py").read_text(encoding="utf-8")
+    retrieve_text = (DEMO_DIR / "question" / "retrieve.py").read_text(encoding="utf-8")
     chat_text = (DEMO_DIR / "tour" / "chat" / "answer_queued.py").read_text(encoding="utf-8")
-    assert "def answer_question(" in answer_text
-    assert "def _failed_answer(" in answer_text
-    assert "start_or_resume_attempt(question)" in answer_text
-    assert "engine_retrieve.retrieve" in answer_text
-    assert "answer_question(question, settings=settings)" in chat_text
+    assert "def handle_question(" in handle_text
+    assert "def _failed_answer(" in handle_text
+    assert "start_or_resume_attempt(question)" in handle_text
+    assert "engine_retrieve.retrieve" in retrieve_text
+    assert "handle_question(question, settings=settings)" in chat_text
     assert "save_answer_and_repaint(" in chat_text
 
 
 def test_attempt_lives_beside_the_look_up() -> None:
     """Ask attempt lifecycle lives with the one-question flow."""
-    text = (DEMO_DIR / "ask" / "answer_once.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "question" / "answer_once.py").read_text(encoding="utf-8")
     assert "def start_or_resume_attempt(" in text
     assert "def ask_key_for(" in text
     assert "Story:" in text

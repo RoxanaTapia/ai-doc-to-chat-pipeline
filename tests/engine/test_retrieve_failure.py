@@ -17,14 +17,14 @@ from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieve import FinalizeResult, SearchIndexes
 from ai_doc.retrieve import pipeline as engine_pipeline
 from ai_doc.retrieve import steps as engine_steps
-from ask import answer_question as demo_pipeline
-from ask.models import (
+from question import retrieve as demo_retrieve
+from question.models import (
     LookUpClock,
     RetrievalFailed,
     Retrieved,
     SearchInputs,
 )
-from ask.timeout import AskTimeoutError
+from question.timeout import AskTimeoutError
 
 PROJECT_ROOT = repo_root()
 DEMO_DIR = PROJECT_ROOT / "apps" / "demo"
@@ -244,7 +244,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
 def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     """The ask time budget wraps engine retrieve, not only stage 1."""
-    text = (DEMO_DIR / "ask" / "answer_question.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "question" / "retrieve.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
     assert "engine_retrieve.retrieve" in text
     assert "hybrid_rrf_search" not in text
@@ -263,11 +263,11 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
     def _timeout(_fn, _seconds):
         raise AskTimeoutError("Look-up exceeded 1 seconds")
 
-    monkeypatch.setattr(demo_pipeline, "run_with_timeout", _timeout)
-    monkeypatch.setattr(demo_pipeline, "read_search_inputs", lambda _settings: _search())
+    monkeypatch.setattr(demo_retrieve, "run_with_timeout", _timeout)
+    monkeypatch.setattr(demo_retrieve, "read_search_inputs", lambda _settings: _search())
 
     with pytest.raises(RetrievalFailed) as raised:
-        demo_pipeline._within_time_limit(
+        demo_retrieve._within_time_limit(
             "term?",
             settings=_settings(),
             clock=_clock(),

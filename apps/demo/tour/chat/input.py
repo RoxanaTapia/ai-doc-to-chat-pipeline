@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ask.answer_once import reply_is_stored
+from question.answer_once import reply_is_stored
 from setup.session import MESSAGES
 
 

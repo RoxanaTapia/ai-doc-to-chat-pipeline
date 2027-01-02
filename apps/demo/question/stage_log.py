@@ -1,4 +1,4 @@
-"""Ask, stage log: one structured line per look-up stage.
+"""Question, stage log: one structured line per look-up stage.
 
 Guarantees: stage names stay the ones tests and smoke already read
 (start, retrieval_done, model_call_start, model_call_end, abandoned, resume,
@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from ask.timeout import AskTimeoutError, run_with_timeout
+from question.timeout import AskTimeoutError, run_with_timeout
 
 ASK_LOGGER = logging.getLogger("ask")
 

@@ -1,8 +1,8 @@
-"""Ask, answer once: one model call per question across Streamlit reruns.
+"""Question, answer once: one model call per question across Streamlit reruns.
 
 Story: Send queues one question. A rerun resumes that look-up. The reply is stored once.
 Steps: queue, start or resume, call the model once, finish.
-Downstream: answer_question stays the entry. The chat queues, answers, then stores the reply.
+Downstream: handle_question stays the entry. The chat queues, answers, then stores the reply.
 """
 
 from __future__ import annotations
@@ -18,9 +18,9 @@ from typing import Any
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ask.models import AskKey, AskStart
-from ask.stage_log import hashed_attempt_id, log_ask_stage
-from ask.timeout import AskTimeoutError
+from question.models import AskKey, AskStart
+from question.stage_log import hashed_attempt_id, log_ask_stage
+from question.timeout import AskTimeoutError
 from setup.session import ASK_INFLIGHT, CLEAR_ASK_BOX, LAST_QUEUED_QUESTION, QUEUED_QUESTION
 
 REPEAT_ASK_WINDOW_S = 2.0
@@ -282,7 +282,7 @@ def finish_question(state: SessionState, question: str, *, now: float | None = N
 def start_or_resume_attempt(question: str) -> AskStart:
     """Open a new attempt, or pick up the one a rerun stopped mid look-up.
 
-    Story: Ask can stop mid look-up. The next pass finishes that attempt once.
+    Story: a look-up can stop mid way. The next pass finishes that attempt once.
     Steps: key the attempt, resume an unfinished one, or start a new one.
     Downstream: the chat look-up starts or resumes the attempt, then stores the reply.
     """

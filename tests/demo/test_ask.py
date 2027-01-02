@@ -24,7 +24,7 @@ from ai_doc.retrieve.context import (
     assemble_context,
 )
 from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
-from ask.generate import ModelCallPermit, begin_model_call, reset_usage_store
+from question.usage_caps import ModelCallPermit, begin_model_call, reset_usage_store
 from tour.copy.sentences import CLIENT_COPY
 
 TERM_QUESTION = "How long does this agreement last?"

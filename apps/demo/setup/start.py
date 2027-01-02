@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ask.generate.usage_caps import start_question_retention
+from question.usage_caps import start_question_retention
 from setup.dev_switches import dummy_generator_only
 from setup.session import init_session_state
 from setup.settings import DemoSettings

@@ -1,4 +1,4 @@
-"""Ask, generate: answer from the retrieved context: guard, usage cap, then the model."""
+"""Question, generate: answer from the retrieved context: guard, usage cap, then the model."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from ai_doc.generate.checks import (
     context_sufficient_for_query,
 )
 from ai_doc.generate.providers import resolve_llm_provider_name
-from ask.answer_once import (
+from question.answer_once import (
     attempt_log_id,
     generation_pending,
     invalidate_answer,
@@ -22,9 +22,11 @@ from ask.answer_once import (
     remember_answer,
     run_model_once,
 )
-from ask.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
-from ask.stage_log import call_with_stage_timeout, log_ask_stage
-from ask.timeout import remaining_timeout
+from question.models import AskKey, AskStart, Generated, LookUpClock, Retrieved, elapsed_ms
+from question.placeholder import shape_placeholder_answer
+from question.stage_log import call_with_stage_timeout, log_ask_stage
+from question.timeout import remaining_timeout
+from question.usage_caps import ModelCallPermit, begin_model_call, visitor_key
 from setup.session import (
     DUMMY_GENERATOR_ONLY,
     LAST_GENERATION_ERROR,
@@ -32,9 +34,6 @@ from setup.session import (
 )
 from setup.settings import DemoSettings
 from tour.copy.sentences import CLIENT_COPY
-
-from .placeholder import shape_placeholder_answer
-from .usage_caps import ModelCallPermit, begin_model_call, visitor_key
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +45,7 @@ _HOSTED_TIMEOUT_STAGES = {
 _CONTEXT_GUARD_SUFFIX = "_context_guard"
 
 
-def generate_answer(
+def generate(
     attempt: AskStart,
     *,
     retrieved: Retrieved,
