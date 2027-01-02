@@ -61,7 +61,7 @@ Under the hood: embeddings use the model named in `configs/config.yaml`. The pil
 
 Three layers:
 
-- Tour UI: `apps/demo/tour/` paints the five screens and queues the question.
+- Demo UI: `apps/demo/tour/` paints the five screens and queues the question, and `apps/demo/pdf/` shows the PDF and makes it searchable.
 - Demo question layer: `apps/demo/question/` opens the attempt, then retrieves and generates.
 - Engine: `src/ai_doc` runs ingest, chunking, index, retrieve, and generate. It does not import Streamlit.
 
@@ -75,7 +75,6 @@ Query:
 - `apps/demo/question/handle.py` `handle_question()` calls `question/retrieve.py` `retrieve()`, then `question/generate.py` `generate()`.
 - Demo `retrieve` reuses a saved search or calls engine `retrieve` in `src/ai_doc/retrieve` within the time limit.
 - Demo `generate` applies the context guard and the usage cap, then calls engine `generate` in `src/ai_doc/generate`.
-- The demo's retrieve and generate add the saved search, time limit, guard and usage cap around the engine calls.
 
 Call diagram, from the page entry to retrieve and generate. Paths are relative to `apps/demo/` unless they start with `src/`.
 
@@ -83,7 +82,7 @@ Call diagram, from the page entry to retrieve and generate. Paths are relative t
 flowchart TD
   main["app.py main()"]
 
-  subgraph tourUi ["Tour UI"]
+  subgraph demoUi ["Demo UI"]
     tour["tour/flow.py render_guided_demo()"]
     pane["tour/chat/chat.py _live_chat_pane()"]
     lookup["tour/chat/answer_queued.py run_lookup()"]
