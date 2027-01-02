@@ -1,7 +1,7 @@
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.generate.sources import readable_excerpt
-from ai_doc.retrieve import normalize_scores
 from ai_doc.retrieve.context import assemble_context
+from ai_doc.retrieve.scores import normalize_scores
 
 
 def test_normalize_scores_scales_to_unit_interval() -> None:

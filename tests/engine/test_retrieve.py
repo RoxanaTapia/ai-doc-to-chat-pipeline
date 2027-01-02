@@ -7,16 +7,11 @@ refactor cannot change retrieval outcomes by accident.
 from __future__ import annotations
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieve import (
-    RetrievalConfig,
-    SearchIndexes,
-    find_candidates,
-    first_stage_retrieval,
-    hybrid_rrf_search,
-    hybrid_search,
-    keep_top_k,
-    rerank,
-)
+from ai_doc.retrieval_settings import RetrievalConfig
+from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve.rerank import rerank
+from ai_doc.retrieve.search import find_candidates
+from ai_doc.retrieve.top_k import keep_top_k
 
 
 def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Chunk:
@@ -337,48 +332,6 @@ def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         "Governing law is California.",
     ]
     assert _scores(ranked) == [0.9, 0.7]
-
-
-def test_first_stage_retrieval_is_find_candidates_alias() -> None:
-    """First stage retrieval is find candidates alias."""
-    assert first_stage_retrieval is find_candidates
-
-
-def test_hybrid_search_equals_hybrid_rrf_search_alias() -> None:
-    """Hybrid search equals hybrid rrf search alias."""
-    dense_only = _doc("dense preferred", page=2, start_index=1)
-    both = _doc("both channels", page=3, start_index=2)
-    sparse_only = _doc("sparse preferred", page=4, start_index=3)
-    store = FakeVectorStore([(dense_only, 0.1), (both, 0.2)])
-    bm25 = FakeBM25([1.0, 5.0, 9.0])
-    config = _config(top_k=3, fetch_k=2, bm25_fetch_k=3)
-    chunks = [dense_only, both, sparse_only]
-
-    assert hybrid_rrf_search is hybrid_search
-
-    named = hybrid_search(
-        "both channels",
-        vector_store=store,
-        chunks=chunks,
-        bm25_index=bm25,
-        config=config,
-        limit=3,
-    )
-    alias = hybrid_rrf_search(
-        "both channels",
-        vector_store=store,
-        chunks=chunks,
-        bm25_index=bm25,
-        config=config,
-        limit=3,
-    )
-
-    assert named.mode == "hybrid_rrf"
-    assert alias.mode == named.mode
-    assert alias.warning == named.warning
-    assert dict(alias.diag) == dict(named.diag)
-    assert _contents(alias.ranked) == _contents(named.ranked)
-    assert _scores(alias.ranked) == _scores(named.ranked)
 
 
 def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
