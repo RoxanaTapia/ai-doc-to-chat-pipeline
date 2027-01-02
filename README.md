@@ -147,7 +147,7 @@ flowchart LR
   end
 ```
 
-### Settings map
+**Settings map**
 
 Order: index, find, rank, narrow, generate, sources.
 
