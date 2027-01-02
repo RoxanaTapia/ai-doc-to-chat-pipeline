@@ -57,6 +57,63 @@ What those files do, and how to adapt the prompt, is in [configs/README.md](conf
 
 Under the hood: embeddings use the model named in `configs/config.yaml`. The pilot leaves the reranker off. The demo calls the engine in-process.
 
+## 🔀 Two pipelines
+
+Three layers:
+
+- Tour UI: `apps/demo/tour/` paints the five screens and queues the question.
+- Demo ask layer: `apps/demo/ask/` opens the attempt, reuses a saved search, and keeps the time limit, logs, usage cap, and store guard.
+- Engine: `src/ai_doc` indexes a PDF, retrieves chunks, and writes the answer. It does not import Streamlit.
+
+Indexing:
+
+- `apps/demo/document/make_searchable.py` calls `build_index` in `src/ai_doc/build_index.py`.
+- `build_index` runs ingest, chunk, then index, and returns the chunks and the FAISS store.
+
+Query:
+
+- `apps/demo/ask/answer_question.py` calls engine `retrieve_chunks` in `src/ai_doc/retrieve_chunks.py`.
+- `retrieve_chunks` calls `retrieve` in `src/ai_doc/retrieve/pipeline.py`.
+- The same demo function then calls `ask/generate`, which calls `ai_doc.answer.generate_answer_stream`. The package also exports `generate_answer`.
+
+Call diagram, from the page entry to retrieve and generate. Paths are relative to `apps/demo/` unless they start with `src/`.
+
+```mermaid
+flowchart TD
+  main["app.py main()"]
+
+  subgraph tourUi ["Tour UI"]
+    tour["tour/flow.py render_guided_demo()"]
+    pane["tour/chat/chat.py _live_chat_pane()"]
+    lookup["tour/chat/answer_queued.py run_lookup()"]
+  end
+
+  searchable["document/make_searchable.py"]
+
+  subgraph askLayer ["Demo ask layer"]
+    answer["ask/answer_question.py answer_question()"]
+    gen["ask/generate/call_model.py generate_answer()"]
+  end
+
+  subgraph engine ["Engine"]
+    build["src/ai_doc/build_index.py build_index()"]
+    chunks["src/ai_doc/retrieve_chunks.py retrieve_chunks()"]
+    retrieve["src/ai_doc/retrieve/pipeline.py retrieve()"]
+    stream["src/ai_doc/answer generate_answer_stream()"]
+  end
+
+  main --> tour
+  tour --> pane
+  pane --> lookup
+  lookup --> searchable
+  searchable --> build
+  lookup --> answer
+  answer --> chunks
+  chunks --> retrieve
+  answer --> gen
+  gen --> stream
+```
+
 ## 🛠️ How I work
 
 Each change is its own issue and pull request that I review and merge, with automated tests on every change. Work is delivered in milestones, with a handover guide.

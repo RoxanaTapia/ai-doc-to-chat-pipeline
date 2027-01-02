@@ -114,9 +114,20 @@ def test_readme_hosted_wording_does_not_overclaim() -> None:
     assert headings == [
         "## 🧩 The problem",
         "## 🗂️ Repo structure",
+        "## 🔀 Two pipelines",
         "## 🛠️ How I work",
         "## ▶️ Run it yourself",
     ]
+    assert "src/ai_doc/build_index.py" in text
+    assert "apps/demo/document/make_searchable.py" in text
+    assert "src/ai_doc/retrieve_chunks.py" in text
+    assert "apps/demo/ask/answer_question.py" in text
+    assert "flowchart TD" in text
+    assert "app.py main()" in text
+    assert "tour/flow.py render_guided_demo()" in text
+    assert "run_lookup()" in text
+    assert "src/ai_doc/retrieve_chunks.py retrieve_chunks()" in text
+    assert "generate_answer_stream()" in text
     assert [line for line in text.splitlines() if line.startswith("### ")] == [
         "### 🌱 My principles",
     ]
