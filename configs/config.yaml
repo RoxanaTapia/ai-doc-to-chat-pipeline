@@ -1,11 +1,14 @@
-# Index: how the PDF is cut and embedded. Read by src/ai_doc/index/sample.py. Re-index after changing these.
+# Index: how the PDF is cut and embedded. Re-index after changing these.
+# Used by PDF indexing (apps/demo/pdf/make_searchable.py, apps/demo/pdf/load_sample.py,
+# src/ai_doc/index/sample.py). Loaded by src/ai_doc/index/sample.py.
 index:
   chunk_size: 1000  # characters per chunk
   chunk_overlap: 200  # shared characters between neighboring chunks
   split_on_legal_headers: true  # split at numbered or title-style clause headers
   embedding_model: "all-MiniLM-L6-v2"  # local embedding model
 
-# Find: how many chunks to fetch and how to fuse them. Read by src/ai_doc/retrieve/settings.py.
+# Find: how many chunks to fetch and how to fuse them.
+# Used by src/ai_doc/retrieve/find.py. Loaded by src/ai_doc/retrieve/settings.py.
 find:
   strategy: "hybrid"  # semantic, or hybrid with BM25
   fetch_k: 75  # dense candidate pool before rerank
@@ -15,7 +18,8 @@ find:
   dense_weight: 1.0  # dense rank weight in fusion
   bm25_weight: 1.0  # BM25 rank weight in fusion
 
-# Rank: how hits are reranked, trimmed, capped, and deduped. Read by src/ai_doc/retrieve/settings.py.
+# Rank: how hits are reranked, trimmed, capped, and deduped.
+# Used by src/ai_doc/retrieve/rank.py. Loaded by src/ai_doc/retrieve/settings.py.
 rank:
   top_k: 5  # chunks kept for the answer
   max_chunks_per_page: 2  # cap chunks kept from one page
@@ -31,12 +35,17 @@ rank:
     model_name: "BAAI/bge-reranker-base"
     top_n: 50  # candidates the reranker scores
 
-# Narrow: the hard section filter. Read by src/ai_doc/retrieve/settings.py.
+# Narrow: the hard section filter.
+# Used by src/ai_doc/retrieve/narrow.py. Loaded by src/ai_doc/retrieve/settings.py.
 narrow:
   hard_filter: true  # answer and Sources use section-matching chunks only
   min_chunks: 2  # matches needed before the hard filter applies
 
-# Generate: hosted AI names, generation limits, and the context guard. Read by src/ai_doc/generation_settings.py. Keys stay in .env.
+# Generate: hosted AI names, generation limits, and the context guard. Keys stay in .env.
+# context_guard is used by apps/demo/question/generate.py.
+# timeout_seconds also caps the whole look-up (apps/demo/question/handle.py).
+# The rest is used by src/ai_doc/generate/providers/.
+# Loaded by src/ai_doc/generation_settings.py.
 generate:
   context_guard: true  # skip the model when context cannot answer
   # LLM_PROVIDER wins when set. Otherwise dummy mode chooses dummy, or this provider.
@@ -51,7 +60,9 @@ generate:
   do_sample: false  # false keeps the answer deterministic
   timeout_seconds: 90  # generation timeout
 
-# Sources: how many quotes to show, and how long each preview is. Read by apps/demo/setup/settings.py.
+# Sources: how many quotes to show, and how long each preview is.
+# Used by the source cards (apps/demo/tour/chat/save_reply.py).
+# Loaded by apps/demo/setup/settings.py.
 sources:
   display_max: 3  # sources listed under an answer
   preview_chars: 280  # characters shown in each source preview
