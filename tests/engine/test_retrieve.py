@@ -7,10 +7,16 @@ refactor cannot change retrieval outcomes by accident.
 from __future__ import annotations
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieval_settings import RetrievalConfig
 from ai_doc.retrieve.find import find_candidates
 from ai_doc.retrieve.rank import rank
 from ai_doc.retrieve.results import FirstStageResult, SearchIndexes
+from ai_doc.retrieve.settings import (
+    DedupeSettings,
+    FindSettings,
+    RankSettings,
+    RerankerSettings,
+    SectionBoostSettings,
+)
 
 
 def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Chunk:
@@ -20,25 +26,42 @@ def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = No
     return Chunk(page_content=text, metadata=metadata)
 
 
-def _config(**overrides: object) -> RetrievalConfig:
+def _find_settings(**overrides: object) -> FindSettings:
     base = dict(
-        top_k=3,
+        strategy="semantic",
         fetch_k=10,
-        early_page_max=5,
         bm25_fetch_k=10,
+        early_page_max=5,
         rrf_k=60,
         dense_weight=1.0,
         bm25_weight=1.0,
-        reranker_top_n=5,
-        section_aware_enabled=False,
-        section_aware_boost=1.5,
-        section_aware_min_chunks=2,
-        max_chunks_per_page=0,
-        dedupe_similar_chunks=False,
-        dedupe_prefix_chars=180,
     )
     base.update(overrides)
-    return RetrievalConfig(**base)  # type: ignore[arg-type]
+    return FindSettings(**base)  # type: ignore[arg-type]
+
+
+def _rank_settings(**overrides: object) -> RankSettings:
+    top_k = int(overrides.pop("top_k", 3))
+    max_chunks_per_page = int(overrides.pop("max_chunks_per_page", 0))
+    reranker_top_n = int(overrides.pop("reranker_top_n", 5))
+    section_enabled = bool(overrides.pop("section_aware_enabled", False))
+    section_boost = float(overrides.pop("section_aware_boost", 1.5))
+    section_min = int(overrides.pop("section_aware_min_chunks", 2))
+    dedupe_enabled = bool(overrides.pop("dedupe_similar_chunks", False))
+    dedupe_prefix = int(overrides.pop("dedupe_prefix_chars", 180))
+    if overrides:
+        raise TypeError(f"unexpected rank overrides: {sorted(overrides)}")
+    return RankSettings(
+        top_k=top_k,
+        max_chunks_per_page=max_chunks_per_page,
+        dedupe=DedupeSettings(enabled=dedupe_enabled, prefix_chars=dedupe_prefix),
+        section_boost=SectionBoostSettings(
+            enabled=section_enabled,
+            boost=section_boost,
+            min_chunks=section_min,
+        ),
+        reranker=RerankerSettings(enabled=False, model_name="unused", top_n=reranker_top_n),
+    )
 
 
 class FakeVectorStore:
@@ -81,11 +104,11 @@ def _rank_pool(
     candidate_pool,
     mode: str,
     reranker,
-    config: RetrievalConfig,
+    settings: RankSettings,
 ):
     """Rank a first-stage pool the same way the live retrieve steps do."""
     candidates = FirstStageResult(ranked=candidate_pool, mode=mode, warning=None, diag={})
-    return rank(query, candidates, reranker=reranker, config=config)
+    return rank(query, candidates, reranker=reranker, settings=settings)
 
 
 def test_first_stage_falls_back_when_bm25_index_missing() -> None:
@@ -93,14 +116,14 @@ def test_first_stage_falls_back_when_bm25_index_missing() -> None:
     early = _doc("early page hit", page=2, start_index=1)
     late = _doc("late page hit", page=9, start_index=2)
     store = FakeVectorStore([(early, 0.2), (late, 0.1)])
-    config = _config(top_k=2, fetch_k=2)
+    settings = _find_settings(strategy="hybrid", fetch_k=2)
 
     ranked, mode, warning, diag = find_candidates(
         "term length",
-        strategy="hybrid",
         indexes=_indexes(store, [early, late], warning="BM25 missing"),
-        config=config,
+        settings=settings,
         limit=2,
+        top_k=2,
     )
 
     assert mode == "semantic_early_page_bm25_unavailable"
@@ -118,14 +141,14 @@ def test_first_stage_falls_back_on_empty_query_tokens() -> None:
     late = _doc("late page hit", page=8, start_index=2)
     store = FakeVectorStore([(early, 0.4), (late, 0.3)])
     bm25 = FakeBM25([9.0, 1.0])
-    config = _config(top_k=2, fetch_k=2)
+    settings = _find_settings(strategy="hybrid", fetch_k=2)
 
     ranked, mode, warning, diag = find_candidates(
         "!!!",
-        strategy="hybrid",
         indexes=_indexes(store, [early, late], bm25=bm25),
-        config=config,
+        settings=settings,
         limit=2,
+        top_k=2,
     )
 
     assert mode == "semantic_early_page_empty_query_tokens"
@@ -140,14 +163,14 @@ def test_first_stage_uses_global_fallback_when_no_early_page_hits() -> None:
     late_a = _doc("late A", page=12, start_index=1)
     late_b = _doc("late B", page=15, start_index=2)
     store = FakeVectorStore([(late_a, 0.5), (late_b, 0.6)])
-    config = _config(top_k=2, fetch_k=2, early_page_max=5)
+    settings = _find_settings(strategy="semantic", fetch_k=2, early_page_max=5)
 
     ranked, mode, warning, diag = find_candidates(
         "governing law",
-        strategy="semantic",
         indexes=_indexes(store, [late_a, late_b]),
-        config=config,
+        settings=settings,
         limit=2,
+        top_k=2,
     )
 
     assert mode == "semantic_global_fallback"
@@ -166,14 +189,14 @@ def test_first_stage_hybrid_rrf_fuses_dense_and_sparse() -> None:
     store = FakeVectorStore([(dense_only, 0.1), (both, 0.2)])
     # Sparse ranks: sparse_only, both, dense_only
     bm25 = FakeBM25([1.0, 5.0, 9.0])
-    config = _config(top_k=3, fetch_k=2, bm25_fetch_k=3)
+    settings = _find_settings(strategy="hybrid", fetch_k=2, bm25_fetch_k=3)
 
     ranked, mode, warning, diag = find_candidates(
         "both channels",
-        strategy="hybrid",
         indexes=_indexes(store, [dense_only, both, sparse_only], bm25=bm25),
-        config=config,
+        settings=settings,
         limit=3,
+        top_k=3,
     )
 
     assert mode == "hybrid_rrf"
@@ -190,7 +213,7 @@ def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
     a = _doc("alpha chunk", page=1, start_index=1)
     b = _doc("beta chunk", page=2, start_index=2)
     pool = [(a, 0.9), (b, 0.8)]
-    config = _config(top_k=2, reranker_top_n=2)
+    settings = _rank_settings(top_k=2, reranker_top_n=2)
 
     def boom(_pairs):
         raise RuntimeError("cross-encoder down")
@@ -200,7 +223,7 @@ def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
         candidate_pool=pool,
         mode="hybrid_rrf",
         reranker=boom,
-        config=config,
+        settings=settings,
     )
 
     assert ranked.mode == "hybrid_rrf_reranked"
@@ -216,7 +239,7 @@ def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
     match_b = _doc("1. More definitions", page=1, start_index=2, section="1")
     other = _doc("7. Governing law text", page=7, start_index=3, section="7")
     pool = [(other, 0.95), (match_a, 0.5), (match_b, 0.4)]
-    config = _config(
+    settings = _rank_settings(
         top_k=2,
         section_aware_enabled=True,
         section_aware_boost=2.0,
@@ -228,7 +251,7 @@ def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
         candidate_pool=pool,
         mode="hybrid_rrf",
         reranker=None,
-        config=config,
+        settings=settings,
     )
 
     assert _contents(ranked.chunks) == ["1. Definitions text", "1. More definitions"]
@@ -243,14 +266,14 @@ def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
     first = _doc("first", page=1, start_index=1)
     second = _doc("second", page=2, start_index=2)
     pool = [(first, 0.7), (second, 0.6)]
-    config = _config(top_k=2, section_aware_enabled=False)
+    settings = _rank_settings(top_k=2, section_aware_enabled=False)
 
     ranked = _rank_pool(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="semantic_early_page",
         reranker=None,
-        config=config,
+        settings=settings,
     )
 
     assert ranked.mode == "semantic_early_page"
@@ -267,14 +290,14 @@ def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
     p2 = _doc("page2 a", page=2, start_index=3)
     p3 = _doc("page3 a", page=3, start_index=4)
     pool = [(p1a, 0.9), (p1b, 0.8), (p2, 0.7), (p3, 0.6)]
-    config = _config(top_k=3, max_chunks_per_page=1, section_aware_enabled=False)
+    settings = _rank_settings(top_k=3, max_chunks_per_page=1, section_aware_enabled=False)
 
     ranked = _rank_pool(
         "page cap",
         candidate_pool=pool,
         mode="hybrid_rrf",
         reranker=None,
-        config=config,
+        settings=settings,
     )
 
     assert ranked.mode == "hybrid_rrf"
@@ -289,7 +312,7 @@ def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
     dup = _doc("Confidential Information means secret business data!", page=1, start_index=2)
     other = _doc("Governing law is California.", page=2, start_index=3)
     pool = [(keep, 0.9), (dup, 0.85), (other, 0.7)]
-    config = _config(
+    settings = _rank_settings(
         top_k=3,
         dedupe_similar_chunks=True,
         dedupe_prefix_chars=40,
@@ -302,7 +325,7 @@ def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         candidate_pool=pool,
         mode="hybrid_rrf",
         reranker=None,
-        config=config,
+        settings=settings,
     )
 
     assert ranked.mode == "hybrid_rrf_deduped"
@@ -320,7 +343,7 @@ def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
     b = _doc("beta chunk", page=2, start_index=2, section="2")
     c = _doc("gamma chunk", page=1, start_index=3, section="1")
     pool = [(a, 0.9), (b, 0.8), (c, 0.7)]
-    config = _config(
+    settings = _rank_settings(
         top_k=2,
         reranker_top_n=3,
         section_aware_enabled=True,
@@ -340,7 +363,7 @@ def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
         candidate_pool=pool,
         mode="hybrid_rrf",
         reranker=predict,
-        config=config,
+        settings=settings,
     )
 
     assert _contents(ranked.chunks) == ["gamma chunk"]

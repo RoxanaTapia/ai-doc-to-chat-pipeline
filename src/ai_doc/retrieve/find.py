@@ -12,9 +12,9 @@ from collections import defaultdict
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.index.bm25 import tokenize_for_bm25
-from ai_doc.retrieval_settings import RetrievalConfig
 
 from .results import HYBRID_STRATEGY, FirstStageResult, SearchIndexes
+from .settings import FindSettings
 
 _HYBRID_RRF_MODE = "hybrid_rrf"
 _BM25_UNAVAILABLE = "bm25_unavailable"
@@ -71,7 +71,7 @@ def _meaning_search(
 def _select_early_or_global(
     dense_results: list[tuple[Chunk, float]],
     *,
-    config: RetrievalConfig,
+    settings: FindSettings,
     limit: int,
 ) -> tuple[list[tuple[Chunk, float]], str, dict[str, int]]:
     """Prefer early pages; fall back to the full dense list when none qualify.
@@ -85,7 +85,7 @@ def _select_early_or_global(
     early_page_results: list[tuple[Chunk, float]] = []
     for doc, score in dense_results:
         page = doc.metadata.get("page")
-        if isinstance(page, int) and page <= config.early_page_max:
+        if isinstance(page, int) and page <= settings.early_page_max:
             early_page_results.append((doc, score))
 
     if early_page_results:
@@ -109,15 +109,16 @@ def _semantic_search(
     query: str,
     *,
     vector_store,
-    config: RetrievalConfig,
+    settings: FindSettings,
+    top_k: int,
     limit: int | None = None,
 ) -> FirstStageResult:
     """Dense retrieval with early-page preference."""
-    effective_limit = max(1, int(limit or config.top_k))
+    effective_limit = max(1, int(limit or top_k))
     # Step 1: one meaning search, then early-or-global selection.
-    dense_results = _meaning_search(query, vector_store=vector_store, fetch_k=config.fetch_k)
+    dense_results = _meaning_search(query, vector_store=vector_store, fetch_k=settings.fetch_k)
     ranked, mode, diag = _select_early_or_global(
-        dense_results, config=config, limit=effective_limit
+        dense_results, settings=settings, limit=effective_limit
     )
     return FirstStageResult(ranked=ranked, mode=mode, warning=None, diag=diag)
 
@@ -168,7 +169,7 @@ def _merge_with_rrf(
     dense_results: list[tuple[Chunk, float]],
     sparse_docs: list[Chunk],
     *,
-    config: RetrievalConfig,
+    settings: FindSettings,
     limit: int,
 ) -> tuple[list[tuple[Chunk, float]], dict[str, int]]:
     """Merge meaning and word ranks with Reciprocal Rank Fusion."""
@@ -178,12 +179,12 @@ def _merge_with_rrf(
     for rank, (doc, _distance) in enumerate(dense_results, start=1):
         key = doc.key
         doc_map[key] = doc
-        fused_scores[key] += config.dense_weight / (config.rrf_k + rank)
+        fused_scores[key] += settings.dense_weight / (settings.rrf_k + rank)
 
     for rank, doc in enumerate(sparse_docs, start=1):
         key = doc.key
         doc_map[key] = doc
-        fused_scores[key] += config.bm25_weight / (config.rrf_k + rank)
+        fused_scores[key] += settings.bm25_weight / (settings.rrf_k + rank)
 
     ranked_keys = sorted(fused_scores, key=lambda key: fused_scores[key], reverse=True)
     top_candidates = [(doc_map[key], fused_scores[key]) for key in ranked_keys[:limit]]
@@ -205,13 +206,13 @@ def _merge_with_rrf(
 def _semantic_fallback_from_dense(
     dense_results: list[tuple[Chunk, float]],
     *,
-    config: RetrievalConfig,
+    settings: FindSettings,
     limit: int,
     mode_suffix: str,
 ) -> FirstStageResult:
     """Reuse one dense pass when hybrid cannot run BM25."""
     ranked, semantic_mode, semantic_diag = _select_early_or_global(
-        dense_results, config=config, limit=limit
+        dense_results, settings=settings, limit=limit
     )
     return FirstStageResult(
         ranked=ranked,
@@ -231,7 +232,8 @@ def _hybrid_search(
     vector_store,
     chunks: list[Chunk],
     bm25_index,
-    config: RetrievalConfig,
+    settings: FindSettings,
+    top_k: int,
     limit: int | None = None,
 ) -> FirstStageResult:
     """Hybrid retrieval: meaning search, word search, then merge with RRF.
@@ -242,16 +244,16 @@ def _hybrid_search(
     Steps: 1 meaning search, 2 word search or meaning-only, 3 merge with RRF.
     Downstream: find_candidates may lift a preferred clause next.
     """
-    effective_limit = max(1, int(limit or config.top_k))
+    effective_limit = max(1, int(limit or top_k))
     # Step 1: meaning search (embeddings). Fallbacks reuse these hits.
-    dense_results = _meaning_search(question, vector_store=vector_store, fetch_k=config.fetch_k)
+    dense_results = _meaning_search(question, vector_store=vector_store, fetch_k=settings.fetch_k)
 
     query_tokens = tokenize_for_bm25(question)
     if not _can_word_search(bm25_index=bm25_index, query_tokens=query_tokens):
         reason = _BM25_UNAVAILABLE if bm25_index is None else _EMPTY_QUERY_TOKENS
         return _semantic_fallback_from_dense(
             dense_results,
-            config=config,
+            settings=settings,
             limit=effective_limit,
             mode_suffix=reason,
         )
@@ -261,13 +263,13 @@ def _hybrid_search(
         question,
         chunks=chunks,
         bm25_index=bm25_index,
-        fetch_k=config.bm25_fetch_k,
+        fetch_k=settings.bm25_fetch_k,
     )
     # Step 3: merge ranks with RRF.
     ranked, diag = _merge_with_rrf(
         dense_results,
         sparse_docs,
-        config=config,
+        settings=settings,
         limit=effective_limit,
     )
     return FirstStageResult(ranked=ranked, mode=_HYBRID_RRF_MODE, warning=None, diag=diag)
@@ -347,10 +349,10 @@ def _prefer_clause_chunks(
 def find_candidates(
     question: str,
     *,
-    strategy: str,
     indexes: SearchIndexes,
-    config: RetrievalConfig,
+    settings: FindSettings,
     limit: int,
+    top_k: int,
 ) -> FirstStageResult:
     """Find the candidate pool that rank sorts next.
 
@@ -362,13 +364,14 @@ def find_candidates(
     Downstream: rank reshapes this pool.
     """
     # Step 1: hybrid or semantic search.
-    if strategy == HYBRID_STRATEGY:
+    if settings.strategy == HYBRID_STRATEGY:
         result = _hybrid_search(
             question,
             vector_store=indexes.faiss,
             chunks=indexes.chunks,
             bm25_index=indexes.bm25,
-            config=config,
+            settings=settings,
+            top_k=top_k,
             limit=limit,
         )
         warning = result.warning or indexes.bm25_warning
@@ -381,7 +384,13 @@ def find_candidates(
             diag=result.diag,
         )
 
-    result = _semantic_search(question, vector_store=indexes.faiss, config=config, limit=limit)
+    result = _semantic_search(
+        question,
+        vector_store=indexes.faiss,
+        settings=settings,
+        top_k=top_k,
+        limit=limit,
+    )
     # Step 2: lift a preferred clause.
     ranked = _prefer_clause_chunks(question, result.ranked, indexes.chunks)
     return FirstStageResult(

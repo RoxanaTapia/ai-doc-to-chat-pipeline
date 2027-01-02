@@ -7,7 +7,6 @@ from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.header_split import split_documents_by_legal_headers
 from ai_doc.chunking.headers import find_legal_headers, find_section_headers
 from ai_doc.chunking.page_cap import limit_chunks_per_page
-from ai_doc.retrieval_settings import RetrievalConfig
 from ai_doc.retrieve.narrow import (
     _chunk_contains_section,
     _extract_section_text,
@@ -21,8 +20,14 @@ from ai_doc.retrieve.results import (
     FirstStageResult,
     RankedPool,
     Retrieval,
-    RetrieveOptions,
     SearchIndexes,
+)
+from ai_doc.retrieve.settings import (
+    DedupeSettings,
+    NarrowSettings,
+    RankSettings,
+    RerankerSettings,
+    SectionBoostSettings,
 )
 
 NDA_PAGE_1 = """\
@@ -178,25 +183,21 @@ def test_extract_section_text_trims_at_next_header() -> None:
     assert not _chunk_contains_section(trimmed, "4")
 
 
-def _rank_config(**overrides: object) -> RetrievalConfig:
-    base = dict(
-        top_k=3,
-        fetch_k=10,
-        early_page_max=5,
-        bm25_fetch_k=10,
-        rrf_k=60,
-        dense_weight=1.0,
-        bm25_weight=1.0,
-        reranker_top_n=8,
-        section_aware_enabled=True,
-        section_aware_boost=1.5,
-        section_aware_min_chunks=2,
+def _rank_settings(**overrides: object) -> RankSettings:
+    top_k = int(overrides.pop("top_k", 3))
+    if overrides:
+        raise TypeError(f"unexpected rank overrides: {sorted(overrides)}")
+    return RankSettings(
+        top_k=top_k,
         max_chunks_per_page=0,
-        dedupe_similar_chunks=False,
-        dedupe_prefix_chars=180,
+        dedupe=DedupeSettings(enabled=False, prefix_chars=180),
+        section_boost=SectionBoostSettings(enabled=True, boost=1.5, min_chunks=2),
+        reranker=RerankerSettings(enabled=False, model_name="unused", top_n=8),
     )
-    base.update(overrides)
-    return RetrievalConfig(**base)  # type: ignore[arg-type]
+
+
+def _narrow_settings(*, hard_filter: bool = True, min_chunks: int = 2) -> NarrowSettings:
+    return NarrowSettings(hard_filter=hard_filter, min_chunks=min_chunks)
 
 
 def test_rank_prefers_matching_section() -> None:
@@ -212,7 +213,7 @@ def test_rank_prefers_matching_section() -> None:
         "What does Section 3 impose?",
         FirstStageResult(ranked=candidates, mode="semantic", warning=None, diag={}),
         reranker=None,
-        config=_rank_config(top_k=3),
+        settings=_rank_settings(top_k=3),
     )
     sections = [doc.metadata.get("section") for doc, _score in ranked.chunks]
     assert sections.count("3") >= 2
@@ -229,7 +230,7 @@ def test_rank_keeps_order_without_section_in_query() -> None:
         "liquidated damages?",
         FirstStageResult(ranked=candidates, mode="semantic", warning=None, diag={}),
         reranker=None,
-        config=_rank_config(top_k=2),
+        settings=_rank_settings(top_k=2),
     )
     assert ranked.warning is None
     assert [doc.page_content for doc, _score in ranked.chunks] == ["a", "b"]
@@ -258,8 +259,8 @@ def test_hard_context_filter_keeps_only_target_section() -> None:
         Retrieval(),
         RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
         indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=corpus_docs),
-        config=_rank_config(top_k=5),
-        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=2),
+        settings=_narrow_settings(hard_filter=True, min_chunks=2),
+        top_k=5,
     )
     sections = {doc.metadata.get("section") for doc, _ in filtered}
     assert sections == {"3"}
@@ -288,8 +289,8 @@ def test_hard_context_filter_rejects_mis_tagged_section_four_content() -> None:
         Retrieval(),
         RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
         indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[valid]),
-        config=_rank_config(top_k=5),
-        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=1),
+        settings=_narrow_settings(hard_filter=True, min_chunks=1),
+        top_k=5,
     )
     assert len(filtered) == 1
     assert "4. Duration" not in filtered[0][0].page_content
@@ -304,8 +305,8 @@ def test_hard_context_filter_trims_multi_section_chunks() -> None:
         Retrieval(),
         RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
         indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[]),
-        config=_rank_config(top_k=5),
-        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=1),
+        settings=_narrow_settings(hard_filter=True, min_chunks=1),
+        top_k=5,
     )
     assert progress.warning is None
     assert len(filtered) == 1
@@ -324,8 +325,8 @@ def test_hard_context_filter_skipped_when_no_section_in_query() -> None:
         Retrieval(),
         RankedPool(chunks=ranked, mode="semantic", warning=None, rerank_ms=0.0),
         indexes=SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[]),
-        config=_rank_config(top_k=5),
-        options=RetrieveOptions(hard_section_filter=True, section_min_chunks=2),
+        settings=_narrow_settings(hard_filter=True, min_chunks=2),
+        top_k=5,
     )
     assert filtered == ranked
     assert progress.warning is None

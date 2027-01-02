@@ -13,7 +13,6 @@ from typing import Any
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.page_cap import limit_chunks_per_page
-from ai_doc.retrieval_settings import RetrievalConfig
 from ai_doc.retrieve.find import normalize_scores
 from ai_doc.retrieve.narrow import (
     chunk_content_matches_section,
@@ -21,6 +20,7 @@ from ai_doc.retrieve.narrow import (
     section_chunk_key,
 )
 from ai_doc.retrieve.results import FinalizeResult, FirstStageResult, RankedPool, RerankResult
+from ai_doc.retrieve.settings import RankSettings
 
 # Maximum passage length sent to the cross-encoder reranker.
 _RERANKER_MAX_PASSAGE_CHARS = 2000
@@ -211,7 +211,7 @@ def _rerank(
     mode: str,
     enable_reranker: bool,
     rerank_predict: Callable[[list[tuple[str, str]]], Any] | None,
-    config: RetrievalConfig,
+    settings: RankSettings,
 ) -> RerankResult:
     """Rerank: the cross-encoder re-sorts candidates when it is on.
 
@@ -227,8 +227,8 @@ def _rerank(
         pool, reranker_warning = _apply_reranker(
             query,
             candidate_pool,
-            top_n=config.reranker_top_n,
-            top_k=config.top_k,
+            top_n=settings.reranker.top_n,
+            top_k=settings.top_k,
             predict=rerank_predict,
         )
         mode = f"{mode}_reranked"
@@ -241,7 +241,7 @@ def _keep_top_k(
     pool: list[tuple[Chunk, float]],
     mode: str,
     reranker_warning: str | None,
-    config: RetrievalConfig,
+    settings: RankSettings,
 ) -> FinalizeResult:
     """Keep top k: section-aware boost or plain cut, page cap, then dedupe.
 
@@ -251,31 +251,31 @@ def _keep_top_k(
     """
     # Step 1: section routing or plain top-k cut.
     section_warning: str | None = None
-    if config.section_aware_enabled:
+    if settings.section_boost.enabled:
         pool, section_warning = _apply_section_aware_retrieval(
             query,
             pool,
-            top_k=config.top_k,
-            boost=config.section_aware_boost,
-            min_matching=config.section_aware_min_chunks,
+            top_k=settings.top_k,
+            boost=settings.section_boost.boost,
+            min_matching=settings.section_boost.min_chunks,
         )
         if section_warning:
             mode = f"{mode}_section_aware"
     else:
-        pool = pool[: config.top_k]
+        pool = pool[: settings.top_k]
 
     # Step 2: page diversity.
-    if config.max_chunks_per_page > 0:
+    if settings.max_chunks_per_page > 0:
         pool = limit_chunks_per_page(
-            pool, top_k=config.top_k, max_per_page=config.max_chunks_per_page
+            pool, top_k=settings.top_k, max_per_page=settings.max_chunks_per_page
         )
 
     # Step 3: near-duplicate drop.
-    if config.dedupe_similar_chunks:
+    if settings.dedupe.enabled:
         pool = _dedupe_similar_chunks(
             pool,
-            top_k=config.top_k,
-            prefix_chars=config.dedupe_prefix_chars,
+            top_k=settings.top_k,
+            prefix_chars=settings.dedupe.prefix_chars,
         )
         mode = f"{mode}_deduped"
 
@@ -283,7 +283,7 @@ def _keep_top_k(
         " · ".join(part for part in (reranker_warning, section_warning) if part) or None
     )
     return FinalizeResult(
-        ranked=pool[: config.top_k],
+        ranked=pool[: settings.top_k],
         mode=mode,
         warning=combined_warning,
     )
@@ -294,7 +294,7 @@ def rank(
     candidates: FirstStageResult,
     *,
     reranker: Callable[..., object] | None,
-    config: RetrievalConfig,
+    settings: RankSettings,
 ) -> RankedPool:
     """Rerank when given, keep top k, and tag each chunk's similarity score.
 
@@ -311,7 +311,7 @@ def rank(
         mode=candidates.mode,
         enable_reranker=enable_reranker,
         rerank_predict=reranker,
-        config=config,
+        settings=settings,
     )
     # Step 2: keep top k.
     top = _keep_top_k(
@@ -319,7 +319,7 @@ def rank(
         pool=reranked.ranked,
         mode=reranked.mode,
         reranker_warning=reranked.warning,
-        config=config,
+        settings=settings,
     )
     rerank_ms = (time.perf_counter() - timer_start) * 1000.0 if timer_start is not None else 0.0
     chunks = top.ranked

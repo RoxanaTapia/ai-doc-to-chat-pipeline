@@ -8,19 +8,25 @@ from types import SimpleNamespace
 import pytest
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
 from ai_doc.retrieve import retrieve
 from ai_doc.retrieve.results import (
     FirstStageResult,
     RankedPool,
     Retrieval,
-    RetrieveOptions,
     SearchIndexes,
+)
+from ai_doc.retrieve.settings import (
+    DedupeSettings,
+    FindSettings,
+    NarrowSettings,
+    RankSettings,
+    RerankerSettings,
+    RetrieveSettings,
+    SectionBoostSettings,
 )
 
 retrieve_mod = import_module("ai_doc.retrieve.retrieve")
 _reranker_predict = retrieve_mod._reranker_predict
-_retrieve_options = retrieve_mod._retrieve_options
 
 SECTION_1_A = (
     "1. Definition of Confidential Information\n"
@@ -33,39 +39,37 @@ SECTION_1_B = (
 SECTION_2 = "2. Exclusions from Confidential Information\nPublic information is not confidential."
 
 
-def _config(**overrides: object) -> RetrievalConfig:
-    base = dict(
-        top_k=3,
-        fetch_k=10,
-        early_page_max=5,
-        bm25_fetch_k=10,
-        rrf_k=60,
-        dense_weight=1.0,
-        bm25_weight=1.0,
-        reranker_top_n=8,
-        section_aware_enabled=False,
-        section_aware_boost=1.5,
-        section_aware_min_chunks=2,
-        max_chunks_per_page=0,
-        dedupe_similar_chunks=False,
-        dedupe_prefix_chars=180,
+def _settings(**overrides: object) -> RetrieveSettings:
+    strategy = str(overrides.pop("strategy", "semantic"))
+    reranker_enabled = bool(overrides.pop("reranker_enabled", False))
+    reranker_model_name = str(overrides.pop("reranker_model_name", "unused-reranker"))
+    hard_filter = bool(overrides.pop("hard_context_filter", True))
+    min_chunks = int(overrides.pop("context_min_chunks", 2))
+    if overrides:
+        raise TypeError(f"unexpected settings overrides: {sorted(overrides)}")
+    return RetrieveSettings(
+        find=FindSettings(
+            strategy=strategy,
+            fetch_k=10,
+            bm25_fetch_k=10,
+            early_page_max=5,
+            rrf_k=60,
+            dense_weight=1.0,
+            bm25_weight=1.0,
+        ),
+        rank=RankSettings(
+            top_k=3,
+            max_chunks_per_page=0,
+            dedupe=DedupeSettings(enabled=False, prefix_chars=180),
+            section_boost=SectionBoostSettings(enabled=False, boost=1.5, min_chunks=2),
+            reranker=RerankerSettings(
+                enabled=reranker_enabled,
+                model_name=reranker_model_name,
+                top_n=8,
+            ),
+        ),
+        narrow=NarrowSettings(hard_filter=hard_filter, min_chunks=min_chunks),
     )
-    base.update(overrides)
-    return RetrievalConfig(**base)  # type: ignore[arg-type]
-
-
-def _settings(**overrides: object) -> RetrievalSettings:
-    values = dict(
-        config=_config(),
-        strategy="semantic",
-        reranker_enabled=False,
-        reranker_model_name="unused-reranker",
-        hard_context_filter=True,
-        context_min_chunks=2,
-        context_sufficiency_guard=True,
-    )
-    values.update(overrides)
-    return RetrievalSettings(**values)  # type: ignore[arg-type]
 
 
 def _doc(text: str, *, page: int = 1, start_index: int = 0) -> Chunk:
@@ -102,43 +106,77 @@ def _indexes() -> SearchIndexes:
     return SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[])
 
 
-def test_retrieve_options_use_top_k_when_reranker_is_off() -> None:
-    """Retrieve options use top k when reranker is off."""
-    options = _retrieve_options(_settings(), use_page_separators=True)
-    assert options == RetrieveOptions(
-        strategy="semantic",
-        limit=3,
-        hard_section_filter=True,
-        section_min_chunks=2,
-        use_page_separators=True,
+def _capture_find(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Record the find_candidates call and stub the later retrieve steps."""
+    captured: dict[str, object] = {}
+
+    def _fake_candidates(question: str, **kwargs: object) -> FirstStageResult:
+        captured["question"] = question
+        captured.update(kwargs)
+        return FirstStageResult(ranked=[], mode="semantic", warning=None, diag={})
+
+    monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)
+    monkeypatch.setattr(
+        retrieve_mod,
+        "rank",
+        lambda *_a, **_k: RankedPool(chunks=[], mode="semantic", warning=None, rerank_ms=0.0),
     )
+    monkeypatch.setattr(
+        retrieve_mod,
+        "narrow_to_section",
+        lambda _q, progress, _ranked, **_k: (progress, []),
+    )
+    monkeypatch.setattr(
+        retrieve_mod,
+        "build_context",
+        lambda progress, *_a, **_k: Retrieval(context="", diag=progress.diag),
+    )
+    return captured
 
 
-def test_retrieve_options_raise_the_limit_when_reranker_is_on() -> None:
-    """Retrieve options raise the limit when reranker is on."""
-    options = _retrieve_options(
-        _settings(reranker_enabled=True),
+def test_retrieve_uses_top_k_when_reranker_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Retrieve uses top k as the candidate limit when reranker is off."""
+    captured = _capture_find(monkeypatch)
+    retrieve("term?", indexes=_indexes(), settings=_settings(), use_page_separators=True)
+    assert captured["limit"] == 3
+    assert captured["settings"].strategy == "semantic"
+
+
+def test_retrieve_raises_the_limit_when_reranker_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Retrieve raises the candidate limit when reranker is on."""
+    captured = _capture_find(monkeypatch)
+    retrieve(
+        "term?",
+        indexes=_indexes(),
+        settings=_settings(reranker_enabled=True),
         strategy="semantic",
         enable_reranker=True,
+        load_reranker=lambda _name: SimpleNamespace(predict=lambda pairs: [1.0]),
     )
-    assert options.strategy == "semantic"
-    assert options.limit == 8
+    assert captured["settings"].strategy == "semantic"
+    assert captured["limit"] == 8
 
 
-def test_strategy_and_reranker_overrides_change_the_options() -> None:
-    """Strategy and reranker overrides change the options."""
-    options = _retrieve_options(
-        _settings(strategy="hybrid", reranker_enabled=False),
+def test_strategy_and_reranker_overrides_change_the_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Strategy and reranker overrides change the search."""
+    captured = _capture_find(monkeypatch)
+    retrieve(
+        "term?",
+        indexes=_indexes(),
+        settings=_settings(strategy="hybrid", reranker_enabled=False),
         strategy="semantic",
         enable_reranker=True,
+        load_reranker=lambda _name: SimpleNamespace(predict=lambda pairs: [1.0]),
     )
-    assert options.strategy == "semantic"
-    assert options.limit == 8
+    assert captured["settings"].strategy == "semantic"
+    assert captured["limit"] == 8
 
 
 def test_reranker_predict_is_none_when_rerank_is_off() -> None:
     """Reranker predict is none when rerank is off."""
-    assert _reranker_predict(_settings(), enable_reranker=False) is None
+    assert _reranker_predict(_settings().rank, enable_reranker=False) is None
 
 
 def test_reranker_predict_uses_the_passed_loader() -> None:
@@ -154,7 +192,7 @@ def test_reranker_predict_uses_the_passed_loader() -> None:
         return FakeCrossEncoder()
 
     predict = _reranker_predict(
-        _settings(reranker_enabled=True, reranker_model_name="demo-reranker"),
+        _settings(reranker_enabled=True, reranker_model_name="demo-reranker").rank,
         load_reranker=load,
     )
     assert predict is not None
@@ -178,7 +216,7 @@ def test_default_loader_fallback_loads_when_none_is_passed(
 
     monkeypatch.setattr(retrieve_mod, "_load_cross_encoder", fake_load)
     predict = _reranker_predict(
-        _settings(reranker_enabled=True, reranker_model_name="fallback-reranker")
+        _settings(reranker_enabled=True, reranker_model_name="fallback-reranker").rank
     )
     assert predict is not None
     assert predict([("q", "passage")]) == [0.5]
@@ -229,9 +267,10 @@ def test_retrieve_uses_settings_options_for_the_search(
     assert result.context == "ctx"
     assert captured["question"] == "term?"
     assert captured["indexes"] is indexes
-    assert captured["config"] is settings.config
+    assert captured["settings"] is not None
+    assert captured["settings"].strategy == "semantic"
     assert captured["limit"] == 8
-    assert captured["strategy"] == "semantic"
+    assert captured["top_k"] == 3
 
 
 def test_retrieve_passes_reranker_and_page_separators_to_later_steps(
@@ -256,9 +295,9 @@ def test_retrieve_passes_reranker_and_page_separators_to_later_steps(
         del question, ranked, kwargs
         return progress, []
 
-    def _fake_context(progress, ranked, section_chunks, *, options):
+    def _fake_context(progress, ranked, section_chunks, *, use_page_separators):
         del ranked, section_chunks
-        captured["use_page_separators"] = options.use_page_separators
+        captured["use_page_separators"] = use_page_separators
         return Retrieval(context="ctx", diag=progress.diag)
 
     monkeypatch.setattr(retrieve_mod, "find_candidates", _fake_candidates)

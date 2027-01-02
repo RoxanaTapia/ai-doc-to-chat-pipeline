@@ -14,8 +14,8 @@ from dataclasses import replace
 from ai_doc.chunking.annotate import section_spans_in_chunk
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.headers import slugify_title
-from ai_doc.retrieval_settings import RetrievalConfig
-from ai_doc.retrieve.results import Ranked, RankedPool, Retrieval, RetrieveOptions, SearchIndexes
+from ai_doc.retrieve.results import Ranked, RankedPool, Retrieval, SearchIndexes
+from ai_doc.retrieve.settings import NarrowSettings
 
 _SECTION_IN_QUERY_RE = re.compile(r"section\s+(\d+)", re.IGNORECASE)
 _SECTION_SYMBOL_RE = re.compile(r"§\s*(\d+)")
@@ -210,8 +210,8 @@ def narrow_to_section(
     ranked: RankedPool,
     *,
     indexes: SearchIndexes,
-    config: RetrievalConfig,
-    options: RetrieveOptions,
+    settings: NarrowSettings,
+    top_k: int,
 ) -> tuple[Retrieval, Ranked]:
     """Keep only the asked-for section when the question names one.
 
@@ -224,9 +224,9 @@ def narrow_to_section(
         question,
         ranked.chunks,
         all_chunks=indexes.chunks,
-        top_k=config.top_k,
-        enabled=options.hard_section_filter,
-        min_chunks=options.section_min_chunks,
+        top_k=top_k,
+        enabled=settings.hard_filter,
+        min_chunks=settings.min_chunks,
     )
     if not section_warning:
         return progress, section_chunks

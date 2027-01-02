@@ -1,7 +1,7 @@
 """Result types and errors for one retrieve call.
 
 Story: retrieve returns ranked chunks, the model context, and what it learned if a step fails.
-Steps: hold options, the retrieval record, the index types, and RetrievalFailed with a partial.
+Steps: hold the retrieval record, the index types, and RetrievalFailed with a partial.
 Downstream: generate reads context; the demo shows raw_results and diag.
 """
 
@@ -17,17 +17,6 @@ Ranked = list[tuple[Chunk, float]]
 # Errors a retrieve step may raise; the caller gets RetrievalFailed with a partial.
 RETRIEVE_ERRORS = (AttributeError, KeyError, TypeError, ValueError, RuntimeError)
 HYBRID_STRATEGY = "hybrid"
-
-
-@dataclass(frozen=True, kw_only=True)
-class RetrieveOptions:
-    """Optional knobs for one retrieve call."""
-
-    strategy: str = HYBRID_STRATEGY
-    limit: int | None = None
-    hard_section_filter: bool = True
-    section_min_chunks: int = 2
-    use_page_separators: bool = False
 
 
 @dataclass(frozen=True)

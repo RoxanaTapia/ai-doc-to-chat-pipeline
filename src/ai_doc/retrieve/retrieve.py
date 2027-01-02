@@ -13,7 +13,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
 from ai_doc.retrieve.context import build_context
 from ai_doc.retrieve.find import find_candidates
 from ai_doc.retrieve.narrow import narrow_to_section
@@ -24,9 +23,9 @@ from ai_doc.retrieve.results import (
     RankedPool,
     Retrieval,
     RetrievalFailed,
-    RetrieveOptions,
     SearchIndexes,
 )
+from ai_doc.retrieve.settings import FindSettings, RankSettings, RetrieveSettings
 
 _LoadReranker = Callable[[str], Any]
 _RerankPredict = Callable[..., object]
@@ -36,7 +35,7 @@ def retrieve(
     question: str,
     *,
     indexes: SearchIndexes,
-    settings: RetrievalSettings,
+    settings: RetrieveSettings,
     strategy: str | None = None,
     enable_reranker: bool | None = None,
     use_page_separators: bool = False,
@@ -52,16 +51,13 @@ def retrieve(
     Downstream: generate reads ``context``; the demo shows ``raw_results``.
     Raises: ``RetrievalFailed`` with everything learned before the failing step.
     """
-    rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
+    rerank_on = settings.rank.reranker.enabled if enable_reranker is None else enable_reranker
     # Step 1: the retrieve options and the reranker for this search.
-    options = _retrieve_options(
-        settings,
-        strategy=strategy,
-        enable_reranker=rerank_on,
-        use_page_separators=use_page_separators,
-    )
+    find = _find_settings(settings.find, strategy=strategy)
+    rank_settings = _rank_settings(settings.rank, enable_reranker=rerank_on)
+    limit = _search_limit(_candidate_limit(rank_settings), top_k=rank_settings.top_k)
     reranker = _reranker_predict(
-        settings,
+        rank_settings,
         enable_reranker=rerank_on,
         load_reranker=load_reranker,
     )
@@ -69,44 +65,47 @@ def retrieve(
     return _run_steps(
         question,
         indexes=indexes,
-        config=settings.config,
+        settings=settings,
+        find=find,
+        rank_settings=rank_settings,
+        limit=limit,
         reranker=reranker,
-        options=options,
-    )
-
-
-def _retrieve_options(
-    settings: RetrievalSettings,
-    *,
-    strategy: str | None = None,
-    enable_reranker: bool | None = None,
-    use_page_separators: bool = False,
-) -> RetrieveOptions:
-    """The retrieve options for one search."""
-    rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
-    return RetrieveOptions(
-        strategy=settings.strategy if strategy is None else strategy,
-        limit=_candidate_limit(settings, enable_reranker=rerank_on),
-        hard_section_filter=settings.hard_context_filter,
-        section_min_chunks=settings.context_min_chunks,
         use_page_separators=use_page_separators,
     )
 
 
+def _find_settings(find: FindSettings, *, strategy: str | None) -> FindSettings:
+    """Find settings for this search, with an optional strategy override."""
+    if strategy is None:
+        return find
+    return replace(find, strategy=strategy)
+
+
+def _rank_settings(rank_settings: RankSettings, *, enable_reranker: bool) -> RankSettings:
+    """Rank settings for this search, with the reranker flag applied."""
+    if rank_settings.reranker.enabled == enable_reranker:
+        return rank_settings
+    return replace(
+        rank_settings,
+        reranker=replace(rank_settings.reranker, enabled=enable_reranker),
+    )
+
+
 def _reranker_predict(
-    settings: RetrievalSettings,
+    rank_settings: RankSettings,
     *,
     enable_reranker: bool | None = None,
     load_reranker: _LoadReranker | None = None,
 ) -> _RerankPredict | None:
     """The cross-encoder predict call, or None when rerank is off."""
-    rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
+    rerank_on = rank_settings.reranker.enabled if enable_reranker is None else enable_reranker
     if not rerank_on:
         return None
     loader = load_reranker if load_reranker is not None else _load_cross_encoder
+    model_name = rank_settings.reranker.model_name
 
     def predict(pairs: list[tuple[str, str]]) -> object:
-        return loader(settings.reranker_model_name).predict(pairs)
+        return loader(model_name).predict(pairs)
 
     return predict
 
@@ -115,9 +114,12 @@ def _run_steps(
     question: str,
     *,
     indexes: SearchIndexes,
-    config: RetrievalConfig,
+    settings: RetrieveSettings,
+    find: FindSettings,
+    rank_settings: RankSettings,
+    limit: int,
     reranker: Callable[..., object] | None = None,
-    options: RetrieveOptions = RetrieveOptions(),
+    use_page_separators: bool = False,
 ) -> Retrieval:
     """Find candidates, rank, narrow to the asked section, then build context.
 
@@ -134,14 +136,14 @@ def _run_steps(
         # Step 2: find candidates.
         candidates = find_candidates(
             question,
-            strategy=options.strategy,
             indexes=indexes,
-            config=config,
-            limit=_search_limit(options, config),
+            settings=find,
+            limit=limit,
+            top_k=rank_settings.top_k,
         )
         progress = _after_search(progress, candidates)
         # Step 3: rank.
-        ranked = rank(question, candidates, reranker=reranker, config=config)
+        ranked = rank(question, candidates, reranker=reranker, settings=rank_settings)
         progress = _after_ranking(progress, ranked, candidates, started=started)
         # Step 4: narrow to the asked section.
         progress, section_chunks = narrow_to_section(
@@ -149,21 +151,25 @@ def _run_steps(
             progress,
             ranked,
             indexes=indexes,
-            config=config,
-            options=options,
+            settings=settings.narrow,
+            top_k=rank_settings.top_k,
         )
         # Step 5: build context.
-        return build_context(progress, ranked, section_chunks, options=options)
+        return build_context(
+            progress,
+            ranked,
+            section_chunks,
+            use_page_separators=use_page_separators,
+        )
     except RETRIEVE_ERRORS as error:
         raise RetrievalFailed(error, partial=progress) from error
 
 
-def _candidate_limit(settings: RetrievalSettings, *, enable_reranker: bool) -> int:
+def _candidate_limit(rank_settings: RankSettings) -> int:
     """How many first-stage candidates this search asks for."""
-    config = settings.config
-    if enable_reranker:
-        return max(config.top_k, config.reranker_top_n)
-    return config.top_k
+    if rank_settings.reranker.enabled:
+        return max(rank_settings.top_k, rank_settings.reranker.top_n)
+    return rank_settings.top_k
 
 
 def _load_cross_encoder(model_name: str) -> Any:
@@ -173,9 +179,9 @@ def _load_cross_encoder(model_name: str) -> Any:
     return CrossEncoder(model_name)
 
 
-def _search_limit(options: RetrieveOptions, config: RetrievalConfig) -> int:
+def _search_limit(limit: int, *, top_k: int) -> int:
     """How many candidates stage 1 should return."""
-    return max(1, int(options.limit or config.top_k))
+    return max(1, int(limit or top_k))
 
 
 def _after_search(progress: Retrieval, candidates: FirstStageResult) -> Retrieval:
