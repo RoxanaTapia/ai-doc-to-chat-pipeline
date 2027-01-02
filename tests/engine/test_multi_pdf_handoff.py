@@ -11,11 +11,11 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, context_sufficient_for_query
-from ai_doc.answer.generate import generate_answer
-from ai_doc.answer.sources import build_sources_payload
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.chunking.sections import chunk_pages
+from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER, context_sufficient_for_query
+from ai_doc.generate.sources import build_sources_payload
+from ai_doc.generate.write_answer import _generate_answer
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
@@ -295,7 +295,7 @@ def ask(corpus: IndexedCorpus, question: str):
     if settings.context_sufficiency_guard and not enough:
         answer = INSUFFICIENT_CONTEXT_ANSWER
     else:
-        answer = generate_answer(retrieved.context, question, dummy_mode=True)
+        answer = _generate_answer(retrieved.context, question, dummy_mode=True)
     sources = build_sources_payload(
         retrieved.retrieved_docs,
         query=question,

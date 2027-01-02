@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from ai_doc.answer.checks import (
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.generate.checks import (
     OVERLAP_STOPWORDS,
     TOKEN_RE,
     is_insufficient_answer,
 )
-from ai_doc.chunking.chunk import Chunk
 
 # Default Jaccard floor for Sources answer-overlap (#82). Modest because
 # answers are short relative to chunks; tune upward if citations stay noisy.

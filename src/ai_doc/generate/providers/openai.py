@@ -7,8 +7,8 @@ from typing import Any
 
 import openai
 
-from ai_doc.answer.providers.hosted import HostedLLMProvider
-from ai_doc.answer.providers.openai_compat import (
+from ai_doc.generate.providers.hosted import HostedLLMProvider
+from ai_doc.generate.providers.openai_compat import (
     OPENAI_PROVIDER,
     complete_openai,
     generate_with_openai_compat,

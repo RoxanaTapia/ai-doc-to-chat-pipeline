@@ -11,7 +11,7 @@ from session_page import (
     TERM_QUESTION,
 )
 
-from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
 
 
 def test_three_questions_in_one_session_each_render_a_card(stub_env) -> None:
@@ -67,8 +67,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     """
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc as rag
-    import ai_doc.answer.generate as generation
+    import ai_doc.generate as generation
     from tour.chat import bubble as answer_view
 
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=30)
@@ -86,7 +85,7 @@ def test_second_ask_clears_prior_sources_while_loading(
     source_paint_events: list[str] = []
     real_bubble = answer_view.answer_bubble
     real_badge = answer_view._page_badge
-    real_stream = generation.generate_answer_stream
+    real_stream = generation.generate
     loading_snapshots: list[dict[str, object]] = []
 
     def _track_bubble(*args, **kwargs):
@@ -113,8 +112,7 @@ def test_second_ask_clears_prior_sources_while_loading(
 
     monkeypatch.setattr(answer_view, "answer_bubble", _track_bubble)
     monkeypatch.setattr(answer_view, "_page_badge", _track_badge)
-    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
-    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(generation, "generate", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception
@@ -197,8 +195,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
     """Earlier cards stay visible for the whole busy window."""
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc as rag
-    import ai_doc.answer.generate as generation
+    import ai_doc.generate as generation
     from tour.chat import bubble as answer_view
     from tour.chat import transcript as chat_transcript
 
@@ -211,7 +208,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     loading_snapshots: list[dict[str, object]] = []
     card_paints_while_cleared = 0
-    real_stream = generation.generate_answer_stream
+    real_stream = generation.generate
     real_bubble = answer_view.answer_bubble
     source_paints = 0
 
@@ -241,8 +238,7 @@ def test_cards_never_paint_alongside_busy_line(stub_env, monkeypatch: pytest.Mon
 
     monkeypatch.setattr(answer_view, "answer_bubble", _count_bubble)
     monkeypatch.setattr(chat_transcript, "answer_bubble", _guard_bubble)
-    monkeypatch.setattr(generation, "generate_answer_stream", _delayed_stream)
-    monkeypatch.setattr(rag, "generate_answer_stream", _delayed_stream)
+    monkeypatch.setattr(generation, "generate", _delayed_stream)
 
     page.ask(at, LAW_QUESTION)
     assert not at.exception
