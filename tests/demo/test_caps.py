@@ -9,7 +9,13 @@ import pytest
 from paths import repo_root
 
 from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
-from ask.generate import (
+from document.upload_limits import (
+    upload_controls_open,
+    upload_exceeds_cap,
+    upload_limit_label,
+    upload_max_bytes,
+)
+from question.usage_caps import (
     DEFAULT_DAILY_CAP,
     DEFAULT_VISITOR_HOURLY_CAP,
     UsageStore,
@@ -20,12 +26,6 @@ from ask.generate import (
     visitor_address,
     visitor_hourly_cap,
     visitor_key,
-)
-from document.upload_limits import (
-    upload_controls_open,
-    upload_exceeds_cap,
-    upload_limit_label,
-    upload_max_bytes,
 )
 from setup.env import DEFAULT_UPLOAD_MAX_MB, upload_max_mb, visitor_uploads_enabled
 from tour.copy.sentences import CLIENT_COPY
@@ -425,12 +425,12 @@ def test_usage_store_failure_on_the_refusal_path_fails_closed(
     """A store error on the context-guard path must not crash or show the cap line."""
     from streamlit.testing.v1 import AppTest
 
-    import ask.generate.call_model as call_model
+    import question.generate as generate_stage
 
     def _boom(**_kwargs):
         raise OSError("usage store unreadable")
 
-    monkeypatch.setattr(call_model, "begin_model_call", _boom)
+    monkeypatch.setattr(generate_stage, "begin_model_call", _boom)
     at = AppTest.from_file(str(DEMO_DIR / "app.py"), default_timeout=60)
     at.run(timeout=60)
     assert not at.exception

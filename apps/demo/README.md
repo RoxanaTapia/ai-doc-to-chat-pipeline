@@ -6,7 +6,7 @@ Visit order:
 
 - `setup/`: settings, env, session, and start
 - `document/`: sample or upload, then make the PDF searchable
-- `ask/`: look up the question and write the answer with hosted AI
+- `question/`: look up the question and write the answer with hosted AI
 - `tour/`: the five screens in `tour/flow.py`
 
 The five screens: story, ask, not in the document, your turn, done.

@@ -31,7 +31,7 @@ def _isolate_demo_usage_caps(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     monkeypatch.setenv("DEMO_USAGE_STORE", str(tmp_path / "usage.sqlite"))
     monkeypatch.setenv("DEMO_VISITOR_HOURLY_CAP", "100000")
     monkeypatch.setenv("DEMO_DAILY_CAP", "100000")
-    from ask.generate import reset_usage_store
+    from question.usage_caps import reset_usage_store
 
     reset_usage_store()
 

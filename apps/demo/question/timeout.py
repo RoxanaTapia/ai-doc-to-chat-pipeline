@@ -1,4 +1,4 @@
-"""Ask, timeout: the wall-clock budget for one look-up.
+"""Question, timeout: the wall-clock budget for one look-up.
 
 Guarantees: a hung retrieve or model call raises AskTimeoutError and does not
 keep the Streamlit script blocked. Seconds left on the budget never drop to zero.

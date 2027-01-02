@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from streamlit.delta_generator import DeltaGenerator
 from streamlit.runtime.scriptrunner import ScriptRunContext
 
-from ask.models import elapsed_ms
+from question.models import elapsed_ms
 
 _UNIT_RE = re.compile(r"(\d+(?:\.\d+)?)s\b")
 

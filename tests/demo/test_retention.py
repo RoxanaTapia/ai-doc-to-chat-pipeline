@@ -12,8 +12,9 @@ import session_page as page
 from paths import repo_root
 from session_page import DEMO_DIR, LAW_QUESTION
 
-from ask.answer_once import attempt_log_id, open_generation, reset_call_state
-from ask.generate.usage_caps import (
+from question.answer_once import attempt_log_id, open_generation, reset_call_state
+from question.stage_log import ASK_LOGGER, hashed_attempt_id, log_ask_stage
+from question.usage_caps import (
     PRUNE_INTERVAL_SECONDS,
     UsageStore,
     prune_expired_questions,
@@ -23,7 +24,6 @@ from ask.generate.usage_caps import (
     reset_usage_store,
     start_question_retention,
 )
-from ask.stage_log import ASK_LOGGER, hashed_attempt_id, log_ask_stage
 from tour.copy.sentences import QUESTION_KEEP_DAYS
 
 PROJECT_ROOT = repo_root()
@@ -68,7 +68,7 @@ def test_keep_window_comes_from_one_setting() -> None:
     """The prune window reads the copy fact. Caps stay on their own defaults."""
     assert QUESTION_KEEP_DAYS == 2
     assert question_keep_seconds() == QUESTION_KEEP_DAYS * 86400
-    source = (PROJECT_ROOT / "apps" / "demo" / "ask" / "generate" / "usage_caps.py").read_text(
+    source = (PROJECT_ROOT / "apps" / "demo" / "question" / "usage_caps.py").read_text(
         encoding="utf-8"
     )
     assert "QUESTION_KEEP_DAYS" in source
@@ -141,7 +141,7 @@ def test_startup_prune_removes_old_rows_and_keeps_recent_ones(
     keep = question_keep_seconds()
     _insert_call(path, "old-question", now - keep - 10)
     _insert_call(path, "recent-question", now - 60)
-    monkeypatch.setattr("ask.generate.usage_caps.time.time", lambda: now)
+    monkeypatch.setattr("question.usage_caps.time.time", lambda: now)
     start_question_retention(start_timer=False)
     kept = _attempt_ids(path)
     assert "old-question" not in kept

@@ -10,7 +10,7 @@ from __future__ import annotations
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ask.answer_once import queue_question
+from question.answer_once import queue_question
 from setup.settings import DemoSettings
 from tour.chat.answer_queued import run_lookup
 from tour.chat.pane import paint_pane

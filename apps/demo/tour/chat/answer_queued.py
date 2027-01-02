@@ -11,10 +11,10 @@ import threading
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from ask.answer_once import finish_ask, user_turn_open
-from ask.answer_question import answer_question
-from ask.models import LookUp, PageSlots
 from document.prepare import DocumentView, render_document
+from question.answer_once import finish_ask, user_turn_open
+from question.handle import handle_question
+from question.models import LookUp, PageSlots
 from setup.session import MESSAGES, QUEUED_QUESTION
 from setup.settings import DemoSettings
 from tour.answer_card import append_chat_message
@@ -53,7 +53,7 @@ def run_lookup(spec: PaneSpec, *, settings: DemoSettings) -> None:
         # Step 4: record the visitor's question, unless a rerun already did.
         _record_visitor_question(question)
         # Step 5: answer the question.
-        answer = answer_question(question, settings=settings)
+        answer = handle_question(question, settings=settings)
         # Step 6: save it and repaint the bubble.
         _save_and_repaint(
             answer,
