@@ -16,7 +16,7 @@ import streamlit as st
 import ai_doc.retrieve as engine_retrieve
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.retrieval_settings import RetrievalSettings
-from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve.results import SearchIndexes
 from question.answer_once import current_generation
 from question.models import (
     AskKey,

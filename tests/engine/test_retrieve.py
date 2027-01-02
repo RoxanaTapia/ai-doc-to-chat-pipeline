@@ -1,4 +1,4 @@
-"""Pin find_candidates and keep_top_k behaviour with fakes.
+"""Pin find_candidates and rank behaviour with fakes.
 
 These tests lock today's pages, score order, and mode strings so a cleanup
 refactor cannot change retrieval outcomes by accident.
@@ -8,10 +8,9 @@ from __future__ import annotations
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.retrieval_settings import RetrievalConfig
-from ai_doc.retrieve import SearchIndexes
-from ai_doc.retrieve.rerank import rerank
-from ai_doc.retrieve.search import find_candidates
-from ai_doc.retrieve.top_k import keep_top_k
+from ai_doc.retrieve.find import find_candidates
+from ai_doc.retrieve.rank import rank
+from ai_doc.retrieve.results import FirstStageResult, SearchIndexes
 
 
 def _doc(text: str, *, page: int, start_index: int = 0, section: str | None = None) -> Chunk:
@@ -76,31 +75,17 @@ def _indexes(store, chunks, *, bm25=None, warning: str | None = None) -> SearchI
     return SearchIndexes(faiss=store, bm25=bm25, bm25_warning=warning, chunks=chunks)
 
 
-def _rerank_then_keep_top_k(
+def _rank_pool(
     query: str,
     *,
     candidate_pool,
     mode: str,
-    enable_reranker: bool,
-    rerank_predict,
+    reranker,
     config: RetrievalConfig,
 ):
-    """Same steps the live pipeline uses: rerank, then keep top k."""
-    reranked = rerank(
-        query,
-        candidate_pool=candidate_pool,
-        mode=mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=rerank_predict,
-        config=config,
-    )
-    return keep_top_k(
-        query,
-        pool=reranked.ranked,
-        mode=reranked.mode,
-        reranker_warning=reranked.warning,
-        config=config,
-    )
+    """Rank a first-stage pool the same way the live retrieve steps do."""
+    candidates = FirstStageResult(ranked=candidate_pool, mode=mode, warning=None, diag={})
+    return rank(query, candidates, reranker=reranker, config=config)
 
 
 def test_first_stage_falls_back_when_bm25_index_missing() -> None:
@@ -210,20 +195,19 @@ def test_keep_top_k_reranker_error_keeps_first_stage_order() -> None:
     def boom(_pairs):
         raise RuntimeError("cross-encoder down")
 
-    ranked, mode, warning = _rerank_then_keep_top_k(
+    ranked = _rank_pool(
         "alpha?",
         candidate_pool=pool,
         mode="hybrid_rrf",
-        enable_reranker=True,
-        rerank_predict=boom,
+        reranker=boom,
         config=config,
     )
 
-    assert mode == "hybrid_rrf_reranked"
-    assert warning is not None
-    assert "Reranker unavailable" in warning
-    assert _contents(ranked) == ["alpha chunk", "beta chunk"]
-    assert _scores(ranked) == [0.9, 0.8]
+    assert ranked.mode == "hybrid_rrf_reranked"
+    assert ranked.warning is not None
+    assert "Reranker unavailable" in ranked.warning
+    assert _contents(ranked.chunks) == ["alpha chunk", "beta chunk"]
+    assert _scores(ranked.chunks) == [0.9, 0.8]
 
 
 def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
@@ -239,20 +223,19 @@ def test_keep_top_k_section_aware_on_boosts_matching_chunks() -> None:
         section_aware_min_chunks=2,
     )
 
-    ranked, mode, warning = _rerank_then_keep_top_k(
+    ranked = _rank_pool(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="hybrid_rrf",
-        enable_reranker=False,
-        rerank_predict=None,
+        reranker=None,
         config=config,
     )
 
-    assert _contents(ranked) == ["1. Definitions text", "1. More definitions"]
-    assert _scores(ranked) == [1.0, 0.8]
-    assert warning is None
+    assert _contents(ranked.chunks) == ["1. Definitions text", "1. More definitions"]
+    assert _scores(ranked.chunks) == [1.0, 0.8]
+    assert ranked.warning is None
     # Mode only gains the section_aware tag when the helper warns.
-    assert mode == "hybrid_rrf"
+    assert ranked.mode == "hybrid_rrf"
 
 
 def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
@@ -262,18 +245,17 @@ def test_keep_top_k_section_aware_off_keeps_input_order() -> None:
     pool = [(first, 0.7), (second, 0.6)]
     config = _config(top_k=2, section_aware_enabled=False)
 
-    ranked, mode, warning = _rerank_then_keep_top_k(
+    ranked = _rank_pool(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="semantic_early_page",
-        enable_reranker=False,
-        rerank_predict=None,
+        reranker=None,
         config=config,
     )
 
-    assert mode == "semantic_early_page"
-    assert warning is None
-    assert _contents(ranked) == ["first", "second"]
+    assert ranked.mode == "semantic_early_page"
+    assert ranked.warning is None
+    assert _contents(ranked.chunks) == ["first", "second"]
 
 
 def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
@@ -287,19 +269,18 @@ def test_keep_top_k_page_cap_limits_chunks_from_one_page() -> None:
     pool = [(p1a, 0.9), (p1b, 0.8), (p2, 0.7), (p3, 0.6)]
     config = _config(top_k=3, max_chunks_per_page=1, section_aware_enabled=False)
 
-    ranked, mode, warning = _rerank_then_keep_top_k(
+    ranked = _rank_pool(
         "page cap",
         candidate_pool=pool,
         mode="hybrid_rrf",
-        enable_reranker=False,
-        rerank_predict=None,
+        reranker=None,
         config=config,
     )
 
-    assert mode == "hybrid_rrf"
-    assert warning is None
-    assert _contents(ranked) == ["page1 a", "page2 a"]
-    assert [doc.metadata["page"] for doc, _ in ranked] == [1, 2]
+    assert ranked.mode == "hybrid_rrf"
+    assert ranked.warning is None
+    assert _contents(ranked.chunks) == ["page1 a", "page2 a"]
+    assert [doc.metadata["page"] for doc, _ in ranked.chunks] == [1, 2]
 
 
 def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
@@ -316,22 +297,21 @@ def test_keep_top_k_dedupe_drops_near_duplicate_and_tags_mode() -> None:
         max_chunks_per_page=0,
     )
 
-    ranked, mode, warning = _rerank_then_keep_top_k(
+    ranked = _rank_pool(
         "definition",
         candidate_pool=pool,
         mode="hybrid_rrf",
-        enable_reranker=False,
-        rerank_predict=None,
+        reranker=None,
         config=config,
     )
 
-    assert mode == "hybrid_rrf_deduped"
-    assert warning is None
-    assert _contents(ranked) == [
+    assert ranked.mode == "hybrid_rrf_deduped"
+    assert ranked.warning is None
+    assert _contents(ranked.chunks) == [
         "Confidential Information means secret business data.",
         "Governing law is California.",
     ]
-    assert _scores(ranked) == [0.9, 0.7]
+    assert _scores(ranked.chunks) == [0.9, 0.7]
 
 
 def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
@@ -355,22 +335,14 @@ def test_keep_top_k_follows_rerank_order_and_page_cap() -> None:
         # Prefer the second pair so rerank reshapes the pool.
         return [0.1, 0.9, 0.5][: len(pairs)]
 
-    reranked = rerank(
+    ranked = _rank_pool(
         "What does Section 1 say?",
         candidate_pool=pool,
         mode="hybrid_rrf",
-        enable_reranker=True,
-        rerank_predict=predict,
-        config=config,
-    )
-    stepped = keep_top_k(
-        "What does Section 1 say?",
-        pool=reranked.ranked,
-        mode=reranked.mode,
-        reranker_warning=reranked.warning,
+        reranker=predict,
         config=config,
     )
 
-    assert _contents(stepped.ranked) == ["gamma chunk"]
-    assert stepped.mode == "hybrid_rrf_reranked_deduped"
-    assert stepped.warning is None
+    assert _contents(ranked.chunks) == ["gamma chunk"]
+    assert ranked.mode == "hybrid_rrf_reranked_deduped"
+    assert ranked.warning is None

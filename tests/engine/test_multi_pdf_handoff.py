@@ -8,7 +8,7 @@ are not changed.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ai_doc.chunking.chunk import Chunk
@@ -20,8 +20,8 @@ from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
 from ai_doc.retrieval_settings import load_retrieval_settings
-from ai_doc.retrieve import RetrieveOptions, SearchIndexes
-from ai_doc.retrieve.retrieve import _run_steps
+from ai_doc.retrieve import retrieve
+from ai_doc.retrieve.results import SearchIndexes
 from ai_doc.yaml_config import load_yaml_config
 
 OUT_OF_SCOPE_QUESTION = "What is the penalty fee if the vendor misses a shipment?"
@@ -280,17 +280,17 @@ def ask(corpus: IndexedCorpus, question: str):
     settings = load_retrieval_settings()
     yaml_config = load_yaml_config()
     ui = (yaml_config.get("rag") or {}).get("ui") or {}
-    retrieved = _run_steps(
+    # Public retrieve asks for top_k hits when rerank is off. This handoff still
+    # searches a fetch_k pool, so raise top_k to fetch_k.
+    handoff = replace(
+        settings,
+        config=replace(settings.config, top_k=settings.config.fetch_k),
+    )
+    retrieved = retrieve(
         question,
         indexes=corpus.indexes,
-        config=settings.config,
-        options=RetrieveOptions(
-            strategy=settings.strategy,
-            limit=settings.config.fetch_k,
-            hard_section_filter=settings.hard_context_filter,
-            section_min_chunks=settings.context_min_chunks,
-            use_page_separators=True,
-        ),
+        settings=handoff,
+        use_page_separators=True,
     )
     enough, _gap = context_sufficient_for_query(question, retrieved.context)
     if settings.context_sufficiency_guard and not enough:

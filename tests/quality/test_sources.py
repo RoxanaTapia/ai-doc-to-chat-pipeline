@@ -15,9 +15,7 @@ from ai_doc.generate.sources import (
     sort_source_docs,
     token_overlap_score,
 )
-from ai_doc.retrieve.context import (
-    dedupe_similar_chunks,
-)
+from ai_doc.retrieve.context import _dedupe_similar_chunks
 
 
 def test_query_expects_obligations_detects_prohibition_questions() -> None:
@@ -78,7 +76,7 @@ def test_dedupe_similar_chunks_drops_near_duplicates() -> None:
             0.5,
         ),
     ]
-    deduped = dedupe_similar_chunks(candidates, top_k=5)
+    deduped = _dedupe_similar_chunks(candidates, top_k=5)
     assert len(deduped) == 2
     pages = [doc.metadata["page"] for doc, _ in deduped]
     assert pages == [1, 2]
@@ -96,7 +94,7 @@ def test_dedupe_drops_tiny_boilerplate_when_longer_chunk_on_page() -> None:
             0.8,
         ),
     ]
-    deduped = dedupe_similar_chunks(candidates, top_k=5)
+    deduped = _dedupe_similar_chunks(candidates, top_k=5)
     assert len(deduped) == 1
     assert "Obligations" in deduped[0][0].page_content
 

@@ -14,20 +14,19 @@ from dataclasses import replace
 from typing import Any
 
 from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
-from ai_doc.retrieve.context import assemble_context
-from ai_doc.retrieve.indexes import FirstStageResult, SearchIndexes
-from ai_doc.retrieve.rerank import rerank
+from ai_doc.retrieve.context import build_context
+from ai_doc.retrieve.find import find_candidates
+from ai_doc.retrieve.narrow import narrow_to_section
+from ai_doc.retrieve.rank import rank
 from ai_doc.retrieve.results import (
     RETRIEVE_ERRORS,
-    Ranked,
+    FirstStageResult,
     RankedPool,
     Retrieval,
     RetrievalFailed,
     RetrieveOptions,
+    SearchIndexes,
 )
-from ai_doc.retrieve.search import find_candidates
-from ai_doc.retrieve.section_filter import apply_hard_section_context_filter
-from ai_doc.retrieve.top_k import keep_top_k
 
 _LoadReranker = Callable[[str], Any]
 _RerankPredict = Callable[..., object]
@@ -133,17 +132,28 @@ def _run_steps(
     started = time.perf_counter()
     try:
         # Step 2: find candidates.
-        candidates = _search_candidates(question, indexes=indexes, config=config, options=options)
+        candidates = find_candidates(
+            question,
+            strategy=options.strategy,
+            indexes=indexes,
+            config=config,
+            limit=_search_limit(options, config),
+        )
         progress = _after_search(progress, candidates)
         # Step 3: rank.
-        ranked = _rank(question, candidates, reranker=reranker, config=config)
+        ranked = rank(question, candidates, reranker=reranker, config=config)
         progress = _after_ranking(progress, ranked, candidates, started=started)
         # Step 4: narrow to the asked section.
-        progress, section_chunks = _narrow_to_section(
-            question, progress, ranked, indexes=indexes, config=config, options=options
+        progress, section_chunks = narrow_to_section(
+            question,
+            progress,
+            ranked,
+            indexes=indexes,
+            config=config,
+            options=options,
         )
         # Step 5: build context.
-        return _with_context(progress, ranked, section_chunks, options=options)
+        return build_context(progress, ranked, section_chunks, options=options)
     except RETRIEVE_ERRORS as error:
         raise RetrievalFailed(error, partial=progress) from error
 
@@ -168,59 +178,9 @@ def _search_limit(options: RetrieveOptions, config: RetrievalConfig) -> int:
     return max(1, int(options.limit or config.top_k))
 
 
-def _search_candidates(
-    question: str,
-    *,
-    indexes: SearchIndexes,
-    config: RetrievalConfig,
-    options: RetrieveOptions,
-) -> FirstStageResult:
-    """Run stage 1 search with the caller's strategy and limit."""
-    return find_candidates(
-        question,
-        strategy=options.strategy,
-        indexes=indexes,
-        config=config,
-        limit=_search_limit(options, config),
-    )
-
-
 def _after_search(progress: Retrieval, candidates: FirstStageResult) -> Retrieval:
     """Store first-stage diag so a later failure still shows it."""
     return replace(progress, diag=dict(candidates.diag))
-
-
-def _rank(
-    question: str,
-    candidates: FirstStageResult,
-    *,
-    reranker: Callable[..., object] | None,
-    config: RetrievalConfig,
-) -> RankedPool:
-    """Rerank when given, keep top k, and tag each chunk's similarity score."""
-    enable_reranker = reranker is not None
-    timer_start = time.perf_counter() if enable_reranker else None
-    reranked = rerank(
-        question,
-        candidate_pool=candidates.ranked,
-        mode=candidates.mode,
-        enable_reranker=enable_reranker,
-        rerank_predict=reranker,
-        config=config,
-    )
-    top = keep_top_k(
-        question,
-        pool=reranked.ranked,
-        mode=reranked.mode,
-        reranker_warning=reranked.warning,
-        config=config,
-    )
-    rerank_ms = (time.perf_counter() - timer_start) * 1000.0 if timer_start is not None else 0.0
-    chunks = top.ranked
-    for doc, score in chunks:
-        # Chunk is frozen. The metadata dict is not, so the score is written in place.
-        doc.metadata["similarity"] = score
-    return RankedPool(chunks=chunks, mode=top.mode, warning=top.warning, rerank_ms=rerank_ms)
 
 
 def _after_ranking(
@@ -237,48 +197,4 @@ def _after_ranking(
         warning=ranked.warning or candidates.warning,
         rerank_ms=ranked.rerank_ms,
         retrieval_ms=(time.perf_counter() - started) * 1000.0,
-    )
-
-
-def _narrow_to_section(
-    question: str,
-    progress: Retrieval,
-    ranked: RankedPool,
-    *,
-    indexes: SearchIndexes,
-    config: RetrievalConfig,
-    options: RetrieveOptions,
-) -> tuple[Retrieval, Ranked]:
-    """Keep only the asked-for section when the question names one."""
-    section_chunks, section_warning = apply_hard_section_context_filter(
-        question,
-        ranked.chunks,
-        all_chunks=indexes.chunks,
-        top_k=config.top_k,
-        enabled=options.hard_section_filter,
-        min_chunks=options.section_min_chunks,
-    )
-    if not section_warning:
-        return progress, section_chunks
-    joined = " · ".join(part for part in (progress.warning, section_warning) if part)
-    return (
-        replace(progress, warning=joined, mode=f"{progress.mode}_section_filtered"),
-        section_chunks,
-    )
-
-
-def _with_context(
-    progress: Retrieval,
-    ranked: RankedPool,
-    section_chunks: Ranked,
-    *,
-    options: RetrieveOptions,
-) -> Retrieval:
-    """Attach the pre-filter ranking and the model context string."""
-    context = assemble_context(section_chunks, use_page_separators=options.use_page_separators)
-    return replace(
-        progress,
-        raw_results=ranked.chunks,
-        retrieved_docs=[doc for doc, _score in section_chunks],
-        context=context,
     )
