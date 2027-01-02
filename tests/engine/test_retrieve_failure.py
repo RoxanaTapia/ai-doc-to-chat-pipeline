@@ -15,9 +15,17 @@ import pytest
 from paths import repo_root
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
 from ai_doc.retrieve import retrieve
 from ai_doc.retrieve.results import FirstStageResult, RankedPool, SearchIndexes
+from ai_doc.retrieve.settings import (
+    DedupeSettings,
+    FindSettings,
+    NarrowSettings,
+    RankSettings,
+    RerankerSettings,
+    RetrieveSettings,
+    SectionBoostSettings,
+)
 from question import retrieve as demo_retrieve
 from question.models import (
     LookUpClock,
@@ -39,37 +47,37 @@ def _doc(text: str, *, page: int = 1) -> Chunk:
     return Chunk(page_content=text, metadata={"page": page, "start_index": 0})
 
 
-def _config() -> RetrievalConfig:
-    return RetrievalConfig(
-        top_k=2,
-        fetch_k=10,
-        early_page_max=5,
-        bm25_fetch_k=10,
-        rrf_k=60,
-        dense_weight=1.0,
-        bm25_weight=1.0,
-        reranker_top_n=8,
-        section_aware_enabled=False,
-        section_aware_boost=1.5,
-        section_aware_min_chunks=2,
-        max_chunks_per_page=0,
-        dedupe_similar_chunks=False,
-        dedupe_prefix_chars=180,
+def _settings(**overrides: object) -> RetrieveSettings:
+    strategy = str(overrides.pop("strategy", "hybrid"))
+    reranker_enabled = bool(overrides.pop("reranker_enabled", False))
+    reranker_model_name = str(overrides.pop("reranker_model_name", "unused"))
+    hard_filter = bool(overrides.pop("hard_context_filter", True))
+    min_chunks = int(overrides.pop("context_min_chunks", 2))
+    if overrides:
+        raise TypeError(f"unexpected settings overrides: {sorted(overrides)}")
+    return RetrieveSettings(
+        find=FindSettings(
+            strategy=strategy,
+            fetch_k=10,
+            bm25_fetch_k=10,
+            early_page_max=5,
+            rrf_k=60,
+            dense_weight=1.0,
+            bm25_weight=1.0,
+        ),
+        rank=RankSettings(
+            top_k=2,
+            max_chunks_per_page=0,
+            dedupe=DedupeSettings(enabled=False, prefix_chars=180),
+            section_boost=SectionBoostSettings(enabled=False, boost=1.5, min_chunks=2),
+            reranker=RerankerSettings(
+                enabled=reranker_enabled,
+                model_name=reranker_model_name,
+                top_n=8,
+            ),
+        ),
+        narrow=NarrowSettings(hard_filter=hard_filter, min_chunks=min_chunks),
     )
-
-
-def _settings(**overrides: object) -> RetrievalSettings:
-    values = dict(
-        config=_config(),
-        strategy="hybrid",
-        reranker_enabled=False,
-        reranker_model_name="unused",
-        hard_context_filter=True,
-        context_min_chunks=2,
-        context_sufficiency_guard=True,
-    )
-    values.update(overrides)
-    return RetrievalSettings(**values)  # type: ignore[arg-type]
 
 
 def _indexes(*, chunks: list[Chunk] | None = None) -> SearchIndexes:
@@ -96,19 +104,7 @@ def _clock() -> LookUpClock:
 
 
 def _demo_settings() -> SimpleNamespace:
-    return SimpleNamespace(
-        retrieval_config=SimpleNamespace(top_k=2),
-        section_hard_context_filter=True,
-        section_context_min_chunks=2,
-        reranker_model_name="unused",
-        search=SimpleNamespace(
-            retrieval_config=SimpleNamespace(top_k=2),
-            hard_context_filter=True,
-            context_min_chunks=2,
-            reranker_model_name="unused",
-            context_guard=True,
-        ),
-    )
+    return SimpleNamespace(search=SimpleNamespace(retrieve=_settings()))
 
 
 def _candidates(*, diag: dict[str, int] | None = None) -> FirstStageResult:

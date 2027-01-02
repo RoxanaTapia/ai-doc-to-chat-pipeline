@@ -19,8 +19,7 @@ from ai_doc.generate.sources import build_sources_payload
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.index.sample import build_faiss_index, index_settings
 from ai_doc.ingest.pages import extract_pdf, page_text_counts
-from ai_doc.retrieval_settings import load_retrieval_settings
-from ai_doc.retrieve import retrieve
+from ai_doc.retrieve import load_retrieve_settings, retrieve
 from ai_doc.retrieve.results import SearchIndexes
 from ai_doc.yaml_config import load_yaml_config
 
@@ -277,8 +276,9 @@ def ingest_and_index(paths: list[Path]) -> IndexedCorpus:
 
 def ask(corpus: IndexedCorpus, question: str):
     """Retrieve with the configured hybrid search, then write a dummy answer."""
-    settings = load_retrieval_settings()
+    settings = load_retrieve_settings()
     yaml_config = load_yaml_config()
+    retrieval_yaml = (yaml_config.get("rag") or {}).get("retrieval") or {}
     ui = (yaml_config.get("rag") or {}).get("ui") or {}
     retrieved = retrieve(
         question,
@@ -287,7 +287,8 @@ def ask(corpus: IndexedCorpus, question: str):
         use_page_separators=True,
     )
     enough, _gap = context_sufficient_for_query(question, retrieved.context)
-    if settings.context_sufficiency_guard and not enough:
+    context_guard = bool(retrieval_yaml.get("context_sufficiency_guard", True))
+    if context_guard and not enough:
         answer = INSUFFICIENT_CONTEXT_ANSWER
     else:
         answer = "".join(generate(retrieved.context, question, dummy_mode=True))
@@ -305,8 +306,8 @@ def _assert_target_hit(corpus: IndexedCorpus, target: TargetClause) -> float:
     started = time.perf_counter()
     retrieved, answer, sources = ask(corpus, target.question)
     elapsed = time.perf_counter() - started
-    settings = load_retrieval_settings()
-    assert len(retrieved.retrieved_docs) <= settings.config.top_k
+    settings = load_retrieve_settings()
+    assert len(retrieved.retrieved_docs) <= settings.rank.top_k
     hits = [
         doc
         for doc in retrieved.retrieved_docs

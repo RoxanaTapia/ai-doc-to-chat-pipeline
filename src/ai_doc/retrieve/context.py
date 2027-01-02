@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ai_doc.chunking.chunk import Chunk
-from ai_doc.retrieve.results import Ranked, RankedPool, Retrieval, RetrieveOptions
+from ai_doc.retrieve.results import Ranked, RankedPool, Retrieval
 
 _UNKNOWN_PAGE = "?"
 
@@ -35,7 +35,7 @@ def build_context(
     ranked: RankedPool,
     section_chunks: Ranked,
     *,
-    options: RetrieveOptions,
+    use_page_separators: bool,
 ) -> Retrieval:
     """Attach the pre-filter ranking and the model context string.
 
@@ -44,7 +44,7 @@ def build_context(
     Downstream: generate answers from ``context``; the demo shows ``raw_results``.
     """
     # Step 1: assemble the model context from the kept chunks.
-    context = _assemble_context(section_chunks, use_page_separators=options.use_page_separators)
+    context = _assemble_context(section_chunks, use_page_separators=use_page_separators)
     # Step 2: attach the pre-filter ranking and the kept docs.
     return replace(
         progress,

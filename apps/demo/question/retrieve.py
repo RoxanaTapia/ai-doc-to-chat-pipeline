@@ -10,13 +10,13 @@ from __future__ import annotations
 
 import functools
 import threading
+from dataclasses import replace
 
 import streamlit as st
 
 import ai_doc.retrieve as engine_retrieve
 from ai_doc.index.bm25 import build_bm25_index
-from ai_doc.retrieval_settings import RetrievalSettings
-from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve import RetrieveSettings, SearchIndexes
 from question.answer_once import current_generation
 from question.models import (
     AskKey,
@@ -200,14 +200,17 @@ def _within_time_limit(
         raise RetrievalFailed(error, partial=Retrieved()) from error
 
 
-def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> RetrievalSettings:
-    """Pack the demo search knobs into the engine retrieval settings."""
-    return RetrievalSettings(
-        config=settings.search.retrieval_config,
-        strategy=search.strategy,
-        reranker_enabled=search.enable_reranker,
-        reranker_model_name=settings.search.reranker_model_name,
-        hard_context_filter=settings.search.hard_context_filter,
-        context_min_chunks=settings.search.context_min_chunks,
-        context_sufficiency_guard=settings.search.context_guard,
+def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> RetrieveSettings:
+    """Pack the demo search knobs into the engine retrieve settings.
+
+    Session strategy and the reranker on/off flag override the config values.
+    """
+    loaded = settings.search.retrieve
+    return RetrieveSettings(
+        find=replace(loaded.find, strategy=search.strategy),
+        rank=replace(
+            loaded.rank,
+            reranker=replace(loaded.rank.reranker, enabled=search.enable_reranker),
+        ),
+        narrow=loaded.narrow,
     )

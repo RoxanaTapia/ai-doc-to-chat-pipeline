@@ -9,11 +9,7 @@ from pathlib import Path
 import yaml
 
 from ai_doc.generation_settings import load_generation_config
-from ai_doc.retrieval_settings import (
-    RetrievalConfig,
-    RetrievalSettings,
-    load_retrieval_settings,
-)
+from ai_doc.retrieve import RetrieveSettings, load_retrieve_settings
 from ai_doc.yaml_config import load_yaml_config
 
 # Paths. apps/demo/setup/settings.py: the repo root is three folders up.
@@ -37,7 +33,7 @@ class DocumentSettings:
 class SearchSettings:
     """How retrieval runs. The look-up pipeline and session defaults read this."""
 
-    retrieval_config: RetrievalConfig  # first-stage pool, fusion, page cap, and dedupe
+    retrieve: RetrieveSettings  # find, rank, and narrow groups for the engine
     strategy: str  # semantic or hybrid
     reranker_enabled: bool  # cross-encoder flag from configs/config.yaml
     reranker_model_name: str  # cross-encoder used when reranking is on
@@ -95,7 +91,7 @@ def load_demo_settings() -> DemoSettings:
     # Step 3: one frozen settings object, built from the named parts.
     return DemoSettings(
         document=_document_settings(raw),
-        search=_search_settings(retrieval),
+        search=_search_settings(raw, retrieval),
         sources=_sources_settings(ui_cfg),
         ask=_ask_settings(),
     )
@@ -110,10 +106,10 @@ def _require_config() -> None:
     )
 
 
-def _read_yaml() -> tuple[dict, RetrievalSettings, dict]:
+def _read_yaml() -> tuple[dict, RetrieveSettings, dict]:
     """The raw yaml, the retrieval block, and the UI block."""
     raw = load_yaml_config()
-    retrieval = load_retrieval_settings()
+    retrieval = load_retrieve_settings()
     ui_cfg = (raw.get("rag", {}) or {}).get("ui", {}) or {}
     return raw, retrieval, ui_cfg
 
@@ -128,16 +124,17 @@ def _document_settings(raw: dict) -> DocumentSettings:
     )
 
 
-def _search_settings(retrieval: RetrievalSettings) -> SearchSettings:
+def _search_settings(raw: dict, retrieval: RetrieveSettings) -> SearchSettings:
     """Retrieval knobs the look-up and the session defaults share."""
+    retrieval_yaml = (raw.get("rag", {}) or {}).get("retrieval", {}) or {}
     return SearchSettings(
-        retrieval_config=retrieval.config,
-        strategy=retrieval.strategy,
-        reranker_enabled=retrieval.reranker_enabled,
-        reranker_model_name=retrieval.reranker_model_name,
-        hard_context_filter=retrieval.hard_context_filter,
-        context_min_chunks=retrieval.context_min_chunks,
-        context_guard=retrieval.context_sufficiency_guard,
+        retrieve=retrieval,
+        strategy=retrieval.find.strategy,
+        reranker_enabled=retrieval.rank.reranker.enabled,
+        reranker_model_name=retrieval.rank.reranker.model_name,
+        hard_context_filter=retrieval.narrow.hard_filter,
+        context_min_chunks=retrieval.narrow.min_chunks,
+        context_guard=bool(retrieval_yaml.get("context_sufficiency_guard", True)),
     )
 
 

@@ -71,9 +71,9 @@ def sample_nda_index() -> dict:
 @pytest.fixture(scope="session")
 def retrieval_settings():
     """Retrieval config from configs/config.yaml."""
-    from ai_doc.retrieval_settings import load_retrieval_settings
+    from ai_doc.retrieve import load_retrieve_settings
 
-    return load_retrieval_settings()
+    return load_retrieve_settings()
 
 
 def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> None:
