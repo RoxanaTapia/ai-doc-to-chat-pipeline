@@ -2,7 +2,7 @@
 
 Counts live in a small SQLite file so a Streamlit rerun does not reset them.
 A question the document cannot answer never reaches this store.
-Upload size limits live in document.upload_limits.
+Upload size limits live in pdf.upload_limits.
 """
 
 from __future__ import annotations

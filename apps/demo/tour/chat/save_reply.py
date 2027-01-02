@@ -12,7 +12,7 @@ import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from ai_doc.generate.checks import visitor_refusal_answer
-from document.status import paint_status
+from pdf.status import paint_status
 from question.answer_once import finish_ask
 from question.errors import generation_failure_reason
 from question.models import LookUp, PageSlots

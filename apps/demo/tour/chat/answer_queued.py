@@ -11,7 +11,7 @@ import threading
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
-from document.prepare import DocumentView, render_document
+from pdf.pdf_panel import DocumentView, render_document
 from question.answer_once import finish_ask, user_turn_open
 from question.handle import handle_question
 from question.models import LookUp, PageSlots

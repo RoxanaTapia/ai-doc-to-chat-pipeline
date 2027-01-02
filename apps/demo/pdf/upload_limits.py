@@ -1,4 +1,4 @@
-"""Document: whether a visitor may upload, and how large a PDF may be.
+"""PDF: whether a visitor may upload, and how large a PDF may be.
 
 Operators can always open the picker. Visitors can only when the flag is on.
 The page caption and the too-large message both use the same size label.

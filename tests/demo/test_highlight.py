@@ -5,7 +5,7 @@ from __future__ import annotations
 from highlight_area import covered_area
 from paths import repo_root
 
-from document.find_quote import highlight_rects, highlight_top_ratio
+from pdf.find_quote import highlight_rects, highlight_top_ratio
 from tour.pdf_view.preview import render_highlighted_page
 
 PROJECT_ROOT = repo_root()

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from document.prepare import render_document
+from pdf.pdf_panel import render_document
 from setup.session import BENEFITS_PLAYED
 from setup.settings import DemoSettings
 from tour.answer_card import seed_capture_storyboard

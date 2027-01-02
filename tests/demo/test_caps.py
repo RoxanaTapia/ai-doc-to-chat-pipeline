@@ -9,7 +9,7 @@ import pytest
 from paths import repo_root
 
 from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
-from document.upload_limits import (
+from pdf.upload_limits import (
     upload_controls_open,
     upload_exceeds_cap,
     upload_limit_label,
@@ -191,8 +191,8 @@ def test_empty_caps_use_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_enforce_sample_only_drops_a_visitor_pdf() -> None:
-    from document import load_sample
-    from document.load_sample import enforce_sample_only
+    from pdf import load_sample
+    from pdf.load_sample import enforce_sample_only
 
     class _State(dict):
         def __getattr__(self, name):
