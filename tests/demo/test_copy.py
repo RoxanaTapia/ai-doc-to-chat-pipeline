@@ -275,8 +275,8 @@ def test_sample_preload_error_offers_retry() -> None:
     assert copy["error"] == "Could not load the sample NDA."
     assert copy["retry"] == "Use sample NDA"
 
-    from document import load_sample
-    from document.load_sample import mark_sample_preload_failed, render_sample_preload_error
+    from pdf import load_sample
+    from pdf.load_sample import mark_sample_preload_failed, render_sample_preload_error
 
     class _State(dict):
         def __getattr__(self, name):
@@ -303,7 +303,7 @@ def test_sample_preload_error_offers_retry() -> None:
 
 def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
     """Visitors have no upload header unless the demo allows it. Operators do."""
-    from document.upload_limits import upload_controls_open
+    from pdf.upload_limits import upload_controls_open
 
     assert request_is_operator({}) is False
     assert request_is_operator({"Host": "local"}) is False
@@ -323,7 +323,7 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
         "tour/answer_card/timing.py",
     )
     assert "\u2014" not in panel
-    app = demo_text("document/prepare.py", "document/take_upload.py")
+    app = demo_text("pdf/open_pdf.py", "pdf/ensure_indexed.py", "pdf/take_upload.py")
     assert "operator = request_is_operator()" in app
     assert "upload_open = upload_controls_open(operator=operator)" in app
     assert 'key="own_pdf_toggle"' in app
@@ -334,8 +334,8 @@ def test_upload_is_operator_only_and_copy_has_no_em_dash() -> None:
 
 def test_header_row_keeps_status_and_own_pdf() -> None:
     """The document card is not a button. Privacy opens from the footer."""
-    text = demo_text("document/prepare.py", "document/take_upload.py")
-    status = demo_text("document/status.py")
+    text = demo_text("pdf/open_pdf.py", "pdf/ensure_indexed.py", "pdf/take_upload.py")
+    status = demo_text("pdf/status.py")
     viewer = demo_text("tour/pdf_view/viewer.py")
     assert 'class="app-toolbar-mark"' in text
     assert "st.columns([4.2, 1.2])" in text

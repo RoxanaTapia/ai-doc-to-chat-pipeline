@@ -39,8 +39,8 @@ def test_extract_pdf_rejects_renamed_txt(tmp_path: Path) -> None:
 
 def test_mark_upload_unreadable_drops_file_and_index() -> None:
     """After a bad upload, cache and index are gone so Ask cannot answer from the sample."""
-    from document import take_upload
-    from document.take_upload import mark_upload_unreadable
+    from pdf import take_upload
+    from pdf.take_upload import mark_upload_unreadable
 
     class _State(dict):
         def __getattr__(self, name):

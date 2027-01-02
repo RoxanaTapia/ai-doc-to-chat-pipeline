@@ -6,7 +6,7 @@ import ast
 
 from paths import repo_root
 
-MAKE_SEARCHABLE = repo_root() / "apps" / "demo" / "document" / "make_searchable.py"
+MAKE_SEARCHABLE = repo_root() / "apps" / "demo" / "pdf" / "make_searchable.py"
 _STAGE_MODULES = frozenset(
     {
         "ai_doc.ingest.pages",

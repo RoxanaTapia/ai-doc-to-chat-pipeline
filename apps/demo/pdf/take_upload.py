@@ -1,4 +1,4 @@
-"""Document: take an upload, keep it in session, and reset when it goes.
+"""PDF: take an upload, keep it in session, and reset when it goes.
 
 The picker, the size cap message, a removed file, and a new browser session
 all live here. Sample load and indexing call the cache and the resets.
@@ -12,8 +12,8 @@ import os
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from document.status import document_is_indexed, set_doc_status
-from document.upload_limits import upload_exceeds_cap, upload_limit_label
+from pdf.status import document_is_indexed, set_doc_status
+from pdf.upload_limits import upload_exceeds_cap, upload_limit_label
 from setup.session import (
     APP_BOOT_ID,
     BM25_STATE,

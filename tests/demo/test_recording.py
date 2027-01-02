@@ -6,7 +6,7 @@ from highlight_area import covered_area
 from paths import repo_root
 
 from ai_doc.ingest.page_text import read_page_texts
-from document.find_quote import highlight_rects
+from pdf.find_quote import highlight_rects
 from tour.answer_card.answer_text import (
     detach_sentence_after_list,
     display_answer_parts,
@@ -46,7 +46,7 @@ def test_sample_document_card_links_the_pdf() -> None:
     pages = read_page_texts(SAMPLE_NDA)
     assert len(pages) >= 1
     assert "Acme Corp" in pages[0]
-    text = (DEMO_DIR / "document" / "status.py").read_text(encoding="utf-8")
+    text = (DEMO_DIR / "pdf" / "status.py").read_text(encoding="utf-8")
     viewer = (DEMO_DIR / "tour" / "pdf_view" / "viewer.py").read_text(encoding="utf-8")
     sheet = (DEMO_DIR / "tour" / "answer_card" / "proof.py").read_text(encoding="utf-8")
     assert "sample_doc_chip" not in text

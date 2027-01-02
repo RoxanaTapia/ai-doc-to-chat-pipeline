@@ -8,7 +8,7 @@ import re
 import streamlit as st
 
 from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
-from document.status import document_is_indexed
+from pdf.status import document_is_indexed
 from setup.dev_switches import storyboard_requested
 from setup.session import (
     ASK_PAINT_ID,

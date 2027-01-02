@@ -1,4 +1,4 @@
-"""Document: the one status line that tells the visitor when they can ask.
+"""PDF: the one status line that tells the visitor when they can ask.
 
 Empty, reading, ready, answering, and error all paint in this one slot.
 The sample uses its human title. Other files use a readable name.

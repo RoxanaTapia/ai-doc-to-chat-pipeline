@@ -1,4 +1,4 @@
-"""Document: extract, chunk, and index one PDF so Ask can search it.
+"""PDF: extract, chunk, and index one PDF so Ask can search it.
 
 A file that is already indexed is reused. A new file is read on the status
 line. A PDF that cannot be read shows an error and does not crash the page.
@@ -14,8 +14,8 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.build_index import IndexedPdf, build_index
-from document.status import document_is_indexed, paint_status, reading_message, ready_message
-from document.take_upload import (
+from pdf.status import document_is_indexed, paint_status, reading_message, ready_message
+from pdf.take_upload import (
     cache_upload,
     mark_upload_unreadable,
     reset_document_state,

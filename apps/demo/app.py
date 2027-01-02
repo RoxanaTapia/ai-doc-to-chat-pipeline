@@ -17,7 +17,7 @@ import streamlit as st
 import yaml
 from dotenv import load_dotenv
 
-from document.prepare import prepare_document
+from pdf.open_pdf import prepare_document
 from setup.settings import APP_ROOT, CONFIG_PATH, DemoSettings, load_demo_settings
 from setup.start import start_session
 from tour.flow import render_guided_demo
