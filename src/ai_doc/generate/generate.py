@@ -134,9 +134,9 @@ def generate(
 
     Story: check the inputs, then yield tokens from the stub or the provider.
     Steps: check the inputs, the sample stub, stream from the provider.
-    Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
-    `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
-    `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
+    Provider selection: an explicit `LLM_PROVIDER` env value wins; when unset,
+    `dummy_mode` (Streamlit's `USE_DUMMY_GENERATOR`) picks the dummy provider,
+    otherwise `generation.provider` from config.
     """
     # Step 1: check the inputs.
     prepared = _prepare_generation_inputs(context, query)
