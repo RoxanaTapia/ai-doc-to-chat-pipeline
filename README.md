@@ -113,6 +113,39 @@ flowchart TD
   demoGenerate --> engineGenerate
 ```
 
+Retrieve and generate share one shape. Each package has an entry file named after the stage. That file reads like a table of contents. Each step has its own file, with a small public interface and underscore helpers.
+
+| | Retrieve | Generate |
+| --- | --- | --- |
+| Entry | `retrieve.py` `retrieve()` | `generate.py` `generate()` |
+| Steps | `find.py` `find_candidates()`, then `rank.py` `rank()`, then `narrow.py` `narrow_to_section()`, then `context.py` `build_context()` | `generate()` checks the inputs, uses the sample stub when it is on, then streams from the provider |
+| Also in the package | `results.py` holds `Retrieval`, `RetrievalFailed`, and `SearchIndexes` | `prompt.py`, `checks.py`, `sources.py`, and `providers/` |
+| Package exports | `retrieve`, `Retrieval`, `RetrievalFailed`, `SearchIndexes` | `generate` |
+
+`find.py` also exports `normalize_scores`, because rank uses it. `narrow.py` also exports the section helpers that rank and generate's sources use. Hosted providers fill the prompt from `prompt.py`. The demo reads `checks.py` before generate and `sources.py` after the answer. `providers/` keeps one file per hosted AI, plus the dummy placeholder.
+
+```mermaid
+flowchart LR
+  subgraph retrieveStage ["Retrieve"]
+    retrieveEntry["retrieve.py retrieve()"]
+    findStep["find.py find_candidates()"]
+    rankStep["rank.py rank()"]
+    narrowStep["narrow.py narrow_to_section()"]
+    contextStep["context.py build_context()"]
+    retrieveEntry --> findStep --> rankStep --> narrowStep --> contextStep
+  end
+
+  subgraph generateStage ["Generate"]
+    generateEntry["generate.py generate()"]
+    promptFile["prompt.py"]
+    checksFile["checks.py"]
+    sourcesFile["sources.py"]
+    providersDir["providers/"]
+    generateEntry --> providersDir
+    providersDir --> promptFile
+  end
+```
+
 ## 🛠️ How I work
 
 Each change is its own issue and pull request that I review and merge, with automated tests on every change. Work is delivered in milestones, with a handover guide.
