@@ -14,10 +14,10 @@ from typing import Any
 import openai
 from openai.types.chat import ChatCompletion, ChatCompletionChunk, ChatCompletionMessageParam
 
+from ai_doc.generate.prompt import prompt_for_generation
 from ai_doc.generate.providers.api_key import require_api_key
 from ai_doc.generate.providers.call_settings import ChatCall, chat_call, settings_or_loaded
 from ai_doc.generate.providers.hosted import HOSTED_MAX_RETRIES
-from ai_doc.generate.providers.prompt import prompt_for_generation
 from ai_doc.generation_settings import DEFAULT_OPENAI_MODEL, DEFAULT_XAI_MODEL, XAI_BASE_URL
 
 

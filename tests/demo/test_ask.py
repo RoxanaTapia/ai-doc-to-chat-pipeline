@@ -7,13 +7,13 @@ from dataclasses import dataclass
 import pytest
 
 from ai_doc.chunking.chunk import Chunk
+from ai_doc.generate import generate
 from ai_doc.generate.checks import (
     INSUFFICIENT_CONTEXT_ANSWER,
     context_sufficient_for_query,
     visitor_refusal_answer,
 )
 from ai_doc.generate.providers import DUMMY_UI_RESPONSE
-from ai_doc.generate.write_answer import _generate_answer
 from ai_doc.index.bm25 import build_bm25_index
 from ai_doc.retrieve import SearchIndexes
 from ai_doc.retrieve.context import (
@@ -230,7 +230,7 @@ def test_generator_returns_a_placeholder_when_it_is_a_stub() -> None:
         visitor="char-visitor-dummy",
         attempt_id="char-dummy-1",
         context_guard=True,
-        generate=lambda context, question: _generate_answer(context, question, dummy_mode=True),
+        generate=lambda context, question: "".join(generate(context, question, dummy_mode=True)),
     )
     assert decision.kind == "answer"
     assert decision.text.splitlines()[0] == DUMMY_UI_RESPONSE.splitlines()[0]
