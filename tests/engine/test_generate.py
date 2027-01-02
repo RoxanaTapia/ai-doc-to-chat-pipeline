@@ -3,17 +3,17 @@
 import pytest
 from fake_clients import FakeAnthropic, FakeOpenAI
 
-import ai_doc.answer.generate as generate
-import ai_doc.answer.providers as providers
-import ai_doc.answer.providers.prompt as provider_prompt
+import ai_doc.generate.providers as providers
+import ai_doc.generate.providers.prompt as provider_prompt
+import ai_doc.generate.write_answer as generate
 import ai_doc.generation_settings as generation_settings
-from ai_doc.answer.providers.anthropic import (
+from ai_doc.generate.providers.anthropic import (
     AnthropicLLMProvider,
     _generate_with_anthropic,
     _stream_with_anthropic,
 )
-from ai_doc.answer.providers.openai import _generate_with_openai
-from ai_doc.answer.providers.xai import _generate_with_xai
+from ai_doc.generate.providers.openai import _generate_with_openai
+from ai_doc.generate.providers.xai import _generate_with_xai
 from ai_doc.generation_settings import XAI_BASE_URL
 
 _SAMPLE_SETTINGS = {
@@ -28,21 +28,13 @@ _SAMPLE_SETTINGS = {
 }
 
 
-def test_answer_package_exposes_generate_entry() -> None:
-    """The answer package is the generate entry the demo can call."""
-    from ai_doc.answer import generate_answer, generate_answer_stream
+def test_generate_package_exposes_generate_entry() -> None:
+    """The generate package is the generate entry the demo can call."""
+    from ai_doc.generate import generate
 
-    assert generate_answer is not None
-    assert callable(generate_answer)
-    assert callable(generate_answer_stream)
-    answer = generate_answer(
-        context="Section A says notice period is 30 days.",
-        query="What is the notice period?",
-        dummy_mode=True,
-    )
-    assert "no AI model is running here" in answer
+    assert callable(generate)
     chunks = list(
-        generate_answer_stream(
+        generate(
             context="Section A says notice period is 30 days.",
             query="What is the notice period?",
             dummy_mode=True,
@@ -54,7 +46,7 @@ def test_answer_package_exposes_generate_entry() -> None:
 
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:
     """Generate answer dummy mode returns placeholder."""
-    answer = generate.generate_answer(
+    answer = generate._generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=True,
@@ -75,7 +67,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 
     monkeypatch.setattr(providers.anthropic, "_generate_with_anthropic", _fake_generate)
 
-    answer = generate.generate_answer(
+    answer = generate._generate_answer(
         context="Clause 5: Non-compete applies for 3 years.",
         query="Summarize restrictions.",
         dummy_mode=False,
@@ -90,7 +82,7 @@ def test_generate_answer_real_mode_uses_anthropic_by_default(monkeypatch) -> Non
 def test_generate_answer_llm_provider_dummy_env(monkeypatch) -> None:
     """Generate answer llm provider dummy env."""
     monkeypatch.setenv("LLM_PROVIDER", "dummy")
-    answer = generate.generate_answer(
+    answer = generate._generate_answer(
         context="Section A says notice period is 30 days.",
         query="What is the notice period?",
         dummy_mode=False,
@@ -107,7 +99,7 @@ def test_generate_answer_llm_provider_anthropic_env(monkeypatch) -> None:
         "_generate_with_anthropic",
         lambda context, query, settings=None: "via anthropic",
     )
-    answer = generate.generate_answer(
+    answer = generate._generate_answer(
         context="Clause text",
         query="What applies?",
         dummy_mode=True,
@@ -318,9 +310,9 @@ def test_anthropic_provider_generate_routes_and_invokes(monkeypatch) -> None:
 
 def test_generate_answer_empty_context_uses_refusal_copy() -> None:
     """Generate answer empty context uses refusal copy."""
-    from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+    from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 
-    answer = generate.generate_answer(
+    answer = generate._generate_answer(
         context="   ",
         query="Does this specify liquidated damages?",
         dummy_mode=True,

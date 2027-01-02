@@ -10,7 +10,7 @@ import logging
 
 import streamlit as st
 
-from ai_doc.answer.providers import resolve_llm_provider_name
+from ai_doc.generate.providers import resolve_llm_provider_name
 from setup.session import DUMMY_GENERATOR_ONLY
 
 logger = logging.getLogger(__name__)

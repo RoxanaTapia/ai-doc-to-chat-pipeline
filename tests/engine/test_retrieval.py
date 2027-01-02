@@ -1,5 +1,5 @@
-from ai_doc.answer.sources import readable_excerpt
 from ai_doc.chunking.chunk import Chunk
+from ai_doc.generate.sources import readable_excerpt
 from ai_doc.retrieve import normalize_scores
 from ai_doc.retrieve.context import assemble_context
 

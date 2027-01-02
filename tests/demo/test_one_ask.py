@@ -60,7 +60,7 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     from streamlit.runtime.scriptrunner_utils.script_requests import RerunData
     from streamlit.testing.v1 import AppTest
 
-    import ai_doc.answer.generate as answer_generate
+    import ai_doc.generate as answer_generate
     from ask import answer_once as ask_runtime
     from ask.stage_log import ASK_LOGGER
 
@@ -73,13 +73,13 @@ def test_interrupted_ask_resumes_once_and_keeps_the_earlier_card(
     assert TERM_QUESTION in page.card_questions(at)
 
     calls = {"n": 0}
-    real_stream = answer_generate.generate_answer_stream
+    real_stream = answer_generate.generate
 
     def _counting_stream(*args, **kwargs):
         calls["n"] += 1
         return real_stream(*args, **kwargs)
 
-    monkeypatch.setattr(answer_generate, "generate_answer_stream", _counting_stream)
+    monkeypatch.setattr(answer_generate, "generate", _counting_stream)
 
     raised = {"n": 0}
 

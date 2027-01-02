@@ -66,17 +66,17 @@ def test_core_imports_without_streamlit() -> None:
 import sys
 sys.modules["streamlit"] = None
 import ai_doc
-import ai_doc.answer
+import ai_doc.generate
 import ai_doc.build_index
 import ai_doc.chunking
 import ai_doc.index
 import ai_doc.ingest
 import ai_doc.retrieve
-from ai_doc import generate_answer, generate_answer_stream, resolve_llm_provider_name
+from ai_doc import resolve_llm_provider_name
+from ai_doc.generate import generate
 from ai_doc.retrieve import retrieve
 assert ai_doc.__version__ == "2.0.0"
-assert callable(generate_answer)
-assert callable(generate_answer_stream)
+assert callable(generate)
 assert callable(resolve_llm_provider_name)
 assert callable(retrieve)
 assert "app" not in ai_doc.__all__

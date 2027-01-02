@@ -176,10 +176,10 @@ def status_trace(at, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Record doc_status transitions around generation and the post-ask rerun."""
     import streamlit as st
 
-    import ai_doc.answer.generate as generation
+    import ai_doc.generate as generation
 
     trace: list[str] = []
-    real_stream = generation.generate_answer_stream
+    real_stream = generation.generate
     real_rerun = st.rerun
 
     def _tracked_stream(*args, **kwargs):
@@ -191,6 +191,6 @@ def status_trace(at, monkeypatch: pytest.MonkeyPatch) -> list[str]:
         trace.append(f"rerun:{session_get(at, 'doc_status')}")
         return real_rerun(*args, **kwargs)
 
-    monkeypatch.setattr(generation, "generate_answer_stream", _tracked_stream)
+    monkeypatch.setattr(generation, "generate", _tracked_stream)
     monkeypatch.setattr(st, "rerun", _tracked_rerun)
     return trace

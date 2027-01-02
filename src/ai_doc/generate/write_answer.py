@@ -7,8 +7,8 @@ import re
 import time
 from collections.abc import Iterator
 
-from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER
-from ai_doc.answer.providers import get_llm_provider, resolve_llm_provider_name
+from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER
+from ai_doc.generate.providers import get_llm_provider, resolve_llm_provider_name
 
 # Verbatim sample-NDA lines used when DEMO_STUB_LLM is on (no API key).
 _SAMPLE_TERM_LINE = (
@@ -96,48 +96,58 @@ def _prepare_generation_inputs(
     return safe_context, safe_query
 
 
-def generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
-    """Generate a response from retrieved context and user question.
+def _generate_answer(context: str, query: str, dummy_mode: bool = True) -> str:
+    """Write a full answer from retrieved context and the question.
 
+    Story: sanitize the inputs, then ask the stub or the provider for one string.
+    Steps: prepare, stub, provider.
     Provider selection: explicit `LLM_PROVIDER` env wins (`anthropic`, `openai`,
     `xai`, or `dummy`). When unset, `dummy_mode` (and thus Streamlit's
     `USE_DUMMY_GENERATOR`) maps to dummy vs `generation.provider` in config.
     """
+    # Step 1: refuse an empty question or empty pages.
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):
         return prepared
     safe_context, safe_query = prepared
+    # Step 2: the sample stub, when it is on.
     canned = stub_demo_answer(safe_query)
     if canned is not None:
         return canned
 
+    # Step 3: the selected provider writes the full answer.
     provider_name = resolve_llm_provider_name(dummy_mode=dummy_mode)
     provider = get_llm_provider(provider_name)
     return provider.generate(safe_context, safe_query)
 
 
-def generate_answer_stream(
+def generate(
     context: str,
     query: str,
     dummy_mode: bool = True,
 ) -> Iterator[str]:
     """Yield answer text chunks for progressive UI (`st.write_stream`).
 
-    Same provider selection and input validation as `generate_answer`. Providers
+    Story: sanitize the inputs, then yield tokens from the stub or the provider.
+    Steps: prepare, stub, provider stream.
+    Same provider selection and input validation as `_generate_answer`. Providers
     that support native streaming use `.stream()`; if streaming fails before any
-    chunk and a retry can help, the full `generate()` result is yielded as one
+    chunk and a retry can help, the full provider result is yielded as one
     chunk. A missing or bad key is not retried.
     """
+    # Step 1: refuse an empty question or empty pages.
     prepared = _prepare_generation_inputs(context, query)
     if isinstance(prepared, str):
         yield prepared
         return
     safe_context, safe_query = prepared
+    # Step 2: the sample stub, when it is on.
     canned_stream = stub_demo_answer_stream(safe_query)
     if canned_stream is not None:
         yield from canned_stream
         return
 
+    # Step 3: stream from the selected provider, or yield one full chunk.
     provider_name = resolve_llm_provider_name(dummy_mode=dummy_mode)
     provider = get_llm_provider(provider_name)
     stream_fn = getattr(provider, "stream", None)

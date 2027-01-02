@@ -1,23 +1,23 @@
 """Hosted answer models: one module per provider."""
 
-from ai_doc.answer.providers.anthropic import (
+from ai_doc.generate.providers.anthropic import (
     AnthropicLLMProvider,
     _generate_with_anthropic,
     _stream_with_anthropic,
 )
-from ai_doc.answer.providers.dummy import DUMMY_UI_RESPONSE, DummyLLMProvider
-from ai_doc.answer.providers.factory import (
+from ai_doc.generate.providers.dummy import DUMMY_UI_RESPONSE, DummyLLMProvider
+from ai_doc.generate.providers.factory import (
     SUPPORTED_LLM_PROVIDERS,
     LLMProvider,
     get_llm_provider,
     resolve_llm_provider_name,
 )
-from ai_doc.answer.providers.openai import (
+from ai_doc.generate.providers.openai import (
     OpenAILLMProvider,
     _generate_with_openai,
     _stream_with_openai,
 )
-from ai_doc.answer.providers.xai import (
+from ai_doc.generate.providers.xai import (
     XAILLMProvider,
     _generate_with_xai,
     _stream_with_xai,

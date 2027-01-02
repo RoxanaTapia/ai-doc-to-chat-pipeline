@@ -7,7 +7,7 @@ import logging
 from demo_text import demo_text
 from paths import repo_root
 
-from ai_doc.answer.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
+from ai_doc.generate.checks import INSUFFICIENT_CONTEXT_ANSWER, is_insufficient_answer
 from ask.generate import anthropic_user_reason
 from tour.copy.pick_sentence import (
     checked_all_pages_note,
