@@ -8,16 +8,12 @@ from __future__ import annotations
 
 import logging
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from ai_doc.chunking.chunk import Chunk
-from ai_doc.chunking.sections import chunk_pages
-from ai_doc.index.sample import build_faiss_index
-from ai_doc.ingest.pages import extract_pdf, page_text_counts
+from ai_doc.build_index import IndexedPdf, build_index
 from document.status import document_is_indexed, paint_status, reading_message, ready_message
 from document.take_upload import (
     cache_upload,
@@ -40,15 +36,12 @@ from tour.copy.sentences import CLIENT_COPY
 
 logger = logging.getLogger(__name__)
 
-
-@dataclass(frozen=True)
-class Extraction:
-    """Pages read from one PDF, plus the counts the stats line shows."""
-
-    page_docs: list[Chunk]
-    char_count: int
-    text_pages: int
-    blank_pages: int
+_STEP_COPY = {
+    "ingest": "progress_extract",
+    "chunk": "progress_chunk",
+    "embed": "progress_embed",
+    "index": "progress_index",
+}
 
 
 def index_document(
@@ -107,7 +100,7 @@ def read_and_index(
     """Extract, chunk, and index one PDF, painting each step on the status line.
 
     Story: a new PDF becomes chunks and a FAISS index for this session.
-    Steps: write a temp file, extract pages, chunk them, then index or report
+    Steps: write a temp file, call the engine, then store the result or report
     that the file has no text.
     Downstream: a PDF that cannot be read shows an error and reruns with the
     bad file cleared, so the page never crashes on it.
@@ -115,30 +108,35 @@ def read_and_index(
     # One try/finally owns the temp file across every step, so this stays one function.
     tmp_path = None
     try:
-        # Step 1: the PDF on disk, for the extractor.
+        # Step 1: the PDF on disk, for the engine.
         paint_status(
             status_slot,
             "reading",
             reading_message(file_name, CLIENT_COPY["progress_prepare"]),
         )
         tmp_path = _write_temp_pdf(file_bytes)
-        # Step 2: pages and text.
-        extraction = _extract(tmp_path, file_name=file_name, status_slot=status_slot)
-        # Step 3: chunks.
-        chunks = _chunk(extraction, file_name=file_name, status_slot=status_slot, settings=settings)
-        # Step 4: an index, or a calm "no text" line.
-        if not chunks:
+        # Step 2: ingest, chunk, and index in the engine.
+        indexed = build_index(
+            tmp_path,
+            enable_ocr=st.session_state[ENABLE_OCR],
+            chunk_size=settings.document.chunk_size,
+            chunk_overlap=settings.document.chunk_overlap,
+            split_on_legal_headers=settings.document.split_on_legal_headers,
+            embedding_model=settings.document.embedding_model,
+            on_step=lambda step: _paint_index_step(status_slot, file_name, step),
+        )
+        # Step 3: store the index, or a calm "no text" line.
+        if not indexed.chunks:
             _mark_no_text(
-                extraction,
+                indexed,
                 file_name=file_name,
                 uploaded_hash=uploaded_hash,
                 status_slot=status_slot,
                 settings=settings,
             )
         else:
-            _build_index(
-                chunks,
-                extraction=extraction,
+            _store_index(
+                indexed,
                 file_name=file_name,
                 uploaded_hash=uploaded_hash,
                 status_slot=status_slot,
@@ -161,55 +159,20 @@ def _write_temp_pdf(file_bytes: bytes) -> Path:
         return Path(tmp_file.name)
 
 
-def _extract(tmp_path: Path, *, file_name: str, status_slot: DeltaGenerator) -> Extraction:
-    """Read pages (OCR when on) and count the text."""
+def _paint_index_step(status_slot: DeltaGenerator, file_name: str, step: str) -> None:
+    """Paint the status line for one engine indexing step."""
+    copy_key = _STEP_COPY.get(step)
+    if copy_key is None:
+        return
     paint_status(
         status_slot,
         "reading",
-        reading_message(file_name, CLIENT_COPY["progress_extract"]),
+        reading_message(file_name, CLIENT_COPY[copy_key]),
     )
-    extracted = extract_pdf(tmp_path, enable_ocr=st.session_state[ENABLE_OCR])
-    page_docs = extracted.page_docs
-    extracted_text = extracted.preview_text
-    paint_status(
-        status_slot,
-        "reading",
-        reading_message(file_name, CLIENT_COPY["progress_chunk"]),
-    )
-    extracted_char_count = len(extracted_text.strip())
-    text_pages, blank_pages = page_text_counts(page_docs)
-    return Extraction(
-        page_docs=page_docs,
-        char_count=extracted_char_count,
-        text_pages=text_pages,
-        blank_pages=blank_pages,
-    )
-
-
-def _chunk(
-    extraction: Extraction,
-    *,
-    file_name: str,
-    status_slot: DeltaGenerator,
-    settings: DemoSettings,
-) -> list[Chunk]:
-    """Split pages into chunks, then say the next step is embedding."""
-    chunks = chunk_pages(
-        extraction.page_docs,
-        chunk_size=settings.document.chunk_size,
-        chunk_overlap=settings.document.chunk_overlap,
-        split_on_legal_headers=settings.document.split_on_legal_headers,
-    )
-    paint_status(
-        status_slot,
-        "reading",
-        reading_message(file_name, CLIENT_COPY["progress_embed"]),
-    )
-    return chunks
 
 
 def _mark_no_text(
-    extraction: Extraction,
+    indexed: IndexedPdf,
     *,
     file_name: str,
     uploaded_hash: str,
@@ -221,12 +184,12 @@ def _mark_no_text(
     set_processed_document(file_name, uploaded_hash)
     set_indexed_doc_stats(
         file_name=file_name,
-        pages=len(extraction.page_docs),
-        chars=extraction.char_count,
+        pages=len(indexed.page_docs),
+        chars=indexed.char_count,
         reused_index=False,
         header_split=settings.document.split_on_legal_headers,
-        text_pages=extraction.text_pages,
-        blank_pages=extraction.blank_pages,
+        text_pages=indexed.text_pages,
+        blank_pages=indexed.blank_pages,
     )
     paint_status(
         status_slot,
@@ -235,34 +198,27 @@ def _mark_no_text(
     )
 
 
-def _build_index(
-    chunks: list[Chunk],
+def _store_index(
+    indexed: IndexedPdf,
     *,
-    extraction: Extraction,
     file_name: str,
     uploaded_hash: str,
     status_slot: DeltaGenerator,
     settings: DemoSettings,
 ) -> None:
-    """Embed the chunks into FAISS and mark the document ready."""
-    st.session_state[CHUNKS] = chunks
+    """Keep the engine index in session and mark the document ready."""
+    st.session_state[CHUNKS] = indexed.chunks
     st.session_state[BM25_STATE] = None
-    paint_status(
-        status_slot,
-        "reading",
-        reading_message(file_name, CLIENT_COPY["progress_index"]),
-    )
-    vector_store = build_faiss_index(st.session_state[CHUNKS], settings.document.embedding_model)
-    st.session_state[VECTOR_STORE] = vector_store
+    st.session_state[VECTOR_STORE] = indexed.vector_store
     set_processed_document(file_name, uploaded_hash)
     set_indexed_doc_stats(
         file_name=file_name,
-        pages=len(extraction.page_docs),
-        chars=extraction.char_count,
+        pages=len(indexed.page_docs),
+        chars=indexed.char_count,
         reused_index=False,
         header_split=settings.document.split_on_legal_headers,
-        chunks=len(chunks),
-        text_pages=extraction.text_pages,
-        blank_pages=extraction.blank_pages,
+        chunks=len(indexed.chunks),
+        text_pages=indexed.text_pages,
+        blank_pages=indexed.blank_pages,
     )
     paint_status(status_slot, "ready", ready_message(file_name))

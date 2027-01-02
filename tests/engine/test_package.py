@@ -67,6 +67,7 @@ import sys
 sys.modules["streamlit"] = None
 import ai_doc
 import ai_doc.answer
+import ai_doc.build_index
 import ai_doc.chunking
 import ai_doc.index
 import ai_doc.ingest
