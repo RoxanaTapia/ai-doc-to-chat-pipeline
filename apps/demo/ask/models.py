@@ -44,7 +44,6 @@ class SearchInputs:
 
     strategy: str
     indexes: SearchIndexes
-    candidate_limit: int
     enable_reranker: bool
     use_page_separators: bool
 

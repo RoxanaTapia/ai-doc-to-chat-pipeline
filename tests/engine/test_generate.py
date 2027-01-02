@@ -41,6 +41,15 @@ def test_answer_package_exposes_generate_entry() -> None:
         dummy_mode=True,
     )
     assert "no AI model is running here" in answer
+    chunks = list(
+        generate_answer_stream(
+            context="Section A says notice period is 30 days.",
+            query="What is the notice period?",
+            dummy_mode=True,
+        )
+    )
+    assert chunks
+    assert "no AI model is running here" in "".join(chunks)
 
 
 def test_generate_answer_dummy_mode_returns_placeholder() -> None:

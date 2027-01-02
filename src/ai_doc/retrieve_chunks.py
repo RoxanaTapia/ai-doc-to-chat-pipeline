@@ -1,4 +1,4 @@
-"""Query entry: turn retrieval settings into one retrieve call.
+"""Retrieve the chunks that answer one question.
 
 Story: a question, the indexes, and the retrieval settings become one Retrieval.
 Steps: build the retrieve options, load the reranker when it is on, then retrieve.
@@ -19,7 +19,7 @@ LoadReranker = Callable[[str], Any]
 RerankPredict = Callable[..., object]
 
 
-def query(
+def retrieve_chunks(
     question: str,
     *,
     indexes: SearchIndexes,

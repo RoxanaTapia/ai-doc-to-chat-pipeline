@@ -1,0 +1,274 @@
+"""The retrieve_chunks entry turns retrieval settings into ranked chunks."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+import ai_doc.retrieve_chunks as retrieve_mod
+from ai_doc.chunking.chunk import Chunk
+from ai_doc.retrieval_settings import RetrievalConfig, RetrievalSettings
+from ai_doc.retrieve import SearchIndexes
+from ai_doc.retrieve.results import Retrieval, RetrieveOptions
+from ai_doc.retrieve_chunks import reranker_predict, retrieve_chunks, retrieve_options
+
+SECTION_1_A = (
+    "1. Definition of Confidential Information\n"
+    "Confidential Information means any information with commercial value."
+)
+SECTION_1_B = (
+    "1. Definition of Confidential Information\n"
+    "Confidential Information includes business plans and customer lists."
+)
+SECTION_2 = "2. Exclusions from Confidential Information\nPublic information is not confidential."
+
+
+def _config(**overrides: object) -> RetrievalConfig:
+    base = dict(
+        top_k=3,
+        fetch_k=10,
+        early_page_max=5,
+        bm25_fetch_k=10,
+        rrf_k=60,
+        dense_weight=1.0,
+        bm25_weight=1.0,
+        reranker_top_n=8,
+        section_aware_enabled=False,
+        section_aware_boost=1.5,
+        section_aware_min_chunks=2,
+        max_chunks_per_page=0,
+        dedupe_similar_chunks=False,
+        dedupe_prefix_chars=180,
+    )
+    base.update(overrides)
+    return RetrievalConfig(**base)  # type: ignore[arg-type]
+
+
+def _settings(**overrides: object) -> RetrievalSettings:
+    values = dict(
+        config=_config(),
+        strategy="semantic",
+        reranker_enabled=False,
+        reranker_model_name="unused-reranker",
+        hard_context_filter=True,
+        context_min_chunks=2,
+        context_sufficiency_guard=True,
+    )
+    values.update(overrides)
+    return RetrievalSettings(**values)  # type: ignore[arg-type]
+
+
+def _doc(text: str, *, page: int = 1, start_index: int = 0) -> Chunk:
+    return Chunk(page_content=text, metadata={"page": page, "start_index": start_index})
+
+
+class FakeVectorStore:
+    """Returns a fixed dense ranking for every query."""
+
+    def __init__(self, ranked: list[tuple[Chunk, float]]) -> None:
+        self._ranked = list(ranked)
+
+    def similarity_search_with_score(self, query: str, k: int):
+        del query
+        return self._ranked[:k]
+
+
+def _stub_indexes() -> SearchIndexes:
+    chunks = [
+        _doc(SECTION_1_A, start_index=0),
+        _doc(SECTION_1_B, start_index=80),
+        _doc(SECTION_2, start_index=160),
+    ]
+    ranked = [(chunks[0], 0.1), (chunks[2], 0.2), (chunks[1], 0.3)]
+    return SearchIndexes(
+        faiss=FakeVectorStore(ranked),
+        bm25=None,
+        bm25_warning=None,
+        chunks=chunks,
+    )
+
+
+def _indexes() -> SearchIndexes:
+    return SearchIndexes(faiss=object(), bm25=None, bm25_warning=None, chunks=[])
+
+
+def test_retrieve_options_use_top_k_when_reranker_is_off() -> None:
+    """Retrieve options use top k when reranker is off."""
+    options = retrieve_options(_settings(), use_page_separators=True)
+    assert options == RetrieveOptions(
+        strategy="semantic",
+        limit=3,
+        hard_section_filter=True,
+        section_min_chunks=2,
+        use_page_separators=True,
+    )
+
+
+def test_retrieve_options_raise_the_limit_when_reranker_is_on() -> None:
+    """Retrieve options raise the limit when reranker is on."""
+    options = retrieve_options(
+        _settings(reranker_enabled=True),
+        strategy="semantic",
+        enable_reranker=True,
+    )
+    assert options.strategy == "semantic"
+    assert options.limit == 8
+
+
+def test_strategy_and_reranker_overrides_change_the_options() -> None:
+    """Strategy and reranker overrides change the options."""
+    options = retrieve_options(
+        _settings(strategy="hybrid", reranker_enabled=False),
+        strategy="semantic",
+        enable_reranker=True,
+    )
+    assert options.strategy == "semantic"
+    assert options.limit == 8
+
+
+def test_reranker_predict_is_none_when_rerank_is_off() -> None:
+    """Reranker predict is none when rerank is off."""
+    assert reranker_predict(_settings(), enable_reranker=False) is None
+
+
+def test_reranker_predict_uses_the_passed_loader() -> None:
+    """Reranker predict uses the passed loader."""
+    loaded: list[str] = []
+
+    class FakeCrossEncoder:
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [float(len(pairs))]
+
+    def load(model_name: str) -> FakeCrossEncoder:
+        loaded.append(model_name)
+        return FakeCrossEncoder()
+
+    predict = reranker_predict(
+        _settings(reranker_enabled=True, reranker_model_name="demo-reranker"),
+        load_reranker=load,
+    )
+    assert predict is not None
+    assert predict([("q", "passage")]) == [1.0]
+    assert loaded == ["demo-reranker"]
+
+
+def test_default_loader_fallback_loads_when_none_is_passed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Default loader fallback loads when none is passed."""
+    loaded: list[str] = []
+
+    class FakeCrossEncoder:
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [0.5 for _ in pairs]
+
+    def fake_load(model_name: str) -> FakeCrossEncoder:
+        loaded.append(model_name)
+        return FakeCrossEncoder()
+
+    monkeypatch.setattr(retrieve_mod, "_load_cross_encoder", fake_load)
+    predict = reranker_predict(
+        _settings(reranker_enabled=True, reranker_model_name="fallback-reranker")
+    )
+    assert predict is not None
+    assert predict([("q", "passage")]) == [0.5]
+    assert loaded == ["fallback-reranker"]
+
+
+def test_retrieve_chunks_calls_retrieve_with_settings_options(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retrieve chunks calls retrieve with settings options."""
+    captured: dict[str, object] = {}
+
+    def _fake_retrieve(question: str, **kwargs: object) -> Retrieval:
+        captured["question"] = question
+        captured.update(kwargs)
+        return Retrieval(context="ctx", mode="semantic")
+
+    monkeypatch.setattr(retrieve_mod, "retrieve", _fake_retrieve)
+    settings = _settings(reranker_enabled=True)
+    indexes = _indexes()
+    result = retrieve_chunks(
+        "term?",
+        indexes=indexes,
+        settings=settings,
+        use_page_separators=True,
+        load_reranker=lambda _name: SimpleNamespace(predict=lambda pairs: [1.0]),
+    )
+    assert result.context == "ctx"
+    assert captured["question"] == "term?"
+    assert captured["indexes"] is indexes
+    assert captured["config"] is settings.config
+    options = captured["options"]
+    assert isinstance(options, RetrieveOptions)
+    assert options.limit == 8
+    assert options.use_page_separators is True
+    assert captured["reranker"] is not None
+
+
+def test_retrieve_chunks_skips_the_reranker_when_settings_leave_it_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Retrieve chunks skips the reranker when settings leave it off."""
+    captured: dict[str, object] = {}
+
+    def _fake_retrieve(question: str, **kwargs: object) -> Retrieval:
+        captured.update(kwargs)
+        return Retrieval()
+
+    monkeypatch.setattr(retrieve_mod, "retrieve", _fake_retrieve)
+    retrieve_chunks("term?", indexes=_indexes(), settings=_settings())
+    assert captured["reranker"] is None
+    options = captured["options"]
+    assert isinstance(options, RetrieveOptions)
+    assert options.limit == 3
+
+
+def test_retrieve_chunks_uses_the_injected_loader_end_to_end() -> None:
+    """Retrieve chunks uses the injected loader end to end."""
+    loaded: list[str] = []
+
+    class FakeCrossEncoder:
+        def predict(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [float(len(passage)) for _query, passage in pairs]
+
+    def load(model_name: str) -> FakeCrossEncoder:
+        loaded.append(model_name)
+        return FakeCrossEncoder()
+
+    result = retrieve_chunks(
+        "What does Section 1 define?",
+        indexes=_stub_indexes(),
+        settings=_settings(reranker_enabled=False, hard_context_filter=False),
+        enable_reranker=True,
+        load_reranker=load,
+    )
+    assert loaded == ["unused-reranker"]
+    assert result.mode is not None
+    assert result.mode.endswith("_reranked")
+    assert result.context
+
+
+def test_retrieve_chunks_section_filter_on_and_off() -> None:
+    """Section filter on keeps the named clause. Off keeps the other hits too."""
+    indexes = _stub_indexes()
+    question = "What does Section 1 define?"
+
+    filtered = retrieve_chunks(
+        question,
+        indexes=indexes,
+        settings=_settings(hard_context_filter=True, context_min_chunks=2),
+    )
+    unfiltered = retrieve_chunks(
+        question,
+        indexes=indexes,
+        settings=_settings(hard_context_filter=False),
+    )
+
+    assert "Confidential Information means" in filtered.context
+    assert "Public information" not in filtered.context
+    assert "Public information" in unfiltered.context
+    assert filtered.retrieved_docs
+    assert all("1. Definition" in doc.page_content for doc in filtered.retrieved_docs)

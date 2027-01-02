@@ -5,7 +5,7 @@ from __future__ import annotations
 import functools
 from collections.abc import Callable
 
-from ai_doc import retrieve as engine
+import ai_doc.retrieve_chunks as engine_retrieve
 from ai_doc.retrieval_settings import RetrievalSettings
 from ask.models import AskStart, LookUpClock, RetrievalFailed, Retrieved, SearchInputs
 from ask.stage_log import log_ask_stage
@@ -65,18 +65,18 @@ def search_chunks(
     settings: DemoSettings,
     clock: LookUpClock,
 ) -> Retrieved:
-    """Run ``engine.query`` once under the ask time budget.
+    """Run ``engine_retrieve.retrieve_chunks`` once under the ask time budget.
 
     Story: one question becomes ranked chunks and a context string.
-    Steps: read the search inputs, prepare one engine query, then run it
+    Steps: read the search inputs, prepare one engine retrieve, then run it
     within the ask time limit.
     Downstream: retrieve_chunks saves and publishes the result.
     """
     # Step 1: read the search inputs (indexes, strategy, reranker on or off).
     search = read_search_inputs(settings)
-    # Step 2: prepare one engine.query call from the retrieval settings.
+    # Step 2: prepare one engine retrieve_chunks call from the retrieval settings.
     retrieve_once = functools.partial(
-        engine.query,
+        engine_retrieve.retrieve_chunks,
         question,
         indexes=search.indexes,
         settings=_retrieval_settings(search, settings),
