@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import functools
 import time
-from collections.abc import Callable
 from dataclasses import replace
 
 import ai_doc.retrieve_chunks as engine_retrieve
@@ -63,7 +62,7 @@ def answer_question(question: str, *, settings: DemoSettings) -> LookUp:
         if saved is not None:
             retrieved = saved
         else:
-            retrieved = _search_within_time_limit(attempt.question, settings=settings, clock=clock)
+            retrieved = _within_time_limit(attempt.question, settings=settings, clock=clock)
             save_search(attempt, retrieved)
         # Step 3: log and publish the chunks for the page.
         retrieved = publish_retrieval(attempt.question, retrieved)
@@ -82,7 +81,7 @@ def answer_question(question: str, *, settings: DemoSettings) -> LookUp:
     return LookUp(retrieved=retrieved, generated=generated, started=started)
 
 
-def _search_within_time_limit(
+def _within_time_limit(
     question: str,
     *,
     settings: DemoSettings,
@@ -106,8 +105,11 @@ def _search_within_time_limit(
         use_page_separators=search.use_page_separators,
         load_reranker=cross_encoder,
     )
-    # Step 3: run it once within the ask time limit.
-    return _within_time_limit(retrieve_once, clock)
+    # Step 3: run it once within the ask time limit, or raise RetrievalFailed.
+    try:
+        return run_with_timeout(retrieve_once, clock.seconds_left())
+    except AskTimeoutError as error:
+        raise RetrievalFailed(error, partial=Retrieved()) from error
 
 
 def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> RetrievalSettings:
@@ -121,14 +123,6 @@ def _retrieval_settings(search: SearchInputs, settings: DemoSettings) -> Retriev
         context_min_chunks=settings.search.context_min_chunks,
         context_sufficiency_guard=settings.search.context_guard,
     )
-
-
-def _within_time_limit(call: Callable[[], Retrieved], clock: LookUpClock) -> Retrieved:
-    """Run one retrieve call inside the ask time budget, or raise RetrievalFailed."""
-    try:
-        return run_with_timeout(call, clock.seconds_left())
-    except AskTimeoutError as error:
-        raise RetrievalFailed(error, partial=Retrieved()) from error
 
 
 def _retrieved_so_far(error: BaseException, retrieved: Retrieved | None) -> Retrieved:

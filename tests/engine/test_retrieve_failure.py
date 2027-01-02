@@ -248,13 +248,13 @@ def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
     assert "run_with_timeout" in text
     assert "engine_retrieve.retrieve_chunks" in text
     assert "hybrid_rrf_search" not in text
-    retrieve_at = text.find("engine_retrieve.retrieve_chunks,")
     wrap_at = text.find("def _within_time_limit(")
-    timeout_call_at = text.find("run_with_timeout(call,")
-    assert retrieve_at != -1 and wrap_at != -1 and timeout_call_at != -1
+    retrieve_at = text.find("engine_retrieve.retrieve_chunks,")
+    timeout_call_at = text.find("run_with_timeout(retrieve_once,")
+    assert wrap_at != -1 and retrieve_at != -1 and timeout_call_at != -1
     # The timeout helper wraps the prepared engine retrieve_chunks call.
-    assert retrieve_at < wrap_at < timeout_call_at
-    assert "_within_time_limit(retrieve_once, clock)" in text
+    assert wrap_at < retrieve_at < timeout_call_at
+    assert "_within_time_limit(attempt.question, settings=settings, clock=clock)" in text
 
 
 def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -267,7 +267,7 @@ def test_demo_timeout_becomes_retrieval_failed(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(demo_pipeline, "read_search_inputs", lambda _settings: _search())
 
     with pytest.raises(RetrievalFailed) as raised:
-        demo_pipeline._search_within_time_limit(
+        demo_pipeline._within_time_limit(
             "term?",
             settings=_settings(),
             clock=_clock(),
