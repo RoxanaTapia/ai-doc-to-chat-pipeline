@@ -2,7 +2,7 @@
 
 A rerank or keep-top-k failure keeps only the first-stage diag. A section-filter
 failure keeps the ranking fields recorded before that step. The ask timeout
-wraps the whole engine retrieve_chunks call.
+wraps the whole engine retrieve call.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ def test_rerank_failure_partial_keeps_first_stage_diag_only(
     monkeypatch.setattr(engine_steps, "rerank", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_pipeline.retrieve(
+        engine_pipeline.run_pipeline(
             "term?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -131,7 +131,7 @@ def test_keep_top_k_failure_partial_keeps_first_stage_diag_only(
     monkeypatch.setattr(engine_steps, "keep_top_k", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_pipeline.retrieve(
+        engine_pipeline.run_pipeline(
             "term?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -178,7 +178,7 @@ def test_section_filter_failure_partial_keeps_ranking_fields(
     monkeypatch.setattr(engine_steps, "apply_hard_section_context_filter", _boom)
 
     with pytest.raises(RetrievalFailed) as raised:
-        engine_pipeline.retrieve(
+        engine_pipeline.run_pipeline(
             "Section 1?",
             indexes=_search().indexes,
             config=_settings().retrieval_config,
@@ -225,7 +225,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
     monkeypatch.setattr(engine_steps, "rerank", _passthrough)
 
-    off = engine_pipeline.retrieve(
+    off = engine_pipeline.run_pipeline(
         "term?",
         indexes=_search().indexes,
         config=_settings().retrieval_config,
@@ -233,7 +233,7 @@ def test_rerank_ms_positive_only_when_reranker_on(
     )
     assert off.rerank_ms == 0.0
 
-    on = engine_pipeline.retrieve(
+    on = engine_pipeline.run_pipeline(
         "term?",
         indexes=_search().indexes,
         config=_settings().retrieval_config,
@@ -243,16 +243,16 @@ def test_rerank_ms_positive_only_when_reranker_on(
 
 
 def test_demo_timeout_wraps_whole_engine_retrieve() -> None:
-    """The ask time budget wraps engine retrieve_chunks, not only stage 1."""
+    """The ask time budget wraps engine retrieve, not only stage 1."""
     text = (DEMO_DIR / "ask" / "answer_question.py").read_text(encoding="utf-8")
     assert "run_with_timeout" in text
-    assert "engine_retrieve.retrieve_chunks" in text
+    assert "engine_retrieve.retrieve" in text
     assert "hybrid_rrf_search" not in text
     wrap_at = text.find("def _within_time_limit(")
-    retrieve_at = text.find("engine_retrieve.retrieve_chunks,")
+    retrieve_at = text.find("engine_retrieve.retrieve,")
     timeout_call_at = text.find("run_with_timeout(retrieve_once,")
     assert wrap_at != -1 and retrieve_at != -1 and timeout_call_at != -1
-    # The timeout helper wraps the prepared engine retrieve_chunks call.
+    # The timeout helper wraps the prepared engine retrieve call.
     assert wrap_at < retrieve_at < timeout_call_at
     assert "_within_time_limit(attempt.question, settings=settings, clock=clock)" in text
 

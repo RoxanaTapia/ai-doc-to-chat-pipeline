@@ -1,7 +1,7 @@
 """Retrieve the chunks that answer one question.
 
 Story: a question, the indexes, and the retrieval settings become one Retrieval.
-Steps: build the retrieve options, load the reranker when it is on, then retrieve.
+Steps: build the retrieve options, load the reranker when it is on, then run the pipeline.
 Downstream: generate answers from ``Retrieval.context``.
 """
 
@@ -12,14 +12,14 @@ from typing import Any
 
 from ai_doc.retrieval_settings import RetrievalSettings
 from ai_doc.retrieve.indexes import SearchIndexes
-from ai_doc.retrieve.pipeline import retrieve
+from ai_doc.retrieve.pipeline import run_pipeline
 from ai_doc.retrieve.results import Retrieval, RetrieveOptions
 
 LoadReranker = Callable[[str], Any]
 RerankPredict = Callable[..., object]
 
 
-def retrieve_chunks(
+def retrieve(
     question: str,
     *,
     indexes: SearchIndexes,
@@ -32,9 +32,9 @@ def retrieve_chunks(
     """Find the chunks that answer one question.
 
     Story: settings become retrieve options and an optional reranker, then
-    retrieve runs. A caller may pass a cached cross-encoder loader. Streamlit
-    caching stays outside this package.
-    Steps: options, reranker, retrieve.
+    the pipeline runs. A caller may pass a cached cross-encoder loader.
+    Streamlit caching stays outside this package.
+    Steps: options, reranker, pipeline.
     Downstream: generate reads ``context``; the demo shows ``raw_results``.
     """
     rerank_on = settings.reranker_enabled if enable_reranker is None else enable_reranker
@@ -51,8 +51,8 @@ def retrieve_chunks(
         enable_reranker=rerank_on,
         load_reranker=load_reranker,
     )
-    # Step 3: one retrieve for the whole recipe.
-    return retrieve(
+    # Step 3: one pipeline run for the whole recipe.
+    return run_pipeline(
         question,
         indexes=indexes,
         config=settings.config,

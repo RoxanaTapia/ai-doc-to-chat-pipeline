@@ -2,7 +2,7 @@
 
 Story: retrieve runs four steps and records progress after each one.
 Steps: find candidates, rank, narrow to the asked section, then join context.
-Downstream: retrieve.retrieve calls these helpers in order.
+Downstream: run_pipeline calls these helpers in order.
 """
 
 from __future__ import annotations
