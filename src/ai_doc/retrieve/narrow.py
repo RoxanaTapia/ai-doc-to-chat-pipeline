@@ -50,8 +50,8 @@ _ENTIRE_AGREEMENT_RE = re.compile(
 )
 
 
-def _extract_target_section(query: str) -> str | None:
-    """Parse target section from 'Section 3', '§3', or a definition-style Q1."""
+def extract_target_section(query: str) -> str | None:
+    """Parse the named section. Generate's sources use this."""
     text = query or ""
     match = _SECTION_IN_QUERY_RE.search(text)
     if match:
@@ -120,8 +120,8 @@ def _extract_section_text(text: str, target_section: str) -> str | None:
     return None
 
 
-def _chunk_on_section(doc: Chunk, target_section: str) -> bool:
-    """Eval helper: content-aware section match for dev checklist."""
+def chunk_on_section(doc: Chunk, target_section: str) -> bool:
+    """Whether a chunk belongs to the named section. Generate's sources use this."""
     target = str(target_section)
     if not _chunk_content_matches_section(doc.page_content, target):
         return False
@@ -139,7 +139,7 @@ def _chunk_on_section(doc: Chunk, target_section: str) -> bool:
 
 def _text_looks_on_section(chunk_text: str, target_section: str) -> bool:
     """Check section membership from raw text."""
-    return _chunk_on_section(
+    return chunk_on_section(
         Chunk(page_content=chunk_text, metadata={}),
         target_section,
     )
@@ -241,7 +241,7 @@ def _apply_section_aware_retrieval(
     min_matching: int = 2,
 ) -> tuple[list[tuple[Chunk, float]], str | None]:
     """Prefer chunks from the named section when the question asks for one."""
-    target = _extract_target_section(query)
+    target = extract_target_section(query)
     if not target or not candidates:
         return candidates[:top_k], None
 
@@ -312,7 +312,7 @@ def _apply_hard_section_context_filter(
     min_chunks: int = 2,
 ) -> tuple[list[tuple[Chunk, float]], str | None]:
     """Keep only chunks from the named section so the model is not fed the wrong clause."""
-    target = _extract_target_section(query)
+    target = extract_target_section(query)
     if not enabled or not target or not ranked:
         return ranked[:top_k], None
 
@@ -346,7 +346,7 @@ def _apply_hard_section_context_filter(
 
     if not matching:
         return ranked[:top_k], (
-            f"Section {target}: no content-valid chunks — using unfiltered top-{top_k} for context."
+            f"Section {target}: no content-valid chunks; using unfiltered top-{top_k} for context."
         )
 
     if len(matching) < min_chunks:

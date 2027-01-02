@@ -40,11 +40,11 @@ def sort_source_docs(
     if not target_section:
         return sorted(docs, key=_similarity_score, reverse=True)
 
-    from ai_doc.retrieve.narrow import _chunk_on_section
+    from ai_doc.retrieve.narrow import chunk_on_section
 
     return sorted(
         docs,
-        key=lambda doc: (_chunk_on_section(doc, target_section), _similarity_score(doc)),
+        key=lambda doc: (chunk_on_section(doc, target_section), _similarity_score(doc)),
         reverse=True,
     )
 
@@ -56,7 +56,7 @@ def _content_tokens(text: str) -> set[str]:
 
 def token_overlap_score(answer: str, chunk_text: str) -> float:
     """
-    Deterministic token Jaccard between answer and chunk (0.0–1.0).
+    Deterministic token Jaccard between answer and chunk (0.0 to 1.0).
 
     Empty answer or empty chunk → 0.0. No LLM calls.
     """
@@ -160,18 +160,18 @@ def build_sources_payload(
     checklist_preview_chars: int = 80,
 ) -> list[dict]:
     """Create a compact serializable source payload per assistant answer."""
-    from ai_doc.retrieve.narrow import _chunk_on_section, _extract_target_section
+    from ai_doc.retrieve.narrow import chunk_on_section, extract_target_section
 
     if is_insufficient_answer(answer or "", query):
         return []
 
-    target_section = _extract_target_section(query) if query else None
+    target_section = extract_target_section(query) if query else None
     # Keep retrieval/ranked order. Do not re-sort by page or raw similarity.
     ordered = list(retrieved_docs)
     if answer:
         ordered = filter_docs_overlapping_answer(ordered, answer)
     if target_section:
-        on_section = [doc for doc in ordered if _chunk_on_section(doc, target_section)]
+        on_section = [doc for doc in ordered if chunk_on_section(doc, target_section)]
         if on_section:
             ordered = on_section
     payload = []
@@ -193,6 +193,6 @@ def build_sources_payload(
                 chunk.page_content,
                 checklist_preview_chars,
             )
-            entry["on_section"] = _chunk_on_section(chunk, target_section)
+            entry["on_section"] = chunk_on_section(chunk, target_section)
         payload.append(entry)
     return payload

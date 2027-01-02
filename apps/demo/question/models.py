@@ -9,7 +9,7 @@ from streamlit.delta_generator import DeltaGenerator
 
 from ai_doc.retrieve import Retrieval as Retrieved
 from ai_doc.retrieve import RetrievalFailed as RetrievalFailed
-from ai_doc.retrieve.results import SearchIndexes as SearchIndexes
+from ai_doc.retrieve import SearchIndexes as SearchIndexes
 from question.timeout import AskTimeoutError, remaining_timeout
 
 AskKey = tuple[str, str]

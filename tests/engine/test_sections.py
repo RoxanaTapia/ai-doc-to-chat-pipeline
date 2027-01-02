@@ -11,10 +11,10 @@ from ai_doc.retrieve.narrow import (
     _apply_hard_section_context_filter,
     _apply_section_aware_retrieval,
     _chunk_contains_section,
-    _chunk_on_section,
     _extract_section_text,
-    _extract_target_section,
     _trim_document_to_section,
+    chunk_on_section,
+    extract_target_section,
 )
 
 NDA_PAGE_1 = """\
@@ -93,19 +93,19 @@ Note for pilot testers:
 
 def test_extract_target_section_parses_common_patterns() -> None:
     """Extract target section parses common patterns."""
-    assert _extract_target_section("What does Section 3 require?") == "3"
-    assert _extract_target_section("defined in section 1") == "1"
-    assert _extract_target_section("See § 7 for venue") == "7"
-    assert _extract_target_section("liquidated damages?") is None
+    assert extract_target_section("What does Section 3 require?") == "3"
+    assert extract_target_section("defined in section 1") == "1"
+    assert extract_target_section("See § 7 for venue") == "7"
+    assert extract_target_section("liquidated damages?") is None
 
 
 def test_extract_target_section_infers_definition_walkthrough() -> None:
     """Extract target section infers definition walkthrough."""
-    assert _extract_target_section("What's confidential information?") == "1"
-    assert _extract_target_section("What is confidential information?") == "1"
-    assert _extract_target_section("How is Confidential Information defined?") == "1"
-    assert _extract_target_section("Who are the parties to this agreement?") is None
-    assert _extract_target_section("What obligations apply to confidentiality?") is None
+    assert extract_target_section("What's confidential information?") == "1"
+    assert extract_target_section("What is confidential information?") == "1"
+    assert extract_target_section("How is Confidential Information defined?") == "1"
+    assert extract_target_section("Who are the parties to this agreement?") is None
+    assert extract_target_section("What obligations apply to confidentiality?") is None
 
 
 def test_find_section_headers_on_numbered_clauses() -> None:
@@ -303,8 +303,8 @@ def test_chunk_on_section_uses_content_not_metadata_alone() -> None:
         page_content="4. Duration of Confidentiality\nFive years.",
         metadata={"section": "3"},
     )
-    assert _chunk_on_section(mis_tagged, "3") is False
-    assert _chunk_on_section(
+    assert chunk_on_section(mis_tagged, "3") is False
+    assert chunk_on_section(
         Chunk(page_content="3. Obligations\nDuty text.", metadata={}),
         "3",
     )
