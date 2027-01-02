@@ -16,7 +16,7 @@ from ask.answer_once import finish_ask
 from ask.generate import generation_failure_reason
 from ask.models import LookUp, PageSlots
 from ask.timeout import AskTimeoutError
-from document.status import paint_status
+from pdf.status import paint_status
 from setup.session import LAST_GENERATION_ERROR
 from setup.settings import DemoSettings
 from tour.answer_card.answer_text import build_sources_payload

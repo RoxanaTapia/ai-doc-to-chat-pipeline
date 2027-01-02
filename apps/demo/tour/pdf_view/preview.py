@@ -12,7 +12,7 @@ import io
 from PIL import Image, ImageChops, ImageDraw
 
 from ai_doc.ingest.page_png import render_page_png
-from document.find_quote import HighlightRect, PaintedPage, page_index, search_page, top_ratio
+from pdf.find_quote import HighlightRect, PaintedPage, page_index, search_page, top_ratio
 
 # Yellow marker. Multiply keeps the text readable.
 _HIGHLIGHT_RGB = (255, 234, 114)

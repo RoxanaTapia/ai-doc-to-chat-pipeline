@@ -1,4 +1,4 @@
-"""Document: load the walkthrough NDA on first paint.
+"""PDF: load the walkthrough NDA on first paint.
 
 The sample bytes and the warm index land in session so Ask can start
 without a widget upload. A failed preload shows a short retry.
@@ -9,8 +9,8 @@ from __future__ import annotations
 import streamlit as st
 
 from ai_doc.index.sample import SAMPLE_NDA_NAME, sample_index_for, sample_nda_path
-from document.status import document_is_indexed, set_doc_status
-from document.take_upload import (
+from pdf.status import document_is_indexed, set_doc_status
+from pdf.take_upload import (
     cache_upload,
     clear_cached_upload,
     reset_document_state,

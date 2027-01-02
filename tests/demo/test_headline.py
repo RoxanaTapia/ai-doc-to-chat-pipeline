@@ -6,7 +6,7 @@ from paths import repo_root
 
 from ai_doc.chunking.chunk import Chunk
 from ai_doc.ingest.pages import page_text_counts
-from document.find_quote import page_index
+from pdf.find_quote import page_index
 from tour.answer_card.answer_text import (
     display_answer_parts,
     strip_headline_markup,

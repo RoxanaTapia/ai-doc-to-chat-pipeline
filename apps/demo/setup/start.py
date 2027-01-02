@@ -15,7 +15,7 @@ def start_session(*, settings: DemoSettings) -> None:
     Steps: create keys, then detect a new browser session.
     Downstream: the document and the tour read the keys this leaves behind.
     """
-    from document.take_upload import on_new_browser_session
+    from pdf.take_upload import on_new_browser_session
 
     # Step 0: drop stored questions older than the keep window, once per process.
     start_question_retention()
